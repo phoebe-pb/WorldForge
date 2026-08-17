@@ -5,9 +5,11 @@ import {
   GitBranch,
   LayoutDashboard,
   LogOut,
+  Pencil,
   Network,
   Plus,
   Search,
+  X,
   Settings,
   Trash2,
   Users,
@@ -34,8 +36,12 @@ type EntityType = {
 
 type Entity = {
   id: string;
+  entity_type_id: string;
   name: string;
   summary: string;
+  body: string;
+  attributes: Record<string, unknown>;
+  current_version: number;
 };
 
 const navItems: Array<{ id: View; label: string; icon: typeof LayoutDashboard }> = [
@@ -59,6 +65,7 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
+  const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
 
   useEffect(() => {
     if (token) {
@@ -261,6 +268,7 @@ function App() {
         setSelectedWorld(null);
         setEntityTypes([]);
         setEntities([]);
+        setEditingEntity(null);
       }
       setWorkspaceMessage(`Deleted world "${world.name}".`);
     } catch (error) {
@@ -293,6 +301,54 @@ function App() {
       setWorkspaceMessage(`Added entity "${entity.name}".`);
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function updateEntity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (!editingEntity || !selectedWorld) return;
+    const data = new FormData(form);
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      const entity = await api(`/entities/${editingEntity.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          entity_type_id: String(data.get("entity_type_id")),
+          name: String(data.get("name")),
+          summary: String(data.get("summary")),
+          body: String(data.get("body")),
+          attributes: editingEntity.attributes ?? {},
+        }),
+      });
+      setEntities((current) => current.map((item) => (item.id === entity.id ? entity : item)));
+      setEditingEntity(null);
+      form.reset();
+      setWorkspaceMessage(`Updated entity "${entity.name}".`);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update entity");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function deleteEntity(entity: Entity) {
+    const confirmed = window.confirm(`Delete entity "${entity.name}"?`);
+    if (!confirmed) return;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/entities/${entity.id}`, { method: "DELETE" });
+      setEntities((current) => current.filter((item) => item.id !== entity.id));
+      if (editingEntity?.id === entity.id) {
+        setEditingEntity(null);
+      }
+      setWorkspaceMessage(`Deleted entity "${entity.name}".`);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not delete entity");
     } finally {
       setIsSubmitting(false);
     }
@@ -379,6 +435,7 @@ function App() {
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
         {activeView === "graph" && <ComingSoon icon={<Network />} title="Knowledge Graph" text="This area will visualize entity relationships and graph navigation once relationship APIs are expanded." />}
         {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." />}
+        {editingEntity && renderEditEntityModal()}
       </section>
     </main>
   );
@@ -486,7 +543,17 @@ function App() {
                 <section className="entity-list">
                   {entities.map((entity) => (
                     <article key={entity.id}>
-                      <h3>{entity.name}</h3>
+                      <div className="entity-card-header">
+                        <h3>{entity.name}</h3>
+                        <div className="icon-actions">
+                          <button type="button" aria-label={`Edit ${entity.name}`} title="Edit entity" onClick={() => setEditingEntity(entity)}>
+                            <Pencil size={15} />
+                          </button>
+                          <button type="button" aria-label={`Delete ${entity.name}`} title="Delete entity" className="icon-danger" onClick={() => deleteEntity(entity)}>
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
                       <p>{entity.summary || "No summary yet."}</p>
                     </article>
                   ))}
@@ -514,6 +581,38 @@ function App() {
         ))}
         {!groupWorlds.length && <p className="empty-note">{emptyText}</p>}
       </section>
+    );
+  }
+
+  function renderEditEntityModal() {
+    if (!editingEntity) return null;
+
+    return (
+      <div className="modal-backdrop" role="presentation">
+        <section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="edit-entity-title">
+          <div className="modal-heading">
+            <div>
+              <span className="role-pill">v{editingEntity.current_version}</span>
+              <h2 id="edit-entity-title">Edit entity</h2>
+            </div>
+            <button type="button" className="icon-button" aria-label="Close edit dialog" title="Close" onClick={() => setEditingEntity(null)}>
+              <X size={18} />
+            </button>
+          </div>
+          <form className="modal-form" onSubmit={updateEntity}>
+            <select name="entity_type_id" defaultValue={editingEntity.entity_type_id} required>
+              {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+            </select>
+            <input name="name" defaultValue={editingEntity.name} placeholder="Entity name" required />
+            <input name="summary" defaultValue={editingEntity.summary} placeholder="Short summary" />
+            <textarea name="body" defaultValue={editingEntity.body} placeholder="Lore, notes, history, constraints" />
+            <div className="modal-actions">
+              <button type="button" className="secondary-action" onClick={() => setEditingEntity(null)}>Cancel</button>
+              <button type="submit" disabled={isSubmitting}>Save changes</button>
+            </div>
+          </form>
+        </section>
+      </div>
     );
   }
 }

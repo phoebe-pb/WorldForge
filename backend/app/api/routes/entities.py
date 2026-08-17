@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.api.deps import get_current_user, require_world_role
 from app.models import WorldRole
-from app.schemas import EntityCreate, EntityRead
+from app.schemas import EntityCreate, EntityRead, EntityUpdate
 from app.store.json_store import store
 
 
@@ -41,3 +41,37 @@ def get_entity(
         raise HTTPException(status_code=404, detail="Entity not found")
     require_world_role(entity["world_id"], current_user["id"], set(WorldRole))
     return entity
+
+
+@router.patch("/{entity_id}", response_model=EntityRead)
+def update_entity(
+    entity_id: str,
+    payload: EntityUpdate,
+    current_user: dict = Depends(get_current_user),
+):
+    entity = store.get_entity(entity_id)
+    if not entity:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity["world_id"], current_user["id"], WRITE_ROLES)
+    if not store.entity_type_belongs_to_world(payload.entity_type_id, entity["world_id"]):
+        raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+
+    updated = store.update_entity(entity_id, payload.model_dump(), current_user["id"])
+    if not updated:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    return updated
+
+
+@router.delete("/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_entity(
+    entity_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    entity = store.get_entity(entity_id)
+    if not entity:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity["world_id"], current_user["id"], WRITE_ROLES)
+    deleted = store.delete_entity(entity_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    return None

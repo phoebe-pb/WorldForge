@@ -257,6 +257,50 @@ class JsonStore:
             self._write(data)
             return deepcopy(entity)
 
+    def update_entity(self, entity_id: str, payload: dict, user_id: str) -> dict | None:
+        with self._lock:
+            data = self._read()
+            entity = next((item for item in data["entities"] if item["id"] == entity_id), None)
+            if not entity:
+                return None
+
+            entity["entity_type_id"] = payload["entity_type_id"]
+            entity["name"] = payload["name"]
+            entity["summary"] = payload.get("summary", "")
+            entity["body"] = payload.get("body", "")
+            entity["attributes"] = payload.get("attributes", {})
+            entity["current_version"] = entity.get("current_version", 1) + 1
+            entity["updated_at"] = self._now()
+            data["entity_versions"].append(
+                {
+                    "id": self._id(),
+                    "entity_id": entity["id"],
+                    "version_number": entity["current_version"],
+                    "snapshot": self.entity_snapshot(entity),
+                    "created_by_id": user_id,
+                    "created_at": entity["updated_at"],
+                }
+            )
+            self._write(data)
+            return deepcopy(entity)
+
+    def delete_entity(self, entity_id: str) -> bool:
+        with self._lock:
+            data = self._read()
+            entity_exists = any(entity["id"] == entity_id for entity in data["entities"])
+            if not entity_exists:
+                return False
+
+            data["entities"] = [entity for entity in data["entities"] if entity["id"] != entity_id]
+            data["entity_versions"] = [
+                version for version in data["entity_versions"] if version["entity_id"] != entity_id
+            ]
+            data["ai_generations"] = [
+                generation for generation in data["ai_generations"] if generation.get("entity_id") != entity_id
+            ]
+            self._write(data)
+            return True
+
     def entity_snapshot(self, entity: dict) -> dict:
         return {
             "name": entity["name"],
