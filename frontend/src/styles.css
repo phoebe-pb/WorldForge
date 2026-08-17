@@ -38,6 +38,21 @@ button:hover {
   background: #264b4f;
 }
 
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.secondary-action {
+  background: transparent;
+  border: 1px solid #9fb1a7;
+  color: #2f5d62;
+}
+
+.secondary-action:hover {
+  background: #edf4f0;
+}
+
 input,
 textarea,
 select {
@@ -112,6 +127,12 @@ textarea {
   margin-bottom: 0;
 }
 
+.password-rule {
+  color: #666058;
+  font-size: 13px;
+  margin: -4px 0 2px;
+}
+
 .app-shell {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -161,6 +182,16 @@ nav button:hover {
 
 .ghost {
   margin-top: auto;
+}
+
+.sidebar-message {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  color: #f6efe2;
+  font-size: 13px;
+  margin: -6px 0 0;
+  padding: 10px 12px;
 }
 
 .workspace {

@@ -3,6 +3,7 @@
 __pycache__/
 *.pyc
 *.db
+backend/data/dev_store.json
 node_modules/
 .pnpm-store/
 dist/

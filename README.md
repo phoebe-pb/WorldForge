@@ -29,7 +29,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-During early prototyping, backend data is stored in `backend/data/dev_store.json`.
+During early prototyping, backend data is stored in ignored local file `backend/data/dev_store.json`. Use `backend/data/dev_store.example.json` as the empty template.
 
 Frontend:
 

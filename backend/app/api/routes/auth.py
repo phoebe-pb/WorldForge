@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, status
 
+from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
-from app.schemas import LoginRequest, Token, UserCreate, UserRead
+from app.schemas import LocalPasswordResetRequest, LoginRequest, Token, UserCreate, UserRead
 from app.store.json_store import store
 
 
@@ -25,5 +26,22 @@ def register(payload: UserCreate):
 def login(payload: LoginRequest):
     user = store.find_user_by_email(payload.email)
     if not user or not verify_password(payload.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Invalid email or password")
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password. If this is a local test account and you forgot the password, register a new email or reset backend/data/dev_store.json.",
+        )
+    return Token(access_token=create_access_token(user["id"]))
+
+
+@router.post("/local-reset-password", response_model=Token)
+def local_reset_password(payload: LocalPasswordResetRequest):
+    if settings.environment == "production":
+        raise HTTPException(status_code=404, detail="Not found")
+
+    user = store.update_user_password(
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+    )
+    if not user:
+        raise HTTPException(status_code=404, detail="No local account found for this email")
     return Token(access_token=create_access_token(user["id"]))

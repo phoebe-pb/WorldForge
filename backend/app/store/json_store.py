@@ -68,6 +68,17 @@ class JsonStore:
         data = self._read()
         return next((user for user in data["users"] if user["id"] == user_id), None)
 
+    def update_user_password(self, email: str, password_hash: str) -> dict | None:
+        with self._lock:
+            data = self._read()
+            user = self.find_user_by_email(email, data)
+            if not user:
+                return None
+            user["password_hash"] = password_hash
+            user["updated_at"] = self._now()
+            self._write(data)
+            return deepcopy(user)
+
     def user_public(self, user: dict) -> dict:
         return {
             "id": user["id"],

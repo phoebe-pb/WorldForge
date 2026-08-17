@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models import WorldRole
 
@@ -15,6 +15,19 @@ class UserCreate(BaseModel):
     display_name: str
     password: str = Field(min_length=8)
 
+    @field_validator("password")
+    @classmethod
+    def password_must_be_strong(cls, value: str) -> str:
+        if len(value) < 8:
+            raise ValueError("Password must be at least 8 characters long")
+        if not any(char.islower() for char in value):
+            raise ValueError("Password must include a lowercase letter")
+        if not any(char.isupper() for char in value):
+            raise ValueError("Password must include an uppercase letter")
+        if not any(char.isdigit() for char in value):
+            raise ValueError("Password must include a number")
+        return value
+
 
 class UserRead(BaseModel):
     id: str
@@ -27,6 +40,16 @@ class UserRead(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+
+
+class LocalPasswordResetRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8)
+
+    @field_validator("password")
+    @classmethod
+    def password_must_be_strong(cls, value: str) -> str:
+        return UserCreate.password_must_be_strong(value)
 
 
 class WorldCreate(BaseModel):
