@@ -246,7 +246,7 @@ function App() {
           <form onSubmit={handleAuth} id="auth-form">
             {mode === "register" && <input name="display_name" placeholder="Display name" required />}
             <input name="email" type="email" placeholder="Email" required />
-            <input name="password" type="password" placeholder="Password" required />
+            <input name="password" type="password" placeholder={mode === "login" ? "Password or new local password" : "Password"} required />
             {mode === "register" && (
               <>
                 <input name="confirm_password" type="password" placeholder="Enter password again" required />
@@ -257,9 +257,12 @@ function App() {
               {isSubmitting ? "Working..." : mode === "login" ? "Login" : "Create account"}
             </button>
             {mode === "login" && (
-              <button type="button" className="secondary-action" disabled={isSubmitting} onClick={(event) => resetLocalPassword(event.currentTarget.form)}>
+              <>
+                <p className="password-rule">If this local test account will not log in, enter a new strong password and use reset.</p>
+                <button type="button" className="secondary-action" disabled={isSubmitting} onClick={(event) => resetLocalPassword(event.currentTarget.form)}>
                 Reset local password
-              </button>
+                </button>
+              </>
             )}
           </form>
           {message && <p className="message">{message}</p>}

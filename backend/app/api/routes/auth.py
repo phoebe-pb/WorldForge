@@ -28,7 +28,7 @@ def login(payload: LoginRequest):
     if not user or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(
             status_code=401,
-            detail="Invalid email or password. If this is a local test account and you forgot the password, register a new email or reset backend/data/dev_store.json.",
+            detail="Invalid email or password. For this local prototype, enter a new strong password and click Reset local password.",
         )
     return Token(access_token=create_access_token(user["id"]))
 
