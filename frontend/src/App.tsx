@@ -233,10 +233,11 @@ function App() {
           description: String(data.get("description")),
         }),
       });
+      const ownedWorld = { ...world, role: world.role ?? "owner" };
       form.reset();
-      setWorlds((current) => [world, ...current]);
-      await selectWorld(world);
-      setWorkspaceMessage(`Created world "${world.name}".`);
+      setWorlds((current) => [ownedWorld, ...current]);
+      await selectWorld(ownedWorld);
+      setWorkspaceMessage(`Created world "${ownedWorld.name}".`);
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not create world");
     } finally {

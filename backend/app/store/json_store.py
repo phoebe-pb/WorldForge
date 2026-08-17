@@ -133,7 +133,7 @@ class JsonStore:
                     }
                 )
             self._write(data)
-            return deepcopy(world)
+            return {**deepcopy(world), "role": "owner"}
 
     def get_world(self, world_id: str) -> dict | None:
         data = self._read()
