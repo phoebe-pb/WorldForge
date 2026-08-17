@@ -45,7 +45,8 @@ Implemented now:
 - Delete world for owner/co-owner roles.
 - Search and role filter for worlds.
 - Entity setup display.
-- Create and list entities.
+- Create, list, edit, and delete entities.
+- Frontend split into app shell, reusable components, views, API client, and shared types.
 - Placeholder entry points for AI Agent, Knowledge Graph, and Collaboration Center.
 
 Reserved for later:
@@ -53,6 +54,29 @@ Reserved for later:
 - Real database migration.
 - Member invitation and role editing UI.
 - Approval workflow.
-- Entity update/rollback.
+- Entity rollback and version history UI.
 - Relationship graph CRUD and visualization.
 - AI chatbot conversation history.
+
+## Implementation Placement Guide
+
+Use this guide when adding the next feature so the codebase does not collapse back into a single large frontend file or route file.
+
+Frontend:
+
+- Dashboard entry points go in `frontend/src/views/Dashboard.tsx`.
+- World browsing, search/filter, world detail, entity create/list/edit/delete UI go in `frontend/src/views/WorldManagement.tsx`.
+- Shared UI controls, dialogs, cards, and layout pieces go in `frontend/src/components/`.
+- API request helpers and feature-specific API wrappers go in `frontend/src/api/`.
+- Shared TypeScript types go in `frontend/src/types.ts` until it becomes large enough to split.
+- `frontend/src/App.tsx` should only coordinate state, handlers, and which view is active.
+
+Backend:
+
+- API endpoints go in `backend/app/api/routes/`, split by feature area.
+- Request and response models go in `backend/app/schemas.py`.
+- Authentication and role checks go in `backend/app/api/deps.py`.
+- Temporary JSON persistence changes go in `backend/app/store/json_store.py`.
+- LLM and other external service boundaries go in `backend/app/services/`.
+- App config and security helpers go in `backend/app/core/`.
+- `backend/app/main.py` should only register app middleware and routers.

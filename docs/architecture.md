@@ -45,6 +45,35 @@ Main areas:
 - Review queue: owners/co-owners approve or reject editor changes and AI drafts.
 - AI panel: request lore generation from selected world/entity context, review before saving.
 
+Current code organization:
+
+```text
+frontend/src/
+  App.tsx                    App shell, top-level state, view switching, and handler wiring.
+  types.ts                   Shared frontend domain types.
+  api/client.ts              Shared API request wrapper and response error formatting.
+  components/                Reusable UI components that are not full pages.
+    AuthPanel.tsx            Login, registration, and local password reset form.
+    Sidebar.tsx              Primary navigation, logout, and create-world form.
+    EntityEditModal.tsx      Entity edit dialog.
+    ComingSoon.tsx           Placeholder panel for reserved feature areas.
+  views/                     Full workspace views or page-level sections.
+    Dashboard.tsx            Main feature dashboard.
+    WorldManagement.tsx      World list, search/filter, entity creation, entity list controls.
+  styles.css                 Shared CSS for the current prototype UI.
+```
+
+Frontend contribution rules:
+
+- Do not add large feature UI directly into `App.tsx`.
+- `App.tsx` should stay responsible for app-level state, data loading, and passing callbacks into views/components.
+- Add new page-level features under `frontend/src/views/`, for example `AgentChat.tsx`, `KnowledgeGraph.tsx`, or `CollaborationCenter.tsx`.
+- Add reusable or repeated UI under `frontend/src/components/`, for example modals, list cards, toolbar controls, tabs, and empty states.
+- Add shared API functions in `frontend/src/api/` instead of calling `fetch` directly from many components.
+- Add shared domain types in `frontend/src/types.ts` or split into files under `frontend/src/types/` if the type file becomes too large.
+- Keep view files focused on rendering and local UI events. If a view starts owning complex async workflows, move that workflow into `App.tsx`, a custom hook, or an API module.
+- Keep CSS selectors grouped by feature in `styles.css` for now. If styling grows much larger, split into component/view CSS modules or feature CSS files.
+
 ## Backend
 
 Technology: FastAPI. The current scaffold uses a local JSON store for fast prototyping. The intended production path is SQLAlchemy + PostgreSQL once the team confirms the final database choice.
@@ -57,6 +86,44 @@ Main modules:
 - `collaboration`: change proposals, approvals, locking, rollback.
 - `ai`: build context from existing world data, call LLM, store generated drafts only after user acceptance.
 - `search`: first iteration keyword and ID search over worlds/entities.
+
+Current code organization:
+
+```text
+backend/app/
+  main.py                    FastAPI app creation, CORS, and router registration.
+  schemas.py                 Pydantic request/response models used by API routes.
+  api/
+    deps.py                  Shared API dependencies such as current-user and role checks.
+    routes/
+      auth.py                Register, login, and local development password reset.
+      worlds.py              World CRUD, world membership checks, and entity type listing.
+      entities.py            Entity CRUD and entity version write-through.
+      ai.py                  AI generation endpoint and world-context handoff.
+  core/
+    config.py                Environment-driven app settings.
+    security.py              Password hashing and JWT helpers.
+  store/
+    json_store.py            Temporary local JSON persistence for prototype development.
+  services/
+    llm_service.py           LLM provider boundary.
+    world_context.py         SQLAlchemy-oriented future helper; not used by the current JSON runtime.
+  db/
+    session.py               SQLAlchemy session placeholder for the future database migration.
+  models.py                  SQLAlchemy model placeholder plus shared role/status enums.
+```
+
+Backend contribution rules:
+
+- Put request/response validation in `schemas.py`; do not define Pydantic models inside route handlers.
+- Put HTTP endpoints in `backend/app/api/routes/`, grouped by feature area.
+- Put shared auth/current-user/permission logic in `backend/app/api/deps.py`.
+- Put persistence operations behind a store/repository boundary. During the JSON prototype, add data operations to `store/json_store.py`; after database migration, replace this with database repositories rather than spreading direct database calls through routes.
+- Put provider integrations and business services in `backend/app/services/`. Examples: LLM calls, context building, graph layout helpers, search indexing, or proposal workflow services.
+- Put environment and security helpers in `backend/app/core/`.
+- Do not add unrelated logic to `main.py`; it should remain app setup and router registration only.
+- The current SQLAlchemy files are future database placeholders. Until the database decision is finalized, runtime code should use the JSON store consistently, or a PR should explicitly migrate a feature fully to the database layer.
+- If a new backend feature needs both API and storage changes, update the route, schema, store/repository, and docs together.
 
 ## Temporary Storage And Database Connection
 
