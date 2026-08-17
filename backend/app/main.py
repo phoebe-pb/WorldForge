@@ -1,0 +1,39 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.routes import ai, auth, entities, worlds
+from app.core.config import settings
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=settings.app_name,
+        description="AI-assisted collaborative worldbuilding platform",
+        version="0.1.0",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            settings.frontend_origin,
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
+    app.include_router(worlds.router, prefix="/api/worlds", tags=["worlds"])
+    app.include_router(entities.router, prefix="/api/entities", tags=["entities"])
+    app.include_router(ai.router, prefix="/api/ai", tags=["ai"])
+
+    @app.get("/api/health")
+    def health_check():
+        return {"status": "healthy", "service": settings.app_name}
+
+    return app
+
+
+app = create_app()
