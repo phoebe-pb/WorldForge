@@ -88,12 +88,16 @@ class JsonStore:
 
     def list_worlds_for_user(self, user_id: str) -> list[dict]:
         data = self._read()
-        world_ids = {
-            member["world_id"]
+        memberships = {
+            member["world_id"]: member["role"]
             for member in data["world_members"]
             if member["user_id"] == user_id
         }
-        worlds = [world for world in data["worlds"] if world["id"] in world_ids]
+        worlds = [
+            {**world, "role": memberships[world["id"]]}
+            for world in data["worlds"]
+            if world["id"] in memberships
+        ]
         return sorted(worlds, key=lambda item: item["created_at"], reverse=True)
 
     def create_world(self, name: str, description: str, user_id: str) -> dict:
@@ -134,6 +138,37 @@ class JsonStore:
     def get_world(self, world_id: str) -> dict | None:
         data = self._read()
         return next((world for world in data["worlds"] if world["id"] == world_id), None)
+
+    def delete_world(self, world_id: str) -> bool:
+        with self._lock:
+            data = self._read()
+            world_exists = any(world["id"] == world_id for world in data["worlds"])
+            if not world_exists:
+                return False
+
+            entity_ids = {
+                entity["id"]
+                for entity in data["entities"]
+                if entity["world_id"] == world_id
+            }
+            data["worlds"] = [world for world in data["worlds"] if world["id"] != world_id]
+            data["world_members"] = [
+                member for member in data["world_members"] if member["world_id"] != world_id
+            ]
+            data["entity_types"] = [
+                item for item in data["entity_types"] if item["world_id"] != world_id
+            ]
+            data["entities"] = [
+                entity for entity in data["entities"] if entity["world_id"] != world_id
+            ]
+            data["entity_versions"] = [
+                version for version in data["entity_versions"] if version["entity_id"] not in entity_ids
+            ]
+            data["ai_generations"] = [
+                generation for generation in data["ai_generations"] if generation["world_id"] != world_id
+            ]
+            self._write(data)
+            return True
 
     def get_membership(self, world_id: str, user_id: str) -> dict | None:
         data = self._read()

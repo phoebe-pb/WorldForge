@@ -62,6 +62,7 @@ class WorldRead(BaseModel):
     name: str
     description: str
     created_at: datetime
+    role: WorldRole | None = None
 
     model_config = {"from_attributes": True}
 

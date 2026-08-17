@@ -28,11 +28,23 @@ def get_world(
     world_id: str,
     current_user: dict = Depends(get_current_user),
 ):
-    require_world_role(world_id, current_user["id"], set(WorldRole))
+    membership = require_world_role(world_id, current_user["id"], set(WorldRole))
     world = store.get_world(world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    return world
+    return {**world, "role": membership["role"]}
+
+
+@router.delete("/{world_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_world(
+    world_id: str,
+    current_user: dict = Depends(get_current_user),
+):
+    require_world_role(world_id, current_user["id"], OWNER_ROLES)
+    deleted = store.delete_world(world_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="World not found")
+    return None
 
 
 @router.get("/{world_id}/entity-types", response_model=list[EntityTypeRead])
