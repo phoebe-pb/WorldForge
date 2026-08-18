@@ -189,38 +189,6 @@ Later:
 
 The first iteration should support text generation. Image generation and automated contradiction detection remain optional/future work.
 
-## Comparison With `ai-marking`
-
-Reusable ideas:
-
-- FastAPI app structure, router registration, CORS configuration.
-- Environment-based config using `.env`.
-- LLM service wrapper pattern.
-- Background or async workflow pattern for longer AI tasks.
-- Docker Compose split between backend and frontend.
-- Simple frontend API helper and form submission logic.
-
-Reusable code with adaptation:
-
-- `backend/config.py`: reuse the idea, but replace marking/upload settings with database, JWT, role, and LLM settings.
-- `backend/services/llm_service.py`: reuse the service boundary, but rewrite prompts for worldbuilding context instead of homework marking.
-- `docker-compose.yml` and `nginx.conf`: reuse deployment pattern, but add database and React/Vite build flow.
-- Frontend styling ideas are usable, but the existing page is upload-centric and does not include login despite the expectation.
-
-Not directly reusable:
-
-- PDF upload endpoint and polling result workflow.
-- PDF-to-Markdown, Markdown-to-PDF, and marking engine services.
-- Homework-specific prompt and mark extraction.
-- Upload storage layout.
-
-Key architectural differences:
-
-- This project is persistent and collaborative; it needs database-first design, permissions, version history, and approvals.
-- `ai-marking` is mostly a single job-processing pipeline; this platform is a multi-user workspace product.
-- This platform needs entity relationships and graph visualization; `ai-marking` does not.
-- Login cannot be directly copied because `ai-marking` has no real auth page or auth backend.
-
 ## Open Decisions
 
 - Whether entity types are fully predefined by the system or selectable per world from a controlled template list.
