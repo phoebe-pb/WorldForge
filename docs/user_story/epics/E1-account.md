@@ -16,7 +16,8 @@ Users need an identity before they can own or contribute to a world.
 - [ ] Given the email is not already registered, when I submit it with a display name and a password, then my account is created and I am signed in.
 - [ ] Given the email is already registered, when I submit the registration form, then registration is rejected and I am told the email is already in use.
 - [ ] Given I am logged in, when I change my display name in my account settings, then the new name is saved and used wherever my contributions are attributed.
-### Out of scope (requires clarification)
+
+### Requires clarification
 - Email verification, password reset by email and social login(e.g. login from Google)
 
 ---
