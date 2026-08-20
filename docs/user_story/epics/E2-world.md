@@ -16,10 +16,8 @@ relationships, collaborators belongs to exactly one world.
 ### Acceptance criteria
 - [ ] Given I am logged in, when I create a world with a name, then the world is created empty, I am its owner, and I am taken into it.
 - [ ] Given I submit the form without a name, when I confirm, then the world is not created and I am told a name is required.
-
 ### Requires clarification
 - Do we expect users to start a world entirely from scratch, or should we support templates / example worlds / importing existing content? (Question has been sent to the client)
-
 ---
  
 ## US-E2-02 — See my worlds
@@ -55,12 +53,11 @@ relationships, collaborators belongs to exactly one world.
  
 **As a** world owner
 **I want** to archive a world I am no longer working on, or delete it permanently
-**so that** my worlds list stays manageable and I can remove one I no longer want.
+**so that** my worlds list stays manageable.
  
 ### Acceptance criteria *(provisional)*
 - [ ] Given I own the world, when I archive it, then it is hidden from my worlds list but its contents are kept and it can be restored.
 - [ ] Given I own the world, when I delete it, then I am asked to confirm before anything is removed.
 - [ ] Given I have deleted a world, when I open my worlds list, then it is gone.
-
 ### Requires clarification
 - Whether we support archiving, deletion, or both.

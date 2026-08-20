@@ -12,7 +12,7 @@ This epic covers recording those connections and exploring them as a graph.
  
 **As a** world owner
 **I want** to set which kinds of relationship exist in my world, such as rules, belongs to, or allied with
-**so that** contributors connect entities consistently instead of each inventing their own wording.
+**so that** contributors connect entities consistently.
  
 ### Acceptance criteria
 - [ ] Given I own the world, when I open its relationship types, then I see the ones the world already has.
@@ -30,7 +30,7 @@ This epic covers recording those connections and exploring them as a graph.
  
 **As a** world contributor
 **I want** to link an entity to another one using one of the world's relationship types
-**so that** the connections in the setting are recorded rather than only implied in prose.
+**so that** the connections in the setting are recorded.
  
 ### Acceptance criteria
 - [ ] Given I open an entity, when I add a relationship, then I choose the other entity and one of the world's relationship types, and the link is saved.
@@ -92,7 +92,7 @@ This epic covers recording those connections and exploring them as a graph.
  
 **As a** world contributor
 **I want** to move around the graph and open the entities I find
-**so that** I can discover how parts of the world connect rather than only reading them one at a time.
+**so that** I can discover how parts of the world connect.
  
 ### Acceptance criteria
 - [ ] Given the graph is open, when I pan and zoom, then I can reach any part of it.
@@ -106,7 +106,7 @@ This epic covers recording those connections and exploring them as a graph.
  
 **As a** world contributor
 **I want** to narrow the graph to certain entity types or relationship types
-**so that** I can look at one layer of the world without the rest getting in the way.
+**so that** I can look at one layer of the world at a time.
  
 ### Acceptance criteria
 - [ ] Given the graph is open, when I filter to one or more entity types, then only entities of those types are shown.
@@ -120,7 +120,7 @@ This epic covers recording those connections and exploring them as a graph.
  
 **As a** world contributor
 **I want** to move nodes around and keep the arrangement
-**so that** the graph reflects how I think about the world rather than being rearranged every time I open it.
+**so that** the graph reflects how I think about the world.
  
 ### Acceptance criteria *(provisional)*
 - [ ] Given the graph is open, when I move a node, then it stays where I put it.

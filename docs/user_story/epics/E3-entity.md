@@ -12,7 +12,7 @@ kinds of thing that world can hold.
  
 **As a** world owner
 **I want** my new world to already have a sensible set of entity types, each with the attributes that kind of thing usually needs
-**so that** I can start writing content immediately instead of designing categories and fields first.
+**so that** I can start writing content immediately.
  
 ### Acceptance criteria
 - [ ] Given I have just created a world, when I open it, then it already contains a default set of entity types.
@@ -43,7 +43,7 @@ kinds of thing that world can hold.
  
 **As a** world owner
 **I want** to rename an entity type
-**so that** the categories keep matching the language of my setting as it develops.
+**so that** the categories match the language of my setting.
  
 ### Acceptance criteria
 - [ ] Given a type exists, when I rename it, then the new name is shown everywhere that type appears, and its entities are unaffected.
@@ -76,7 +76,7 @@ kinds of thing that world can hold.
  
 **As a** world owner
 **I want** to rename or remove an attribute on a type
-**so that** I can correct the structure as I work out what the setting actually needs.
+**so that** I can fix the structure as the setting develops.
  
 ### Acceptance criteria *(provisional)*
 - [ ] Given a type has an attribute, when I rename it, then the new name is shown on every entity of that type and the values already recorded are unaffected.
@@ -92,7 +92,7 @@ kinds of thing that world can hold.
  
 **As a** world contributor
 **I want** to create an entity under one of my world's types, with a name, a short summary and its attributes
-**so that** the setting starts to have actual content in it.
+**so that** the world starts to have content in it.
  
 ### Acceptance criteria
 - [ ] Given a world has entity types, when I create an entity under a type with a name, then it is saved and I am taken to it.
@@ -120,7 +120,7 @@ kinds of thing that world can hold.
  
 **As a** world contributor
 **I want** to write a longer description on an entity, with formatting and images
-**so that** the entity holds the actual detail of the setting rather than a one-line summary.
+**so that** the entity carries the real detail of the setting.
  
 ### Acceptance criteria
 - [ ] Given I open an entity, when I write its description, then I can use basic formatting such as headings, bold and lists.
@@ -164,10 +164,10 @@ kinds of thing that world can hold.
  
 **As a** world contributor
 **I want** to keep notes and unrevealed details on an entity, separate from its description
-**so that** I can record plot secrets and working ideas without publishing them with the rest of the world.
+**so that** unrevealed details are not published with the rest of the world.
  
 ### Acceptance criteria *(provisional)*
 - [ ] Given I open an entity, when I write in its notes, then they are saved and shown in a section distinct from the description.
 - [ ] Given an entity has notes, when the entity is shown to anyone outside the world's contributors, then the notes are not included.
 ### Requires clarification
-- Whether this is wanted at all. 
+- Whether this is wanted at all.
