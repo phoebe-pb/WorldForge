@@ -16,7 +16,7 @@ router = APIRouter()
 def register(payload: UserCreate, db: Session = Depends(get_db)):
     user = User(
         email=payload.email.lower(),
-        display_name=payload.display_name,
+        username=payload.display_name,
         password_hash=hash_password(payload.password),
     )
     db.add(user)

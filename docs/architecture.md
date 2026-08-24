@@ -109,13 +109,17 @@ Core Neon PostgreSQL tables:
 - `users`: account identity, password hash, timestamps.
 - `worlds`: independent world workspaces.
 - `world_members`: user access to each world with role: owner, co_owner, editor, viewer.
-- `entity_types`: predefined or owner-selected layers/types inside a world.
-- `entities`: structured world objects with title, summary, body, and JSON attributes.
+- `entity_type_templates`: global predefined entity type templates.
+- `entity_type_fields`: structured field definitions for each template.
+- `world_entity_types`: predefined or custom entity types enabled inside a world.
+- `entities`: structured world objects with name, summary, JSON attributes, soft-delete state, and version pointer.
 - `entity_versions`: historical snapshots for rollback and review.
 - `entity_relationships`: predefined relationship edges between entities.
-- `change_proposals`: submitted edits waiting for owner/co-owner approval.
-- `ai_generations`: generated lore drafts and accepted output tracking.
-- `entity_locks`: edit locks to avoid concurrent conflicts.
+- `relationship_versions`: historical relationship snapshots.
+- `entity_change_proposals`: submitted entity edits waiting for owner/co-owner approval.
+- `relationship_change_proposals`: submitted relationship edits waiting for owner/co-owner approval.
+- `forum_threads` and `forum_posts`: world-level discussion data.
+- `ai_generations`: generated text/image drafts and accepted/rejected output tracking.
 
 ## Permission Model
 

@@ -16,9 +16,14 @@ class Base(DeclarativeBase):
 
 
 def init_db() -> None:
-    import app.models  # noqa: F401
+    from app.models import seed_entity_type_templates
 
     Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_entity_type_templates(db)
+    finally:
+        db.close()
 
 
 def get_db() -> Generator:

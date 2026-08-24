@@ -5,12 +5,17 @@ from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
 from app.models import (
     AiGeneration,
-    ChangeProposal,
     Entity,
-    EntityLock,
+    EntityChangeProposal,
     EntityRelationship,
+    EntityTypeKind,
+    EntityTypeTemplate,
     EntityType,
     EntityVersion,
+    ForumPost,
+    ForumThread,
+    RelationshipChangeProposal,
+    RelationshipVersion,
     User,
     World,
     WorldMember,
@@ -20,8 +25,7 @@ from app.schemas import EntityTypeCreate, EntityTypeRead, WorldCreate, WorldRead
 
 
 router = APIRouter()
-OWNER_ROLES = {WorldRole.owner, WorldRole.co_owner}
-DEFAULT_ENTITY_TYPES = ["Character", "Location", "Faction", "Item", "Event"]
+OWNER_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
 
 
 @router.get("", response_model=list[WorldRead])
@@ -54,12 +58,21 @@ def create_world(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    world = World(name=payload.name, description=payload.description, created_by_id=current_user.id)
+    world = World(name=payload.name, summary=payload.description, created_by_id=current_user.id)
     db.add(world)
     db.flush()
-    db.add(WorldMember(world_id=world.id, user_id=current_user.id, role=WorldRole.owner))
-    for layer_order, type_name in enumerate(DEFAULT_ENTITY_TYPES, 1):
-        db.add(EntityType(world_id=world.id, name=type_name, layer_order=layer_order))
+    db.add(WorldMember(world_id=world.id, user_id=current_user.id, role=WorldRole.OWNER))
+    templates = db.query(EntityTypeTemplate).order_by(EntityTypeTemplate.display_name).all()
+    for template in templates:
+        db.add(
+            EntityType(
+                world_id=world.id,
+                template_id=template.id,
+                name=template.display_name,
+                type_kind=EntityTypeKind.PREDEFINED,
+                created_by_id=current_user.id,
+            )
+        )
     db.commit()
     db.refresh(world)
     return {
@@ -67,7 +80,7 @@ def create_world(
         "name": world.name,
         "description": world.description,
         "created_at": world.created_at,
-        "role": WorldRole.owner,
+        "role": WorldRole.OWNER,
     }
 
 
@@ -102,17 +115,30 @@ def delete_world(
         raise HTTPException(status_code=404, detail="World not found")
     entity_ids = [row[0] for row in db.query(Entity.id).filter(Entity.world_id == world_id).all()]
     db.query(AiGeneration).filter(AiGeneration.world_id == world_id).delete(synchronize_session=False)
+    relationship_ids = [
+        row[0] for row in db.query(EntityRelationship.id).filter(EntityRelationship.world_id == world_id).all()
+    ]
+    if relationship_ids:
+        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(RelationshipChangeProposal).filter(
+            RelationshipChangeProposal.relationship_id.in_(relationship_ids)
+        ).delete(synchronize_session=False)
     db.query(EntityRelationship).filter(EntityRelationship.world_id == world_id).delete(
         synchronize_session=False
     )
     if entity_ids:
-        db.query(EntityLock).filter(EntityLock.entity_id.in_(entity_ids)).delete(synchronize_session=False)
-        db.query(ChangeProposal).filter(ChangeProposal.entity_id.in_(entity_ids)).delete(
+        db.query(EntityChangeProposal).filter(EntityChangeProposal.entity_id.in_(entity_ids)).delete(
             synchronize_session=False
         )
         db.query(EntityVersion).filter(EntityVersion.entity_id.in_(entity_ids)).delete(
             synchronize_session=False
         )
+    thread_ids = [row[0] for row in db.query(ForumThread.id).filter(ForumThread.world_id == world_id).all()]
+    if thread_ids:
+        db.query(ForumPost).filter(ForumPost.thread_id.in_(thread_ids)).delete(synchronize_session=False)
+    db.query(ForumThread).filter(ForumThread.world_id == world_id).delete(synchronize_session=False)
     db.delete(world)
     db.commit()
     return None
@@ -128,7 +154,7 @@ def list_entity_types(
     return (
         db.query(EntityType)
         .filter(EntityType.world_id == world_id)
-        .order_by(EntityType.layer_order)
+        .order_by(EntityType.created_at)
         .all()
     )
 
@@ -141,7 +167,12 @@ def create_entity_type(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, OWNER_ROLES, db)
-    entity_type = EntityType(world_id=world_id, **payload.model_dump())
+    entity_type = EntityType(
+        world_id=world_id,
+        name=payload.name,
+        type_kind=EntityTypeKind.CUSTOM,
+        created_by_id=current_user.id,
+    )
     db.add(entity_type)
     db.commit()
     db.refresh(entity_type)
