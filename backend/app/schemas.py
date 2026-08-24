@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.models import WorldRole
+from app.models import WorldRole, WorldVisibility
 
 
 class Token(BaseModel):
@@ -55,16 +55,40 @@ class LocalPasswordResetRequest(BaseModel):
 class WorldCreate(BaseModel):
     name: str
     description: str = ""
+    visibility: WorldVisibility = WorldVisibility.PRIVATE
+    viewer_emails: list[EmailStr] = Field(default_factory=list)
+    editor_emails: list[EmailStr] = Field(default_factory=list)
+    co_owner_emails: list[EmailStr] = Field(default_factory=list)
+
+
+class WorldAccessUpdate(BaseModel):
+    visibility: WorldVisibility
+    viewer_emails: list[EmailStr] = Field(default_factory=list)
+    editor_emails: list[EmailStr] = Field(default_factory=list)
+    co_owner_emails: list[EmailStr] = Field(default_factory=list)
 
 
 class WorldRead(BaseModel):
     id: str
     name: str
     description: str
+    visibility: WorldVisibility = WorldVisibility.PRIVATE
     created_at: datetime
     role: WorldRole | None = None
 
     model_config = {"from_attributes": True}
+
+
+class WorldListResponse(BaseModel):
+    worlds: list[WorldRead]
+    total_world_count: int
+
+
+class WorldAccessRead(BaseModel):
+    visibility: WorldVisibility
+    viewer_emails: list[EmailStr]
+    editor_emails: list[EmailStr]
+    co_owner_emails: list[EmailStr]
 
 
 class EntityTypeCreate(BaseModel):

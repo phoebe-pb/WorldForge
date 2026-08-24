@@ -26,6 +26,11 @@ class WorldRole(str, enum.Enum):
     VIEWER = "viewer"
 
 
+class WorldVisibility(str, enum.Enum):
+    PRIVATE = "private"
+    PUBLIC = "public"
+
+
 class ProposalStatus(str, enum.Enum):
     PENDING = "pending"
     CONFLICT = "conflict"
@@ -106,6 +111,7 @@ class World(Base):
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     name: Mapped[str] = mapped_column(String(255), index=True)
     summary: Mapped[str] = mapped_column(Text, default="")
+    visibility: Mapped[str] = mapped_column(String(20), default=WorldVisibility.PRIVATE.value)
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

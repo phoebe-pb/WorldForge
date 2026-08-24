@@ -11,6 +11,7 @@ import {
   Settings,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
@@ -19,11 +20,13 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api
 
 type View = "home" | "worlds" | "agent" | "graph" | "collaboration";
 type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
+type WorldVisibility = "private" | "public";
 
 type World = {
   id: string;
   name: string;
   description: string;
+  visibility: WorldVisibility;
   role?: WorldRole;
 };
 
@@ -59,6 +62,12 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
+  const [totalWorldCount, setTotalWorldCount] = useState(0);
+  const [accessWorld, setAccessWorld] = useState<World | null>(null);
+  const [accessVisibility, setAccessVisibility] = useState<WorldVisibility>("private");
+  const [accessViewerEmails, setAccessViewerEmails] = useState("");
+  const [accessEditorEmails, setAccessEditorEmails] = useState("");
+  const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
 
   useEffect(() => {
     if (token) {
@@ -86,12 +95,14 @@ function App() {
     localStorage.removeItem("access_token");
     setToken("");
     setWorlds([]);
+    setTotalWorldCount(0);
     setSelectedWorld(null);
     setEntityTypes([]);
     setEntities([]);
     setActiveView("home");
     setWorkspaceMessage("");
     setMessage(reason);
+    closeAccessSettings();
   }
 
   async function api(path: string, options: RequestInit = {}) {
@@ -207,9 +218,11 @@ function App() {
   async function loadWorlds() {
     try {
       const result = await api("/worlds");
-      setWorlds(result);
-      if (result.length && !selectedWorld) {
-        await loadWorldDetails(result[0]);
+      const visibleWorlds = Array.isArray(result) ? result : result.worlds;
+      setWorlds(visibleWorlds);
+      setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
+      if (visibleWorlds.length && !selectedWorld) {
+        await loadWorldDetails(visibleWorlds[0]);
       }
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds");
@@ -240,6 +253,7 @@ function App() {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const visibility = String(data.get("visibility")) as WorldVisibility;
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
@@ -248,10 +262,15 @@ function App() {
         body: JSON.stringify({
           name: String(data.get("name")),
           description: String(data.get("description")),
+          visibility,
+          viewer_emails: parseEmailList(String(data.get("viewer_emails") || "")),
+          editor_emails: parseEmailList(String(data.get("editor_emails") || "")),
+          co_owner_emails: parseEmailList(String(data.get("co_owner_emails") || "")),
         }),
       });
       const ownedWorld = { ...world, role: world.role ?? "owner" };
       form.reset();
+      setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
       setWorkspaceMessage(`Created world "${ownedWorld.name}".`);
@@ -274,6 +293,7 @@ function App() {
       setWorkspaceMessage("");
       await api(`/worlds/${world.id}`, { method: "DELETE" });
       setWorlds((current) => current.filter((item) => item.id !== world.id));
+      setTotalWorldCount((current) => Math.max(0, current - 1));
       if (selectedWorld?.id === world.id) {
         setSelectedWorld(null);
         setEntityTypes([]);
@@ -310,6 +330,56 @@ function App() {
       setWorkspaceMessage(`Added entity "${entity.name}".`);
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function openAccessSettings(world: World) {
+    try {
+      setWorkspaceMessage("");
+      const access = await api(`/worlds/${world.id}/access`);
+      setAccessWorld(world);
+      setAccessVisibility(access.visibility);
+      setAccessViewerEmails(access.viewer_emails.join("\n"));
+      setAccessEditorEmails(access.editor_emails.join("\n"));
+      setAccessCoOwnerEmails(access.co_owner_emails.join("\n"));
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access");
+    }
+  }
+
+  function closeAccessSettings() {
+    setAccessWorld(null);
+    setAccessVisibility("private");
+    setAccessViewerEmails("");
+    setAccessEditorEmails("");
+    setAccessCoOwnerEmails("");
+  }
+
+  async function updateWorldAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessWorld) return;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      const world = await api(`/worlds/${accessWorld.id}/access`, {
+        method: "PUT",
+        body: JSON.stringify({
+          visibility: accessVisibility,
+          viewer_emails: parseEmailList(accessViewerEmails),
+          editor_emails: parseEmailList(accessEditorEmails),
+          co_owner_emails: parseEmailList(accessCoOwnerEmails),
+        }),
+      });
+      setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));
+      if (selectedWorld?.id === world.id) {
+        setSelectedWorld(world);
+      }
+      closeAccessSettings();
+      setWorkspaceMessage(`Updated access for "${world.name}".`);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access");
     } finally {
       setIsSubmitting(false);
     }
@@ -379,6 +449,13 @@ function App() {
         <form className="stack" onSubmit={createWorld}>
           <input name="name" placeholder="New world name" required />
           <textarea name="description" placeholder="World premise" />
+          <select name="visibility" defaultValue="private" aria-label="World visibility">
+            <option value="private">Private world</option>
+            <option value="public">Public world</option>
+          </select>
+          <textarea name="viewer_emails" className="compact-textarea" placeholder="Viewer emails" />
+          <textarea name="editor_emails" className="compact-textarea" placeholder="Editor emails" />
+          <textarea name="co_owner_emails" className="compact-textarea" placeholder="Co-owner emails" />
           <button type="submit" disabled={isSubmitting}><Plus size={16} /> Create world</button>
         </form>
         {workspaceMessage && <p className="sidebar-message">{workspaceMessage}</p>}
@@ -392,6 +469,7 @@ function App() {
         {activeView === "graph" && <ComingSoon icon={<Network />} title="Knowledge Graph" text="This area will visualize entity relationships and graph navigation once relationship APIs are expanded." />}
         {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." />}
       </section>
+      {accessWorld && renderAccessModal()}
     </main>
   );
 
@@ -425,7 +503,7 @@ function App() {
           </button>
         </section>
         <section className="summary-strip">
-          <div><strong>{worlds.length}</strong><span>Total worlds</span></div>
+          <div><strong>{totalWorldCount}</strong><span>Total worlds</span></div>
           <div><strong>{ownedWorlds.length}</strong><span>Owned</span></div>
           <div><strong>{editableWorlds.length}</strong><span>Editable</span></div>
           <div><strong>{viewOnlyWorlds.length}</strong><span>View only</span></div>
@@ -468,13 +546,19 @@ function App() {
                 <div className="detail-heading">
                   <div>
                     <span className="role-pill">{formatRole(selectedWorld.role)}</span>
+                    <span className="visibility-pill">{selectedWorld.visibility}</span>
                     <h2>{selectedWorld.name}</h2>
                     <p>{selectedWorld.description || "No description yet."}</p>
                   </div>
                   {(selectedWorld.role === "owner" || selectedWorld.role === "co_owner") && (
-                    <button className="danger-button" onClick={() => deleteWorld(selectedWorld)} disabled={isSubmitting}>
-                      <Trash2 size={16} /> Delete world
-                    </button>
+                    <div className="detail-actions">
+                      <button onClick={() => openAccessSettings(selectedWorld)} disabled={isSubmitting}>
+                        <Settings size={16} /> Access
+                      </button>
+                      <button className="danger-button" onClick={() => deleteWorld(selectedWorld)} disabled={isSubmitting}>
+                        <Trash2 size={16} /> Delete world
+                      </button>
+                    </div>
                   )}
                 </div>
                 <section className="entity-tools">
@@ -528,6 +612,49 @@ function App() {
       </section>
     );
   }
+
+  function renderAccessModal() {
+    return (
+      <div className="modal-backdrop" role="presentation" onMouseDown={closeAccessSettings}>
+        <section className="modal" role="dialog" aria-modal="true" aria-labelledby="access-title" onMouseDown={(event) => event.stopPropagation()}>
+          <div className="modal-heading">
+            <div>
+              <h2 id="access-title">World access</h2>
+              <p>{accessWorld?.name}</p>
+            </div>
+            <button type="button" className="icon-button" onClick={closeAccessSettings} aria-label="Close access settings">
+              <X size={18} />
+            </button>
+          </div>
+          <form className="access-form" onSubmit={updateWorldAccess}>
+            <label>
+              Visibility
+              <select value={accessVisibility} onChange={(event) => setAccessVisibility(event.target.value as WorldVisibility)}>
+                <option value="private">Private world</option>
+                <option value="public">Public world</option>
+              </select>
+            </label>
+            <label>
+              Viewers
+              <textarea value={accessViewerEmails} onChange={(event) => setAccessViewerEmails(event.target.value)} placeholder="viewer@example.com" />
+            </label>
+            <label>
+              Editors
+              <textarea value={accessEditorEmails} onChange={(event) => setAccessEditorEmails(event.target.value)} placeholder="editor@example.com" />
+            </label>
+            <label>
+              Co-owners
+              <textarea value={accessCoOwnerEmails} onChange={(event) => setAccessCoOwnerEmails(event.target.value)} placeholder="coowner@example.com" />
+            </label>
+            <div className="modal-actions">
+              <button type="button" className="secondary-action" onClick={closeAccessSettings}>Cancel</button>
+              <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving..." : "Save access"}</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    );
+  }
 }
 
 function ComingSoon({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
@@ -543,6 +670,13 @@ function ComingSoon({ icon, title, text }: { icon: ReactNode; title: string; tex
 function formatRole(role?: WorldRole) {
   if (!role) return "unknown";
   return role.replace("_", " ");
+}
+
+function parseEmailList(value: string) {
+  return value
+    .split(/[\s,;]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
