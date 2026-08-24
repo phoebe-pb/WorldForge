@@ -82,6 +82,18 @@ function App() {
   const editableWorlds = filteredWorlds.filter((world) => world.role === "editor");
   const viewOnlyWorlds = filteredWorlds.filter((world) => world.role === "viewer");
 
+  function clearSession(reason = "") {
+    localStorage.removeItem("access_token");
+    setToken("");
+    setWorlds([]);
+    setSelectedWorld(null);
+    setEntityTypes([]);
+    setEntities([]);
+    setActiveView("home");
+    setWorkspaceMessage("");
+    setMessage(reason);
+  }
+
   async function api(path: string, options: RequestInit = {}) {
     const response = await fetch(`${API_BASE}${path}`, {
       ...options,
@@ -92,6 +104,11 @@ function App() {
       },
     });
     if (!response.ok) {
+      if (response.status === 401 && !path.startsWith("/auth/")) {
+        const sessionMessage = "Your session has expired. Please log in again.";
+        clearSession(sessionMessage);
+        throw new Error(sessionMessage);
+      }
       const detail = await response.json().catch(() => ({}));
       throw new Error(formatApiError(detail.detail, response.statusText));
     }
@@ -299,12 +316,7 @@ function App() {
   }
 
   function logout() {
-    localStorage.removeItem("access_token");
-    setToken("");
-    setWorlds([]);
-    setSelectedWorld(null);
-    setMessage("");
-    setWorkspaceMessage("");
+    clearSession();
   }
 
   function switchMode(nextMode: "login" | "register") {
@@ -322,7 +334,7 @@ function App() {
             <button type="button" className={mode === "login" ? "active" : ""} onClick={() => switchMode("login")}>Login</button>
             <button type="button" className={mode === "register" ? "active" : ""} onClick={() => switchMode("register")}>Register</button>
           </div>
-          <form onSubmit={handleAuth} id="auth-form">
+          <form key={mode} onSubmit={handleAuth} id="auth-form">
             {mode === "register" && <input name="display_name" placeholder="Display name" required />}
             <input name="email" type="email" placeholder="Email" required />
             <input name="password" type="password" placeholder={mode === "login" ? "Password or new local password" : "Password"} required />
