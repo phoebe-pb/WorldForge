@@ -44,6 +44,12 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
+On macOS/Linux, activate the virtual environment with:
+
+```bash
+source .venv/bin/activate
+```
+
 On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup.
 
 The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
@@ -54,11 +60,13 @@ Frontend:
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 The frontend runs at `http://localhost:5173`.
+
+The frontend uses pnpm because `frontend/pnpm-lock.yaml` is committed for reproducible installs.
 
 Docker:
 

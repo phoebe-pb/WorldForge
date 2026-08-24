@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
-from app.models import AiGeneration, AiGenerationStatus, AiGenerationType, User, WorldRole
+from app.models import AiGeneration, AiGenerationStatus, AiGenerationType, Entity, User, WorldRole
 from app.schemas import AiGenerateRequest, AiGenerateResponse
 from app.services.llm_service import LLMService
 from app.services.world_context import build_world_context
@@ -25,6 +25,10 @@ def generate_lore(
         {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR},
         db,
     )
+    if payload.entity_id:
+        entity = db.get(Entity, payload.entity_id)
+        if not entity or entity.world_id != payload.world_id:
+            raise HTTPException(status_code=400, detail="Selected entity does not belong to this world")
     context = build_world_context(db, payload.world_id, payload.entity_id)
     generated_text = llm_service.generate_world_content(context, payload.prompt)
     generation = AiGeneration(
