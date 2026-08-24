@@ -94,6 +94,14 @@ class EntityCreate(BaseModel):
     attributes: dict = Field(default_factory=dict)
 
 
+class EntityUpdate(BaseModel):
+    entity_type_id: str
+    name: str
+    summary: str = ""
+    body: str = ""
+    attributes: dict = Field(default_factory=dict)
+
+
 class EntityRead(BaseModel):
     id: str
     world_id: str

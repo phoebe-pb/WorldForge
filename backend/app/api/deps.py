@@ -1,17 +1,18 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.security import ALGORITHM
-from app.models import WorldRole
-from app.store.json_store import store
+from app.db.session import get_db
+from app.models import User, WorldMember, WorldRole
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -25,7 +26,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     except JWTError as exc:
         raise credentials_error from exc
 
-    user = store.find_user_by_id(user_id)
+    user = db.get(User, user_id)
     if not user:
         raise credentials_error
     return user
@@ -35,9 +36,13 @@ def require_world_role(
     world_id: str,
     user_id: str,
     allowed_roles: set[WorldRole],
-) -> dict:
-    membership = store.get_membership(world_id, user_id)
-    allowed_values = {role.value for role in allowed_roles}
-    if not membership or membership["role"] not in allowed_values:
+    db: Session,
+) -> WorldMember:
+    membership = (
+        db.query(WorldMember)
+        .filter(WorldMember.world_id == world_id, WorldMember.user_id == user_id)
+        .first()
+    )
+    if not membership or membership.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Insufficient world permissions")
     return membership

@@ -25,7 +25,7 @@ flowchart LR
   API --> COLLAB["Collaboration Service"]
   API --> AI["AI Generation Service"]
   API --> SEARCH["Search Service"]
-  API --> DB[("PostgreSQL")]
+  API --> DB[("Neon-hosted PostgreSQL")]
   AI --> LLM["OpenAI / LLM API"]
   WORLD --> DB
   COLLAB --> DB
@@ -47,7 +47,7 @@ Main areas:
 
 ## Backend
 
-Technology: FastAPI. The current scaffold uses a local JSON store for fast prototyping. The intended production path is SQLAlchemy + PostgreSQL once the team confirms the final database choice.
+Technology: FastAPI with SQLAlchemy connected to Neon-hosted PostgreSQL.
 
 Main modules:
 
@@ -58,26 +58,53 @@ Main modules:
 - `ai`: build context from existing world data, call LLM, store generated drafts only after user acceptance.
 - `search`: first iteration keyword and ID search over worlds/entities.
 
-## Temporary Storage And Database Connection
+Current code organization:
 
-Current scaffold:
+```text
+backend/app/
+  main.py                    FastAPI app creation, CORS, and router registration.
+  schemas.py                 Pydantic request/response models used by API routes.
+  api/
+    deps.py                  Shared API dependencies such as current-user and role checks.
+    routes/
+      auth.py                Register, login, and local development password reset.
+      worlds.py              World CRUD, world membership checks, and entity type listing.
+      entities.py            Entity CRUD and entity version write-through.
+      ai.py                  AI generation endpoint and world-context handoff.
+  core/
+    config.py                Environment-driven app settings.
+    security.py              Password hashing and JWT helpers.
+  services/
+    llm_service.py           LLM provider boundary.
+    world_context.py         SQLAlchemy-oriented world context helper.
+  db/
+    session.py               SQLAlchemy engine, session dependency, and startup schema creation.
+  models.py                  SQLAlchemy models plus shared role/status enums.
+```
 
-- Runtime persistence uses `backend/data/dev_store.json`.
-- This keeps registration, login, world creation, entity types, entity creation, and AI drafts usable before the team decides the final database.
-- The JSON store is intentionally simple and should not be used as the final multi-user persistence layer.
+Backend contribution rules:
 
-Future database path:
+- Put request/response validation in `schemas.py`; do not define Pydantic models inside route handlers.
+- Put HTTP endpoints in `backend/app/api/routes/`, grouped by feature area.
+- Put shared auth/current-user/permission logic in `backend/app/api/deps.py`.
+- Keep persistence logic close to feature routes or move it into repositories when a feature grows beyond simple CRUD.
+- Put provider integrations and business services in `backend/app/services/`. Examples: LLM calls, context building, graph layout helpers, search indexing, or proposal workflow services.
+- Put environment and security helpers in `backend/app/core/`.
+- Do not add unrelated logic to `main.py`; it should remain app setup and router registration only.
+- If a new backend feature needs both API and storage changes, update the route, schema, store/repository, and docs together.
 
-The backend can later read `DATABASE_URL` from environment variables.
+## Neon Database Connection
 
-- Local default: `sqlite:///./worldbuilding.db` for quick development.
-- Team/deployment default: `postgresql+psycopg://worldbuilder:worldbuilder@db:5432/worldbuilding`.
+The production database will be Neon-hosted PostgreSQL. Neon provides a managed PostgreSQL database, so the backend can still use standard PostgreSQL features, SQLAlchemy models, and migration scripts through a normal `DATABASE_URL`.
 
-Before production, replace JSON persistence with proper database access and Alembic migrations.
+- Runtime persistence uses the SQLAlchemy models in `backend/app/models.py`.
+- Team database default: Neon PostgreSQL connection string stored in `DATABASE_URL`.
+- On startup, `backend/app/db/session.py` creates missing tables in the configured database.
+- Add Alembic migrations before production deployments that need tracked schema changes.
 
 ## Initial Data Model
 
-Core tables:
+Core Neon PostgreSQL tables:
 
 - `users`: account identity, password hash, timestamps.
 - `worlds`: independent world workspaces.
@@ -102,7 +129,7 @@ Core tables:
 Iteration 1:
 
 - Keyword search over world names, descriptions, entity names, summaries, and body text.
-- Relationship data stored as edges in SQL.
+- Relationship data stored as edges in Neon PostgreSQL tables.
 - Frontend can visualize graph from `/entities/{id}/relationships` or world-level graph endpoint.
 
 Later:

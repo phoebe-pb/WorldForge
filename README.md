@@ -10,8 +10,7 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 - Approval workflow placeholders for editor contributions
 - AI lore generation endpoint with user review before persistence
 - React frontend shell for login, world browsing, and entity creation
-- Temporary local JSON persistence while the final database choice is still open
-- PostgreSQL-ready architecture notes for the later database migration
+- Neon-hosted PostgreSQL persistence through SQLAlchemy
 
 ## Architecture
 
@@ -29,7 +28,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-During early prototyping, backend data is stored in ignored local file `backend/data/dev_store.json`. Use `backend/data/dev_store.example.json` as the empty template.
+Set `DATABASE_URL` to your Neon PostgreSQL connection string before starting the backend. On startup, the backend creates the SQLAlchemy tables in the configured database if they do not already exist.
 
 Frontend:
 
