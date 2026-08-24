@@ -45,6 +45,35 @@ Main areas:
 - Review queue: owners/co-owners approve or reject editor changes and AI drafts.
 - AI panel: request lore generation from selected world/entity context, review before saving.
 
+Current code organization:
+
+```text
+frontend/src/
+  App.tsx                    App shell, top-level state, view switching, and handler wiring.
+  types.ts                   Shared frontend domain types.
+  api/client.ts              Shared API request wrapper and response error formatting.
+  components/                Reusable UI components that are not full pages.
+    AuthPanel.tsx            Login, registration, and local password reset form.
+    Sidebar.tsx              Primary navigation, logout, and create-world form.
+    EntityEditModal.tsx      Entity edit dialog.
+    ComingSoon.tsx           Placeholder panel for reserved feature areas.
+  views/                     Full workspace views or page-level sections.
+    Dashboard.tsx            Main feature dashboard.
+    WorldManagement.tsx      World list, search/filter, entity creation, entity list controls.
+  styles.css                 Shared CSS for the current prototype UI.
+```
+
+Frontend contribution rules:
+
+- Do not add large feature UI directly into `App.tsx`.
+- `App.tsx` should stay responsible for app-level state, data loading, and passing callbacks into views/components.
+- Add new page-level features under `frontend/src/views/`, for example `AgentChat.tsx`, `KnowledgeGraph.tsx`, or `CollaborationCenter.tsx`.
+- Add reusable or repeated UI under `frontend/src/components/`, for example modals, list cards, toolbar controls, tabs, and empty states.
+- Add shared API functions in `frontend/src/api/` instead of calling `fetch` directly from many components.
+- Add shared domain types in `frontend/src/types.ts` or split into files under `frontend/src/types/` if the type file becomes too large.
+- Keep view files focused on rendering and local UI events. If a view starts owning complex async workflows, move that workflow into `App.tsx`, a custom hook, or an API module.
+- Keep CSS selectors grouped by feature in `styles.css` for now. If styling grows much larger, split into component/view CSS modules or feature CSS files.
+
 ## Backend
 
 Technology: FastAPI with SQLAlchemy connected to Neon-hosted PostgreSQL.
@@ -152,38 +181,6 @@ Later:
 6. Accepted output is stored as a new entity, entity update, or associated generation record.
 
 The first iteration should support text generation. Image generation and automated contradiction detection remain optional/future work.
-
-## Comparison With `ai-marking`
-
-Reusable ideas:
-
-- FastAPI app structure, router registration, CORS configuration.
-- Environment-based config using `.env`.
-- LLM service wrapper pattern.
-- Background or async workflow pattern for longer AI tasks.
-- Docker Compose split between backend and frontend.
-- Simple frontend API helper and form submission logic.
-
-Reusable code with adaptation:
-
-- `backend/config.py`: reuse the idea, but replace marking/upload settings with database, JWT, role, and LLM settings.
-- `backend/services/llm_service.py`: reuse the service boundary, but rewrite prompts for worldbuilding context instead of homework marking.
-- `docker-compose.yml` and `nginx.conf`: reuse deployment pattern, but add database and React/Vite build flow.
-- Frontend styling ideas are usable, but the existing page is upload-centric and does not include login despite the expectation.
-
-Not directly reusable:
-
-- PDF upload endpoint and polling result workflow.
-- PDF-to-Markdown, Markdown-to-PDF, and marking engine services.
-- Homework-specific prompt and mark extraction.
-- Upload storage layout.
-
-Key architectural differences:
-
-- This project is persistent and collaborative; it needs database-first design, permissions, version history, and approvals.
-- `ai-marking` is mostly a single job-processing pipeline; this platform is a multi-user workspace product.
-- This platform needs entity relationships and graph visualization; `ai-marking` does not.
-- Login cannot be directly copied because `ai-marking` has no real auth page or auth backend.
 
 ## Open Decisions
 

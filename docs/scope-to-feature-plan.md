@@ -45,14 +45,15 @@ Implemented now:
 - Delete world for owner/co-owner roles.
 - Search and role filter for worlds.
 - Entity setup display.
-- Create and list entities.
+- Create, list, edit, and delete entities.
+- Frontend split into app shell, reusable components, views, API client, and shared types.
 - Placeholder entry points for AI Agent, Knowledge Graph, and Collaboration Center.
 
 Reserved for later:
 
 - Member invitation and role editing UI.
 - Approval workflow.
-- Entity update/rollback.
+- Entity rollback and version history UI.
 - Relationship graph CRUD and visualization.
 - AI chatbot conversation history.
 
