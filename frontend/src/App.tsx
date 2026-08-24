@@ -2,19 +2,20 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Bot, Network, Users } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
-import { apiRequest } from "./api/client";
+import { requestApi } from "./api/client";
+import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
-import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
+import { Entity, EntityType, View, World, WorldAccess, WorldRole, WorldVisibility } from "./types";
+import { getPasswordError, parseEmailList } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
 import { WorldManagement } from "./views/WorldManagement";
-import { AuthMode, Entity, EntityType, View, World, WorldRole } from "./types";
 import "./styles.css";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
   const [worlds, setWorlds] = useState<World[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
@@ -25,7 +26,12 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
-  const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
+  const [totalWorldCount, setTotalWorldCount] = useState(0);
+  const [accessWorld, setAccessWorld] = useState<World | null>(null);
+  const [accessVisibility, setAccessVisibility] = useState<WorldVisibility>("private");
+  const [accessViewerEmails, setAccessViewerEmails] = useState("");
+  const [accessEditorEmails, setAccessEditorEmails] = useState("");
+  const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
 
   useEffect(() => {
     if (token) {
@@ -49,16 +55,22 @@ function App() {
   const editableWorlds = filteredWorlds.filter((world) => world.role === "editor");
   const viewOnlyWorlds = filteredWorlds.filter((world) => world.role === "viewer");
 
-  function api<T>(path: string, options: RequestInit = {}) {
-    return apiRequest<T>(path, token, options);
+  async function api<T = unknown>(path: string, options: RequestInit = {}) {
+    return requestApi<T>(path, token, options, clearSession);
   }
 
-  function getPasswordError(password: string) {
-    if (password.length < 8) return "Password must be at least 8 characters long.";
-    if (!/[a-z]/.test(password)) return "Password must include a lowercase letter.";
-    if (!/[A-Z]/.test(password)) return "Password must include an uppercase letter.";
-    if (!/[0-9]/.test(password)) return "Password must include a number.";
-    return "";
+  function clearSession(reason = "") {
+    localStorage.removeItem("access_token");
+    setToken("");
+    setWorlds([]);
+    setTotalWorldCount(0);
+    setSelectedWorld(null);
+    setEntityTypes([]);
+    setEntities([]);
+    setActiveView("home");
+    setWorkspaceMessage("");
+    setMessage(reason);
+    closeAccessSettings();
   }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
@@ -89,7 +101,10 @@ function App() {
       if (mode === "register") {
         await api("/auth/register", { method: "POST", body: JSON.stringify(payload) });
       }
-      const result = await api<{ access_token: string }>("/auth/login", { method: "POST", body: JSON.stringify(payload) });
+      const result = await api<{ access_token: string }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
       localStorage.setItem("access_token", result.access_token);
       setToken(result.access_token);
       setMessage("");
@@ -132,10 +147,12 @@ function App() {
 
   async function loadWorlds() {
     try {
-      const result = await api<World[]>("/worlds");
-      setWorlds(result);
-      if (result.length && !selectedWorld) {
-        await loadWorldDetails(result[0]);
+      const result = await api<{ worlds: World[]; total_world_count: number } | World[]>("/worlds");
+      const visibleWorlds = Array.isArray(result) ? result : result.worlds;
+      setWorlds(visibleWorlds);
+      setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
+      if (visibleWorlds.length && !selectedWorld) {
+        await loadWorldDetails(visibleWorlds[0]);
       }
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds");
@@ -166,6 +183,7 @@ function App() {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const visibility = String(data.get("visibility")) as WorldVisibility;
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
@@ -174,10 +192,15 @@ function App() {
         body: JSON.stringify({
           name: String(data.get("name")),
           description: String(data.get("description")),
+          visibility,
+          viewer_emails: parseEmailList(String(data.get("viewer_emails") || "")),
+          editor_emails: parseEmailList(String(data.get("editor_emails") || "")),
+          co_owner_emails: parseEmailList(String(data.get("co_owner_emails") || "")),
         }),
       });
       const ownedWorld = { ...world, role: world.role ?? "owner" };
       form.reset();
+      setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
       setWorkspaceMessage(`Created world "${ownedWorld.name}".`);
@@ -198,13 +221,13 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
-      await api<null>(`/worlds/${world.id}`, { method: "DELETE" });
+      await api(`/worlds/${world.id}`, { method: "DELETE" });
       setWorlds((current) => current.filter((item) => item.id !== world.id));
+      setTotalWorldCount((current) => Math.max(0, current - 1));
       if (selectedWorld?.id === world.id) {
         setSelectedWorld(null);
         setEntityTypes([]);
         setEntities([]);
-        setEditingEntity(null);
       }
       setWorkspaceMessage(`Deleted world "${world.name}".`);
     } catch (error) {
@@ -242,64 +265,61 @@ function App() {
     }
   }
 
-  async function updateEntity(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    if (!editingEntity || !selectedWorld) return;
-    const data = new FormData(form);
+  async function openAccessSettings(world: World) {
     try {
-      setIsSubmitting(true);
       setWorkspaceMessage("");
-      const entity = await api<Entity>(`/entities/${editingEntity.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          entity_type_id: String(data.get("entity_type_id")),
-          name: String(data.get("name")),
-          summary: String(data.get("summary")),
-          body: String(data.get("body")),
-          attributes: editingEntity.attributes ?? {},
-        }),
-      });
-      setEntities((current) => current.map((item) => (item.id === entity.id ? entity : item)));
-      setEditingEntity(null);
-      form.reset();
-      setWorkspaceMessage(`Updated entity "${entity.name}".`);
+      const access = await api<WorldAccess>(`/worlds/${world.id}/access`);
+      setAccessWorld(world);
+      setAccessVisibility(access.visibility);
+      setAccessViewerEmails(access.viewer_emails.join("\n"));
+      setAccessEditorEmails(access.editor_emails.join("\n"));
+      setAccessCoOwnerEmails(access.co_owner_emails.join("\n"));
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update entity");
-    } finally {
-      setIsSubmitting(false);
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access");
     }
   }
 
-  async function deleteEntity(entity: Entity) {
-    const confirmed = window.confirm(`Delete entity "${entity.name}"?`);
-    if (!confirmed) return;
+  function closeAccessSettings() {
+    setAccessWorld(null);
+    setAccessVisibility("private");
+    setAccessViewerEmails("");
+    setAccessEditorEmails("");
+    setAccessCoOwnerEmails("");
+  }
+
+  async function updateWorldAccess(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accessWorld) return;
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
-      await api<null>(`/entities/${entity.id}`, { method: "DELETE" });
-      setEntities((current) => current.filter((item) => item.id !== entity.id));
-      if (editingEntity?.id === entity.id) {
-        setEditingEntity(null);
+      const world = await api<World>(`/worlds/${accessWorld.id}/access`, {
+        method: "PUT",
+        body: JSON.stringify({
+          visibility: accessVisibility,
+          viewer_emails: parseEmailList(accessViewerEmails),
+          editor_emails: parseEmailList(accessEditorEmails),
+          co_owner_emails: parseEmailList(accessCoOwnerEmails),
+        }),
+      });
+      setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));
+      if (selectedWorld?.id === world.id) {
+        setSelectedWorld(world);
       }
-      setWorkspaceMessage(`Deleted entity "${entity.name}".`);
+      closeAccessSettings();
+      setWorkspaceMessage(`Updated access for "${world.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not delete entity");
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access");
     } finally {
       setIsSubmitting(false);
     }
   }
 
   function logout() {
-    localStorage.removeItem("access_token");
-    setToken("");
-    setWorlds([]);
-    setSelectedWorld(null);
-    setMessage("");
-    setWorkspaceMessage("");
+    clearSession();
   }
 
-  function switchMode(nextMode: AuthMode) {
+  function switchMode(nextMode: "login" | "register") {
     setMode(nextMode);
     setMessage("");
   }
@@ -307,11 +327,11 @@ function App() {
   if (!token) {
     return (
       <AuthPanel
-        mode={mode}
-        message={message}
         isSubmitting={isSubmitting}
-        onAuth={handleAuth}
+        message={message}
+        mode={mode}
         onResetLocalPassword={resetLocalPassword}
+        onSubmit={handleAuth}
         onSwitchMode={switchMode}
       />
     );
@@ -321,74 +341,61 @@ function App() {
     <main className="app-shell">
       <Sidebar
         activeView={activeView}
-        workspaceMessage={workspaceMessage}
         isSubmitting={isSubmitting}
-        onViewChange={setActiveView}
+        message={workspaceMessage}
         onCreateWorld={createWorld}
         onLogout={logout}
+        onSetActiveView={setActiveView}
       />
-
       <section className="workspace">
         {activeView === "home" && (
           <Dashboard
-            worlds={worlds}
-            ownedCount={ownedWorlds.length}
-            editableCount={editableWorlds.length}
-            viewOnlyCount={viewOnlyWorlds.length}
-            onViewChange={setActiveView}
+            editableWorldCount={editableWorlds.length}
+            ownedWorldCount={ownedWorlds.length}
+            totalWorldCount={totalWorldCount}
+            viewOnlyWorldCount={viewOnlyWorlds.length}
+            onSetActiveView={setActiveView}
           />
         )}
         {activeView === "worlds" && (
           <WorldManagement
-            ownedWorlds={ownedWorlds}
             editableWorlds={editableWorlds}
-            viewOnlyWorlds={viewOnlyWorlds}
-            selectedWorld={selectedWorld}
-            entityTypes={entityTypes}
             entities={entities}
-            searchQuery={searchQuery}
-            roleFilter={roleFilter}
-            isSubmitting={isSubmitting}
-            onSearchChange={setSearchQuery}
-            onRoleFilterChange={setRoleFilter}
-            onSelectWorld={selectWorld}
-            onDeleteWorld={deleteWorld}
-            onCreateEntity={createEntity}
-            onEditEntity={setEditingEntity}
-            onDeleteEntity={deleteEntity}
-          />
-        )}
-        {activeView === "agent" && (
-          <ComingSoon
-            icon={<Bot />}
-            title="AI Agent Chatbot"
-            text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review."
-          />
-        )}
-        {activeView === "graph" && (
-          <ComingSoon
-            icon={<Network />}
-            title="Knowledge Graph"
-            text="This area will visualize entity relationships and graph navigation once relationship APIs are expanded."
-          />
-        )}
-        {activeView === "collaboration" && (
-          <ComingSoon
-            icon={<Users />}
-            title="Collaboration Center"
-            text="This area will show editor proposals, approvals, version history, and permission management."
-          />
-        )}
-        {editingEntity && (
-          <EntityEditModal
-            entity={editingEntity}
             entityTypes={entityTypes}
             isSubmitting={isSubmitting}
-            onClose={() => setEditingEntity(null)}
-            onSubmit={updateEntity}
+            ownedWorlds={ownedWorlds}
+            roleFilter={roleFilter}
+            searchQuery={searchQuery}
+            selectedWorld={selectedWorld}
+            viewOnlyWorlds={viewOnlyWorlds}
+            onCreateEntity={createEntity}
+            onDeleteWorld={deleteWorld}
+            onOpenAccessSettings={openAccessSettings}
+            onSelectWorld={selectWorld}
+            onSetRoleFilter={setRoleFilter}
+            onSetSearchQuery={setSearchQuery}
           />
         )}
+        {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
+        {activeView === "graph" && <ComingSoon icon={<Network />} title="Knowledge Graph" text="This area will visualize entity relationships and graph navigation once relationship APIs are expanded." />}
+        {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." />}
       </section>
+      {accessWorld && (
+        <AccessModal
+          coOwnerEmails={accessCoOwnerEmails}
+          editorEmails={accessEditorEmails}
+          isSubmitting={isSubmitting}
+          viewerEmails={accessViewerEmails}
+          visibility={accessVisibility}
+          world={accessWorld}
+          onClose={closeAccessSettings}
+          onSetCoOwnerEmails={setAccessCoOwnerEmails}
+          onSetEditorEmails={setAccessEditorEmails}
+          onSetViewerEmails={setAccessViewerEmails}
+          onSetVisibility={setAccessVisibility}
+          onSubmit={updateWorldAccess}
+        />
+      )}
     </main>
   );
 }

@@ -10,14 +10,29 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 - Approval workflow placeholders for editor contributions
 - AI lore generation endpoint with user review before persistence
 - React frontend shell for login, world browsing, and entity creation
-- Temporary local JSON persistence while the final database choice is still open
-- PostgreSQL-ready architecture notes for the later database migration
+- Neon-hosted PostgreSQL persistence through SQLAlchemy
 
 ## Architecture
 
 See `docs/architecture.md` for the initial system design, database model, and comparison with the existing `ai-marking` project.
 
 ## Run Locally
+
+### 1. Create the environment file
+
+The backend now connects to the shared Neon PostgreSQL database. Before running the app, create a local `.env` file from `.env.example`:
+
+```bash
+copy .env.example .env
+```
+
+Ask a teammate with Neon access for the real `DATABASE_URL` value and paste it into `.env`. This file is intentionally not committed to GitHub because it contains the database connection string and password.
+
+If you need to work directly in the Neon console, send your email to the project owner so they can add you to the Neon project.
+
+The backend reads `.env` from the repository root or from `backend/.env`, so either location works. Keeping it in the repository root is recommended.
+
+### 2. Start the backend
 
 Backend:
 
@@ -29,15 +44,29 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-During early prototyping, backend data is stored in ignored local file `backend/data/dev_store.json`. Use `backend/data/dev_store.example.json` as the empty template.
+On macOS/Linux, activate the virtual environment with:
+
+```bash
+source .venv/bin/activate
+```
+
+On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup.
+
+The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
+
+### 3. Start the frontend
 
 Frontend:
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
+
+The frontend runs at `http://localhost:5173`.
+
+The frontend uses pnpm because `frontend/pnpm-lock.yaml` is committed for reproducible installs.
 
 Docker:
 
@@ -47,4 +76,10 @@ docker compose up --build
 
 ## Environment
 
-Copy `.env.example` to `.env` and update the values.
+Copy `.env.example` to `.env` and update the values. At minimum, local development needs:
+
+- `DATABASE_URL`: the Neon PostgreSQL connection string
+- `SECRET_KEY`: any local development secret string
+- `FRONTEND_ORIGIN`: usually `http://localhost:5173`
+
+Do not commit `.env`.

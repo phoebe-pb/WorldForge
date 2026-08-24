@@ -1,24 +1,22 @@
 import { FormEvent } from "react";
 import { BookOpen } from "lucide-react";
 
-import { AuthMode } from "../types";
-
 type AuthPanelProps = {
-  mode: AuthMode;
-  message: string;
   isSubmitting: boolean;
-  onAuth: (event: FormEvent<HTMLFormElement>) => void;
+  message: string;
+  mode: "login" | "register";
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSwitchMode: (mode: "login" | "register") => void;
   onResetLocalPassword: (form: HTMLFormElement | null) => void;
-  onSwitchMode: (mode: AuthMode) => void;
 };
 
 export function AuthPanel({
-  mode,
-  message,
   isSubmitting,
-  onAuth,
-  onResetLocalPassword,
+  message,
+  mode,
+  onSubmit,
   onSwitchMode,
+  onResetLocalPassword,
 }: AuthPanelProps) {
   return (
     <main className="auth-shell">
@@ -26,14 +24,10 @@ export function AuthPanel({
         <BookOpen aria-hidden="true" />
         <h1>Worldbuilding Platform</h1>
         <div className="segmented">
-          <button type="button" className={mode === "login" ? "active" : ""} onClick={() => onSwitchMode("login")}>
-            Login
-          </button>
-          <button type="button" className={mode === "register" ? "active" : ""} onClick={() => onSwitchMode("register")}>
-            Register
-          </button>
+          <button type="button" className={mode === "login" ? "active" : ""} onClick={() => onSwitchMode("login")}>Login</button>
+          <button type="button" className={mode === "register" ? "active" : ""} onClick={() => onSwitchMode("register")}>Register</button>
         </div>
-        <form onSubmit={onAuth} id="auth-form">
+        <form key={mode} onSubmit={onSubmit} id="auth-form">
           {mode === "register" && <input name="display_name" placeholder="Display name" required />}
           <input name="email" type="email" placeholder="Email" required />
           <input name="password" type="password" placeholder={mode === "login" ? "Password or new local password" : "Password"} required />
@@ -49,12 +43,7 @@ export function AuthPanel({
           {mode === "login" && (
             <>
               <p className="password-rule">If this local test account will not log in, enter a new strong password and use reset.</p>
-              <button
-                type="button"
-                className="secondary-action"
-                disabled={isSubmitting}
-                onClick={(event) => onResetLocalPassword(event.currentTarget.form)}
-              >
+              <button type="button" className="secondary-action" disabled={isSubmitting} onClick={(event) => onResetLocalPassword(event.currentTarget.form)}>
                 Reset local password
               </button>
             </>

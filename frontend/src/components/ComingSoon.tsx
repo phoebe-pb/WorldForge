@@ -2,11 +2,11 @@ import { ReactNode } from "react";
 
 type ComingSoonProps = {
   icon: ReactNode;
-  title: string;
   text: string;
+  title: string;
 };
 
-export function ComingSoon({ icon, title, text }: ComingSoonProps) {
+export function ComingSoon({ icon, text, title }: ComingSoonProps) {
   return (
     <div className="coming-soon">
       {icon}

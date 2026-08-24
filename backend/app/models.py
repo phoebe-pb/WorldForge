@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -12,6 +12,7 @@ from app.db.session import Base
 
 
 JsonType = JSON().with_variant(JSONB, "postgresql")
+UuidType = Uuid(as_uuid=False)
 
 
 def new_id() -> str:
@@ -19,37 +20,99 @@ def new_id() -> str:
 
 
 class WorldRole(str, enum.Enum):
-    owner = "owner"
-    co_owner = "co_owner"
-    editor = "editor"
-    viewer = "viewer"
+    OWNER = "owner"
+    CO_OWNER = "co_owner"
+    EDITOR = "editor"
+    VIEWER = "viewer"
+
+
+class WorldVisibility(str, enum.Enum):
+    PRIVATE = "private"
+    PUBLIC = "public"
 
 
 class ProposalStatus(str, enum.Enum):
-    pending = "pending"
-    approved = "approved"
-    rejected = "rejected"
+    PENDING = "pending"
+    CONFLICT = "conflict"
+    RESOLVED = "resolved"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class EntityTypeKind(str, enum.Enum):
+    PREDEFINED = "predefined"
+    CUSTOM = "custom"
+
+
+class EntityFieldDataType(str, enum.Enum):
+    TEXT = "text"
+    INTEGER = "integer"
+    DECIMAL = "decimal"
+    BOOLEAN = "boolean"
+    DATE = "date"
+    SELECT = "select"
+
+
+class ProposalAction(str, enum.Enum):
+    CREATE = "create"
+    UPDATE = "update"
+    DELETE = "delete"
+    ROLLBACK = "rollback"
+
+
+class CommitSource(str, enum.Enum):
+    DIRECT = "direct"
+    APPROVED_PROPOSAL = "approved_proposal"
+
+
+class AiGenerationType(str, enum.Enum):
+    TEXT = "text"
+    IMAGE = "image"
+
+
+class AiGenerationStatus(str, enum.Enum):
+    DRAFT = "draft"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+member_role_enum = Enum(WorldRole, name="member_role")
+proposal_status_enum = Enum(ProposalStatus, name="proposal_status")
+entity_type_kind_enum = Enum(EntityTypeKind, name="entity_type_kind")
+entity_field_data_type_enum = Enum(EntityFieldDataType, name="entity_field_data_type")
+proposal_action_enum = Enum(ProposalAction, name="proposal_action")
+commit_source_enum = Enum(CommitSource, name="commit_source")
+ai_generation_type_enum = Enum(AiGenerationType, name="ai_generation_type")
+ai_generation_status_enum = Enum(AiGenerationStatus, name="ai_generation_status")
 
 
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
-    display_name: Mapped[str] = mapped_column(String(120))
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
     memberships: Mapped[list["WorldMember"]] = relationship(back_populates="user")
+
+    @property
+    def display_name(self) -> str:
+        return self.username
 
 
 class World(Base):
     __tablename__ = "worlds"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    name: Mapped[str] = mapped_column(String(160), index=True)
-    description: Mapped[str] = mapped_column(Text, default="")
-    created_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(255), index=True)
+    summary: Mapped[str] = mapped_column(Text, default="")
+    visibility: Mapped[str] = mapped_column(String(20), default=WorldVisibility.PRIVATE.value)
+    created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -59,47 +122,106 @@ class World(Base):
     entity_types: Mapped[list["EntityType"]] = relationship(back_populates="world", cascade="all, delete-orphan")
     entities: Mapped[list["Entity"]] = relationship(back_populates="world", cascade="all, delete-orphan")
 
+    @property
+    def description(self) -> str:
+        return self.summary
+
 
 class WorldMember(Base):
     __tablename__ = "world_members"
-    __table_args__ = (UniqueConstraint("world_id", "user_id", name="uq_world_member"),)
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    world_id: Mapped[str] = mapped_column(ForeignKey("worlds.id"))
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    role: Mapped[WorldRole] = mapped_column(Enum(WorldRole), default=WorldRole.viewer)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), primary_key=True)
+    user_id: Mapped[str] = mapped_column(UuidType, ForeignKey("users.id"), primary_key=True)
+    role: Mapped[WorldRole] = mapped_column(member_role_enum, default=WorldRole.VIEWER)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     world: Mapped["World"] = relationship(back_populates="members")
     user: Mapped["User"] = relationship(back_populates="memberships")
 
 
-class EntityType(Base):
-    __tablename__ = "entity_types"
-    __table_args__ = (UniqueConstraint("world_id", "name", name="uq_entity_type_name_per_world"),)
+class EntityTypeTemplate(Base):
+    __tablename__ = "entity_type_templates"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    world_id: Mapped[str] = mapped_column(ForeignKey("worlds.id"))
-    name: Mapped[str] = mapped_column(String(100))
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    key: Mapped[str] = mapped_column(String(50), unique=True, index=True)
+    display_name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     description: Mapped[str] = mapped_column(Text, default="")
-    layer_order: Mapped[int] = mapped_column(default=0)
-    field_schema: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+
+    fields: Mapped[list["EntityTypeField"]] = relationship(back_populates="template", cascade="all, delete-orphan")
+    world_entity_types: Mapped[list["EntityType"]] = relationship(back_populates="template")
+
+
+class EntityTypeField(Base):
+    __tablename__ = "entity_type_fields"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    template_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entity_type_templates.id"))
+    field_key: Mapped[str] = mapped_column(String(100))
+    display_name: Mapped[str] = mapped_column(String(150))
+    data_type: Mapped[EntityFieldDataType] = mapped_column(entity_field_data_type_enum)
+    required: Mapped[bool] = mapped_column(Boolean, default=False)
+    display_order: Mapped[int] = mapped_column(Integer, default=0)
+    options_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+
+    template: Mapped["EntityTypeTemplate"] = relationship(back_populates="fields")
+
+
+class EntityType(Base):
+    __tablename__ = "world_entity_types"
+    __table_args__ = (UniqueConstraint("world_id", "name", name="uq_world_entity_type_name_per_world"),)
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    template_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entity_type_templates.id"), nullable=True)
+    name: Mapped[str] = mapped_column(String(100))
+    type_kind: Mapped[EntityTypeKind] = mapped_column(entity_type_kind_enum, default=EntityTypeKind.CUSTOM)
+    created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 
     world: Mapped["World"] = relationship(back_populates="entity_types")
+    template: Mapped["EntityTypeTemplate | None"] = relationship(back_populates="world_entity_types")
     entities: Mapped[list["Entity"]] = relationship(back_populates="entity_type")
+
+    @property
+    def description(self) -> str:
+        return self.template.description if self.template else ""
+
+    @property
+    def layer_order(self) -> int:
+        return 0
+
+    @property
+    def field_schema(self) -> dict:
+        if not self.template:
+            return {}
+        return {
+            field.field_key: {
+                "display_name": field.display_name,
+                "data_type": field.data_type.value,
+                "required": field.required,
+                "display_order": field.display_order,
+                "options": field.options_json,
+            }
+            for field in sorted(self.template.fields, key=lambda item: item.display_order)
+        }
 
 
 class Entity(Base):
     __tablename__ = "entities"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    world_id: Mapped[str] = mapped_column(ForeignKey("worlds.id"), index=True)
-    entity_type_id: Mapped[str] = mapped_column(ForeignKey("entity_types.id"))
-    name: Mapped[str] = mapped_column(String(160), index=True)
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    entity_type_id: Mapped[str] = mapped_column(UuidType, ForeignKey("world_entity_types.id"))
+    name: Mapped[str] = mapped_column(String(255), index=True)
     summary: Mapped[str] = mapped_column(Text, default="")
-    body: Mapped[str] = mapped_column(Text, default="")
-    attributes: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
-    created_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    current_version: Mapped[int] = mapped_column(default=1)
+    attributes_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+    current_version_no: Mapped[int] = mapped_column(Integer, default=1)
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
+    updated_by_id: Mapped[str] = mapped_column("updated_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -109,16 +231,47 @@ class Entity(Base):
     entity_type: Mapped["EntityType"] = relationship(back_populates="entities")
     versions: Mapped[list["EntityVersion"]] = relationship(back_populates="entity", cascade="all, delete-orphan")
 
+    @property
+    def attributes(self) -> dict:
+        return {key: value for key, value in (self.attributes_json or {}).items() if key != "_body"}
+
+    @attributes.setter
+    def attributes(self, value: dict) -> None:
+        body = self.body
+        self.attributes_json = dict(value or {})
+        if body:
+            self.attributes_json["_body"] = body
+
+    @property
+    def body(self) -> str:
+        return (self.attributes_json or {}).get("_body", "")
+
+    @body.setter
+    def body(self, value: str) -> None:
+        data = dict(self.attributes_json or {})
+        if value:
+            data["_body"] = value
+        else:
+            data.pop("_body", None)
+        self.attributes_json = data
+
+    @property
+    def current_version(self) -> int:
+        return self.current_version_no
+
 
 class EntityVersion(Base):
     __tablename__ = "entity_versions"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id"))
-    version_number: Mapped[int]
-    snapshot: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
-    created_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    entity_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entities.id"))
+    version_no: Mapped[int] = mapped_column(Integer)
+    snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+    action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
+    commit_source: Mapped[CommitSource] = mapped_column(commit_source_enum)
+    approved_proposal_id: Mapped[str | None] = mapped_column(UuidType, nullable=True)
+    saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     entity: Mapped["Entity"] = relationship(back_populates="versions")
 
@@ -126,46 +279,147 @@ class EntityVersion(Base):
 class EntityRelationship(Base):
     __tablename__ = "entity_relationships"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    world_id: Mapped[str] = mapped_column(ForeignKey("worlds.id"), index=True)
-    source_entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id"))
-    target_entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id"))
-    relationship_type: Mapped[str] = mapped_column(String(80))
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    source_entity_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entities.id"))
+    target_entity_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entities.id"))
+    label: Mapped[str] = mapped_column(String(150))
     description: Mapped[str] = mapped_column(Text, default="")
-
-
-class ChangeProposal(Base):
-    __tablename__ = "change_proposals"
-
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id"))
-    submitted_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    status: Mapped[ProposalStatus] = mapped_column(Enum(ProposalStatus), default=ProposalStatus.pending)
-    proposed_snapshot: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
-    reviewer_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
-    review_note: Mapped[str] = mapped_column(Text, default="")
+    current_version_no: Mapped[int] = mapped_column(Integer, default=1)
+    is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
+    updated_by_id: Mapped[str] = mapped_column("updated_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class RelationshipVersion(Base):
+    __tablename__ = "relationship_versions"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    relationship_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entity_relationships.id"))
+    version_no: Mapped[int] = mapped_column(Integer)
+    snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+    action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
+    commit_source: Mapped[CommitSource] = mapped_column(commit_source_enum)
+    approved_proposal_id: Mapped[str | None] = mapped_column(UuidType, nullable=True)
+    saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EntityChangeProposal(Base):
+    __tablename__ = "entity_change_proposals"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    entity_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entities.id"), nullable=True)
+    submitted_by_id: Mapped[str] = mapped_column("submitted_by", UuidType, ForeignKey("users.id"))
+    action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
+    base_version_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    proposed_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+    resolved_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    status: Mapped[ProposalStatus] = mapped_column(proposal_status_enum, default=ProposalStatus.PENDING)
+    reviewed_by_id: Mapped[str | None] = mapped_column("reviewed_by", UuidType, ForeignKey("users.id"), nullable=True)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class RelationshipChangeProposal(Base):
+    __tablename__ = "relationship_change_proposals"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    relationship_id: Mapped[str | None] = mapped_column(
+        UuidType, ForeignKey("entity_relationships.id"), nullable=True
+    )
+    submitted_by_id: Mapped[str] = mapped_column("submitted_by", UuidType, ForeignKey("users.id"))
+    action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
+    base_version_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    proposed_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+    resolved_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    status: Mapped[ProposalStatus] = mapped_column(proposal_status_enum, default=ProposalStatus.PENDING)
+    reviewed_by_id: Mapped[str | None] = mapped_column("reviewed_by", UuidType, ForeignKey("users.id"), nullable=True)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ForumThread(Base):
+    __tablename__ = "forum_threads"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    posts: Mapped[list["ForumPost"]] = relationship(back_populates="thread", cascade="all, delete-orphan")
+
+
+class ForumPost(Base):
+    __tablename__ = "forum_posts"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    thread_id: Mapped[str] = mapped_column(UuidType, ForeignKey("forum_threads.id"))
+    author_id: Mapped[str] = mapped_column(UuidType, ForeignKey("users.id"))
+    parent_post_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("forum_posts.id"), nullable=True)
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    thread: Mapped["ForumThread"] = relationship(back_populates="posts")
 
 
 class AiGeneration(Base):
     __tablename__ = "ai_generations"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    world_id: Mapped[str] = mapped_column(ForeignKey("worlds.id"), index=True)
-    entity_id: Mapped[str | None] = mapped_column(ForeignKey("entities.id"), nullable=True)
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    entity_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entities.id"), nullable=True)
+    requested_by_id: Mapped[str] = mapped_column("requested_by", UuidType, ForeignKey("users.id"))
+    generation_type: Mapped[AiGenerationType] = mapped_column(
+        ai_generation_type_enum, default=AiGenerationType.TEXT
+    )
     prompt: Mapped[str] = mapped_column(Text)
-    generated_text: Mapped[str] = mapped_column(Text, default="")
-    accepted: Mapped[bool] = mapped_column(default=False)
-    requested_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    context_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    output_text: Mapped[str] = mapped_column(Text, default="")
+    output_asset_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[AiGenerationStatus] = mapped_column(
+        ai_generation_status_enum, default=AiGenerationStatus.DRAFT
+    )
+    reviewed_by_id: Mapped[str | None] = mapped_column("reviewed_by", UuidType, ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def generated_text(self) -> str:
+        return self.output_text
+
+    @property
+    def accepted(self) -> bool:
+        return self.status == AiGenerationStatus.ACCEPTED
 
 
-class EntityLock(Base):
-    __tablename__ = "entity_locks"
-    __table_args__ = (UniqueConstraint("entity_id", name="uq_entity_lock"),)
+DEFAULT_ENTITY_TYPE_TEMPLATES = [
+    ("character", "Character", "People, creatures, and notable beings in a world."),
+    ("location", "Location", "Places, regions, settlements, and landmarks."),
+    ("faction", "Faction", "Groups, organizations, cultures, and political bodies."),
+    ("item", "Item", "Objects, artifacts, resources, and equipment."),
+    ("event", "Event", "Historical, planned, or narrative events."),
+]
 
-    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
-    entity_id: Mapped[str] = mapped_column(ForeignKey("entities.id"))
-    locked_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    locked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+def seed_entity_type_templates(db) -> None:
+    for key, display_name, description in DEFAULT_ENTITY_TYPE_TEMPLATES:
+        exists = db.query(EntityTypeTemplate).filter(EntityTypeTemplate.key == key).first()
+        if not exists:
+            db.add(EntityTypeTemplate(key=key, display_name=display_name, description=description))
+    db.commit()

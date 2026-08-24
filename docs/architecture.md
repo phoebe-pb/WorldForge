@@ -25,7 +25,7 @@ flowchart LR
   API --> COLLAB["Collaboration Service"]
   API --> AI["AI Generation Service"]
   API --> SEARCH["Search Service"]
-  API --> DB[("PostgreSQL")]
+  API --> DB[("Neon-hosted PostgreSQL")]
   AI --> LLM["OpenAI / LLM API"]
   WORLD --> DB
   COLLAB --> DB
@@ -76,7 +76,7 @@ Frontend contribution rules:
 
 ## Backend
 
-Technology: FastAPI. The current scaffold uses a local JSON store for fast prototyping. The intended production path is SQLAlchemy + PostgreSQL once the team confirms the final database choice.
+Technology: FastAPI with SQLAlchemy connected to Neon-hosted PostgreSQL.
 
 Main modules:
 
@@ -103,14 +103,12 @@ backend/app/
   core/
     config.py                Environment-driven app settings.
     security.py              Password hashing and JWT helpers.
-  store/
-    json_store.py            Temporary local JSON persistence for prototype development.
   services/
     llm_service.py           LLM provider boundary.
-    world_context.py         SQLAlchemy-oriented future helper; not used by the current JSON runtime.
+    world_context.py         SQLAlchemy-oriented world context helper.
   db/
-    session.py               SQLAlchemy session placeholder for the future database migration.
-  models.py                  SQLAlchemy model placeholder plus shared role/status enums.
+    session.py               SQLAlchemy engine, session dependency, and startup schema creation.
+  models.py                  SQLAlchemy models plus shared role/status enums.
 ```
 
 Backend contribution rules:
@@ -118,44 +116,39 @@ Backend contribution rules:
 - Put request/response validation in `schemas.py`; do not define Pydantic models inside route handlers.
 - Put HTTP endpoints in `backend/app/api/routes/`, grouped by feature area.
 - Put shared auth/current-user/permission logic in `backend/app/api/deps.py`.
-- Put persistence operations behind a store/repository boundary. During the JSON prototype, add data operations to `store/json_store.py`; after database migration, replace this with database repositories rather than spreading direct database calls through routes.
+- Keep persistence logic close to feature routes or move it into repositories when a feature grows beyond simple CRUD.
 - Put provider integrations and business services in `backend/app/services/`. Examples: LLM calls, context building, graph layout helpers, search indexing, or proposal workflow services.
 - Put environment and security helpers in `backend/app/core/`.
 - Do not add unrelated logic to `main.py`; it should remain app setup and router registration only.
-- The current SQLAlchemy files are future database placeholders. Until the database decision is finalized, runtime code should use the JSON store consistently, or a PR should explicitly migrate a feature fully to the database layer.
 - If a new backend feature needs both API and storage changes, update the route, schema, store/repository, and docs together.
 
-## Temporary Storage And Database Connection
+## Neon Database Connection
 
-Current scaffold:
+The production database will be Neon-hosted PostgreSQL. Neon provides a managed PostgreSQL database, so the backend can still use standard PostgreSQL features, SQLAlchemy models, and migration scripts through a normal `DATABASE_URL`.
 
-- Runtime persistence uses `backend/data/dev_store.json`.
-- This keeps registration, login, world creation, entity types, entity creation, and AI drafts usable before the team decides the final database.
-- The JSON store is intentionally simple and should not be used as the final multi-user persistence layer.
-
-Future database path:
-
-The backend can later read `DATABASE_URL` from environment variables.
-
-- Local default: `sqlite:///./worldbuilding.db` for quick development.
-- Team/deployment default: `postgresql+psycopg://worldbuilder:worldbuilder@db:5432/worldbuilding`.
-
-Before production, replace JSON persistence with proper database access and Alembic migrations.
+- Runtime persistence uses the SQLAlchemy models in `backend/app/models.py`.
+- Team database default: Neon PostgreSQL connection string stored in `DATABASE_URL`.
+- On startup, `backend/app/db/session.py` creates missing tables in the configured database.
+- Add Alembic migrations before production deployments that need tracked schema changes.
 
 ## Initial Data Model
 
-Core tables:
+Core Neon PostgreSQL tables:
 
 - `users`: account identity, password hash, timestamps.
 - `worlds`: independent world workspaces.
 - `world_members`: user access to each world with role: owner, co_owner, editor, viewer.
-- `entity_types`: predefined or owner-selected layers/types inside a world.
-- `entities`: structured world objects with title, summary, body, and JSON attributes.
+- `entity_type_templates`: global predefined entity type templates.
+- `entity_type_fields`: structured field definitions for each template.
+- `world_entity_types`: predefined or custom entity types enabled inside a world.
+- `entities`: structured world objects with name, summary, JSON attributes, soft-delete state, and version pointer.
 - `entity_versions`: historical snapshots for rollback and review.
 - `entity_relationships`: predefined relationship edges between entities.
-- `change_proposals`: submitted edits waiting for owner/co-owner approval.
-- `ai_generations`: generated lore drafts and accepted output tracking.
-- `entity_locks`: edit locks to avoid concurrent conflicts.
+- `relationship_versions`: historical relationship snapshots.
+- `entity_change_proposals`: submitted entity edits waiting for owner/co-owner approval.
+- `relationship_change_proposals`: submitted relationship edits waiting for owner/co-owner approval.
+- `forum_threads` and `forum_posts`: world-level discussion data.
+- `ai_generations`: generated text/image drafts and accepted/rejected output tracking.
 
 ## Permission Model
 
@@ -169,7 +162,7 @@ Core tables:
 Iteration 1:
 
 - Keyword search over world names, descriptions, entity names, summaries, and body text.
-- Relationship data stored as edges in SQL.
+- Relationship data stored as edges in Neon PostgreSQL tables.
 - Frontend can visualize graph from `/entities/{id}/relationships` or world-level graph endpoint.
 
 Later:

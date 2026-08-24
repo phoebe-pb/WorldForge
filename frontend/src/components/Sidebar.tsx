@@ -1,32 +1,25 @@
 import { FormEvent } from "react";
-import { Bot, BookOpen, LayoutDashboard, LogOut, Network, Plus, Users } from "lucide-react";
+import { BookOpen, LogOut, Plus } from "lucide-react";
 
+import { navItems } from "../navigation";
 import { View } from "../types";
-
-const navItems: Array<{ id: View; label: string; icon: typeof LayoutDashboard }> = [
-  { id: "home", label: "Dashboard", icon: LayoutDashboard },
-  { id: "worlds", label: "World Management", icon: BookOpen },
-  { id: "agent", label: "AI Agent", icon: Bot },
-  { id: "graph", label: "Knowledge Graph", icon: Network },
-  { id: "collaboration", label: "Collaboration", icon: Users },
-];
 
 type SidebarProps = {
   activeView: View;
-  workspaceMessage: string;
   isSubmitting: boolean;
-  onViewChange: (view: View) => void;
+  message: string;
   onCreateWorld: (event: FormEvent<HTMLFormElement>) => void;
   onLogout: () => void;
+  onSetActiveView: (view: View) => void;
 };
 
 export function Sidebar({
   activeView,
-  workspaceMessage,
   isSubmitting,
-  onViewChange,
+  message,
   onCreateWorld,
   onLogout,
+  onSetActiveView,
 }: SidebarProps) {
   return (
     <aside>
@@ -35,7 +28,7 @@ export function Sidebar({
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
-            <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => onViewChange(item.id)}>
+            <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => onSetActiveView(item.id)}>
               <Icon size={16} /> {item.label}
             </button>
           );
@@ -44,9 +37,16 @@ export function Sidebar({
       <form className="stack" onSubmit={onCreateWorld}>
         <input name="name" placeholder="New world name" required />
         <textarea name="description" placeholder="World premise" />
+        <select name="visibility" defaultValue="private" aria-label="World visibility">
+          <option value="private">Private world</option>
+          <option value="public">Public world</option>
+        </select>
+        <textarea name="viewer_emails" className="compact-textarea" placeholder="Viewer emails" />
+        <textarea name="editor_emails" className="compact-textarea" placeholder="Editor emails" />
+        <textarea name="co_owner_emails" className="compact-textarea" placeholder="Co-owner emails" />
         <button type="submit" disabled={isSubmitting}><Plus size={16} /> Create world</button>
       </form>
-      {workspaceMessage && <p className="sidebar-message">{workspaceMessage}</p>}
+      {message && <p className="sidebar-message">{message}</p>}
       <button className="ghost" onClick={onLogout}><LogOut size={16} /> Logout</button>
     </aside>
   );

@@ -1,44 +1,43 @@
 import { FormEvent } from "react";
-import { BookOpen, Pencil, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { BookOpen, Plus, Search, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
+import { formatRole } from "../utils/format";
 
 type WorldManagementProps = {
-  ownedWorlds: World[];
   editableWorlds: World[];
-  viewOnlyWorlds: World[];
-  selectedWorld: World | null;
-  entityTypes: EntityType[];
   entities: Entity[];
-  searchQuery: string;
-  roleFilter: "all" | WorldRole;
+  entityTypes: EntityType[];
   isSubmitting: boolean;
-  onSearchChange: (query: string) => void;
-  onRoleFilterChange: (role: "all" | WorldRole) => void;
-  onSelectWorld: (world: World) => void;
-  onDeleteWorld: (world: World) => void;
+  ownedWorlds: World[];
+  roleFilter: "all" | WorldRole;
+  searchQuery: string;
+  selectedWorld: World | null;
+  viewOnlyWorlds: World[];
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
-  onEditEntity: (entity: Entity) => void;
-  onDeleteEntity: (entity: Entity) => void;
+  onDeleteWorld: (world: World) => void;
+  onOpenAccessSettings: (world: World) => void;
+  onSelectWorld: (world: World) => void;
+  onSetRoleFilter: (role: "all" | WorldRole) => void;
+  onSetSearchQuery: (query: string) => void;
 };
 
 export function WorldManagement({
-  ownedWorlds,
   editableWorlds,
-  viewOnlyWorlds,
-  selectedWorld,
-  entityTypes,
   entities,
-  searchQuery,
-  roleFilter,
+  entityTypes,
   isSubmitting,
-  onSearchChange,
-  onRoleFilterChange,
-  onSelectWorld,
-  onDeleteWorld,
+  ownedWorlds,
+  roleFilter,
+  searchQuery,
+  selectedWorld,
+  viewOnlyWorlds,
   onCreateEntity,
-  onEditEntity,
-  onDeleteEntity,
+  onDeleteWorld,
+  onOpenAccessSettings,
+  onSelectWorld,
+  onSetRoleFilter,
+  onSetSearchQuery,
 }: WorldManagementProps) {
   return (
     <>
@@ -50,9 +49,9 @@ export function WorldManagement({
         <div className="search-row">
           <label className="search-box">
             <Search size={16} />
-            <input value={searchQuery} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search worlds" />
+            <input value={searchQuery} onChange={(event) => onSetSearchQuery(event.target.value)} placeholder="Search worlds" />
           </label>
-          <select value={roleFilter} onChange={(event) => onRoleFilterChange(event.target.value as "all" | WorldRole)}>
+          <select value={roleFilter} onChange={(event) => onSetRoleFilter(event.target.value as typeof roleFilter)}>
             <option value="all">All roles</option>
             <option value="owner">Owner</option>
             <option value="co_owner">Co-owner</option>
@@ -64,74 +63,20 @@ export function WorldManagement({
       <section className="world-layout">
         <div className="world-column">
           <WorldGroup title="Owned worlds" worlds={ownedWorlds} selectedWorld={selectedWorld} onSelectWorld={onSelectWorld} />
-          <WorldGroup
-            title="Editable worlds"
-            worlds={editableWorlds}
-            selectedWorld={selectedWorld}
-            emptyText="Worlds shared with you as editor will appear here."
-            onSelectWorld={onSelectWorld}
-          />
-          <WorldGroup
-            title="View-only worlds"
-            worlds={viewOnlyWorlds}
-            selectedWorld={selectedWorld}
-            emptyText="Worlds shared with you as viewer will appear here."
-            onSelectWorld={onSelectWorld}
-          />
+          <WorldGroup title="Editable worlds" worlds={editableWorlds} selectedWorld={selectedWorld} emptyText="Worlds shared with you as editor will appear here." onSelectWorld={onSelectWorld} />
+          <WorldGroup title="View-only worlds" worlds={viewOnlyWorlds} selectedWorld={selectedWorld} emptyText="Worlds shared with you as viewer will appear here." onSelectWorld={onSelectWorld} />
         </div>
         <div className="world-detail">
           {selectedWorld ? (
-            <>
-              <div className="detail-heading">
-                <div>
-                  <span className="role-pill">{formatRole(selectedWorld.role)}</span>
-                  <h2>{selectedWorld.name}</h2>
-                  <p>{selectedWorld.description || "No description yet."}</p>
-                </div>
-                {(selectedWorld.role === "owner" || selectedWorld.role === "co_owner") && (
-                  <button className="danger-button" onClick={() => onDeleteWorld(selectedWorld)} disabled={isSubmitting}>
-                    <Trash2 size={16} /> Delete world
-                  </button>
-                )}
-              </div>
-              <section className="entity-tools">
-                <div className="mini-heading">
-                  <Settings size={16} />
-                  <span>Entity setup</span>
-                </div>
-                <div className="entity-type-list">
-                  {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
-                </div>
-                <form className="entity-form" onSubmit={onCreateEntity}>
-                  <select name="entity_type_id" required>
-                    {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-                  </select>
-                  <input name="name" placeholder="Entity name" required />
-                  <input name="summary" placeholder="Short summary" />
-                  <textarea name="body" placeholder="Lore, notes, history, constraints" />
-                  <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
-                </form>
-              </section>
-              <section className="entity-list">
-                {entities.map((entity) => (
-                  <article key={entity.id}>
-                    <div className="entity-card-header">
-                      <h3>{entity.name}</h3>
-                      <div className="icon-actions">
-                        <button type="button" aria-label={`Edit ${entity.name}`} title="Edit entity" onClick={() => onEditEntity(entity)}>
-                          <Pencil size={15} />
-                        </button>
-                        <button type="button" aria-label={`Delete ${entity.name}`} title="Delete entity" className="icon-danger" onClick={() => onDeleteEntity(entity)}>
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </div>
-                    <p>{entity.summary || "No summary yet."}</p>
-                  </article>
-                ))}
-                {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
-              </section>
-            </>
+            <WorldDetail
+              entities={entities}
+              entityTypes={entityTypes}
+              isSubmitting={isSubmitting}
+              world={selectedWorld}
+              onCreateEntity={onCreateEntity}
+              onDeleteWorld={onDeleteWorld}
+              onOpenAccessSettings={onOpenAccessSettings}
+            />
           ) : (
             <div className="empty"><BookOpen aria-hidden="true" /> Select or create a world to begin.</div>
           )}
@@ -141,21 +86,87 @@ export function WorldManagement({
   );
 }
 
-type WorldGroupProps = {
-  title: string;
-  worlds: World[];
-  selectedWorld: World | null;
-  emptyText?: string;
-  onSelectWorld: (world: World) => void;
-};
+function WorldDetail({
+  entities,
+  entityTypes,
+  isSubmitting,
+  world,
+  onCreateEntity,
+  onDeleteWorld,
+  onOpenAccessSettings,
+}: {
+  entities: Entity[];
+  entityTypes: EntityType[];
+  isSubmitting: boolean;
+  world: World;
+  onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
+  onDeleteWorld: (world: World) => void;
+  onOpenAccessSettings: (world: World) => void;
+}) {
+  return (
+    <>
+      <div className="detail-heading">
+        <div>
+          <span className="role-pill">{formatRole(world.role)}</span>
+          <span className="visibility-pill">{world.visibility}</span>
+          <h2>{world.name}</h2>
+          <p>{world.description || "No description yet."}</p>
+        </div>
+        {(world.role === "owner" || world.role === "co_owner") && (
+          <div className="detail-actions">
+            <button onClick={() => onOpenAccessSettings(world)} disabled={isSubmitting}>
+              <Settings size={16} /> Access
+            </button>
+            <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
+              <Trash2 size={16} /> Delete world
+            </button>
+          </div>
+        )}
+      </div>
+      <section className="entity-tools">
+        <div className="mini-heading">
+          <Settings size={16} />
+          <span>Entity setup</span>
+        </div>
+        <div className="entity-type-list">
+          {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
+        </div>
+        <form className="entity-form" onSubmit={onCreateEntity}>
+          <select name="entity_type_id" required>
+            {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+          </select>
+          <input name="name" placeholder="Entity name" required />
+          <input name="summary" placeholder="Short summary" />
+          <textarea name="body" placeholder="Lore, notes, history, constraints" />
+          <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
+        </form>
+      </section>
+      <section className="entity-list">
+        {entities.map((entity) => (
+          <article key={entity.id}>
+            <h3>{entity.name}</h3>
+            <p>{entity.summary || "No summary yet."}</p>
+          </article>
+        ))}
+        {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
+      </section>
+    </>
+  );
+}
 
 function WorldGroup({
+  emptyText = "No worlds in this group yet.",
+  selectedWorld,
   title,
   worlds,
-  selectedWorld,
-  emptyText = "No worlds in this group yet.",
   onSelectWorld,
-}: WorldGroupProps) {
+}: {
+  emptyText?: string;
+  selectedWorld: World | null;
+  title: string;
+  worlds: World[];
+  onSelectWorld: (world: World) => void;
+}) {
   return (
     <section className="world-group">
       <h2>{title}</h2>
@@ -168,9 +179,4 @@ function WorldGroup({
       {!worlds.length && <p className="empty-note">{emptyText}</p>}
     </section>
   );
-}
-
-function formatRole(role?: WorldRole) {
-  if (!role) return "unknown";
-  return role.replace("_", " ");
 }

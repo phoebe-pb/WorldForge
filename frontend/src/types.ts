@@ -1,13 +1,14 @@
+import { LayoutDashboard } from "lucide-react";
+
 export type View = "home" | "worlds" | "agent" | "graph" | "collaboration";
-
-export type AuthMode = "login" | "register";
-
 export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
+export type WorldVisibility = "private" | "public";
 
 export type World = {
   id: string;
   name: string;
   description: string;
+  visibility: WorldVisibility;
   role?: WorldRole;
 };
 
@@ -18,10 +19,21 @@ export type EntityType = {
 
 export type Entity = {
   id: string;
-  entity_type_id: string;
   name: string;
   summary: string;
-  body: string;
-  attributes: Record<string, unknown>;
-  current_version: number;
+};
+
+export type NavItem = {
+  id: View;
+  label: string;
+  icon: typeof LayoutDashboard;
+};
+
+export type ApiClient = <T = unknown>(path: string, options?: RequestInit) => Promise<T>;
+
+export type WorldAccess = {
+  visibility: WorldVisibility;
+  viewer_emails: string[];
+  editor_emails: string[];
+  co_owner_emails: string[];
 };
