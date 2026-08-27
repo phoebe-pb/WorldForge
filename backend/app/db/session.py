@@ -30,20 +30,33 @@ def init_db() -> None:
 
 def ensure_schema_columns() -> None:
     inspector = inspect(engine)
-    if "worlds" not in inspector.get_table_names():
+    table_names = set(inspector.get_table_names())
+    if "worlds" not in table_names:
         return
     world_columns = {column["name"] for column in inspector.get_columns("worlds")}
-    if "visibility" in world_columns:
-        with engine.begin() as connection:
+    with engine.begin() as connection:
+        if "visibility" in world_columns:
             connection.execute(
                 text("UPDATE worlds SET visibility = 'public_collaborate' WHERE visibility = 'public'")
             )
-        return
+        else:
+            connection.execute(
+                text("ALTER TABLE worlds ADD COLUMN visibility VARCHAR(20) NOT NULL DEFAULT 'private'")
+            )
 
-    with engine.begin() as connection:
-        connection.execute(
-            text("ALTER TABLE worlds ADD COLUMN visibility VARCHAR(20) NOT NULL DEFAULT 'private'")
+        if "cover_page_image_url" not in world_columns:
+            connection.execute(text("ALTER TABLE worlds ADD COLUMN cover_page_image_url TEXT"))
+
+        optional_text_columns = (
+            ("world_invitations", "message"),
+            ("editor_access_requests", "message"),
         )
+        for table_name, column_name in optional_text_columns:
+            if table_name not in table_names:
+                continue
+            columns = {column["name"] for column in inspector.get_columns(table_name)}
+            if column_name not in columns:
+                connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} TEXT"))
 
 
 def get_db() -> Generator:

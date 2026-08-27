@@ -6,10 +6,13 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 
 - User registration and login
 - World workspaces with role-based membership
-- Predefined entity types, entities, entity versions, and relationships
+- Predefined entity types, entities, and entity versions
+- Directed relationship CRUD with user-defined labels and version history
+- Reusable Cytoscape knowledge graph backed by PostgreSQL data, with a demo-only mock fallback and full/preview/entity variants
+- Minimal directed relationship creation flow with graph refresh
 - Approval workflow placeholders for editor contributions
 - AI lore generation endpoint with user review before persistence
-- React frontend shell for login, world browsing, and entity creation
+- React frontend for login, world browsing, entity creation, and a temporary knowledge graph demo
 - Neon-hosted PostgreSQL persistence through SQLAlchemy
 
 ## Architecture
@@ -49,12 +52,26 @@ On macOS/Linux, activate the virtual environment with:
 ```bash
 source .venv/bin/activate
 ```
+Non-virtual environment start:
+```bash
+py -3.12 -m uvicorn app.main:app --reload
+```
 
 On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup.
 
 The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
 
-### 3. Start the frontend
+### 3. Seed the Knowledge Graph demo (optional)
+
+Register an account first, then run this command from `backend/` with the same `DATABASE_URL` configuration used by the app:
+
+```bash
+python -m app.db.seed_wizarding_world --owner-email you@example.com
+```
+
+The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 13 directed relationships. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
+
+### 4. Start the frontend
 
 Frontend:
 
@@ -62,6 +79,12 @@ Frontend:
 cd frontend
 pnpm install
 pnpm run dev
+```
+
+or npx
+```bash
+npx --yes pnpm@11.24.0 install --frozen-lockfile
+npx --yes pnpm@11.24.0 run dev
 ```
 
 The frontend runs at `http://localhost:5173`.

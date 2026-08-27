@@ -10,7 +10,7 @@ Priority 1:
 - Main dashboard with navigation to major feature areas.
 - Create, search, filter, open, and delete worlds.
 - Separate worlds by user role: owner/co-owner, editor, viewer.
-- Manage predefined entity layers for each world.
+- Manage predefined and limited custom entity types as a flat list for each world.
 - Create and list entities inside a selected world.
 
 Priority 2:
@@ -26,11 +26,13 @@ Priority 3:
 - AI lore generation using existing world/entity context.
 - User review before accepting AI output.
 
-Priority 4:
+Knowledge Graph delivery:
 
-- Knowledge graph relationship management.
-- Graph visualization of entity relationships.
-- Search improvements beyond basic keyword filtering.
+- Completed: reusable Cytoscape graph component with API and injected-data modes.
+- Completed: relationship CRUD and graph retrieval APIs.
+- Completed: real world graph loading, entity-type colours, a public-view repeatable database fixture, demo-only mock fallback, and minimal relationship creation with refetch.
+- Next: add relationship editing outside the low-level graph canvas if prioritised.
+- Later: saved graph layouts, large-graph scaling, and search beyond basic keyword filtering.
 
 ## Current Scaffold Status
 
@@ -45,16 +47,23 @@ Implemented now:
 - Delete world for owner/co-owner roles.
 - Search and role filter for worlds.
 - Entity setup display.
-- Create, list, edit, and delete entities.
+- Create and list entities in the frontend; edit and delete endpoints exist in the backend.
+- Directed relationship CRUD with free-form labels, optional descriptions, validation, and version snapshots.
+- World graph and entity-relationship read APIs.
+- Reusable data/API-backed Cytoscape graph with pan, zoom, node dragging, fit, selection, type colours, and full/preview/entity variants.
+- Public-view repeatable Wizarding World database fixture, demo-only mock fallback, and minimal relationship creation UI with graph refresh.
 - Frontend split into app shell, reusable components, views, API client, and shared types.
-- Placeholder entry points for AI Agent, Knowledge Graph, and Collaboration Center.
+- Placeholder entry points for AI Agent and Collaboration Center.
 
-Reserved for later:
+Next and later work:
 
 - Member invitation and role editing UI.
 - Approval workflow.
 - Entity rollback and version history UI.
-- Relationship graph CRUD and visualization.
+- Persistent per-user or per-world graph layouts.
+- Large-graph clustering or progressive expansion.
+- Relationship editing and graph filters in the final frontend integration.
+- Persist custom entity-type display colours only if that later metadata decision is approved; the current frontend uses a system palette.
 - AI chatbot conversation history.
 
 ## Implementation Placement Guide
