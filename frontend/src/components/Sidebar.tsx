@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { Box, ClipboardList, LayoutDashboard, Plus, Settings, X } from "lucide-react";
+import { Box, ClipboardList, LayoutDashboard, Plus, X } from "lucide-react";
 
 import { View } from "../types";
 
@@ -18,7 +18,6 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onC
     { id: "home" as View, label: "Dashboard", icon: LayoutDashboard },
     { id: "worlds" as View, label: "World", icon: Box },
     { id: "collaboration" as View, label: "Request", icon: ClipboardList },
-    { id: "graph" as View, label: "Setting", icon: Settings },
   ];
 
   function handleCreateWorld(event: FormEvent<HTMLFormElement>) {

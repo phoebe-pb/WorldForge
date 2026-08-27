@@ -652,6 +652,7 @@ function App() {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
             onBackToWorlds={() => setActiveView("worlds")}
+            onOpenFullGraph={() => setActiveView("graph")}
             onOpenAccessSettings={openAccessSettings}
           />
         )}
