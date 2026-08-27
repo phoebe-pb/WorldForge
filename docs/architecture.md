@@ -57,8 +57,7 @@ frontend/src/
     ComingSoon.tsx           Placeholder panel for reserved feature areas.
     knowledge-graph/
       GraphCanvas.tsx        Cytoscape rendering, selection, pan, zoom, drag, and fit behaviour.
-      KnowledgeGraphPanel.tsx Reusable preview, entity, and full-graph application wrapper.
-      mockData.ts            Isolated Wizarding World prototype dataset.
+      KnowledgeGraphPanel.tsx Reusable API/data-backed preview, entity, and full-graph wrapper.
   api/
     client.ts                Shared authenticated request and error handling.
     relationships.ts         Relationship CRUD and graph API wrappers.
@@ -116,6 +115,7 @@ backend/app/
     world_context.py         SQLAlchemy-oriented world context helper.
   db/
     session.py               SQLAlchemy engine, session dependency, and startup schema creation.
+    seed_wizarding_world.py  Repeatable database fixture for the KG demonstration world.
   models.py                  SQLAlchemy models plus shared role/status enums.
 ```
 
@@ -158,6 +158,8 @@ Core Neon PostgreSQL tables:
 - `forum_threads` and `forum_posts`: world-level discussion data.
 - `ai_generations`: generated text/image drafts and accepted/rejected output tracking.
 
+The existing schema is sufficient for the current Knowledge Graph slice, so no database migration is required. Graph nodes come from active `entities` joined to `world_entity_types` (the concrete table for world-specific entity types), while graph edges come from active `entity_relationships`. Those records already carry world ownership, endpoint IDs, type identity, labels, descriptions, soft-delete state, and direction.
+
 ## Permission Model
 
 - Owner: full authority, manage world, members, entity types, approvals.
@@ -173,14 +175,16 @@ Implemented in iteration 1:
 - Relationship data stored as directed edges in Neon PostgreSQL.
 - Relationship API: `POST/GET /api/relationships`, `GET /api/relationships/entity/{entity_id}`, and `GET/PATCH/DELETE /api/relationships/{relationship_id}`.
 - Graph projection API: `GET /api/worlds/{world_id}/graph` returns typed nodes and labelled edges.
-- A reusable Cytoscape frontend prototype supports pan, zoom, drag, fit, node selection, and `preview`, `entity`, and `full` layouts.
-- The temporary Knowledge Graph view uses an isolated Wizarding World dataset; replacing its `data` prop with the graph API response is the next integration step.
+- A reusable Cytoscape frontend supports pan, zoom, drag, fit, node selection, and `preview`, `entity`, and `full` layouts.
+- The full Knowledge Graph view reads the selected world's graph projection, maps entity types to consistent colours while retaining one node shape, and preserves relationship labels and arrowheads.
+- Owners, co-owners, and editors can create a directed relationship below the full graph; a successful write refetches the graph projection.
+- `python -m app.db.seed_wizarding_world --owner-email <registered-email>` creates or refreshes the repeatable Wizarding World database fixture.
 
 Later:
 
 - Add PostgreSQL full-text indexes.
 - Persist graph node positions per user or per world.
-- Connect the reusable graph panel to the relationship API and add editing controls outside `GraphCanvas`.
+- Add relationship editing/removal controls outside `GraphCanvas` if they enter a future frontend slice.
 - Add clustering or progressive expansion for large worlds.
 - Consider graph database only if relationship queries become too complex for SQL.
 

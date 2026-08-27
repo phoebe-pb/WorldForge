@@ -33,7 +33,7 @@ The API enforces these MVP rules:
 - Node shape remains consistent across entity types unless later usability testing supports another encoding.
 - Edge text displays the user-defined relationship label.
 - Arrowheads display relationship direction.
-- The current prototype implements consistent shapes, edge labels, and arrowheads. Entity-type colours remain to be implemented.
+- The current graph implements type-based colours, consistent shapes, edge labels, and arrowheads. Custom colour selection is outside this slice.
 
 ---
 
@@ -49,11 +49,11 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [ ] Given I can edit the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved. The API exists; frontend editing is intentionally deferred beyond the graph prototype.
+- [x] Given I can edit the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved and the graph refetches.
 - [x] Given the source or target belongs to another world, when I submit, then the relationship is rejected.
 - [x] Given source and target are the same entity, when I submit, then the relationship is rejected.
 - [x] Given an active relationship has the same source, target, and label, when I submit it again, then it is rejected as a duplicate.
-- [ ] Given I omit a source, target, or label in the UI, when I submit, then browser/API validation identifies the missing value.
+- [x] Given I omit a source, target, or label in the UI, when I submit, then browser/API validation identifies the missing value.
 
 ---
 
@@ -106,13 +106,13 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given I open the temporary prototype, then the isolated Wizarding World entities and directed relationships are rendered.
-- [ ] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data replaces the temporary mock dataset.
+- [x] Given I run the repeatable fixture and select Wizarding World, then its database entities and directed relationships are rendered.
+- [x] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data is rendered without a frontend mock fallback.
 - [x] Given an edge is visible, then its user-defined label is visible.
 - [x] Given a directed relationship is visible, then an arrowhead identifies its target.
-- [ ] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
+- [x] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
 - [x] Given nodes belong to different entity types, then their shape remains consistent in the current visual grammar.
-- [ ] Given a world has entities but no relationships, then the final integrated UI explains how to create the first edge.
+- [x] Given an editable world has at least two entities but no relationships, then the integrated UI explains how to create the first edge.
 - [x] Given the supplied graph data has no entities, then the reusable panel shows an empty state.
 
 ---

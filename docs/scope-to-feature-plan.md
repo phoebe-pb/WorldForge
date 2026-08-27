@@ -28,11 +28,10 @@ Priority 3:
 
 Knowledge Graph delivery:
 
-- Completed: reusable Cytoscape graph component and Wizarding World prototype.
+- Completed: reusable Cytoscape graph component with API and injected-data modes.
 - Completed: relationship CRUD and graph retrieval APIs.
-- Next: connect the reusable panel to real world relationship data.
-- Next: add relationship editing outside the low-level graph canvas.
-- Next: apply entity-type colours once the visual metadata decision is confirmed.
+- Completed: real world graph loading, entity-type colours, a repeatable database fixture, and minimal relationship creation with refetch.
+- Next: add relationship editing outside the low-level graph canvas if prioritised.
 - Later: saved graph layouts, large-graph scaling, and search beyond basic keyword filtering.
 
 ## Current Scaffold Status
@@ -51,7 +50,8 @@ Implemented now:
 - Create and list entities in the frontend; edit and delete endpoints exist in the backend.
 - Directed relationship CRUD with free-form labels, optional descriptions, validation, and version snapshots.
 - World graph and entity-relationship read APIs.
-- Reusable mock-backed Cytoscape prototype with pan, zoom, node dragging, fit, selection, and full/preview/entity variants.
+- Reusable data/API-backed Cytoscape graph with pan, zoom, node dragging, fit, selection, type colours, and full/preview/entity variants.
+- Repeatable Wizarding World database fixture and minimal relationship creation UI with graph refresh.
 - Frontend split into app shell, reusable components, views, API client, and shared types.
 - Placeholder entry points for AI Agent and Collaboration Center.
 
@@ -62,9 +62,8 @@ Next and later work:
 - Entity rollback and version history UI.
 - Persistent per-user or per-world graph layouts.
 - Large-graph clustering or progressive expansion.
-- Replace the isolated Wizarding World mock data with relationship API data in the final world workspace.
 - Relationship editing and graph filters in the final frontend integration.
-- Persist and render entity-type display colours if the provisional visual metadata interpretation is approved.
+- Persist custom entity-type display colours only if that later metadata decision is approved; the current frontend uses a system palette.
 - AI chatbot conversation history.
 
 ## Implementation Placement Guide
