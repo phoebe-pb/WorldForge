@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_world_role
@@ -258,9 +259,23 @@ def list_worlds(
         .all()
     )
     rows = [*member_rows, *[(world, WorldRole.VIEWER) for world in public_worlds]]
+    owned_world_count = (
+        db.query(World)
+        .filter(World.created_by_id == current_user.id)
+        .count()
+    )
+    collaborator_count = (
+        db.query(func.count(func.distinct(WorldMember.user_id)))
+        .join(World, WorldMember.world_id == World.id)
+        .filter(World.created_by_id == current_user.id, WorldMember.user_id != current_user.id)
+        .scalar()
+        or 0
+    )
     return {
         "worlds": [serialize_world(world, role) for world, role in rows],
         "total_world_count": len(rows),
+        "owned_world_count": owned_world_count,
+        "collaborator_count": collaborator_count,
     }
 
 
@@ -562,7 +577,7 @@ def get_world_workspace(
     )
     entities = (
         db.query(Entity)
-        .filter(Entity.world_id == world_id)
+        .filter(Entity.world_id == world_id, Entity.is_deleted.is_(False))
         .order_by(Entity.updated_at.desc())
         .all()
     )

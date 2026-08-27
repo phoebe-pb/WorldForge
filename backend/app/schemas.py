@@ -99,6 +99,8 @@ class WorldRead(BaseModel):
 class WorldListResponse(BaseModel):
     worlds: list[WorldRead]
     total_world_count: int
+    owned_world_count: int
+    collaborator_count: int
 
 
 class PendingInvitationRead(BaseModel):

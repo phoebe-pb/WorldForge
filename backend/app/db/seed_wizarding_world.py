@@ -5,11 +5,15 @@ from sqlalchemy.orm import Session
 
 from app.db.session import SessionLocal, init_db
 from app.models import (
+    CommitSource,
     Entity,
     EntityRelationship,
     EntityType,
     EntityTypeKind,
     EntityTypeTemplate,
+    EntityVersion,
+    ProposalAction,
+    RelationshipVersion,
     User,
     World,
     WorldMember,
@@ -48,6 +52,77 @@ RELATIONSHIP_FIXTURES = [
     ("Battle of Hogwarts", "Hogwarts", "occurred at", "The battle takes place at Hogwarts."),
     ("Gryffindor", "Hogwarts", "part of", "Gryffindor is one of the school's four houses."),
 ]
+
+
+def entity_snapshot(entity: Entity) -> dict:
+    return {
+        "name": entity.name,
+        "summary": entity.summary,
+        "body": entity.body,
+        "attributes": entity.attributes,
+        "entity_type_id": entity.entity_type_id,
+    }
+
+
+def relationship_snapshot(relationship: EntityRelationship) -> dict:
+    return {
+        "source_entity_id": relationship.source_entity_id,
+        "target_entity_id": relationship.target_entity_id,
+        "label": relationship.label,
+        "description": relationship.description,
+        "is_deleted": relationship.is_deleted,
+    }
+
+
+def ensure_initial_entity_version(db: Session, entity: Entity, owner_id: str) -> None:
+    if entity.current_version_no != 1:
+        return
+    existing_version = (
+        db.query(EntityVersion)
+        .filter(EntityVersion.entity_id == entity.id, EntityVersion.version_no == 1)
+        .first()
+    )
+    if existing_version:
+        return
+    db.add(
+        EntityVersion(
+            entity_id=entity.id,
+            version_no=1,
+            snapshot_json=entity_snapshot(entity),
+            action_type=ProposalAction.CREATE,
+            commit_source=CommitSource.DIRECT,
+            saved_by_id=owner_id,
+        )
+    )
+
+
+def ensure_initial_relationship_version(
+    db: Session,
+    relationship: EntityRelationship,
+    owner_id: str,
+) -> None:
+    if relationship.current_version_no != 1:
+        return
+    existing_version = (
+        db.query(RelationshipVersion)
+        .filter(
+            RelationshipVersion.relationship_id == relationship.id,
+            RelationshipVersion.version_no == 1,
+        )
+        .first()
+    )
+    if existing_version:
+        return
+    db.add(
+        RelationshipVersion(
+            relationship_id=relationship.id,
+            version_no=1,
+            snapshot_json=relationship_snapshot(relationship),
+            action_type=ProposalAction.CREATE,
+            commit_source=CommitSource.DIRECT,
+            saved_by_id=owner_id,
+        )
+    )
 
 
 def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAULT_WORLD_NAME) -> World:
@@ -146,6 +221,8 @@ def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAUL
             entity.summary = summary
             entity.is_deleted = False
             entity.updated_by_id = owner.id
+        db.flush()
+        ensure_initial_entity_version(db, entity, owner.id)
         entities_by_name[name] = entity
 
     for source_name, target_name, label, description in RELATIONSHIP_FIXTURES:
@@ -177,6 +254,8 @@ def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAUL
             relationship.description = description
             relationship.is_deleted = False
             relationship.updated_by_id = owner.id
+        db.flush()
+        ensure_initial_relationship_version(db, relationship, owner.id)
 
     db.commit()
     db.refresh(world)

@@ -13,12 +13,22 @@ const ENTITY_TYPE_COLOURS: Record<string, string> = {
 };
 
 const FALLBACK_TYPE_COLOURS = ["#56876d", "#976b8b", "#8a744f", "#4f7f8f", "#a65f73"];
+const FIT_PADDING = 34;
+const DEFAULT_FIT_ZOOM = 1.25;
 
 function colourForEntityType(entityTypeName: string) {
   const systemColour = ENTITY_TYPE_COLOURS[entityTypeName];
   if (systemColour) return systemColour;
   const hash = Array.from(entityTypeName).reduce((total, character) => total + character.charCodeAt(0), 0);
   return FALLBACK_TYPE_COLOURS[hash % FALLBACK_TYPE_COLOURS.length];
+}
+
+function fitGraph(graph: Core) {
+  graph.fit(undefined, FIT_PADDING);
+  if (graph.zoom() > DEFAULT_FIT_ZOOM) {
+    graph.zoom(DEFAULT_FIT_ZOOM);
+    graph.center();
+  }
 }
 
 export type GraphCanvasHandle = {
@@ -50,12 +60,15 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   onNodeSelectRef.current = onNodeSelect;
 
   useImperativeHandle(ref, () => ({
-    fit: () => cytoscapeRef.current?.fit(undefined, 36),
+    fit: () => {
+      const graph = cytoscapeRef.current;
+      if (graph) fitGraph(graph);
+    },
     reset: () => {
       const graph = cytoscapeRef.current;
       if (!graph) return;
       graph.reset();
-      graph.fit(undefined, 36);
+      fitGraph(graph);
     },
   }), []);
 
@@ -87,8 +100,16 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
         name: "cose",
         animate: false,
         fit: true,
-        padding: 36,
-        nodeRepulsion: () => 9000,
+        padding: FIT_PADDING,
+        componentSpacing: 100,
+        edgeElasticity: () => 80,
+        gravity: 0.35,
+        idealEdgeLength: () => 145,
+        nodeDimensionsIncludeLabels: true,
+        nodeOverlap: 28,
+        nodeRepulsion: () => 20000,
+        numIter: 1500,
+        spacingFactor: 1.2,
       },
       minZoom: 0.25,
       maxZoom: 2.5,
@@ -98,26 +119,28 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
           style: {
             "background-color": "data(colour)",
             "border-color": "#fffdf8",
-            "border-width": 3,
+            "border-width": 2,
             color: "#202124",
             label: "data(label)",
-            "font-size": 12,
-            "font-weight": 700,
+            "font-size": 9,
+            "font-weight": 600,
             "text-background-color": "#fffdf8",
-            "text-background-opacity": 0.9,
-            "text-background-padding": "4px",
-            "text-margin-y": 10,
+            "text-background-opacity": 0.88,
+            "text-background-padding": "2px",
+            "text-max-width": "82px",
+            "text-margin-y": 7,
+            "text-wrap": "wrap",
             "text-valign": "bottom",
-            height: 42,
+            height: 30,
             shape: "ellipse",
-            width: 42,
+            width: 30,
           },
         },
         {
           selector: "node:selected",
           style: {
             "border-color": "#202124",
-            "border-width": 5,
+            "border-width": 3,
           },
         },
         {
@@ -127,13 +150,14 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
             "line-color": "#7aa09b",
             "target-arrow-color": "#7aa09b",
             "target-arrow-shape": "triangle",
+            "arrow-scale": 0.75,
             color: "#55524c",
             label: "data(label)",
-            "font-size": 10,
+            "font-size": 8,
             "text-background-color": "#f4f1eb",
-            "text-background-opacity": 0.92,
-            "text-background-padding": "3px",
-            width: 2,
+            "text-background-opacity": 0.9,
+            "text-background-padding": "2px",
+            width: 1.5,
           },
         },
       ],
@@ -149,8 +173,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     const resizeObserver = new ResizeObserver(() => graph.resize());
     resizeObserver.observe(containerRef.current);
     cytoscapeRef.current = graph;
+    const fitFrame = window.requestAnimationFrame(() => fitGraph(graph));
 
     return () => {
+      window.cancelAnimationFrame(fitFrame);
       resizeObserver.disconnect();
       graph.destroy();
       if (cytoscapeRef.current === graph) cytoscapeRef.current = null;

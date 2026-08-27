@@ -40,8 +40,8 @@ Main areas:
 
 - Authentication pages: login/register, token storage, logout.
 - World dashboard: list worlds the user owns or can access.
-- World workspace: entity tree, entity list, relationship view, search.
-- Entity editor: structured fields, draft state, lock status, submit changes.
+- World workspace: flat entity and entity-type lists, relationship graph, and search. No hierarchy view is required.
+- Entity editor: structured fields, draft state, base-version tracking, and proposal submission.
 - Review queue: owners/co-owners approve or reject editor changes and AI drafts.
 - AI panel: request lore generation from selected world/entity context, review before saving.
 
@@ -58,7 +58,7 @@ frontend/src/
     knowledge-graph/
       GraphCanvas.tsx        Cytoscape rendering, selection, pan, zoom, drag, and fit behaviour.
       KnowledgeGraphPanel.tsx Reusable API/data-backed preview, entity, and full-graph wrapper.
-      mockData.ts            Demo-only fallback snapshot when live Wizarding World loading fails.
+      mockData.ts            Explicit frontend demo snapshot; never selected from a world name.
   api/
     client.ts                Shared authenticated request and error handling.
     relationships.ts         Relationship CRUD and graph API wrappers.
@@ -90,7 +90,7 @@ Main modules:
 - `worlds`: create/list/update worlds, membership and role checks.
 - `entities`: entity types, entity CRUD, and entity version records.
 - `relationships`: directed relationship CRUD, validation, relationship versions, and graph projection.
-- `collaboration`: change proposals, approvals, locking, rollback.
+- `collaboration`: change proposals, approvals, base-version conflict detection, and rollback. Entity locking is not used.
 - `ai`: build context from existing world data, call LLM, store generated drafts only after user acceptance.
 - `search`: first iteration keyword and ID search over worlds/entities.
 
@@ -164,8 +164,8 @@ The existing schema is sufficient for the current Knowledge Graph slice, so no d
 ## Permission Model
 
 - Owner: full authority, manage world, members, entity types, approvals.
-- Co-owner: equal authority for most MVP actions.
-- Editor: create/edit via proposal workflow when approval is required.
+- Co-owner: manages most world settings; collaborative content changes use the proposal workflow.
+- Editor: content changes are submitted through the proposal workflow rather than replacing canonical content directly.
 - Viewer: read-only access.
 
 ## Search and Knowledge Graph
@@ -179,8 +179,8 @@ Implemented in iteration 1:
 - A reusable Cytoscape frontend supports pan, zoom, drag, fit, node selection, and `preview`, `entity`, and `full` layouts.
 - The full Knowledge Graph view reads the selected world's graph projection, maps entity types to consistent colours while retaining one node shape, and preserves relationship labels and arrowheads.
 - The seeded Wizarding World uses `public_view`, so every authenticated user discovers it as a viewer and can read its workspace and graph.
-- Real API data remains primary. The built-in Wizarding World snapshot is used only when that demo world's graph request fails; other worlds never receive unrelated fallback data.
-- Owners, co-owners, and editors can create a directed relationship below the full graph; a successful write refetches the graph projection.
+- API mode surfaces graph-loading errors instead of replacing failed requests with mock data. The built-in snapshot is used only by explicit frontend demo mode.
+- Owners can mutate canonical relationships directly. Editor and collaborative co-owner relationship changes require the proposal workflow.
 - `python -m app.db.seed_wizarding_world --owner-email <registered-email>` creates or refreshes the repeatable Wizarding World database fixture.
 
 Later:
@@ -206,7 +206,6 @@ The first iteration should support text generation. Image generation and automat
 
 - The exact richer field set supplied by each predefined entity type.
 - Whether owners can choose a custom entity type's display colour. The current interpretation treats colour as visual metadata rather than a custom content field; if approved, it should be persisted on `world_entity_types` rather than calculated ad hoc by each client.
-- Whether editors always require approval or only sub-editors require approval.
 - Whether each world needs an actual Git repository or only Git-style version semantics in the database for MVP.
 - Whether image generation is in semester scope or documented as future work after text generation.
 - How advanced graph visualization needs to be for final demonstration.

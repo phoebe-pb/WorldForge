@@ -1,6 +1,6 @@
 import { LayoutDashboard } from "lucide-react";
 
-export type View = "home" | "worlds" | "notifications" | "agent" | "graph" | "collaboration";
+export type View = "home" | "worlds" | "world" | "notifications" | "agent" | "graph" | "collaboration";
 export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";
@@ -32,55 +32,6 @@ export type Entity = {
   body: string;
   attributes: Record<string, unknown>;
   current_version: number;
-};
-
-export type Relationship = {
-  id: string;
-  world_id: string;
-  source_entity_id: string;
-  target_entity_id: string;
-  label: string;
-  description: string;
-  current_version: number;
-  created_at: string;
-  updated_at: string;
-};
-
-export type RelationshipCreate = {
-  world_id: string;
-  source_entity_id: string;
-  target_entity_id: string;
-  label: string;
-  description?: string;
-};
-
-export type RelationshipUpdate = {
-  source_entity_id?: string;
-  target_entity_id?: string;
-  label?: string;
-  description?: string;
-};
-
-export type GraphNode = {
-  id: string;
-  name: string;
-  summary: string;
-  entity_type_id: string;
-  entity_type_name: string;
-};
-
-export type GraphEdge = {
-  id: string;
-  source_entity_id: string;
-  target_entity_id: string;
-  label: string;
-  description: string;
-};
-
-export type WorldGraph = {
-  world_id: string;
-  nodes: GraphNode[];
-  edges: GraphEdge[];
 };
 
 export type Relationship = {
