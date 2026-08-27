@@ -1,6 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Bot, ChevronDown, FileText, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users } from "lucide-react";
-import { Entity, EntityType, World } from "../types";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users, X } from "lucide-react";
+import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
+import { Entity, EntityType, GraphNode, World } from "../types";
+
+const KnowledgeGraphPanel = lazy(() =>
+  import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
+);
 
 type Props = {
   world: World;
@@ -9,15 +14,20 @@ type Props = {
   isLoading: boolean;
   onRefresh: () => void;
   onBackToWorlds: () => void;
+  onOpenFullGraph: () => void;
   onOpenAccessSettings: (world: World) => void;
 };
 
 type WorldTab = "overview" | "entities" | "assistant" | "forum" | "requests" | "settings";
 
-export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefresh, onBackToWorlds, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ world, entities, isLoading, onRefresh, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<"editor" | "viewer">(world.role === "viewer" ? "viewer" : "editor");
+  const [overviewMode, setOverviewMode] = useState<"graph" | "list">("graph");
+  const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(
+    WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
+  );
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -28,6 +38,14 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
   useEffect(() => {
     if (activeTab === "entities") onRefresh();
   }, [activeTab]);
+
+  useEffect(() => {
+    setActiveTab("overview");
+    setOverviewMode("graph");
+    setSelectedGraphNode(
+      WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
+    );
+  }, [world.id]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
@@ -86,29 +104,97 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
         {activeTab === "overview" && (
           <section>
             <div className="world-overview-heading">
-              <p className="world-overview-description">{world.description || "No world description has been added yet."}</p>
-              <div className="view-switcher">
-                <button type="button" className="active"><Network size={15}/>Graph</button>
-                <button type="button"><List size={15}/>List</button>
+              <div className="world-overview-heading-main">
+                <p className="world-overview-description">{world.description || "No world description has been added yet."}</p>
+                <div className="view-switcher">
+                  <button type="button" className={overviewMode === "graph" ? "active" : ""} onClick={() => setOverviewMode("graph")}><Network size={15}/>Graph</button>
+                  <button type="button" className={overviewMode === "list" ? "active" : ""} onClick={() => setOverviewMode("list")}><List size={15}/>List</button>
+                </div>
               </div>
             </div>
 
             <div className="world-overview-layout">
-              <section className="knowledge-graph-panel">
-                <div className="knowledge-graph-empty">
-                  <Network size={42}/>
-                  <h2>Knowledge Graph</h2>
-                  <p>Relationships between entities will appear here when graph relationship data is connected.</p>
+              <section className="world-overview-graph-area">
+                {overviewMode === "graph" ? (
+                  <Suspense fallback={<div className="world-graph-loading">Loading knowledge graph…</div>}>
+                    <KnowledgeGraphPanel
+                      data={WIZARDING_WORLD_GRAPH}
+                      entityId={selectedGraphNode?.id}
+                      onNodeSelect={setSelectedGraphNode}
+                      worldId={world.id}
+                      variant="preview"
+                    />
+                  </Suspense>
+                ) : (
+                  <div className="world-graph-list" aria-label="Knowledge graph entities">
+                    {WIZARDING_WORLD_GRAPH.nodes.map(node => (
+                      <button
+                        key={node.id}
+                        type="button"
+                        className={selectedGraphNode?.id === node.id ? "active" : ""}
+                        onClick={() => setSelectedGraphNode(node)}
+                      >
+                        <span className={`world-graph-list-dot type-${node.entity_type_name.toLowerCase()}`} />
+                        <span><strong>{node.name}</strong><small>{node.entity_type_name}</small></span>
+                        <small>{WIZARDING_WORLD_GRAPH.edges.filter(edge => edge.source_entity_id === node.id || edge.target_entity_id === node.id).length} links</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="world-graph-actions">
+                  {mode === "editor" && (
+                    <button className="world-primary-outline" type="button" onClick={() => setActiveTab("entities")}>
+                      <Plus size={16}/>New Entity
+                    </button>
+                  )}
+                  <button className="world-primary-outline" type="button" onClick={onOpenFullGraph}>
+                    <Network size={16}/>Open full graph →
+                  </button>
                 </div>
-                <button className="world-primary-outline" type="button" onClick={() => setActiveTab("entities")}>
-                  <Plus size={16}/>New Entity
-                </button>
               </section>
 
-              <aside className="world-summary-panel">
-                <div className="world-summary-card"><BookOpen size={20}/><div><strong>{entities.length}</strong><span>Entities</span></div></div>
-                <div className="world-summary-card"><FileText size={20}/><div><strong>{entityTypes.length}</strong><span>Entity types</span></div></div>
-                <div className="world-summary-card"><Users size={20}/><div><strong>{world.role?.replace("_"," ") || "member"}</strong><span>Your role</span></div></div>
+              <aside className={`world-entity-inspector${selectedGraphNode ? " open" : ""}`}>
+                {selectedGraphNode ? (
+                  <>
+                    <div className="world-entity-inspector-heading">
+                      <div>
+                        <span>{selectedGraphNode.entity_type_name}</span>
+                        <h2>{selectedGraphNode.name}</h2>
+                      </div>
+                      <button type="button" onClick={() => setSelectedGraphNode(null)} aria-label="Close entity details"><X size={18}/></button>
+                    </div>
+                    <div className="world-entity-inspector-meta">
+                      <div className="world-entity-placeholder" aria-hidden="true"><BookOpen size={30}/></div>
+                      <dl>
+                        <div><dt>Type</dt><dd>{selectedGraphNode.entity_type_name}</dd></div>
+                        <div><dt>Status</dt><dd>Approved</dd></div>
+                        <div><dt>Source</dt><dd>Demo snapshot</dd></div>
+                        <div><dt>Connections</dt><dd>{WIZARDING_WORLD_GRAPH.edges.filter(edge => edge.source_entity_id === selectedGraphNode.id || edge.target_entity_id === selectedGraphNode.id).length}</dd></div>
+                      </dl>
+                    </div>
+                    <div className="world-entity-inspector-tabs" aria-label="Entity detail sections">
+                      <button className="active" type="button">Overview</button>
+                      <button type="button">Relationships</button>
+                      <button type="button">Version History</button>
+                      <button type="button">Notes</button>
+                    </div>
+                    <section className="world-entity-description">
+                      <h3>Description</h3>
+                      <p>{selectedGraphNode.summary || "No description has been added yet."}</p>
+                    </section>
+                    {mode === "editor" && (
+                      <div className="world-entity-inspector-actions">
+                        <button type="button" disabled title="Available when entity editing is connected">Edit</button>
+                        <button type="button" disabled title="Available when entity editing is connected">Duplicate</button>
+                        <button type="button" disabled title="Available when entity editing is connected">Remove</button>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="world-entity-inspector-empty">
+                    <Network size={30}/><h2>Select an entity</h2><p>Choose a graph node or list item to inspect its details.</p>
+                  </div>
+                )}
               </aside>
             </div>
           </section>

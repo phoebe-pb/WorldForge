@@ -605,7 +605,7 @@ function App() {
             totalWorldCount={totalWorldCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
             worlds={worlds}
-            onSelectWorld={selectWorld}
+            onSelectWorld={openWorld}
             onSetActiveView={setActiveView}
             onLogout={logout}
           />
@@ -652,6 +652,7 @@ function App() {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
             onBackToWorlds={() => setActiveView("worlds")}
+            onOpenFullGraph={() => setActiveView("graph")}
             onOpenAccessSettings={openAccessSettings}
           />
         )}
@@ -660,7 +661,7 @@ function App() {
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
             <KnowledgeGraph
               api={api}
-              canCreateRelationships={Boolean(selectedWorld && selectedWorld.role !== "viewer")}
+              canCreateRelationships={selectedWorld?.role === "owner"}
               worldId={selectedWorld?.id}
               worldName={selectedWorld?.name}
             />

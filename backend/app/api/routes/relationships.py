@@ -24,7 +24,7 @@ from app.schemas import (
 
 router = APIRouter()
 graph_router = APIRouter()
-WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
+DIRECT_WRITE_ROLES = {WorldRole.OWNER}
 
 
 def relationship_snapshot(relationship: EntityRelationship) -> dict:
@@ -131,7 +131,7 @@ def create_relationship(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(payload.world_id, current_user.id, WRITE_ROLES, db)
+    require_world_role(payload.world_id, current_user.id, DIRECT_WRITE_ROLES, db)
     validate_endpoints(
         payload.world_id,
         payload.source_entity_id,
@@ -217,7 +217,7 @@ def update_relationship(
     db: Session = Depends(get_db),
 ):
     relationship = get_relationship_or_404(relationship_id, db)
-    require_world_role(relationship.world_id, current_user.id, WRITE_ROLES, db)
+    require_world_role(relationship.world_id, current_user.id, DIRECT_WRITE_ROLES, db)
 
     source_entity_id = payload.source_entity_id or relationship.source_entity_id
     target_entity_id = payload.target_entity_id or relationship.target_entity_id
@@ -261,7 +261,7 @@ def delete_relationship(
     db: Session = Depends(get_db),
 ):
     relationship = get_relationship_or_404(relationship_id, db)
-    require_world_role(relationship.world_id, current_user.id, WRITE_ROLES, db)
+    require_world_role(relationship.world_id, current_user.id, DIRECT_WRITE_ROLES, db)
     relationship.is_deleted = True
     relationship.updated_by_id = current_user.id
     relationship.current_version_no += 1
