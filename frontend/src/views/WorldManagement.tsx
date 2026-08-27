@@ -1,5 +1,5 @@
 import { FormEvent } from "react";
-import { BookOpen, GitBranch, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { BookOpen, GitBranch, Plus, Search, Share2, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
 import { formatRole, formatVisibility } from "../utils/format";
@@ -18,6 +18,7 @@ type WorldManagementProps = {
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
   onOpenAccessSettings: (world: World) => void;
+  onOpenKnowledgeGraph: (world: World) => void;
   onRequestEditAccess: (world: World) => void;
   onSelectWorld: (world: World) => void;
   onSetRoleFilter: (role: "all" | WorldRole) => void;
@@ -38,6 +39,7 @@ export function WorldManagement({
   onCreateEntity,
   onDeleteWorld,
   onOpenAccessSettings,
+  onOpenKnowledgeGraph,
   onRequestEditAccess,
   onSelectWorld,
   onSetRoleFilter,
@@ -81,6 +83,7 @@ export function WorldManagement({
               onCreateEntity={onCreateEntity}
               onDeleteWorld={onDeleteWorld}
               onOpenAccessSettings={onOpenAccessSettings}
+              onOpenKnowledgeGraph={onOpenKnowledgeGraph}
               onRequestEditAccess={onRequestEditAccess}
             />
           ) : (
@@ -101,6 +104,7 @@ function WorldDetail({
   onCreateEntity,
   onDeleteWorld,
   onOpenAccessSettings,
+  onOpenKnowledgeGraph,
   onRequestEditAccess,
 }: {
   entities: Entity[];
@@ -111,6 +115,7 @@ function WorldDetail({
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
   onOpenAccessSettings: (world: World) => void;
+  onOpenKnowledgeGraph: (world: World) => void;
   onRequestEditAccess: (world: World) => void;
 }) {
   return (
@@ -122,23 +127,26 @@ function WorldDetail({
           <h2>{world.name}</h2>
           <p>{world.description || "No description yet."}</p>
         </div>
-        {(world.role === "owner" || world.role === "co_owner") && (
-          <div className="detail-actions">
-            <button onClick={() => onOpenAccessSettings(world)} disabled={isSubmitting}>
-              <Settings size={16} /> Access
-            </button>
-            <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
-              <Trash2 size={16} /> Delete world
-            </button>
-          </div>
-        )}
-        {world.visibility === "public_collaborate" && world.role === "viewer" && (
-          <div className="detail-actions">
+        <div className="detail-actions">
+          <button onClick={() => onOpenKnowledgeGraph(world)}>
+            <Share2 size={16} /> Open knowledge graph
+          </button>
+          {(world.role === "owner" || world.role === "co_owner") && (
+            <>
+              <button onClick={() => onOpenAccessSettings(world)} disabled={isSubmitting}>
+                <Settings size={16} /> Access
+              </button>
+              <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
+                <Trash2 size={16} /> Delete world
+              </button>
+            </>
+          )}
+          {world.visibility === "public_collaborate" && world.role === "viewer" && (
             <button onClick={() => onRequestEditAccess(world)} disabled={isSubmitting}>
               <GitBranch size={16} /> Request edit access
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {isWorldLoading ? (
         <div className="world-loading">Loading world content...</div>
@@ -152,15 +160,17 @@ function WorldDetail({
             <div className="entity-type-list">
               {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
             </div>
-            <form className="entity-form" onSubmit={onCreateEntity}>
-              <select name="entity_type_id" required>
-                {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-              </select>
-              <input name="name" placeholder="Entity name" required />
-              <input name="summary" placeholder="Short summary" />
-              <textarea name="body" placeholder="Lore, notes, history, constraints" />
-              <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
-            </form>
+            {world.role !== "viewer" && (
+              <form className="entity-form" onSubmit={onCreateEntity}>
+                <select name="entity_type_id" required>
+                  {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                </select>
+                <input name="name" placeholder="Entity name" required />
+                <input name="summary" placeholder="Short summary" />
+                <textarea name="body" placeholder="Lore, notes, history, constraints" />
+                <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
+              </form>
+            )}
           </section>
           <section className="entity-list">
             {entities.map((entity) => (

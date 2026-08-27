@@ -254,6 +254,11 @@ function App() {
     await loadWorldDetails(world);
   }
 
+  async function openKnowledgeGraph(world: World) {
+    await loadWorldDetails(world);
+    setActiveView("graph");
+  }
+
   async function loadWorldDetails(world: World) {
     const requestId = worldDetailsRequestRef.current + 1;
     worldDetailsRequestRef.current = requestId;
@@ -590,6 +595,7 @@ function App() {
             onCreateEntity={createEntity}
             onDeleteWorld={deleteWorld}
             onOpenAccessSettings={openAccessSettings}
+            onOpenKnowledgeGraph={openKnowledgeGraph}
             onRequestEditAccess={requestEditAccess}
             onSelectWorld={selectWorld}
             onSetRoleFilter={setRoleFilter}
