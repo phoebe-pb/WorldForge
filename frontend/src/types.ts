@@ -41,6 +41,11 @@ export type WorldAccess = {
   pending_invitations: PendingInvitation[];
 };
 
+export type WorldWorkspace = {
+  entity_types: EntityType[];
+  entities: Entity[];
+};
+
 export type PendingInvitation = {
   id: string;
   email: string;

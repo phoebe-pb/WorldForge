@@ -193,6 +193,11 @@ class EntityRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorldWorkspaceRead(BaseModel):
+    entity_types: list[EntityTypeRead]
+    entities: list[EntityRead]
+
+
 class MembershipRead(BaseModel):
     user_id: str
     role: WorldRole

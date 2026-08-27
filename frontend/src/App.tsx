@@ -18,6 +18,7 @@ import {
   World,
   WorldAccess,
   WorldRole,
+  WorldWorkspace,
   WorldVisibility,
 } from "./types";
 import { getPasswordError, parseEmailList } from "./utils/forms";
@@ -49,6 +50,7 @@ function App() {
   const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const worldDetailsRequestRef = useRef(0);
+  const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
 
   useEffect(() => {
     if (token) {
@@ -87,6 +89,7 @@ function App() {
     setEntityTypes([]);
     setEntities([]);
     setIsWorldLoading(false);
+    worldWorkspaceCacheRef.current = {};
     setActiveView("home");
     setWorkspaceMessage("");
     setMessage(reason);
@@ -196,21 +199,26 @@ function App() {
   async function loadWorldDetails(world: World) {
     const requestId = worldDetailsRequestRef.current + 1;
     worldDetailsRequestRef.current = requestId;
+    const cachedWorkspace = worldWorkspaceCacheRef.current[world.id];
     try {
       setWorkspaceMessage("");
       setSelectedWorld(world);
-      setEntityTypes([]);
-      setEntities([]);
-      setIsWorldLoading(true);
-      const [types, list] = await Promise.all([
-        api<EntityType[]>(`/worlds/${world.id}/entity-types`),
-        api<Entity[]>(`/entities?world_id=${world.id}`),
-      ]);
+      if (cachedWorkspace) {
+        setEntityTypes(cachedWorkspace.entity_types);
+        setEntities(cachedWorkspace.entities);
+        setIsWorldLoading(false);
+      } else {
+        setEntityTypes([]);
+        setEntities([]);
+        setIsWorldLoading(true);
+      }
+      const workspace = await api<WorldWorkspace>(`/worlds/${world.id}/workspace`);
       if (requestId !== worldDetailsRequestRef.current) {
         return;
       }
-      setEntityTypes(types);
-      setEntities(list);
+      worldWorkspaceCacheRef.current[world.id] = workspace;
+      setEntityTypes(workspace.entity_types);
+      setEntities(workspace.entities);
     } catch (error) {
       if (requestId === worldDetailsRequestRef.current) {
         setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world");
@@ -265,6 +273,7 @@ function App() {
       setIsSubmitting(true);
       setWorkspaceMessage("");
       await api(`/worlds/${world.id}`, { method: "DELETE" });
+      delete worldWorkspaceCacheRef.current[world.id];
       setWorlds((current) => current.filter((item) => item.id !== world.id));
       setTotalWorldCount((current) => Math.max(0, current - 1));
       if (selectedWorld?.id === world.id) {
@@ -299,6 +308,7 @@ function App() {
         }),
       });
       form.reset();
+      delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => [entity, ...current]);
       setWorkspaceMessage(`Added entity "${entity.name}".`);
     } catch (error) {

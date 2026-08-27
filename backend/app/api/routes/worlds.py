@@ -40,6 +40,7 @@ from app.schemas import (
     WorldCreate,
     WorldListResponse,
     WorldRead,
+    WorldWorkspaceRead,
 )
 
 
@@ -61,6 +62,19 @@ def serialize_world(world: World, role: WorldRole | None) -> dict:
         "visibility": world.visibility,
         "created_at": world.created_at,
         "role": role,
+    }
+
+
+def serialize_entity(entity: Entity) -> dict:
+    return {
+        "id": entity.id,
+        "world_id": entity.world_id,
+        "entity_type_id": entity.entity_type_id,
+        "name": entity.name,
+        "summary": entity.summary,
+        "body": entity.body,
+        "attributes": entity.attributes,
+        "current_version": entity.current_version,
     }
 
 
@@ -475,6 +489,31 @@ def delete_world(
     db.delete(world)
     db.commit()
     return None
+
+
+@router.get("/{world_id}/workspace", response_model=WorldWorkspaceRead)
+def get_world_workspace(
+    world_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    entity_types = (
+        db.query(EntityType)
+        .filter(EntityType.world_id == world_id)
+        .order_by(EntityType.created_at)
+        .all()
+    )
+    entities = (
+        db.query(Entity)
+        .filter(Entity.world_id == world_id)
+        .order_by(Entity.updated_at.desc())
+        .all()
+    )
+    return {
+        "entity_types": entity_types,
+        "entities": [serialize_entity(entity) for entity in entities],
+    }
 
 
 @router.get("/{world_id}/entity-types", response_model=list[EntityTypeRead])
