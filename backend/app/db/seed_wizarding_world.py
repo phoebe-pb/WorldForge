@@ -14,6 +14,7 @@ from app.models import (
     World,
     WorldMember,
     WorldRole,
+    WorldVisibility,
 )
 
 
@@ -66,12 +67,14 @@ def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAUL
         world = World(
             name=world_name,
             summary="A repeatable Knowledge Graph demo world backed by database records.",
+            visibility=WorldVisibility.PUBLIC_VIEW.value,
             created_by_id=owner.id,
         )
         db.add(world)
         db.flush()
     else:
         world.summary = "A repeatable Knowledge Graph demo world backed by database records."
+        world.visibility = WorldVisibility.PUBLIC_VIEW.value
 
     membership = (
         db.query(WorldMember)
