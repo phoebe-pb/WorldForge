@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint, Uuid, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -122,11 +122,16 @@ class User(Base):
 
 class World(Base):
     __tablename__ = "worlds"
+    __table_args__ = (
+        Index("ix_worlds_created_by", "created_by"),
+        Index("ix_worlds_visibility", "visibility"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     name: Mapped[str] = mapped_column(String(255), index=True)
     summary: Mapped[str] = mapped_column(Text, default="")
     visibility: Mapped[str] = mapped_column(String(20), default=WorldVisibility.PRIVATE.value)
+    cover_page_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -144,6 +149,10 @@ class World(Base):
 
 class WorldMember(Base):
     __tablename__ = "world_members"
+    __table_args__ = (
+        Index("ix_world_members_user_id", "user_id"),
+        Index("ix_world_members_world_id_role", "world_id", "role"),
+    )
 
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), primary_key=True)
     user_id: Mapped[str] = mapped_column(UuidType, ForeignKey("users.id"), primary_key=True)
@@ -168,6 +177,10 @@ class EntityTypeTemplate(Base):
 
 class EntityTypeField(Base):
     __tablename__ = "entity_type_fields"
+    __table_args__ = (
+        UniqueConstraint("template_id", "field_key", name="uq_entity_type_fields_template_field_key"),
+        Index("ix_entity_type_fields_template_id_display_order", "template_id", "display_order"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     template_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entity_type_templates.id"))
@@ -183,7 +196,11 @@ class EntityTypeField(Base):
 
 class EntityType(Base):
     __tablename__ = "world_entity_types"
-    __table_args__ = (UniqueConstraint("world_id", "name", name="uq_world_entity_type_name_per_world"),)
+    __table_args__ = (
+        UniqueConstraint("world_id", "name", name="uq_world_entity_type_name_per_world"),
+        Index("ix_world_entity_types_template_id", "template_id"),
+        Index("ix_world_entity_types_created_by", "created_by"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -226,6 +243,13 @@ class EntityType(Base):
 
 class Entity(Base):
     __tablename__ = "entities"
+    __table_args__ = (
+        Index("ix_entities_entity_type_id", "entity_type_id"),
+        Index("ix_entities_world_id_entity_type_id", "world_id", "entity_type_id"),
+        Index("ix_entities_world_id_name", "world_id", "name"),
+        Index("ix_entities_created_by", "created_by"),
+        Index("ix_entities_updated_by", "updated_by"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -245,6 +269,11 @@ class Entity(Base):
     world: Mapped["World"] = relationship(back_populates="entities")
     entity_type: Mapped["EntityType"] = relationship(back_populates="entities")
     versions: Mapped[list["EntityVersion"]] = relationship(back_populates="entity", cascade="all, delete-orphan")
+    resources: Mapped[list["EntityResource"]] = relationship(
+        back_populates="entity",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
     @property
     def attributes(self) -> dict:
@@ -275,8 +304,40 @@ class Entity(Base):
         return self.current_version_no
 
 
+class EntityResource(Base):
+    __tablename__ = "entity_resources"
+    __table_args__ = (
+        Index("ix_entity_resources_entity_id_display_order", "entity_id", "display_order"),
+        Index("ix_entity_resources_uploaded_by", "uploaded_by"),
+    )
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    entity_id: Mapped[str] = mapped_column(
+        UuidType,
+        ForeignKey("entities.id", ondelete="CASCADE"),
+        index=True,
+    )
+    resource_url: Mapped[str] = mapped_column(Text)
+    title: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    caption: Mapped[str | None] = mapped_column(Text, nullable=True)
+    display_order: Mapped[int] = mapped_column(Integer, default=0)
+    uploaded_by_id: Mapped[str] = mapped_column("uploaded_by", UuidType, ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    entity: Mapped["Entity"] = relationship(back_populates="resources")
+
+
 class EntityVersion(Base):
     __tablename__ = "entity_versions"
+    __table_args__ = (
+        UniqueConstraint("entity_id", "version_no", name="uq_entity_versions_entity_version_no"),
+        Index("ix_entity_versions_entity_id_saved_at", "entity_id", "saved_at"),
+        Index("ix_entity_versions_approved_proposal_id", "approved_proposal_id"),
+        Index("ix_entity_versions_saved_by", "saved_by"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     entity_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entities.id"))
@@ -284,7 +345,11 @@ class EntityVersion(Base):
     snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
     action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
     commit_source: Mapped[CommitSource] = mapped_column(commit_source_enum)
-    approved_proposal_id: Mapped[str | None] = mapped_column(UuidType, nullable=True)
+    approved_proposal_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("entity_change_proposals.id"),
+        nullable=True,
+    )
     saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -293,6 +358,15 @@ class EntityVersion(Base):
 
 class EntityRelationship(Base):
     __tablename__ = "entity_relationships"
+    __table_args__ = (
+        Index("ix_entity_relationships_source_entity_id", "source_entity_id"),
+        Index("ix_entity_relationships_target_entity_id", "target_entity_id"),
+        Index(
+            "ix_entity_relationships_source_entity_id_target_entity_id",
+            "source_entity_id",
+            "target_entity_id",
+        ),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -312,6 +386,16 @@ class EntityRelationship(Base):
 
 class RelationshipVersion(Base):
     __tablename__ = "relationship_versions"
+    __table_args__ = (
+        UniqueConstraint(
+            "relationship_id",
+            "version_no",
+            name="uq_relationship_versions_relationship_version_no",
+        ),
+        Index("ix_relationship_versions_relationship_id_saved_at", "relationship_id", "saved_at"),
+        Index("ix_relationship_versions_approved_proposal_id", "approved_proposal_id"),
+        Index("ix_relationship_versions_saved_by", "saved_by"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     relationship_id: Mapped[str] = mapped_column(UuidType, ForeignKey("entity_relationships.id"))
@@ -319,13 +403,23 @@ class RelationshipVersion(Base):
     snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
     action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
     commit_source: Mapped[CommitSource] = mapped_column(commit_source_enum)
-    approved_proposal_id: Mapped[str | None] = mapped_column(UuidType, nullable=True)
+    approved_proposal_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("relationship_change_proposals.id"),
+        nullable=True,
+    )
     saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class EntityChangeProposal(Base):
     __tablename__ = "entity_change_proposals"
+    __table_args__ = (
+        Index("ix_entity_change_proposals_entity_id", "entity_id"),
+        Index("ix_entity_change_proposals_submitted_by", "submitted_by"),
+        Index("ix_entity_change_proposals_reviewed_by", "reviewed_by"),
+        Index("ix_entity_change_proposals_status", "status"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -344,6 +438,12 @@ class EntityChangeProposal(Base):
 
 class RelationshipChangeProposal(Base):
     __tablename__ = "relationship_change_proposals"
+    __table_args__ = (
+        Index("ix_relationship_change_proposals_relationship_id", "relationship_id"),
+        Index("ix_relationship_change_proposals_submitted_by", "submitted_by"),
+        Index("ix_relationship_change_proposals_reviewed_by", "reviewed_by"),
+        Index("ix_relationship_change_proposals_status", "status"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -364,6 +464,7 @@ class RelationshipChangeProposal(Base):
 
 class ForumThread(Base):
     __tablename__ = "forum_threads"
+    __table_args__ = (Index("ix_forum_threads_created_by", "created_by"),)
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -379,6 +480,11 @@ class ForumThread(Base):
 
 class ForumPost(Base):
     __tablename__ = "forum_posts"
+    __table_args__ = (
+        Index("ix_forum_posts_thread_id", "thread_id"),
+        Index("ix_forum_posts_author_id", "author_id"),
+        Index("ix_forum_posts_parent_post_id", "parent_post_id"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     thread_id: Mapped[str] = mapped_column(UuidType, ForeignKey("forum_threads.id"))
@@ -395,12 +501,17 @@ class ForumPost(Base):
 
 class WorldInvitation(Base):
     __tablename__ = "world_invitations"
+    __table_args__ = (
+        Index("ix_world_invitations_invited_by", "invited_by"),
+        Index("ix_world_invitations_status", "status"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
     invited_user_id: Mapped[str] = mapped_column(UuidType, ForeignKey("users.id"), index=True)
     invited_by_id: Mapped[str] = mapped_column("invited_by", UuidType, ForeignKey("users.id"))
     role: Mapped[WorldRole] = mapped_column(member_role_enum)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[InvitationStatus] = mapped_column(invitation_status_enum, default=InvitationStatus.PENDING)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -408,10 +519,15 @@ class WorldInvitation(Base):
 
 class EditorAccessRequest(Base):
     __tablename__ = "editor_access_requests"
+    __table_args__ = (
+        Index("ix_editor_access_requests_status", "status"),
+        Index("ix_editor_access_requests_world_id_status", "world_id", "status"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
     requested_by_id: Mapped[str] = mapped_column("requested_by", UuidType, ForeignKey("users.id"), index=True)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[EditorAccessRequestStatus] = mapped_column(
         editor_access_request_status_enum,
         default=EditorAccessRequestStatus.PENDING,
@@ -443,6 +559,12 @@ class Notification(Base):
 
 class AiGeneration(Base):
     __tablename__ = "ai_generations"
+    __table_args__ = (
+        Index("ix_ai_generations_entity_id", "entity_id"),
+        Index("ix_ai_generations_requested_by", "requested_by"),
+        Index("ix_ai_generations_reviewed_by", "reviewed_by"),
+        Index("ix_ai_generations_status", "status"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
@@ -476,6 +598,7 @@ DEFAULT_ENTITY_TYPE_TEMPLATES = [
     ("location", "Location", "Places, regions, settlements, and landmarks."),
     ("faction", "Faction", "Groups, organizations, cultures, and political bodies."),
     ("item", "Item", "Objects, artifacts, resources, and equipment."),
+    ("organisation", "Organisation", "Structured organizations, institutions, and formal groups."),
     ("event", "Event", "Historical, planned, or narrative events."),
 ]
 

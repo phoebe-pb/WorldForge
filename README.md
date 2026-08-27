@@ -49,6 +49,10 @@ On macOS/Linux, activate the virtual environment with:
 ```bash
 source .venv/bin/activate
 ```
+Non-virtual environment start:
+```bash
+py -3.12 -m uvicorn app.main:app --reload
+```
 
 On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup.
 
@@ -62,6 +66,12 @@ Frontend:
 cd frontend
 pnpm install
 pnpm run dev
+```
+
+or npx
+```bash
+npx --yes pnpm@11.24.0 install --frozen-lockfile
+npx --yes pnpm@11.24.0 run dev
 ```
 
 The frontend runs at `http://localhost:5173`.
