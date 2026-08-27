@@ -162,6 +162,7 @@ class EntityTypeCreate(BaseModel):
     description: str = ""
     layer_order: int = 0
     field_schema: dict = Field(default_factory=dict)
+    color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
 class EntityTypeRead(BaseModel):
@@ -171,6 +172,7 @@ class EntityTypeRead(BaseModel):
     description: str
     layer_order: int
     field_schema: dict
+    color: str
 
     model_config = {"from_attributes": True}
 

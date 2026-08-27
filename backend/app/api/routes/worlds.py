@@ -547,6 +547,7 @@ def create_entity_type(
         world_id=world_id,
         name=payload.name,
         type_kind=EntityTypeKind.CUSTOM,
+        custom_color=payload.color,
         created_by_id=current_user.id,
     )
     db.add(entity_type)

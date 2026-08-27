@@ -58,6 +58,24 @@ def ensure_schema_columns() -> None:
             if column_name not in columns:
                 connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} TEXT"))
 
+        if "entity_type_templates" in table_names:
+            template_columns = {
+                column["name"] for column in inspector.get_columns("entity_type_templates")
+            }
+            if "color" not in template_columns:
+                connection.execute(
+                    text("ALTER TABLE entity_type_templates ADD COLUMN color VARCHAR(32)")
+                )
+
+        if "world_entity_types" in table_names:
+            entity_type_columns = {
+                column["name"] for column in inspector.get_columns("world_entity_types")
+            }
+            if "color" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN color VARCHAR(32)")
+                )
+
 
 def get_db() -> Generator:
     db = SessionLocal()

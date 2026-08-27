@@ -11,6 +11,7 @@ from app.services.world_context import build_world_context
 
 router = APIRouter()
 llm_service = LLMService()
+MAX_DRAFT_GENERATIONS_PER_CONTEXT = 3
 
 
 @router.post("/generate", response_model=AiGenerateResponse)
@@ -42,6 +43,32 @@ def generate_lore(
         status=AiGenerationStatus.DRAFT,
     )
     db.add(generation)
+    db.flush()
+
+    draft_ids = db.query(AiGeneration.id).filter(
+        AiGeneration.requested_by_id == current_user.id,
+        AiGeneration.world_id == payload.world_id,
+        AiGeneration.generation_type == AiGenerationType.TEXT,
+        AiGeneration.status == AiGenerationStatus.DRAFT,
+    )
+    if payload.entity_id:
+        draft_ids = draft_ids.filter(AiGeneration.entity_id == payload.entity_id)
+    else:
+        draft_ids = draft_ids.filter(AiGeneration.entity_id.is_(None))
+
+    stale_ids = [
+        generation_id
+        for (generation_id,) in (
+            draft_ids.order_by(AiGeneration.created_at.desc(), AiGeneration.id.desc())
+            .offset(MAX_DRAFT_GENERATIONS_PER_CONTEXT)
+            .all()
+        )
+    ]
+    if stale_ids:
+        db.query(AiGeneration).filter(AiGeneration.id.in_(stale_ids)).delete(
+            synchronize_session=False
+        )
+
     db.commit()
     db.refresh(generation)
     return AiGenerateResponse(

@@ -23,6 +23,7 @@ from app.schemas import EntityCreate, EntityRead, EntityUpdate
 
 router = APIRouter()
 WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
+MAX_ENTITY_VERSIONS = 3
 
 
 def entity_snapshot(entity: Entity) -> dict:
@@ -33,6 +34,27 @@ def entity_snapshot(entity: Entity) -> dict:
         "attributes": entity.attributes,
         "entity_type_id": entity.entity_type_id,
     }
+
+
+def prune_entity_versions(db: Session, entity_id: str) -> None:
+    stale_version_ids = [
+        version_id
+        for (version_id,) in (
+            db.query(EntityVersion.id)
+            .filter(EntityVersion.entity_id == entity_id)
+            .order_by(
+                EntityVersion.version_no.desc(),
+                EntityVersion.saved_at.desc(),
+                EntityVersion.id.desc(),
+            )
+            .offset(MAX_ENTITY_VERSIONS)
+            .all()
+        )
+    ]
+    if stale_version_ids:
+        db.query(EntityVersion).filter(EntityVersion.id.in_(stale_version_ids)).delete(
+            synchronize_session=False
+        )
 
 
 def entity_read(entity: Entity) -> dict:
@@ -102,6 +124,8 @@ def create_entity(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_entity_versions(db, entity.id)
     db.commit()
     db.refresh(entity)
     return entity_read(entity)
@@ -154,6 +178,8 @@ def update_entity(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_entity_versions(db, entity.id)
     db.commit()
     db.refresh(entity)
     return entity_read(entity)

@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid, func
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -170,6 +170,7 @@ class EntityTypeTemplate(Base):
     key: Mapped[str] = mapped_column(String(50), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     description: Mapped[str] = mapped_column(Text, default="")
+    color: Mapped[str] = mapped_column(String(32), default="#64748B")
 
     fields: Mapped[list["EntityTypeField"]] = relationship(back_populates="template", cascade="all, delete-orphan")
     world_entity_types: Mapped[list["EntityType"]] = relationship(back_populates="template")
@@ -207,6 +208,7 @@ class EntityType(Base):
     template_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entity_type_templates.id"), nullable=True)
     name: Mapped[str] = mapped_column(String(100))
     type_kind: Mapped[EntityTypeKind] = mapped_column(entity_type_kind_enum, default=EntityTypeKind.CUSTOM)
+    custom_color: Mapped[str | None] = mapped_column("color", String(32), nullable=True)
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -224,6 +226,12 @@ class EntityType(Base):
     @property
     def layer_order(self) -> int:
         return 0
+
+    @property
+    def color(self) -> str:
+        if self.type_kind == EntityTypeKind.PREDEFINED and self.template:
+            return self.template.color
+        return self.custom_color or "#64748B"
 
     @property
     def field_schema(self) -> dict:
@@ -564,6 +572,16 @@ class AiGeneration(Base):
         Index("ix_ai_generations_requested_by", "requested_by"),
         Index("ix_ai_generations_reviewed_by", "reviewed_by"),
         Index("ix_ai_generations_status", "status"),
+        Index(
+            "ix_ai_generations_draft_retention",
+            "requested_by",
+            "world_id",
+            "entity_id",
+            "generation_type",
+            "created_at",
+            "id",
+            postgresql_where=text("status = 'DRAFT'"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
@@ -594,18 +612,32 @@ class AiGeneration(Base):
 
 
 DEFAULT_ENTITY_TYPE_TEMPLATES = [
-    ("character", "Character", "People, creatures, and notable beings in a world."),
-    ("location", "Location", "Places, regions, settlements, and landmarks."),
-    ("faction", "Faction", "Groups, organizations, cultures, and political bodies."),
-    ("item", "Item", "Objects, artifacts, resources, and equipment."),
-    ("organisation", "Organisation", "Structured organizations, institutions, and formal groups."),
-    ("event", "Event", "Historical, planned, or narrative events."),
+    ("character", "Character", "People, creatures, and notable beings in a world.", "#7C3AED"),
+    ("location", "Location", "Places, regions, settlements, and landmarks.", "#2E8B57"),
+    ("faction", "Faction", "Groups, organizations, cultures, and political bodies.", "#D97706"),
+    ("item", "Item", "Objects, artifacts, resources, and equipment.", "#2563EB"),
+    (
+        "organisation",
+        "Organisation",
+        "Structured organizations, institutions, and formal groups.",
+        "#DC2626",
+    ),
+    ("event", "Event", "Historical, planned, or narrative events.", "#DB2777"),
 ]
 
 
 def seed_entity_type_templates(db) -> None:
-    for key, display_name, description in DEFAULT_ENTITY_TYPE_TEMPLATES:
+    for key, display_name, description, color in DEFAULT_ENTITY_TYPE_TEMPLATES:
         exists = db.query(EntityTypeTemplate).filter(EntityTypeTemplate.key == key).first()
         if not exists:
-            db.add(EntityTypeTemplate(key=key, display_name=display_name, description=description))
+            db.add(
+                EntityTypeTemplate(
+                    key=key,
+                    display_name=display_name,
+                    description=description,
+                    color=color,
+                )
+            )
+        else:
+            exists.color = color
     db.commit()
