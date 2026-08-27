@@ -12,6 +12,7 @@ export type KnowledgeGraphPanelProps = {
   canCreateRelationships?: boolean;
   data?: WorldGraph;
   entityId?: string;
+  fallbackData?: WorldGraph;
   onNodeSelect?: (node: GraphNode | null) => void;
   onOpenFullGraph?: () => void;
   variant?: KnowledgeGraphVariant;
@@ -23,6 +24,7 @@ export function KnowledgeGraphPanel({
   canCreateRelationships = false,
   data,
   entityId,
+  fallbackData,
   onNodeSelect,
   onOpenFullGraph,
   variant = "full",
@@ -34,6 +36,8 @@ export function KnowledgeGraphPanel({
   const [remoteData, setRemoteData] = useState<WorldGraph | null>(null);
   const [isLoading, setIsLoading] = useState(!data && Boolean(api));
   const [loadError, setLoadError] = useState("");
+  const [fallbackNotice, setFallbackNotice] = useState("");
+  const [isUsingFallback, setIsUsingFallback] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(entityId ?? null);
   const [sourceEntityId, setSourceEntityId] = useState("");
@@ -50,6 +54,8 @@ export function KnowledgeGraphPanel({
     if (data) {
       setIsLoading(false);
       setLoadError("");
+      setFallbackNotice("");
+      setIsUsingFallback(false);
       return;
     }
     if (!apiRef.current) {
@@ -63,13 +69,23 @@ export function KnowledgeGraphPanel({
     setRemoteData(null);
     setIsLoading(true);
     setLoadError("");
+    setFallbackNotice("");
+    setIsUsingFallback(false);
     getWorldGraph(apiRef.current, worldId)
       .then((nextData) => {
         if (!isCancelled) setRemoteData(nextData);
       })
       .catch((error) => {
         if (!isCancelled) {
-          setLoadError(error instanceof Error ? error.message : "Could not load the knowledge graph.");
+          if (fallbackData) {
+            setRemoteData({ ...fallbackData, world_id: worldId });
+            setFallbackNotice(
+              `${error instanceof Error ? error.message : "Live graph data is unavailable."} Showing the built-in demo snapshot.`,
+            );
+            setIsUsingFallback(true);
+          } else {
+            setLoadError(error instanceof Error ? error.message : "Could not load the knowledge graph.");
+          }
         }
       })
       .finally(() => {
@@ -79,7 +95,7 @@ export function KnowledgeGraphPanel({
     return () => {
       isCancelled = true;
     };
-  }, [data, refreshVersion, worldId]);
+  }, [data, fallbackData, refreshVersion, worldId]);
 
   const scopedData = useMemo(() => {
     if (variant !== "entity" || !entityId || !graphData.nodes.some((node) => node.id === entityId)) {
@@ -165,7 +181,7 @@ export function KnowledgeGraphPanel({
   }
 
   const showCreateFlow =
-    variant === "full" && canCreateRelationships && Boolean(api) && !data;
+    variant === "full" && canCreateRelationships && Boolean(api) && !data && !isUsingFallback;
 
   return (
     <section
@@ -190,6 +206,12 @@ export function KnowledgeGraphPanel({
           )}
         </div>
       </div>
+
+      {fallbackNotice && (
+        <p className="knowledge-graph-fallback" role="status">
+          {fallbackNotice}
+        </p>
+      )}
 
       <div className="knowledge-graph-surface">
         <GraphCanvas

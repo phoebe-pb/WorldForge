@@ -1,4 +1,5 @@
 import { KnowledgeGraphPanel } from "../components/knowledge-graph";
+import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
 import { ApiClient } from "../types";
 
 type KnowledgeGraphProps = {
@@ -25,6 +26,7 @@ export function KnowledgeGraph({ api, canCreateRelationships, worldId, worldName
         <KnowledgeGraphPanel
           api={api}
           canCreateRelationships={canCreateRelationships}
+          fallbackData={worldName === "Wizarding World" ? WIZARDING_WORLD_GRAPH : undefined}
           worldId={worldId}
           variant="full"
         />

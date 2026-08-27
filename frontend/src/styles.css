@@ -839,6 +839,15 @@ aside textarea {
   position: relative;
 }
 
+.knowledge-graph-fallback {
+  background: #fff3d6;
+  border-top: 1px solid #e2c98d;
+  color: #72571f;
+  font-size: 12px;
+  margin: 0;
+  padding: 9px 18px;
+}
+
 .knowledge-graph-canvas {
   height: 600px;
   width: 100%;
