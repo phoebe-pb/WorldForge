@@ -44,6 +44,13 @@
   font-size: 13px;
 }
 
+.dashboard-account {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  position: relative;
+}
+
 .dashboard-bell {
   background: transparent;
   border: 0;
@@ -75,6 +82,37 @@
   height: 34px;
   justify-content: center;
   width: 34px;
+}
+
+.dashboard-account-menu {
+  background: #fff;
+  border: 1px solid #e1e6e2;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(42, 67, 56, 0.14);
+  padding: 5px;
+  position: absolute;
+  right: 0;
+  top: 44px;
+  width: 118px;
+  z-index: 10;
+}
+
+.dashboard-account-menu button {
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: #35423d;
+  display: block;
+  font-size: 12px;
+  min-height: 34px;
+  padding: 7px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.dashboard-account-menu button:hover {
+  background: #edf4ef;
+  color: var(--green);
 }
 
 .dashboard-user-arrow {

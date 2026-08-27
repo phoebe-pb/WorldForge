@@ -17,9 +17,9 @@
   background: transparent;
   border: 0;
   display: flex;
-  height: 50px;
+  height: 58px;
   justify-content: flex-start;
-  margin: 0 8px 28px;
+  margin: 0 8px 24px;
   overflow: hidden;
   padding: 0;
   width: 100%;
@@ -27,10 +27,10 @@
 
 .worldforge-logo {
   display: block;
-  height: 45px;
+  height: 52px;
   object-fit: contain;
   object-position: left center;
-  width: 145px;
+  width: 165px;
 }
 
 
@@ -101,13 +101,14 @@
 
 
 .sidebar-leaves-image {
-  bottom: 55px;
+  bottom: -6px;
   height: auto;
-  left: 0;
+  left: -8px;
   object-fit: contain;
   pointer-events: none;
   position: absolute;
-  width: 125px;
+  opacity: .72;
+  width: 158px;
   z-index: 1;
 }
 

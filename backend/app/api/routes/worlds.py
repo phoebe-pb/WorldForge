@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_world_role
@@ -46,11 +47,6 @@ from app.schemas import (
 
 router = APIRouter()
 OWNER_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
-PUBLIC_VISIBILITIES = {
-    WorldVisibility.PUBLIC_VIEW.value,
-    WorldVisibility.PUBLIC_COLLABORATE.value,
-    "public",
-}
 ROLE_PRIORITY = {
     WorldRole.VIEWER: 1,
     WorldRole.EDITOR: 2,
@@ -209,14 +205,37 @@ def list_worlds(
     member_world_ids = {world.id for world, _role in member_rows}
     public_worlds = (
         db.query(World)
-        .filter(World.visibility.in_(PUBLIC_VISIBILITIES), World.id.not_in(member_world_ids))
+        .filter(
+            World.visibility.in_(
+                {
+                    WorldVisibility.PUBLIC_VIEW.value,
+                    WorldVisibility.PUBLIC_COLLABORATE.value,
+                    "public",
+                }
+            ),
+            World.id.not_in(member_world_ids),
+        )
         .order_by(World.created_at.desc())
         .all()
     )
     rows = [*member_rows, *[(world, WorldRole.VIEWER) for world in public_worlds]]
+    owned_world_count = (
+        db.query(World)
+        .filter(World.created_by_id == current_user.id)
+        .count()
+    )
+    collaborator_count = (
+        db.query(func.count(func.distinct(WorldMember.user_id)))
+        .join(World, WorldMember.world_id == World.id)
+        .filter(World.created_by_id == current_user.id, WorldMember.user_id != current_user.id)
+        .scalar()
+        or 0
+    )
     return {
         "worlds": [serialize_world(world, role) for world, role in rows],
-        "total_world_count": db.query(World).count(),
+        "total_world_count": len(rows),
+        "owned_world_count": owned_world_count,
+        "collaborator_count": collaborator_count,
     }
 
 

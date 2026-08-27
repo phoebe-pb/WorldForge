@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
   Bell,
   BookOpen,
@@ -15,11 +17,13 @@ import { View, World } from "../types";
 type DashboardProps = {
   editableWorldCount: number;
   ownedWorldCount: number;
+  collaboratorCount: number;
   totalWorldCount: number;
   viewOnlyWorldCount: number;
   worlds: World[];
   onSelectWorld: (world: World) => void;
   onSetActiveView: (view: View) => void;
+  onLogout: () => void;
 };
 
 const coverClasses = [
@@ -31,16 +35,16 @@ const coverClasses = [
 export function Dashboard({
   editableWorldCount,
   ownedWorldCount,
+  collaboratorCount,
   totalWorldCount,
   viewOnlyWorldCount,
   worlds,
   onSelectWorld,
   onSetActiveView,
+  onLogout,
 }: DashboardProps) {
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const cards = worlds.slice(0, 3);
-
-  const collaboratorCount =
-    editableWorldCount + viewOnlyWorldCount;
 
   return (
     <div className="dashboard-page">
@@ -65,16 +69,33 @@ export function Dashboard({
             <Bell size={19} />
           </button>
 
-          <div className="dashboard-avatar">
-            C
+          <div className="dashboard-account">
+            <button
+              className="dashboard-avatar"
+              type="button"
+              aria-label="Open account menu"
+              aria-expanded={isAccountMenuOpen}
+              onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
+            >
+              C
+            </button>
+
+            <strong>Creator</strong>
+
+            <ChevronRight
+              size={15}
+              className="dashboard-user-arrow"
+              aria-hidden="true"
+            />
+
+            {isAccountMenuOpen && (
+              <div className="dashboard-account-menu">
+                <button type="button" onClick={onLogout}>
+                  Log out
+                </button>
+              </div>
+            )}
           </div>
-
-          <strong>Creator</strong>
-
-          <ChevronRight
-            size={15}
-            className="dashboard-user-arrow"
-          />
         </div>
       </header>
 
@@ -82,8 +103,7 @@ export function Dashboard({
         {/* Main dashboard content */}
         <main className="dashboard-main">
           <h1>
-            Welcome back, Creator{" "}
-            <span aria-hidden="true">👋</span>
+            Welcome back, Creator
           </h1>
 
           {/* My Worlds */}

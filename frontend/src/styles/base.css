@@ -30,6 +30,10 @@ button { cursor: pointer; }
   background: #fff;
 }
 
+.app-shell.world-app-shell {
+  display: block;
+}
+
 .workspace {
   min-width: 0;
   background: #fff;

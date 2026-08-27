@@ -35,14 +35,21 @@ export function WorldWorkspace({ world, entities, entityTypes, onBackToWorlds, o
   return (
     <div className="world-workspace">
       <header className="world-workspace-header">
-        <div>
-          <button className="world-back-link" type="button" onClick={onBackToWorlds}>← Back to My Worlds</button>
-          <div className="world-title-row">
+        <div className="world-heading">
+          <button className="world-workspace-mountain-button" type="button" onClick={onBackToWorlds} title="Back to World Management">
+            <img className="world-workspace-mountain" src="/assets/mountain.png" alt="Back to World Management" />
+          </button>
+          <div className="world-heading-copy">
+            <button className="world-back-button" type="button" onClick={onBackToWorlds}>
+              ← Back to World Board
+            </button>
+            <div className="world-title-row">
             <h1>{world.name}</h1>
             <span className={`world-header-visibility ${world.visibility}`}>
               {world.visibility !== "private" ? <Globe2 size={13}/> : <Lock size={13}/>}
               {world.visibility}
             </span>
+            </div>
           </div>
         </div>
 

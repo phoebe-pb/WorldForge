@@ -1,4 +1,10 @@
-.world-workspace{background:#fff;min-height:100vh;padding:28px 30px 40px}
+.world-workspace{background:#fff;min-height:100vh;padding:12px 18px 40px}
+.world-workspace-mountain-button{background:transparent;border:0;border-radius:8px;display:block;height:92px;padding:0;width:190px}.world-workspace-mountain-button:hover{background:#f3f7f4}
+.world-workspace-mountain{border-radius:8px;display:block;height:92px;object-fit:cover;object-position:center;width:190px}
+.world-heading{align-items:center;display:flex;gap:16px}
+.world-heading-copy{display:grid;gap:4px}
+.world-back-button{background:transparent;border:0;color:#65716b;font-size:10px;justify-content:flex-start;min-height:20px;padding:0;width:max-content}
+.world-back-button:hover{background:#f3f7f4;color:var(--green)}
 .world-workspace-header{align-items:end;display:flex;gap:30px;justify-content:space-between}
 .world-back-link{background:transparent;border:0;color:#65716b;font-size:10px;min-height:auto;padding:0 0 10px}
 .world-title-row{align-items:center;display:flex;gap:12px}
