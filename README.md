@@ -8,7 +8,7 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 - World workspaces with role-based membership
 - Predefined entity types, entities, and entity versions
 - Directed relationship CRUD with user-defined labels and version history
-- Reusable Cytoscape knowledge graph backed by PostgreSQL data, with full/preview/entity variants
+- Reusable Cytoscape knowledge graph backed by PostgreSQL data, with a demo-only mock fallback and full/preview/entity variants
 - Minimal directed relationship creation flow with graph refresh
 - Approval workflow placeholders for editor contributions
 - AI lore generation endpoint with user review before persistence
@@ -65,7 +65,7 @@ Register an account first, then run this command from `backend/` with the same `
 python -m app.db.seed_wizarding_world --owner-email you@example.com
 ```
 
-The fixture creates a `Wizarding World` owned by that account with 10 typed entities and 13 directed relationships. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
+The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 13 directed relationships. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
 
 ### 4. Start the frontend
 

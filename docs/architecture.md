@@ -58,6 +58,7 @@ frontend/src/
     knowledge-graph/
       GraphCanvas.tsx        Cytoscape rendering, selection, pan, zoom, drag, and fit behaviour.
       KnowledgeGraphPanel.tsx Reusable API/data-backed preview, entity, and full-graph wrapper.
+      mockData.ts            Demo-only fallback snapshot when live Wizarding World loading fails.
   api/
     client.ts                Shared authenticated request and error handling.
     relationships.ts         Relationship CRUD and graph API wrappers.
@@ -177,6 +178,8 @@ Implemented in iteration 1:
 - Graph projection API: `GET /api/worlds/{world_id}/graph` returns typed nodes and labelled edges.
 - A reusable Cytoscape frontend supports pan, zoom, drag, fit, node selection, and `preview`, `entity`, and `full` layouts.
 - The full Knowledge Graph view reads the selected world's graph projection, maps entity types to consistent colours while retaining one node shape, and preserves relationship labels and arrowheads.
+- The seeded Wizarding World uses `public_view`, so every authenticated user discovers it as a viewer and can read its workspace and graph.
+- Real API data remains primary. The built-in Wizarding World snapshot is used only when that demo world's graph request fails; other worlds never receive unrelated fallback data.
 - Owners, co-owners, and editors can create a directed relationship below the full graph; a successful write refetches the graph projection.
 - `python -m app.db.seed_wizarding_world --owner-email <registered-email>` creates or refreshes the repeatable Wizarding World database fixture.
 

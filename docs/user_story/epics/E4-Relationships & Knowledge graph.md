@@ -107,7 +107,7 @@ The API enforces these MVP rules:
 ### Acceptance criteria
 
 - [x] Given I run the repeatable fixture and select Wizarding World, then its database entities and directed relationships are rendered.
-- [x] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data is rendered without a frontend mock fallback.
+- [x] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data is the primary rendered source. The Wizarding World alone retains a temporary mock fallback for demo resilience.
 - [x] Given an edge is visible, then its user-defined label is visible.
 - [x] Given a directed relationship is visible, then an arrowhead identifies its target.
 - [x] Given nodes belong to different entity types, then entity-type colours visually distinguish them.

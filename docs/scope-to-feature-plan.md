@@ -30,7 +30,7 @@ Knowledge Graph delivery:
 
 - Completed: reusable Cytoscape graph component with API and injected-data modes.
 - Completed: relationship CRUD and graph retrieval APIs.
-- Completed: real world graph loading, entity-type colours, a repeatable database fixture, and minimal relationship creation with refetch.
+- Completed: real world graph loading, entity-type colours, a public-view repeatable database fixture, demo-only mock fallback, and minimal relationship creation with refetch.
 - Next: add relationship editing outside the low-level graph canvas if prioritised.
 - Later: saved graph layouts, large-graph scaling, and search beyond basic keyword filtering.
 
@@ -51,7 +51,7 @@ Implemented now:
 - Directed relationship CRUD with free-form labels, optional descriptions, validation, and version snapshots.
 - World graph and entity-relationship read APIs.
 - Reusable data/API-backed Cytoscape graph with pan, zoom, node dragging, fit, selection, type colours, and full/preview/entity variants.
-- Repeatable Wizarding World database fixture and minimal relationship creation UI with graph refresh.
+- Public-view repeatable Wizarding World database fixture, demo-only mock fallback, and minimal relationship creation UI with graph refresh.
 - Frontend split into app shell, reusable components, views, API client, and shared types.
 - Placeholder entry points for AI Agent and Collaboration Center.
 
