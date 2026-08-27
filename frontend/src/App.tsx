@@ -57,6 +57,7 @@ function App() {
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
+  const inviteSearchRequestRef = useRef(0);
 
   useEffect(() => {
     if (token) {
@@ -132,11 +133,29 @@ function App() {
   }
 
   async function loadInviteCandidates(query: string) {
+    const normalizedQuery = query.trim().toLowerCase();
+    const requestId = inviteSearchRequestRef.current + 1;
+    inviteSearchRequestRef.current = requestId;
+    if (!normalizedQuery) {
+      setInviteCandidates([]);
+      return;
+    }
     try {
       const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
-      setInviteCandidates(users);
+      if (requestId !== inviteSearchRequestRef.current) {
+        return;
+      }
+      setInviteCandidates(
+        users.filter(
+          (user) =>
+            user.email.toLowerCase().includes(normalizedQuery) ||
+            user.display_name.toLowerCase().includes(normalizedQuery),
+        ),
+      );
     } catch (error) {
-      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
+      if (requestId === inviteSearchRequestRef.current) {
+        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
+      }
     }
   }
 

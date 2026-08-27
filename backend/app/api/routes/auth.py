@@ -62,10 +62,11 @@ def search_users(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not q.strip():
+        return []
     query = db.query(User).filter(User.id != current_user.id)
-    if q.strip():
-        needle = f"%{q.strip().lower()}%"
-        query = query.filter(or_(User.email.ilike(needle), User.username.ilike(needle)))
+    needle = f"%{q.strip().lower()}%"
+    query = query.filter(or_(User.email.ilike(needle), User.username.ilike(needle)))
     users = query.order_by(User.email).limit(20).all()
     return [
         {"id": user.id, "email": user.email, "display_name": user.display_name}

@@ -173,7 +173,6 @@ function InvitePicker({
   onRemoveInviteEmail: (role: WorldRole, email: string) => void;
 }) {
   const [selectedEmail, setSelectedEmail] = useState("");
-  const activeEmail = selectedEmail || candidates[0]?.email || "";
 
   useEffect(() => {
     if (selectedEmail && !candidates.some((candidate) => candidate.email === selectedEmail)) {
@@ -186,15 +185,17 @@ function InvitePicker({
       <label>
         {label}
         <span className="invite-control">
-          <select value={activeEmail} onChange={(event) => setSelectedEmail(event.target.value)}>
-            {!candidates.length && <option value="">No matching users</option>}
+          <select value={selectedEmail} onChange={(event) => setSelectedEmail(event.target.value)}>
+            <option value="" disabled>
+              {candidates.length ? "Select a registered user" : "No matching users"}
+            </option>
             {candidates.map((user) => (
               <option key={user.id} value={user.email}>
                 {user.email}
               </option>
             ))}
           </select>
-          <button type="button" onClick={() => activeEmail && onAddInviteEmail(role, activeEmail)} disabled={!activeEmail}>
+          <button type="button" onClick={() => selectedEmail && onAddInviteEmail(role, selectedEmail)} disabled={!selectedEmail}>
             <Plus size={16} /> Add
           </button>
         </span>
