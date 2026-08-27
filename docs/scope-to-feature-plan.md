@@ -28,8 +28,7 @@ Priority 3:
 
 Priority 4:
 
-- Knowledge graph relationship management.
-- Graph visualization of entity relationships.
+- Saved graph layouts and scaling strategies for very large worlds.
 - Search improvements beyond basic keyword filtering.
 
 ## Current Scaffold Status
@@ -45,16 +44,20 @@ Implemented now:
 - Delete world for owner/co-owner roles.
 - Search and role filter for worlds.
 - Entity setup display.
-- Create, list, edit, and delete entities.
+- Create and list entities in the frontend; edit and delete endpoints exist in the backend.
+- Directed relationship CRUD with free-form labels, optional descriptions, validation, and version snapshots.
+- World graph and entity-relationship read APIs.
+- Interactive Cytoscape graph with pan, zoom, node dragging, selection, details, and filters.
 - Frontend split into app shell, reusable components, views, API client, and shared types.
-- Placeholder entry points for AI Agent, Knowledge Graph, and Collaboration Center.
+- Placeholder entry points for AI Agent and Collaboration Center.
 
 Reserved for later:
 
 - Member invitation and role editing UI.
 - Approval workflow.
 - Entity rollback and version history UI.
-- Relationship graph CRUD and visualization.
+- Persistent per-user or per-world graph layouts.
+- Large-graph clustering or progressive expansion.
 - AI chatbot conversation history.
 
 ## Implementation Placement Guide

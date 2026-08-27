@@ -51,15 +51,17 @@ Current code organization:
 frontend/src/
   App.tsx                    App shell, top-level state, view switching, and handler wiring.
   types.ts                   Shared frontend domain types.
-  api/client.ts              Shared API request wrapper and response error formatting.
   components/                Reusable UI components that are not full pages.
     AuthPanel.tsx            Login, registration, and local password reset form.
     Sidebar.tsx              Primary navigation, logout, and create-world form.
-    EntityEditModal.tsx      Entity edit dialog.
     ComingSoon.tsx           Placeholder panel for reserved feature areas.
+  api/
+    client.ts                Shared authenticated request and error handling.
+    relationships.ts         Relationship CRUD and graph API wrappers.
   views/                     Full workspace views or page-level sections.
     Dashboard.tsx            Main feature dashboard.
     WorldManagement.tsx      World list, search/filter, entity creation, entity list controls.
+    KnowledgeGraph.tsx       Cytoscape graph, relationship forms, filters, and details.
   styles.css                 Shared CSS for the current prototype UI.
 ```
 
@@ -82,7 +84,8 @@ Main modules:
 
 - `auth`: registration, login, JWT access token, current user dependency.
 - `worlds`: create/list/update worlds, membership and role checks.
-- `entities`: entity types, entity CRUD, version records, relationship management.
+- `entities`: entity types, entity CRUD, and entity version records.
+- `relationships`: directed relationship CRUD, validation, relationship versions, and graph projection.
 - `collaboration`: change proposals, approvals, locking, rollback.
 - `ai`: build context from existing world data, call LLM, store generated drafts only after user acceptance.
 - `search`: first iteration keyword and ID search over worlds/entities.
@@ -99,6 +102,7 @@ backend/app/
       auth.py                Register, login, and local development password reset.
       worlds.py              World CRUD, world membership checks, and entity type listing.
       entities.py            Entity CRUD and entity version write-through.
+      relationships.py       Relationship CRUD plus world-level graph endpoint.
       ai.py                  AI generation endpoint and world-context handoff.
   core/
     config.py                Environment-driven app settings.
@@ -143,7 +147,7 @@ Core Neon PostgreSQL tables:
 - `world_entity_types`: predefined or custom entity types enabled inside a world.
 - `entities`: structured world objects with name, summary, JSON attributes, soft-delete state, and version pointer.
 - `entity_versions`: historical snapshots for rollback and review.
-- `entity_relationships`: predefined relationship edges between entities.
+- `entity_relationships`: directed edges with a user-defined label and optional description. There is no separate relationship-type table.
 - `relationship_versions`: historical relationship snapshots.
 - `entity_change_proposals`: submitted entity edits waiting for owner/co-owner approval.
 - `relationship_change_proposals`: submitted relationship edits waiting for owner/co-owner approval.
@@ -159,16 +163,19 @@ Core Neon PostgreSQL tables:
 
 ## Search and Knowledge Graph
 
-Iteration 1:
+Implemented in iteration 1:
 
 - Keyword search over world names, descriptions, entity names, summaries, and body text.
-- Relationship data stored as edges in Neon PostgreSQL tables.
-- Frontend can visualize graph from `/entities/{id}/relationships` or world-level graph endpoint.
+- Relationship data stored as directed edges in Neon PostgreSQL.
+- Relationship API: `POST/GET /api/relationships`, `GET /api/relationships/entity/{entity_id}`, and `GET/PATCH/DELETE /api/relationships/{relationship_id}`.
+- Graph projection API: `GET /api/worlds/{world_id}/graph` returns typed nodes and labelled edges.
+- Cytoscape renders the graph with pan, zoom, drag, fit, selection, node/edge details, and entity-type/relationship-label filters.
 
 Later:
 
 - Add PostgreSQL full-text indexes.
-- Add graph layout library in frontend.
+- Persist graph node positions per user or per world.
+- Add clustering or progressive expansion for large worlds.
 - Consider graph database only if relationship queries become too complex for SQL.
 
 ## AI Generation Flow

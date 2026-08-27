@@ -6,10 +6,12 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 
 - User registration and login
 - World workspaces with role-based membership
-- Predefined entity types, entities, entity versions, and relationships
+- Predefined entity types, entities, and entity versions
+- Directed relationship CRUD with user-defined labels and version history
+- Interactive Cytoscape knowledge graph with filters and entity/edge details
 - Approval workflow placeholders for editor contributions
 - AI lore generation endpoint with user review before persistence
-- React frontend shell for login, world browsing, and entity creation
+- React frontend for login, world browsing, entity creation, and relationship graph management
 - Neon-hosted PostgreSQL persistence through SQLAlchemy
 
 ## Architecture
