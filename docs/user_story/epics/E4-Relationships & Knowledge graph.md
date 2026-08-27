@@ -36,11 +36,11 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given I can edit the world, when I choose a source, target, label, and optional description, then the relationship is saved.
+- [ ] Given I can edit the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved. The API exists; frontend editing is intentionally deferred beyond the graph prototype.
 - [x] Given the source or target belongs to another world, when I submit, then the relationship is rejected.
 - [x] Given source and target are the same entity, when I submit, then the relationship is rejected.
 - [x] Given an active relationship has the same source, target, and label, when I submit it again, then it is rejected as a duplicate.
-- [x] Given I omit a source, target, or label in the UI, when I submit, then browser/API validation identifies the missing value.
+- [ ] Given I omit a source, target, or label in the UI, when I submit, then browser/API validation identifies the missing value.
 
 ---
 
@@ -56,8 +56,8 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given an entity has relationships, when I select its graph node, then its connections show the label, direction, and entity at the other end.
-- [x] Given an entity has no relationships, when I select it, then the details panel says that it has no connections.
+- [ ] Given an entity has relationships, when I select its graph node, then its connections show the label, direction, and entity at the other end. The prototype currently shows entity details and a connection count.
+- [x] Given an entity has no relationships, when I select it, then the details panel shows a zero connection count.
 - [x] Given an API client requests `/api/relationships/entity/{entity_id}`, then all active incoming and outgoing edges are returned.
 
 ---
@@ -74,9 +74,9 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given I can edit the world, when I change an edge label or description, then the graph reloads with the updated relationship.
+- [ ] Given I can edit the world, when I change an edge label or description, then the graph reloads with the updated relationship.
 - [x] Given my update would duplicate another active edge, when I save it, then it is rejected.
-- [x] Given I remove an edge, when the graph reloads, then the edge is absent and both endpoint entities remain.
+- [ ] Given I remove an edge in the frontend, when the graph reloads, then the edge is absent and both endpoint entities remain. Backend soft-delete is implemented.
 - [x] Given a relationship is created, updated, or removed, then a `RelationshipVersion` snapshot is recorded.
 
 ---
@@ -93,10 +93,11 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given a world has entities and relationships, when I open Knowledge Graph, then every active entity is a node and every active relationship is a directed edge.
+- [x] Given I open the temporary prototype, then the isolated Wizarding World entities and directed relationships are rendered.
+- [ ] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data replaces the temporary mock dataset.
 - [x] Given an edge is visible, then its user-defined label is visible.
-- [x] Given a world has entities but no relationships, then the UI explains how to create the first edge.
-- [x] Given a world has no entities, then the UI directs me to add entities in World Management.
+- [ ] Given a world has entities but no relationships, then the final integrated UI explains how to create the first edge.
+- [x] Given the supplied graph data has no entities, then the reusable panel shows an empty state.
 
 ---
 
@@ -130,9 +131,9 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given I choose an entity type, then only nodes of that type and edges between visible nodes are shown.
-- [x] Given I choose a relationship label, then only edges with that label are shown.
-- [x] Given I select the all option, then the full graph returns.
+- [ ] Given I choose an entity type, then only nodes of that type and edges between visible nodes are shown.
+- [ ] Given I choose a relationship label, then only edges with that label are shown.
+- [ ] Given I select the all option, then the full graph returns.
 
 ---
 

@@ -47,7 +47,7 @@ Implemented now:
 - Create and list entities in the frontend; edit and delete endpoints exist in the backend.
 - Directed relationship CRUD with free-form labels, optional descriptions, validation, and version snapshots.
 - World graph and entity-relationship read APIs.
-- Interactive Cytoscape graph with pan, zoom, node dragging, selection, details, and filters.
+- Reusable mock-backed Cytoscape prototype with pan, zoom, node dragging, fit, selection, and full/preview/entity variants.
 - Frontend split into app shell, reusable components, views, API client, and shared types.
 - Placeholder entry points for AI Agent and Collaboration Center.
 
@@ -58,6 +58,8 @@ Reserved for later:
 - Entity rollback and version history UI.
 - Persistent per-user or per-world graph layouts.
 - Large-graph clustering or progressive expansion.
+- Replace the isolated Wizarding World mock data with relationship API data in the final world workspace.
+- Relationship editing and graph filters in the final frontend integration.
 - AI chatbot conversation history.
 
 ## Implementation Placement Guide

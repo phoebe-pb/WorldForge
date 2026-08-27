@@ -55,13 +55,17 @@ frontend/src/
     AuthPanel.tsx            Login, registration, and local password reset form.
     Sidebar.tsx              Primary navigation, logout, and create-world form.
     ComingSoon.tsx           Placeholder panel for reserved feature areas.
+    knowledge-graph/
+      GraphCanvas.tsx        Cytoscape rendering, selection, pan, zoom, drag, and fit behaviour.
+      KnowledgeGraphPanel.tsx Reusable preview, entity, and full-graph application wrapper.
+      mockData.ts            Isolated Wizarding World prototype dataset.
   api/
     client.ts                Shared authenticated request and error handling.
     relationships.ts         Relationship CRUD and graph API wrappers.
   views/                     Full workspace views or page-level sections.
     Dashboard.tsx            Main feature dashboard.
     WorldManagement.tsx      World list, search/filter, entity creation, entity list controls.
-    KnowledgeGraph.tsx       Cytoscape graph, relationship forms, filters, and details.
+    KnowledgeGraph.tsx       Temporary demo mount for the reusable full-graph panel.
   styles.css                 Shared CSS for the current prototype UI.
 ```
 
@@ -169,12 +173,14 @@ Implemented in iteration 1:
 - Relationship data stored as directed edges in Neon PostgreSQL.
 - Relationship API: `POST/GET /api/relationships`, `GET /api/relationships/entity/{entity_id}`, and `GET/PATCH/DELETE /api/relationships/{relationship_id}`.
 - Graph projection API: `GET /api/worlds/{world_id}/graph` returns typed nodes and labelled edges.
-- Cytoscape renders the graph with pan, zoom, drag, fit, selection, node/edge details, and entity-type/relationship-label filters.
+- A reusable Cytoscape frontend prototype supports pan, zoom, drag, fit, node selection, and `preview`, `entity`, and `full` layouts.
+- The temporary Knowledge Graph view uses an isolated Wizarding World dataset; replacing its `data` prop with the graph API response is the next integration step.
 
 Later:
 
 - Add PostgreSQL full-text indexes.
 - Persist graph node positions per user or per world.
+- Connect the reusable graph panel to the relationship API and add editing controls outside `GraphCanvas`.
 - Add clustering or progressive expansion for large worlds.
 - Consider graph database only if relationship queries become too complex for SQL.
 
