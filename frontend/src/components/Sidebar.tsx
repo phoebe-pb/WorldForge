@@ -39,7 +39,8 @@ export function Sidebar({
         <textarea name="description" placeholder="World premise" />
         <select name="visibility" defaultValue="private" aria-label="World visibility">
           <option value="private">Private world</option>
-          <option value="public">Public world</option>
+          <option value="public_view">Public View</option>
+          <option value="public_collaborate">Public Collaborate</option>
         </select>
         <textarea name="viewer_emails" className="compact-textarea" placeholder="Viewer emails" />
         <textarea name="editor_emails" className="compact-textarea" placeholder="Editor emails" />

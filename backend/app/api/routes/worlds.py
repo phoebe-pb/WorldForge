@@ -46,6 +46,11 @@ from app.schemas import (
 
 router = APIRouter()
 OWNER_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
+PUBLIC_VISIBILITIES = {
+    WorldVisibility.PUBLIC_VIEW.value,
+    WorldVisibility.PUBLIC_COLLABORATE.value,
+    "public",
+}
 ROLE_PRIORITY = {
     WorldRole.VIEWER: 1,
     WorldRole.EDITOR: 2,
@@ -204,7 +209,7 @@ def list_worlds(
     member_world_ids = {world.id for world, _role in member_rows}
     public_worlds = (
         db.query(World)
-        .filter(World.visibility == WorldVisibility.PUBLIC.value, World.id.not_in(member_world_ids))
+        .filter(World.visibility.in_(PUBLIC_VISIBILITIES), World.id.not_in(member_world_ids))
         .order_by(World.created_at.desc())
         .all()
     )
@@ -333,8 +338,8 @@ def request_editor_access(
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    if world.visibility != WorldVisibility.PUBLIC.value:
-        raise HTTPException(status_code=400, detail="Only public worlds accept editor requests")
+    if world.visibility != WorldVisibility.PUBLIC_COLLABORATE.value:
+        raise HTTPException(status_code=400, detail="Only public collaborate worlds accept editor requests")
     if membership.role != WorldRole.VIEWER:
         raise HTTPException(status_code=400, detail="Only viewers can request editor access")
     existing = (

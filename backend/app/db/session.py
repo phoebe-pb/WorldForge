@@ -34,6 +34,10 @@ def ensure_schema_columns() -> None:
         return
     world_columns = {column["name"] for column in inspector.get_columns("worlds")}
     if "visibility" in world_columns:
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE worlds SET visibility = 'public_collaborate' WHERE visibility = 'public'")
+            )
         return
 
     with engine.begin() as connection:

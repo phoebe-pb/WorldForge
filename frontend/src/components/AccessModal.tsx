@@ -51,7 +51,8 @@ export function AccessModal({
             Visibility
             <select value={visibility} onChange={(event) => onSetVisibility(event.target.value as WorldVisibility)}>
               <option value="private">Private world</option>
-              <option value="public">Public world</option>
+              <option value="public_view">Public View</option>
+              <option value="public_collaborate">Public Collaborate</option>
             </select>
           </label>
           <label>

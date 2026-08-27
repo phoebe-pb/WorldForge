@@ -28,7 +28,8 @@ class WorldRole(str, enum.Enum):
 
 class WorldVisibility(str, enum.Enum):
     PRIVATE = "private"
-    PUBLIC = "public"
+    PUBLIC_VIEW = "public_view"
+    PUBLIC_COLLABORATE = "public_collaborate"
 
 
 class ProposalStatus(str, enum.Enum):

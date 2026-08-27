@@ -2,7 +2,7 @@ import { FormEvent } from "react";
 import { BookOpen, GitBranch, Plus, Search, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
-import { formatRole } from "../utils/format";
+import { formatRole, formatVisibility } from "../utils/format";
 
 type WorldManagementProps = {
   editableWorlds: World[];
@@ -118,7 +118,7 @@ function WorldDetail({
       <div className="detail-heading">
         <div>
           <span className="role-pill">{formatRole(world.role)}</span>
-          <span className="visibility-pill">{world.visibility}</span>
+          <span className="visibility-pill">{formatVisibility(world.visibility)}</span>
           <h2>{world.name}</h2>
           <p>{world.description || "No description yet."}</p>
         </div>
@@ -132,7 +132,7 @@ function WorldDetail({
             </button>
           </div>
         )}
-        {world.visibility === "public" && world.role === "viewer" && (
+        {world.visibility === "public_collaborate" && world.role === "viewer" && (
           <div className="detail-actions">
             <button onClick={() => onRequestEditAccess(world)} disabled={isSubmitting}>
               <GitBranch size={16} /> Request edit access
