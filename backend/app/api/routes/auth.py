@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
-from app.models import User, World, WorldMember, WorldRole, WorldVisibility
-from app.schemas import LocalPasswordResetRequest, LoginRequest, Token, UserCreate, UserRead
+from app.models import User
+from app.schemas import LocalPasswordResetRequest, LoginRequest, Token, UserCreate, UserRead, UserSearchRead
 
 
 router = APIRouter()
@@ -22,9 +24,6 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     db.add(user)
     try:
         db.flush()
-        public_worlds = db.query(World).filter(World.visibility == WorldVisibility.PUBLIC.value).all()
-        for world in public_worlds:
-            db.add(WorldMember(world_id=world.id, user_id=user.id, role=WorldRole.VIEWER))
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -55,3 +54,21 @@ def local_reset_password(payload: LocalPasswordResetRequest, db: Session = Depen
     user.password_hash = hash_password(payload.password)
     db.commit()
     return Token(access_token=create_access_token(user.id))
+
+
+@router.get("/users/search", response_model=list[UserSearchRead])
+def search_users(
+    q: str = "",
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not q.strip():
+        return []
+    query = db.query(User).filter(User.id != current_user.id)
+    needle = f"%{q.strip().lower()}%"
+    query = query.filter(or_(User.email.ilike(needle), User.username.ilike(needle)))
+    users = query.order_by(User.email).limit(20).all()
+    return [
+        {"id": user.id, "email": user.email, "display_name": user.display_name}
+        for user in users
+    ]

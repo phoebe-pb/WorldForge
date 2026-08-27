@@ -1,19 +1,13 @@
-import { FormEvent, useState } from "react";
-import {
-  Box,
-  ClipboardList,
-  LayoutDashboard,
-  Plus,
-  Settings,
-  X,
-} from "lucide-react";
+import { FormEvent } from "react";
+import { BookOpen, LogOut, Plus } from "lucide-react";
 
+import { navItems } from "../navigation";
 import { View } from "../types";
 
 type SidebarProps = {
   activeView: View;
   isSubmitting: boolean;
-  message: string;
+  unreadNotificationCount: number;
   onCreateWorld: (event: FormEvent<HTMLFormElement>) => void;
   onLogout: () => void;
   onSetActiveView: (view: View) => void;
@@ -22,211 +16,42 @@ type SidebarProps = {
 export function Sidebar({
   activeView,
   isSubmitting,
-  message,
+  unreadNotificationCount,
   onCreateWorld,
+  onLogout,
   onSetActiveView,
 }: SidebarProps) {
-  const [showCreateWorld, setShowCreateWorld] = useState(false);
-
-  const items: {
-    id: View;
-    label: string;
-    icon: typeof LayoutDashboard;
-  }[] = [
-    {
-      id: "home",
-      label: "Dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      id: "worlds",
-      label: "Worlds",
-      icon: Box,
-    },
-    {
-      id: "collaboration",
-      label: "Request",
-      icon: ClipboardList,
-    },
-    {
-      id: "graph",
-      label: "Setting",
-      icon: Settings,
-    },
-  ];
-
-  function handleCreateWorld(event: FormEvent<HTMLFormElement>) {
-    onCreateWorld(event);
-
-    // Close the popup after submitting
-    setShowCreateWorld(false);
-
-    // Go to Worlds page
-    onSetActiveView("worlds");
-  }
-
   return (
-    <>
-      <aside className="worldforge-sidebar">
-        {/* Logo */}
-        <button
-          className="worldforge-brand"
-          type="button"
-          onClick={() => onSetActiveView("home")}
-        >
-          <img
-            src="/assets/logo.png"
-            alt="WorldForge"
-            className="worldforge-logo"
-          />
-        </button>
-
-        {/* Navigation */}
-        <nav className="worldforge-nav">
-          {items.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={activeView === item.id ? "active" : ""}
-                onClick={() => onSetActiveView(item.id)}
-              >
-                <Icon size={18} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* Leaves */}
-        <img
-          src="/assets/leave.png"
-          alt=""
-          className="sidebar-leaves-image"
-          aria-hidden="true"
-        />
-
-        {message && (
-          <p className="sidebar-message">
-            {message}
-          </p>
-        )}
-
-        {/* Create World button */}
-        <div className="worldforge-sidebar-bottom">
-          <button
-            className="create-world-button"
-            type="button"
-            onClick={() => setShowCreateWorld(true)}
-          >
-            <Plus size={17} />
-            Create New World
-          </button>
-        </div>
-      </aside>
-
-      {/* Create World Popup */}
-      {showCreateWorld && (
-        <div
-          className="create-world-backdrop"
-          onMouseDown={() => setShowCreateWorld(false)}
-        >
-          <div
-            className="create-world-modal"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="create-world-modal-header">
-              <div>
-                <h2>Create New World</h2>
-                <p>
-                  Enter some basic information to start building your world.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                className="create-world-close"
-                onClick={() => setShowCreateWorld(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form
-              className="create-world-form"
-              onSubmit={handleCreateWorld}
-            >
-              <label>
-                World Name
-
-                <input
-                  type="text"
-                  name="name"
-                  placeholder="Enter world name"
-                  required
-                />
-              </label>
-
-              <label>
-                World Description
-
-                <textarea
-                  name="description"
-                  placeholder="Describe your world..."
-                  required
-                />
-              </label>
-
-              {/* Your existing createWorld() expects these fields */}
-              <input
-                type="hidden"
-                name="visibility"
-                value="private"
-              />
-
-              <input
-                type="hidden"
-                name="viewer_emails"
-                value=""
-              />
-
-              <input
-                type="hidden"
-                name="editor_emails"
-                value=""
-              />
-
-              <input
-                type="hidden"
-                name="co_owner_emails"
-                value=""
-              />
-
-              <div className="create-world-actions">
-                <button
-                  type="button"
-                  className="create-world-cancel"
-                  onClick={() => setShowCreateWorld(false)}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="create-world-submit"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting
-                    ? "Creating..."
-                    : "Create World"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </>
+    <aside>
+      <div className="brand"><BookOpen aria-hidden="true" /> Worldforge</div>
+      <nav className="primary-nav">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} type="button" className={activeView === item.id ? "active" : ""} onClick={() => onSetActiveView(item.id)}>
+              <Icon size={16} />
+              <span className="nav-label">{item.label}</span>
+              {item.id === "notifications" && unreadNotificationCount > 0 && (
+                <span className="nav-badge">{unreadNotificationCount}</span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+      <form className="stack" onSubmit={onCreateWorld}>
+        <input name="name" placeholder="New world name" required />
+        <textarea name="description" placeholder="World premise" />
+        <select name="visibility" defaultValue="private" aria-label="World visibility">
+          <option value="private">Private world</option>
+          <option value="public_view">Public View</option>
+          <option value="public_collaborate">Public Collaborate</option>
+        </select>
+        <textarea name="viewer_emails" className="compact-textarea" placeholder="Viewer emails" />
+        <textarea name="editor_emails" className="compact-textarea" placeholder="Editor emails" />
+        <textarea name="co_owner_emails" className="compact-textarea" placeholder="Co-owner emails" />
+        <button type="submit" disabled={isSubmitting}><Plus size={16} /> Create world</button>
+      </form>
+      <button type="button" className="ghost" onClick={onLogout}><LogOut size={16} /> Logout</button>
+    </aside>
   );
 }

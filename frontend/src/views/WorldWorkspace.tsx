@@ -40,7 +40,7 @@ export function WorldWorkspace({ world, entities, entityTypes, onBackToWorlds, o
           <div className="world-title-row">
             <h1>{world.name}</h1>
             <span className={`world-header-visibility ${world.visibility}`}>
-              {world.visibility === "public" ? <Globe2 size={13}/> : <Lock size={13}/>}
+              {world.visibility !== "private" ? <Globe2 size={13}/> : <Lock size={13}/>}
               {world.visibility}
             </span>
           </div>
@@ -171,8 +171,8 @@ export function WorldWorkspace({ world, entities, entityTypes, onBackToWorlds, o
               <div className="settings-field">
                 <span>Visibility</span>
                 <div className="visibility-option active">
-                  {world.visibility === "public" ? <Globe2 size={18}/> : <Lock size={18}/>}
-                  <div><strong>{world.visibility}</strong><p>{world.visibility === "public" ? "Anyone on the platform can view this world." : "Only invited collaborators can view this world."}</p></div>
+                  {world.visibility !== "private" ? <Globe2 size={18}/> : <Lock size={18}/>}
+                  <div><strong>{world.visibility}</strong><p>{world.visibility !== "private" ? "Anyone on the platform can view this world." : "Only invited collaborators can view this world."}</p></div>
                 </div>
               </div>
               <div className="settings-field">

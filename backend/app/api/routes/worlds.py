@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -12,29 +14,43 @@ from app.models import (
     EntityTypeTemplate,
     EntityType,
     EntityVersion,
+    EditorAccessRequest,
+    EditorAccessRequestStatus,
     ForumPost,
     ForumThread,
+    InvitationStatus,
+    Notification,
     RelationshipChangeProposal,
     RelationshipVersion,
     User,
     World,
+    WorldInvitation,
     WorldMember,
     WorldRole,
     WorldVisibility,
 )
 from app.schemas import (
+    EditorAccessRequestRead,
+    EditorAccessRequestReview,
     EntityTypeCreate,
     EntityTypeRead,
+    PendingInvitationRead,
     WorldAccessRead,
     WorldAccessUpdate,
     WorldCreate,
     WorldListResponse,
     WorldRead,
+    WorldWorkspaceRead,
 )
 
 
 router = APIRouter()
 OWNER_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
+PUBLIC_VISIBILITIES = {
+    WorldVisibility.PUBLIC_VIEW.value,
+    WorldVisibility.PUBLIC_COLLABORATE.value,
+    "public",
+}
 ROLE_PRIORITY = {
     WorldRole.VIEWER: 1,
     WorldRole.EDITOR: 2,
@@ -51,6 +67,19 @@ def serialize_world(world: World, role: WorldRole | None) -> dict:
         "visibility": world.visibility,
         "created_at": world.created_at,
         "role": role,
+    }
+
+
+def serialize_entity(entity: Entity) -> dict:
+    return {
+        "id": entity.id,
+        "world_id": entity.world_id,
+        "entity_type_id": entity.entity_type_id,
+        "name": entity.name,
+        "summary": entity.summary,
+        "body": entity.body,
+        "attributes": entity.attributes,
+        "current_version": entity.current_version,
     }
 
 
@@ -82,34 +111,87 @@ def users_by_email(db: Session, emails: list[str]) -> dict[str, User]:
     return found
 
 
-def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAccessUpdate) -> None:
-    invited_emails = [
-        *payload.viewer_emails,
-        *payload.editor_emails,
-        *payload.co_owner_emails,
-    ]
+def notify_user(
+    db: Session,
+    user_id: str,
+    title: str,
+    body: str,
+    notification_type: str,
+    world_id: str | None = None,
+    invitation_id: str | None = None,
+    editor_request_id: str | None = None,
+) -> None:
+    db.add(
+        Notification(
+            user_id=user_id,
+            world_id=world_id,
+            type=notification_type,
+            title=title,
+            body=body,
+            invitation_id=invitation_id,
+            editor_request_id=editor_request_id,
+        )
+    )
+
+
+def invite_user_to_world(
+    db: Session,
+    world: World,
+    invited_user: User,
+    invited_by_id: str,
+    role: WorldRole,
+) -> None:
+    existing_member = (
+        db.query(WorldMember)
+        .filter(WorldMember.world_id == world.id, WorldMember.user_id == invited_user.id)
+        .first()
+    )
+    if existing_member and ROLE_PRIORITY[existing_member.role] >= ROLE_PRIORITY[role]:
+        return
+
+    pending = (
+        db.query(WorldInvitation)
+        .filter(
+            WorldInvitation.world_id == world.id,
+            WorldInvitation.invited_user_id == invited_user.id,
+            WorldInvitation.status == InvitationStatus.PENDING,
+        )
+        .first()
+    )
+    if pending:
+        pending.role = role
+        return
+
+    invitation = WorldInvitation(
+        world_id=world.id,
+        invited_user_id=invited_user.id,
+        invited_by_id=invited_by_id,
+        role=role,
+    )
+    db.add(invitation)
+    db.flush()
+    notify_user(
+        db,
+        invited_user.id,
+        f"Invitation to {world.name}",
+        f"You were invited to join {world.name} as {role.value.replace('_', ' ')}.",
+        "world_invitation",
+        world.id,
+        invitation_id=invitation.id,
+    )
+
+
+def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAccessUpdate, actor_id: str) -> None:
+    invited_emails = [*payload.viewer_emails, *payload.editor_emails, *payload.co_owner_emails]
     invited_users = users_by_email(db, invited_emails)
     world.visibility = payload.visibility.value
-    memberships = db.query(WorldMember).filter(WorldMember.world_id == world.id).all()
-    owner_ids = {membership.user_id for membership in memberships if membership.role == WorldRole.OWNER}
-    for membership in memberships:
-        if membership.user_id not in owner_ids:
-            db.delete(membership)
-    db.flush()
-
-    if payload.visibility == WorldVisibility.PUBLIC:
-        for user in db.query(User).all():
-            if user.id in owner_ids:
-                continue
-            apply_membership(db, world.id, user.id, WorldRole.VIEWER)
-        db.flush()
 
     for email in payload.viewer_emails:
-        apply_membership(db, world.id, invited_users[email.lower()].id, WorldRole.VIEWER)
+        invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.VIEWER)
     for email in payload.editor_emails:
-        apply_membership(db, world.id, invited_users[email.lower()].id, WorldRole.EDITOR)
+        invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.EDITOR)
     for email in payload.co_owner_emails:
-        apply_membership(db, world.id, invited_users[email.lower()].id, WorldRole.CO_OWNER)
+        invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.CO_OWNER)
 
 
 @router.get("", response_model=WorldListResponse)
@@ -117,13 +199,21 @@ def list_worlds(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    rows = (
+    member_rows = (
         db.query(World, WorldMember.role)
         .join(WorldMember, WorldMember.world_id == World.id)
         .filter(WorldMember.user_id == current_user.id)
         .order_by(World.created_at.desc())
         .all()
     )
+    member_world_ids = {world.id for world, _role in member_rows}
+    public_worlds = (
+        db.query(World)
+        .filter(World.visibility.in_(PUBLIC_VISIBILITIES), World.id.not_in(member_world_ids))
+        .order_by(World.created_at.desc())
+        .all()
+    )
+    rows = [*member_rows, *[(world, WorldRole.VIEWER) for world in public_worlds]]
     return {
         "worlds": [serialize_world(world, role) for world, role in rows],
         "total_world_count": db.query(World).count(),
@@ -146,7 +236,7 @@ def create_world(
     db.flush()
     apply_membership(db, world.id, current_user.id, WorldRole.OWNER)
     db.flush()
-    apply_world_access(db, world, payload)
+    apply_world_access(db, world, payload, current_user.id)
     templates = db.query(EntityTypeTemplate).order_by(EntityTypeTemplate.display_name).all()
     for template in templates:
         db.add(
@@ -193,11 +283,29 @@ def get_world_access(
         .order_by(User.email)
         .all()
     )
+    pending_rows = (
+        db.query(WorldInvitation, User.email)
+        .join(User, User.id == WorldInvitation.invited_user_id)
+        .filter(WorldInvitation.world_id == world_id, WorldInvitation.status == InvitationStatus.PENDING)
+        .order_by(WorldInvitation.created_at.desc())
+        .all()
+    )
     return {
         "visibility": world.visibility,
+        "members": [{"email": email, "role": role} for email, role in rows],
         "viewer_emails": [email for email, role in rows if role == WorldRole.VIEWER],
         "editor_emails": [email for email, role in rows if role == WorldRole.EDITOR],
         "co_owner_emails": [email for email, role in rows if role == WorldRole.CO_OWNER],
+        "pending_invitations": [
+            {
+                "id": invitation.id,
+                "email": email,
+                "role": invitation.role,
+                "status": invitation.status,
+                "created_at": invitation.created_at,
+            }
+            for invitation, email in pending_rows
+        ],
     }
 
 
@@ -208,17 +316,139 @@ def update_world_access(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    if membership.role == WorldRole.CO_OWNER and current_user.email not in payload.co_owner_emails:
-        payload.co_owner_emails.append(current_user.email)
-    apply_world_access(db, world, payload)
+    apply_world_access(db, world, payload, current_user.id)
     db.commit()
     db.refresh(world)
     updated_membership = require_world_role(world_id, current_user.id, set(WorldRole), db)
     return serialize_world(world, updated_membership.role)
+
+
+@router.post("/{world_id}/editor-requests", response_model=EditorAccessRequestRead, status_code=status.HTTP_201_CREATED)
+def request_editor_access(
+    world_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    membership = require_world_role(world_id, current_user.id, {WorldRole.VIEWER}, db)
+    world = db.get(World, world_id)
+    if not world:
+        raise HTTPException(status_code=404, detail="World not found")
+    if world.visibility != WorldVisibility.PUBLIC_COLLABORATE.value:
+        raise HTTPException(status_code=400, detail="Only public collaborate worlds accept editor requests")
+    if membership.role != WorldRole.VIEWER:
+        raise HTTPException(status_code=400, detail="Only viewers can request editor access")
+    existing = (
+        db.query(EditorAccessRequest)
+        .filter(
+            EditorAccessRequest.world_id == world_id,
+            EditorAccessRequest.requested_by_id == current_user.id,
+            EditorAccessRequest.status == EditorAccessRequestStatus.PENDING,
+        )
+        .first()
+    )
+    if existing:
+        return {
+            "id": existing.id,
+            "world_id": world.id,
+            "world_name": world.name,
+            "requested_by_email": current_user.email,
+            "status": existing.status,
+            "created_at": existing.created_at,
+        }
+
+    editor_request = EditorAccessRequest(world_id=world_id, requested_by_id=current_user.id)
+    db.add(editor_request)
+    db.flush()
+    reviewers = (
+        db.query(WorldMember)
+        .filter(WorldMember.world_id == world_id, WorldMember.role.in_(OWNER_ROLES))
+        .all()
+    )
+    for reviewer in reviewers:
+        notify_user(
+            db,
+            reviewer.user_id,
+            f"Editor request for {world.name}",
+            f"{current_user.email} requested editor access.",
+            "editor_access_request",
+            world.id,
+            editor_request_id=editor_request.id,
+        )
+    db.commit()
+    db.refresh(editor_request)
+    return {
+        "id": editor_request.id,
+        "world_id": world.id,
+        "world_name": world.name,
+        "requested_by_email": current_user.email,
+        "status": editor_request.status,
+        "created_at": editor_request.created_at,
+    }
+
+
+@router.post("/editor-requests/{request_id}/review", response_model=EditorAccessRequestRead)
+def review_editor_access_request(
+    request_id: str,
+    payload: EditorAccessRequestReview,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    editor_request = db.get(EditorAccessRequest, request_id)
+    if not editor_request:
+        raise HTTPException(status_code=404, detail="Editor request not found")
+    require_world_role(editor_request.world_id, current_user.id, OWNER_ROLES, db)
+    if editor_request.status != EditorAccessRequestStatus.PENDING:
+        raise HTTPException(status_code=400, detail="Editor request has already been reviewed")
+    world = db.get(World, editor_request.world_id)
+    requester = db.get(User, editor_request.requested_by_id)
+    if not world or not requester:
+        raise HTTPException(status_code=404, detail="Related world or user not found")
+
+    editor_request.status = payload.decision
+    editor_request.reviewed_by_id = current_user.id
+    editor_request.reviewed_at = datetime.utcnow()
+    if payload.decision == EditorAccessRequestStatus.APPROVED:
+        apply_membership(db, editor_request.world_id, editor_request.requested_by_id, WorldRole.EDITOR)
+        notify_user(
+            db,
+            requester.id,
+            f"Editor request approved",
+            f"Your editor request for {world.name} was approved.",
+            "editor_access_request_reviewed",
+            world.id,
+            editor_request_id=editor_request.id,
+        )
+    else:
+        notify_user(
+            db,
+            requester.id,
+            f"Editor request rejected",
+            f"Your editor request for {world.name} was rejected.",
+            "editor_access_request_reviewed",
+            world.id,
+            editor_request_id=editor_request.id,
+        )
+    reviewer_notifications = (
+        db.query(Notification)
+        .filter(Notification.editor_request_id == editor_request.id, Notification.type == "editor_access_request")
+        .all()
+    )
+    for notification in reviewer_notifications:
+        notification.is_read = True
+        notification.read_at = datetime.utcnow()
+    db.commit()
+    return {
+        "id": editor_request.id,
+        "world_id": world.id,
+        "world_name": world.name,
+        "requested_by_email": requester.email,
+        "status": editor_request.status,
+        "created_at": editor_request.created_at,
+    }
 
 
 @router.delete("/{world_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -232,6 +462,9 @@ def delete_world(
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
     entity_ids = [row[0] for row in db.query(Entity.id).filter(Entity.world_id == world_id).all()]
+    db.query(Notification).filter(Notification.world_id == world_id).delete(synchronize_session=False)
+    db.query(EditorAccessRequest).filter(EditorAccessRequest.world_id == world_id).delete(synchronize_session=False)
+    db.query(WorldInvitation).filter(WorldInvitation.world_id == world_id).delete(synchronize_session=False)
     db.query(AiGeneration).filter(AiGeneration.world_id == world_id).delete(synchronize_session=False)
     relationship_ids = [
         row[0] for row in db.query(EntityRelationship.id).filter(EntityRelationship.world_id == world_id).all()
@@ -260,6 +493,31 @@ def delete_world(
     db.delete(world)
     db.commit()
     return None
+
+
+@router.get("/{world_id}/workspace", response_model=WorldWorkspaceRead)
+def get_world_workspace(
+    world_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    entity_types = (
+        db.query(EntityType)
+        .filter(EntityType.world_id == world_id)
+        .order_by(EntityType.created_at)
+        .all()
+    )
+    entities = (
+        db.query(Entity)
+        .filter(Entity.world_id == world_id)
+        .order_by(Entity.updated_at.desc())
+        .all()
+    )
+    return {
+        "entity_types": entity_types,
+        "entities": [serialize_entity(entity) for entity in entities],
+    }
 
 
 @router.get("/{world_id}/entity-types", response_model=list[EntityTypeRead])
