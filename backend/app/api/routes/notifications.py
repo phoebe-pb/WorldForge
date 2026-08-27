@@ -1,0 +1,96 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.api.deps import get_current_user
+from app.api.routes.worlds import apply_membership
+from app.db.session import get_db
+from app.models import InvitationStatus, Notification, User, World, WorldInvitation
+from app.schemas import InvitationResponse, NotificationRead
+
+
+router = APIRouter()
+
+
+def serialize_notification(notification: Notification) -> dict:
+    return {
+        "id": notification.id,
+        "type": notification.type,
+        "title": notification.title,
+        "body": notification.body,
+        "is_read": notification.is_read,
+        "world_id": notification.world_id,
+        "invitation_id": notification.invitation_id,
+        "editor_request_id": notification.editor_request_id,
+        "created_at": notification.created_at,
+    }
+
+
+@router.get("", response_model=list[NotificationRead])
+def list_notifications(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    notifications = (
+        db.query(Notification)
+        .filter(Notification.user_id == current_user.id)
+        .order_by(Notification.created_at.desc())
+        .limit(50)
+        .all()
+    )
+    return [serialize_notification(notification) for notification in notifications]
+
+
+@router.post("/{notification_id}/read", response_model=NotificationRead)
+def mark_notification_read(
+    notification_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    notification = db.get(Notification, notification_id)
+    if not notification or notification.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    notification.is_read = True
+    notification.read_at = datetime.utcnow()
+    db.commit()
+    db.refresh(notification)
+    return serialize_notification(notification)
+
+
+@router.post("/invitations/{invitation_id}/respond", status_code=status.HTTP_204_NO_CONTENT)
+def respond_to_invitation(
+    invitation_id: str,
+    payload: InvitationResponse,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    invitation = db.get(WorldInvitation, invitation_id)
+    if not invitation or invitation.invited_user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    if invitation.status != InvitationStatus.PENDING:
+        raise HTTPException(status_code=400, detail="Invitation has already been answered")
+
+    invitation.status = payload.decision
+    invitation.responded_at = datetime.utcnow()
+    if payload.decision == InvitationStatus.ACCEPTED:
+        apply_membership(db, invitation.world_id, current_user.id, invitation.role)
+
+    notifications = db.query(Notification).filter(Notification.invitation_id == invitation_id).all()
+    for notification in notifications:
+        notification.is_read = True
+        notification.read_at = datetime.utcnow()
+
+    world = db.get(World, invitation.world_id)
+    if world:
+        db.add(
+            Notification(
+                user_id=invitation.invited_by_id,
+                world_id=invitation.world_id,
+                type="world_invitation_response",
+                title=f"Invitation {payload.decision.value}",
+                body=f"{current_user.email} {payload.decision.value} the invitation to {world.name}.",
+            )
+        )
+    db.commit()
+    return None

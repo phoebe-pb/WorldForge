@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Bot, Network, Users } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { Bot, Network, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi } from "./api/client";
@@ -7,9 +7,25 @@ import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
 import { Sidebar } from "./components/Sidebar";
-import { Entity, EntityType, View, World, WorldAccess, WorldRole, WorldVisibility } from "./types";
+import {
+  EditorAccessRequestStatus,
+  Entity,
+  EntityType,
+  InvitationStatus,
+  Notification as AppNotification,
+  PendingInvitation,
+  UserSearchResult,
+  View,
+  World,
+  WorldAccess,
+  WorldMember,
+  WorldRole,
+  WorldWorkspace,
+  WorldVisibility,
+} from "./types";
 import { getPasswordError, parseEmailList } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
+import { Notifications } from "./views/Notifications";
 import { WorldManagement } from "./views/WorldManagement";
 import "./styles.css";
 
@@ -18,26 +34,51 @@ function App() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
   const [worlds, setWorlds] = useState<World[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
+  const [isWorldLoading, setIsWorldLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [workspaceMessageType, setWorkspaceMessageType] = useState<"success" | "error">("success");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
   const [totalWorldCount, setTotalWorldCount] = useState(0);
   const [accessWorld, setAccessWorld] = useState<World | null>(null);
   const [accessVisibility, setAccessVisibility] = useState<WorldVisibility>("private");
-  const [accessViewerEmails, setAccessViewerEmails] = useState("");
-  const [accessEditorEmails, setAccessEditorEmails] = useState("");
-  const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
+  const [accessMembers, setAccessMembers] = useState<WorldMember[]>([]);
+  const [accessViewerEmails, setAccessViewerEmails] = useState<string[]>([]);
+  const [accessEditorEmails, setAccessEditorEmails] = useState<string[]>([]);
+  const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState<string[]>([]);
+  const [inviteSearchQuery, setInviteSearchQuery] = useState("");
+  const [inviteCandidates, setInviteCandidates] = useState<UserSearchResult[]>([]);
+  const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
+  const worldDetailsRequestRef = useRef(0);
+  const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
+  const inviteSearchRequestRef = useRef(0);
 
   useEffect(() => {
     if (token) {
       loadWorlds();
+      loadNotifications();
     }
   }, [token]);
+
+  useEffect(() => {
+    if (!workspaceMessage) return;
+    const timeoutId = window.setTimeout(() => setWorkspaceMessage(""), 10000);
+    return () => window.clearTimeout(timeoutId);
+  }, [workspaceMessage]);
+
+  useEffect(() => {
+    if (!token || !accessWorld) return;
+    const timeoutId = window.setTimeout(() => {
+      loadInviteCandidates(inviteSearchQuery);
+    }, 200);
+    return () => window.clearTimeout(timeoutId);
+  }, [accessWorld, inviteSearchQuery, token]);
 
   const filteredWorlds = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -54,23 +95,68 @@ function App() {
   const ownedWorlds = filteredWorlds.filter((world) => world.role === "owner" || world.role === "co_owner");
   const editableWorlds = filteredWorlds.filter((world) => world.role === "editor");
   const viewOnlyWorlds = filteredWorlds.filter((world) => world.role === "viewer");
+  const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
 
   async function api<T = unknown>(path: string, options: RequestInit = {}) {
     return requestApi<T>(path, token, options, clearSession);
+  }
+
+  function showWorkspaceMessage(text: string, type: "success" | "error" = "success") {
+    setWorkspaceMessageType(type);
+    setWorkspaceMessage(text);
   }
 
   function clearSession(reason = "") {
     localStorage.removeItem("access_token");
     setToken("");
     setWorlds([]);
+    setNotifications([]);
     setTotalWorldCount(0);
     setSelectedWorld(null);
     setEntityTypes([]);
     setEntities([]);
+    setIsWorldLoading(false);
+    worldWorkspaceCacheRef.current = {};
     setActiveView("home");
     setWorkspaceMessage("");
     setMessage(reason);
     closeAccessSettings();
+  }
+
+  async function loadNotifications() {
+    try {
+      const list = await api<AppNotification[]>("/notifications");
+      setNotifications(list);
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
+    }
+  }
+
+  async function loadInviteCandidates(query: string) {
+    const normalizedQuery = query.trim().toLowerCase();
+    const requestId = inviteSearchRequestRef.current + 1;
+    inviteSearchRequestRef.current = requestId;
+    if (!normalizedQuery) {
+      setInviteCandidates([]);
+      return;
+    }
+    try {
+      const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
+      if (requestId !== inviteSearchRequestRef.current) {
+        return;
+      }
+      setInviteCandidates(
+        users.filter(
+          (user) =>
+            user.email.toLowerCase().includes(normalizedQuery) ||
+            user.display_name.toLowerCase().includes(normalizedQuery),
+        ),
+      );
+    } catch (error) {
+      if (requestId === inviteSearchRequestRef.current) {
+        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
+      }
+    }
   }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
@@ -155,7 +241,7 @@ function App() {
         await loadWorldDetails(visibleWorlds[0]);
       }
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds", "error");
     }
   }
 
@@ -165,17 +251,36 @@ function App() {
   }
 
   async function loadWorldDetails(world: World) {
+    const requestId = worldDetailsRequestRef.current + 1;
+    worldDetailsRequestRef.current = requestId;
+    const cachedWorkspace = worldWorkspaceCacheRef.current[world.id];
     try {
       setWorkspaceMessage("");
       setSelectedWorld(world);
-      const [types, list] = await Promise.all([
-        api<EntityType[]>(`/worlds/${world.id}/entity-types`),
-        api<Entity[]>(`/entities?world_id=${world.id}`),
-      ]);
-      setEntityTypes(types);
-      setEntities(list);
+      if (cachedWorkspace) {
+        setEntityTypes(cachedWorkspace.entity_types);
+        setEntities(cachedWorkspace.entities);
+        setIsWorldLoading(false);
+      } else {
+        setEntityTypes([]);
+        setEntities([]);
+        setIsWorldLoading(true);
+      }
+      const workspace = await api<WorldWorkspace>(`/worlds/${world.id}/workspace`);
+      if (requestId !== worldDetailsRequestRef.current) {
+        return;
+      }
+      worldWorkspaceCacheRef.current[world.id] = workspace;
+      setEntityTypes(workspace.entity_types);
+      setEntities(workspace.entities);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world");
+      if (requestId === worldDetailsRequestRef.current) {
+        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world", "error");
+      }
+    } finally {
+      if (requestId === worldDetailsRequestRef.current) {
+        setIsWorldLoading(false);
+      }
     }
   }
 
@@ -203,9 +308,9 @@ function App() {
       setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
-      setWorkspaceMessage(`Created world "${ownedWorld.name}".`);
+      showWorkspaceMessage(`Created world "${ownedWorld.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not create world");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not create world", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -213,7 +318,7 @@ function App() {
 
   async function deleteWorld(world: World) {
     if (world.role !== "owner" && world.role !== "co_owner") {
-      setWorkspaceMessage("Only owners can delete a world.");
+      showWorkspaceMessage("Only owners can delete a world.", "error");
       return;
     }
     const confirmed = window.confirm(`Delete "${world.name}" and all of its entities?`);
@@ -222,6 +327,7 @@ function App() {
       setIsSubmitting(true);
       setWorkspaceMessage("");
       await api(`/worlds/${world.id}`, { method: "DELETE" });
+      delete worldWorkspaceCacheRef.current[world.id];
       setWorlds((current) => current.filter((item) => item.id !== world.id));
       setTotalWorldCount((current) => Math.max(0, current - 1));
       if (selectedWorld?.id === world.id) {
@@ -229,9 +335,9 @@ function App() {
         setEntityTypes([]);
         setEntities([]);
       }
-      setWorkspaceMessage(`Deleted world "${world.name}".`);
+      showWorkspaceMessage(`Deleted world "${world.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not delete world");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not delete world", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -256,10 +362,11 @@ function App() {
         }),
       });
       form.reset();
+      delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => [entity, ...current]);
-      setWorkspaceMessage(`Added entity "${entity.name}".`);
+      showWorkspaceMessage(`Added entity "${entity.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -271,20 +378,53 @@ function App() {
       const access = await api<WorldAccess>(`/worlds/${world.id}/access`);
       setAccessWorld(world);
       setAccessVisibility(access.visibility);
-      setAccessViewerEmails(access.viewer_emails.join("\n"));
-      setAccessEditorEmails(access.editor_emails.join("\n"));
-      setAccessCoOwnerEmails(access.co_owner_emails.join("\n"));
+      setAccessMembers(access.members ?? []);
+      setAccessViewerEmails([]);
+      setAccessEditorEmails([]);
+      setAccessCoOwnerEmails([]);
+      setInviteSearchQuery("");
+      setInviteCandidates([]);
+      setPendingInvitations(access.pending_invitations ?? []);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access", "error");
     }
   }
 
   function closeAccessSettings() {
     setAccessWorld(null);
     setAccessVisibility("private");
-    setAccessViewerEmails("");
-    setAccessEditorEmails("");
-    setAccessCoOwnerEmails("");
+    setAccessMembers([]);
+    setAccessViewerEmails([]);
+    setAccessEditorEmails([]);
+    setAccessCoOwnerEmails([]);
+    setInviteSearchQuery("");
+    setInviteCandidates([]);
+    setPendingInvitations([]);
+  }
+
+  function addInviteEmail(role: WorldRole, email: string) {
+    if (!email) return;
+    if (role === "viewer") {
+      setAccessViewerEmails((current) => (current.includes(email) ? current : [...current, email]));
+    }
+    if (role === "editor") {
+      setAccessEditorEmails((current) => (current.includes(email) ? current : [...current, email]));
+    }
+    if (role === "co_owner") {
+      setAccessCoOwnerEmails((current) => (current.includes(email) ? current : [...current, email]));
+    }
+  }
+
+  function removeInviteEmail(role: WorldRole, email: string) {
+    if (role === "viewer") {
+      setAccessViewerEmails((current) => current.filter((item) => item !== email));
+    }
+    if (role === "editor") {
+      setAccessEditorEmails((current) => current.filter((item) => item !== email));
+    }
+    if (role === "co_owner") {
+      setAccessCoOwnerEmails((current) => current.filter((item) => item !== email));
+    }
   }
 
   async function updateWorldAccess(event: FormEvent<HTMLFormElement>) {
@@ -297,19 +437,20 @@ function App() {
         method: "PUT",
         body: JSON.stringify({
           visibility: accessVisibility,
-          viewer_emails: parseEmailList(accessViewerEmails),
-          editor_emails: parseEmailList(accessEditorEmails),
-          co_owner_emails: parseEmailList(accessCoOwnerEmails),
+          viewer_emails: accessVisibility === "private" ? accessViewerEmails : [],
+          editor_emails: accessEditorEmails,
+          co_owner_emails: accessCoOwnerEmails,
         }),
       });
       setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));
       if (selectedWorld?.id === world.id) {
         setSelectedWorld(world);
       }
+      await loadNotifications();
       closeAccessSettings();
-      setWorkspaceMessage(`Updated access for "${world.name}".`);
+      showWorkspaceMessage(`Updated access for "${world.name}" and sent invitations for new members.`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -317,6 +458,71 @@ function App() {
 
   function logout() {
     clearSession();
+  }
+
+  async function requestEditAccess(world: World) {
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/worlds/${world.id}/editor-requests`, { method: "POST" });
+      await loadNotifications();
+      showWorkspaceMessage(`Sent editor request for "${world.name}".`);
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not request editor access", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function markNotificationRead(notification: AppNotification) {
+    try {
+      setIsSubmitting(true);
+      await api(`/notifications/${notification.id}/read`, { method: "POST" });
+      await loadNotifications();
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not update notification", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function respondInvitation(notification: AppNotification, decision: InvitationStatus) {
+    if (!notification.invitation_id) return;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/notifications/invitations/${notification.invitation_id}/respond`, {
+        method: "POST",
+        body: JSON.stringify({ decision }),
+      });
+      await loadWorlds();
+      await loadNotifications();
+      showWorkspaceMessage(`Invitation ${decision}.`);
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not respond to invitation", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function reviewEditorRequest(notification: AppNotification, decision: EditorAccessRequestStatus) {
+    if (!notification.editor_request_id) return;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/worlds/editor-requests/${notification.editor_request_id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ decision }),
+      });
+      await api(`/notifications/${notification.id}/read`, { method: "POST" });
+      await loadWorlds();
+      await loadNotifications();
+      showWorkspaceMessage(`Editor request ${decision}.`);
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not review editor request", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function switchMode(nextMode: "login" | "register") {
@@ -342,11 +548,19 @@ function App() {
       <Sidebar
         activeView={activeView}
         isSubmitting={isSubmitting}
-        message={workspaceMessage}
+        unreadNotificationCount={unreadNotificationCount}
         onCreateWorld={createWorld}
         onLogout={logout}
         onSetActiveView={setActiveView}
       />
+      {workspaceMessage && (
+        <div className={`toast ${workspaceMessageType}`} role="status" aria-live="polite">
+          <p>{workspaceMessage}</p>
+          <button type="button" className="toast-close" onClick={() => setWorkspaceMessage("")} aria-label="Dismiss message">
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <section className="workspace">
         {activeView === "home" && (
           <Dashboard
@@ -363,6 +577,7 @@ function App() {
             entities={entities}
             entityTypes={entityTypes}
             isSubmitting={isSubmitting}
+            isWorldLoading={isWorldLoading}
             ownedWorlds={ownedWorlds}
             roleFilter={roleFilter}
             searchQuery={searchQuery}
@@ -371,9 +586,19 @@ function App() {
             onCreateEntity={createEntity}
             onDeleteWorld={deleteWorld}
             onOpenAccessSettings={openAccessSettings}
+            onRequestEditAccess={requestEditAccess}
             onSelectWorld={selectWorld}
             onSetRoleFilter={setRoleFilter}
             onSetSearchQuery={setSearchQuery}
+          />
+        )}
+        {activeView === "notifications" && (
+          <Notifications
+            isSubmitting={isSubmitting}
+            notifications={notifications}
+            onMarkRead={markNotificationRead}
+            onRespondInvitation={respondInvitation}
+            onReviewEditorRequest={reviewEditorRequest}
           />
         )}
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
@@ -384,14 +609,18 @@ function App() {
         <AccessModal
           coOwnerEmails={accessCoOwnerEmails}
           editorEmails={accessEditorEmails}
+          inviteCandidates={inviteCandidates}
+          inviteSearchQuery={inviteSearchQuery}
+          members={accessMembers}
           isSubmitting={isSubmitting}
+          pendingInvitations={pendingInvitations}
           viewerEmails={accessViewerEmails}
           visibility={accessVisibility}
           world={accessWorld}
           onClose={closeAccessSettings}
-          onSetCoOwnerEmails={setAccessCoOwnerEmails}
-          onSetEditorEmails={setAccessEditorEmails}
-          onSetViewerEmails={setAccessViewerEmails}
+          onAddInviteEmail={addInviteEmail}
+          onRemoveInviteEmail={removeInviteEmail}
+          onSetInviteSearchQuery={setInviteSearchQuery}
           onSetVisibility={setAccessVisibility}
           onSubmit={updateWorldAccess}
         />

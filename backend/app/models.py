@@ -28,7 +28,8 @@ class WorldRole(str, enum.Enum):
 
 class WorldVisibility(str, enum.Enum):
     PRIVATE = "private"
-    PUBLIC = "public"
+    PUBLIC_VIEW = "public_view"
+    PUBLIC_COLLABORATE = "public_collaborate"
 
 
 class ProposalStatus(str, enum.Enum):
@@ -76,6 +77,18 @@ class AiGenerationStatus(str, enum.Enum):
     REJECTED = "rejected"
 
 
+class InvitationStatus(str, enum.Enum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+class EditorAccessRequestStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 member_role_enum = Enum(WorldRole, name="member_role")
 proposal_status_enum = Enum(ProposalStatus, name="proposal_status")
 entity_type_kind_enum = Enum(EntityTypeKind, name="entity_type_kind")
@@ -84,6 +97,8 @@ proposal_action_enum = Enum(ProposalAction, name="proposal_action")
 commit_source_enum = Enum(CommitSource, name="commit_source")
 ai_generation_type_enum = Enum(AiGenerationType, name="ai_generation_type")
 ai_generation_status_enum = Enum(AiGenerationStatus, name="ai_generation_status")
+invitation_status_enum = Enum(InvitationStatus, name="invitation_status")
+editor_access_request_status_enum = Enum(EditorAccessRequestStatus, name="editor_access_request_status")
 
 
 class User(Base):
@@ -376,6 +391,54 @@ class ForumPost(Base):
     )
 
     thread: Mapped["ForumThread"] = relationship(back_populates="posts")
+
+
+class WorldInvitation(Base):
+    __tablename__ = "world_invitations"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    invited_user_id: Mapped[str] = mapped_column(UuidType, ForeignKey("users.id"), index=True)
+    invited_by_id: Mapped[str] = mapped_column("invited_by", UuidType, ForeignKey("users.id"))
+    role: Mapped[WorldRole] = mapped_column(member_role_enum)
+    status: Mapped[InvitationStatus] = mapped_column(invitation_status_enum, default=InvitationStatus.PENDING)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class EditorAccessRequest(Base):
+    __tablename__ = "editor_access_requests"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    requested_by_id: Mapped[str] = mapped_column("requested_by", UuidType, ForeignKey("users.id"), index=True)
+    status: Mapped[EditorAccessRequestStatus] = mapped_column(
+        editor_access_request_status_enum,
+        default=EditorAccessRequestStatus.PENDING,
+    )
+    reviewed_by_id: Mapped[str | None] = mapped_column("reviewed_by", UuidType, ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(UuidType, ForeignKey("users.id"), index=True)
+    world_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("worlds.id"), nullable=True, index=True)
+    type: Mapped[str] = mapped_column(String(50))
+    title: Mapped[str] = mapped_column(String(255))
+    body: Mapped[str] = mapped_column(Text, default="")
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
+    invitation_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("world_invitations.id"), nullable=True)
+    editor_request_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("editor_access_requests.id"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class AiGeneration(Base):

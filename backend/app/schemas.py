@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.models import WorldRole, WorldVisibility
+from app.models import EditorAccessRequestStatus, InvitationStatus, WorldRole, WorldVisibility
 
 
 class Token(BaseModel):
@@ -35,6 +35,12 @@ class UserRead(BaseModel):
     display_name: str
 
     model_config = {"from_attributes": True}
+
+
+class UserSearchRead(BaseModel):
+    id: str
+    email: EmailStr
+    display_name: str
 
 
 class LoginRequest(BaseModel):
@@ -84,11 +90,71 @@ class WorldListResponse(BaseModel):
     total_world_count: int
 
 
+class PendingInvitationRead(BaseModel):
+    id: str
+    email: EmailStr
+    role: WorldRole
+    status: InvitationStatus
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class WorldMemberRead(BaseModel):
+    email: EmailStr
+    role: WorldRole
+
+
 class WorldAccessRead(BaseModel):
     visibility: WorldVisibility
+    members: list[WorldMemberRead] = Field(default_factory=list)
     viewer_emails: list[EmailStr]
     editor_emails: list[EmailStr]
     co_owner_emails: list[EmailStr]
+    pending_invitations: list[PendingInvitationRead] = Field(default_factory=list)
+
+
+class EditorAccessRequestRead(BaseModel):
+    id: str
+    world_id: str
+    world_name: str
+    requested_by_email: EmailStr
+    status: EditorAccessRequestStatus
+    created_at: datetime
+
+
+class EditorAccessRequestReview(BaseModel):
+    decision: EditorAccessRequestStatus
+
+    @field_validator("decision")
+    @classmethod
+    def decision_must_be_final(cls, value: EditorAccessRequestStatus) -> EditorAccessRequestStatus:
+        if value not in {EditorAccessRequestStatus.APPROVED, EditorAccessRequestStatus.REJECTED}:
+            raise ValueError("Decision must be approved or rejected")
+        return value
+
+
+class InvitationResponse(BaseModel):
+    decision: InvitationStatus
+
+    @field_validator("decision")
+    @classmethod
+    def decision_must_be_final(cls, value: InvitationStatus) -> InvitationStatus:
+        if value not in {InvitationStatus.ACCEPTED, InvitationStatus.REJECTED}:
+            raise ValueError("Decision must be accepted or rejected")
+        return value
+
+
+class NotificationRead(BaseModel):
+    id: str
+    type: str
+    title: str
+    body: str
+    is_read: bool
+    world_id: str | None = None
+    invitation_id: str | None = None
+    editor_request_id: str | None = None
+    created_at: datetime
 
 
 class EntityTypeCreate(BaseModel):
@@ -137,6 +203,11 @@ class EntityRead(BaseModel):
     current_version: int
 
     model_config = {"from_attributes": True}
+
+
+class WorldWorkspaceRead(BaseModel):
+    entity_types: list[EntityTypeRead]
+    entities: list[EntityRead]
 
 
 class MembershipRead(BaseModel):

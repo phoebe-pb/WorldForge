@@ -1,14 +1,15 @@
 import { FormEvent } from "react";
-import { BookOpen, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { BookOpen, GitBranch, Plus, Search, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
-import { formatRole } from "../utils/format";
+import { formatRole, formatVisibility } from "../utils/format";
 
 type WorldManagementProps = {
   editableWorlds: World[];
   entities: Entity[];
   entityTypes: EntityType[];
   isSubmitting: boolean;
+  isWorldLoading: boolean;
   ownedWorlds: World[];
   roleFilter: "all" | WorldRole;
   searchQuery: string;
@@ -17,6 +18,7 @@ type WorldManagementProps = {
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
   onOpenAccessSettings: (world: World) => void;
+  onRequestEditAccess: (world: World) => void;
   onSelectWorld: (world: World) => void;
   onSetRoleFilter: (role: "all" | WorldRole) => void;
   onSetSearchQuery: (query: string) => void;
@@ -27,6 +29,7 @@ export function WorldManagement({
   entities,
   entityTypes,
   isSubmitting,
+  isWorldLoading,
   ownedWorlds,
   roleFilter,
   searchQuery,
@@ -35,6 +38,7 @@ export function WorldManagement({
   onCreateEntity,
   onDeleteWorld,
   onOpenAccessSettings,
+  onRequestEditAccess,
   onSelectWorld,
   onSetRoleFilter,
   onSetSearchQuery,
@@ -72,10 +76,12 @@ export function WorldManagement({
               entities={entities}
               entityTypes={entityTypes}
               isSubmitting={isSubmitting}
+              isWorldLoading={isWorldLoading}
               world={selectedWorld}
               onCreateEntity={onCreateEntity}
               onDeleteWorld={onDeleteWorld}
               onOpenAccessSettings={onOpenAccessSettings}
+              onRequestEditAccess={onRequestEditAccess}
             />
           ) : (
             <div className="empty"><BookOpen aria-hidden="true" /> Select or create a world to begin.</div>
@@ -90,25 +96,29 @@ function WorldDetail({
   entities,
   entityTypes,
   isSubmitting,
+  isWorldLoading,
   world,
   onCreateEntity,
   onDeleteWorld,
   onOpenAccessSettings,
+  onRequestEditAccess,
 }: {
   entities: Entity[];
   entityTypes: EntityType[];
   isSubmitting: boolean;
+  isWorldLoading: boolean;
   world: World;
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
   onOpenAccessSettings: (world: World) => void;
+  onRequestEditAccess: (world: World) => void;
 }) {
   return (
     <>
       <div className="detail-heading">
         <div>
           <span className="role-pill">{formatRole(world.role)}</span>
-          <span className="visibility-pill">{world.visibility}</span>
+          <span className="visibility-pill">{formatVisibility(world.visibility)}</span>
           <h2>{world.name}</h2>
           <p>{world.description || "No description yet."}</p>
         </div>
@@ -122,34 +132,47 @@ function WorldDetail({
             </button>
           </div>
         )}
+        {world.visibility === "public_collaborate" && world.role === "viewer" && (
+          <div className="detail-actions">
+            <button onClick={() => onRequestEditAccess(world)} disabled={isSubmitting}>
+              <GitBranch size={16} /> Request edit access
+            </button>
+          </div>
+        )}
       </div>
-      <section className="entity-tools">
-        <div className="mini-heading">
-          <Settings size={16} />
-          <span>Entity setup</span>
-        </div>
-        <div className="entity-type-list">
-          {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
-        </div>
-        <form className="entity-form" onSubmit={onCreateEntity}>
-          <select name="entity_type_id" required>
-            {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-          </select>
-          <input name="name" placeholder="Entity name" required />
-          <input name="summary" placeholder="Short summary" />
-          <textarea name="body" placeholder="Lore, notes, history, constraints" />
-          <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
-        </form>
-      </section>
-      <section className="entity-list">
-        {entities.map((entity) => (
-          <article key={entity.id}>
-            <h3>{entity.name}</h3>
-            <p>{entity.summary || "No summary yet."}</p>
-          </article>
-        ))}
-        {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
-      </section>
+      {isWorldLoading ? (
+        <div className="world-loading">Loading world content...</div>
+      ) : (
+        <>
+          <section className="entity-tools">
+            <div className="mini-heading">
+              <Settings size={16} />
+              <span>Entity setup</span>
+            </div>
+            <div className="entity-type-list">
+              {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
+            </div>
+            <form className="entity-form" onSubmit={onCreateEntity}>
+              <select name="entity_type_id" required>
+                {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+              </select>
+              <input name="name" placeholder="Entity name" required />
+              <input name="summary" placeholder="Short summary" />
+              <textarea name="body" placeholder="Lore, notes, history, constraints" />
+              <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
+            </form>
+          </section>
+          <section className="entity-list">
+            {entities.map((entity) => (
+              <article key={entity.id}>
+                <h3>{entity.name}</h3>
+                <p>{entity.summary || "No summary yet."}</p>
+              </article>
+            ))}
+            {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
+          </section>
+        </>
+      )}
     </>
   );
 }

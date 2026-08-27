@@ -1,19 +1,24 @@
-import { FormEvent } from "react";
-import { X } from "lucide-react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Plus, X } from "lucide-react";
 
-import { World, WorldVisibility } from "../types";
+import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
+import { formatRole, formatVisibility } from "../utils/format";
 
 type AccessModalProps = {
-  coOwnerEmails: string;
-  editorEmails: string;
+  coOwnerEmails: string[];
+  editorEmails: string[];
+  inviteCandidates: UserSearchResult[];
+  inviteSearchQuery: string;
   isSubmitting: boolean;
-  viewerEmails: string;
+  members: WorldMember[];
+  pendingInvitations: PendingInvitation[];
+  viewerEmails: string[];
   visibility: WorldVisibility;
   world: World;
+  onAddInviteEmail: (role: WorldRole, email: string) => void;
   onClose: () => void;
-  onSetCoOwnerEmails: (value: string) => void;
-  onSetEditorEmails: (value: string) => void;
-  onSetViewerEmails: (value: string) => void;
+  onRemoveInviteEmail: (role: WorldRole, email: string) => void;
+  onSetInviteSearchQuery: (value: string) => void;
   onSetVisibility: (value: WorldVisibility) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
@@ -21,20 +26,40 @@ type AccessModalProps = {
 export function AccessModal({
   coOwnerEmails,
   editorEmails,
+  inviteCandidates,
+  inviteSearchQuery,
   isSubmitting,
+  members,
+  pendingInvitations,
   viewerEmails,
   visibility,
   world,
+  onAddInviteEmail,
   onClose,
-  onSetCoOwnerEmails,
-  onSetEditorEmails,
-  onSetViewerEmails,
+  onRemoveInviteEmail,
+  onSetInviteSearchQuery,
   onSetVisibility,
   onSubmit,
 }: AccessModalProps) {
+  const selectedEmails = useMemo(
+    () => new Set([...viewerEmails, ...editorEmails, ...coOwnerEmails]),
+    [coOwnerEmails, editorEmails, viewerEmails],
+  );
+  const unavailableEmails = useMemo(
+    () =>
+      new Set([
+        ...members.map((member) => member.email),
+        ...pendingInvitations.map((invitation) => invitation.email),
+      ]),
+    [members, pendingInvitations],
+  );
+  const candidates = inviteCandidates.filter(
+    (user) => !selectedEmails.has(user.email) && !unavailableEmails.has(user.email),
+  );
+
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="modal" role="dialog" aria-modal="true" aria-labelledby="access-title" onMouseDown={(event) => event.stopPropagation()}>
+      <section className="modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="access-title" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-heading">
           <div>
             <h2 id="access-title">World access</h2>
@@ -49,27 +74,142 @@ export function AccessModal({
             Visibility
             <select value={visibility} onChange={(event) => onSetVisibility(event.target.value as WorldVisibility)}>
               <option value="private">Private world</option>
-              <option value="public">Public world</option>
+              <option value="public_view">Public View</option>
+              <option value="public_collaborate">Public Collaborate</option>
             </select>
           </label>
-          <label>
-            Viewers
-            <textarea value={viewerEmails} onChange={(event) => onSetViewerEmails(event.target.value)} placeholder="viewer@example.com" />
-          </label>
-          <label>
-            Editors
-            <textarea value={editorEmails} onChange={(event) => onSetEditorEmails(event.target.value)} placeholder="editor@example.com" />
-          </label>
-          <label>
-            Co-owners
-            <textarea value={coOwnerEmails} onChange={(event) => onSetCoOwnerEmails(event.target.value)} placeholder="coowner@example.com" />
-          </label>
+
+          <section className="access-panel">
+            <h3>Current access</h3>
+            <div className="member-list">
+              {visibility !== "private" && (
+                <div className="member-row">
+                  <span>Everyone</span>
+                  <small>viewer</small>
+                </div>
+              )}
+              {members.map((member) => (
+                <div key={`${member.email}-${member.role}`} className="member-row">
+                  <span>{member.email}</span>
+                  <small>{formatRole(member.role)}</small>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {!!pendingInvitations.length && (
+            <section className="access-panel">
+              <h3>Pending invitations</h3>
+              <div className="member-list">
+                {pendingInvitations.map((invitation) => (
+                  <div key={invitation.id} className="member-row">
+                    <span>{invitation.email}</span>
+                    <small>{formatRole(invitation.role)}</small>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="access-panel">
+            <h3>Invite people</h3>
+            <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
+            <div className="invite-grid">
+              {visibility === "private" && (
+                <InvitePicker
+                  candidates={candidates}
+                  label="Invite viewers"
+                  role="viewer"
+                  selectedEmails={viewerEmails}
+                  onAddInviteEmail={onAddInviteEmail}
+                  onRemoveInviteEmail={onRemoveInviteEmail}
+                />
+              )}
+              {visibility !== "private" && (
+                <p className="access-note">{formatVisibility(visibility)} worlds are already viewable by everyone.</p>
+              )}
+              <InvitePicker
+                candidates={candidates}
+                label="Invite editors"
+                role="editor"
+                selectedEmails={editorEmails}
+                onAddInviteEmail={onAddInviteEmail}
+                onRemoveInviteEmail={onRemoveInviteEmail}
+              />
+              <InvitePicker
+                candidates={candidates}
+                label="Invite co-owners"
+                role="co_owner"
+                selectedEmails={coOwnerEmails}
+                onAddInviteEmail={onAddInviteEmail}
+                onRemoveInviteEmail={onRemoveInviteEmail}
+              />
+            </div>
+          </section>
+
           <div className="modal-actions">
             <button type="button" className="secondary-action" onClick={onClose}>Cancel</button>
             <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving..." : "Save access"}</button>
           </div>
         </form>
       </section>
+    </div>
+  );
+}
+
+function InvitePicker({
+  candidates,
+  label,
+  role,
+  selectedEmails,
+  onAddInviteEmail,
+  onRemoveInviteEmail,
+}: {
+  candidates: UserSearchResult[];
+  label: string;
+  role: WorldRole;
+  selectedEmails: string[];
+  onAddInviteEmail: (role: WorldRole, email: string) => void;
+  onRemoveInviteEmail: (role: WorldRole, email: string) => void;
+}) {
+  const [selectedEmail, setSelectedEmail] = useState("");
+
+  useEffect(() => {
+    if (selectedEmail && !candidates.some((candidate) => candidate.email === selectedEmail)) {
+      setSelectedEmail("");
+    }
+  }, [candidates, selectedEmail]);
+
+  return (
+    <div className="invite-picker">
+      <label>
+        {label}
+        <span className="invite-control">
+          <select value={selectedEmail} onChange={(event) => setSelectedEmail(event.target.value)}>
+            <option value="" disabled>
+              {candidates.length ? "Select a registered user" : "No matching users"}
+            </option>
+            {candidates.map((user) => (
+              <option key={user.id} value={user.email}>
+                {user.email}
+              </option>
+            ))}
+          </select>
+          <button type="button" onClick={() => selectedEmail && onAddInviteEmail(role, selectedEmail)} disabled={!selectedEmail}>
+            <Plus size={16} /> Add
+          </button>
+        </span>
+      </label>
+      {!!selectedEmails.length && (
+        <div className="invite-chip-list">
+          {selectedEmails.map((email) => (
+            <button key={email} type="button" className="invite-chip" onClick={() => onRemoveInviteEmail(role, email)}>
+              {email}
+              <X size={14} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
