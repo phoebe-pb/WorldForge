@@ -81,6 +81,7 @@ function App() {
   const ownedWorlds = filteredWorlds.filter((world) => world.role === "owner" || world.role === "co_owner");
   const editableWorlds = filteredWorlds.filter((world) => world.role === "editor");
   const viewOnlyWorlds = filteredWorlds.filter((world) => world.role === "viewer");
+  const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
 
   async function api<T = unknown>(path: string, options: RequestInit = {}) {
     return requestApi<T>(path, token, options, clearSession);
@@ -475,6 +476,7 @@ function App() {
       <Sidebar
         activeView={activeView}
         isSubmitting={isSubmitting}
+        unreadNotificationCount={unreadNotificationCount}
         onCreateWorld={createWorld}
         onLogout={logout}
         onSetActiveView={setActiveView}

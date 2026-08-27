@@ -179,6 +179,24 @@ aside textarea {
   justify-content: flex-start;
 }
 
+.nav-label {
+  flex: 1;
+}
+
+.nav-badge {
+  align-items: center;
+  background: #d84a3a;
+  border-radius: 999px;
+  color: white;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 800;
+  height: 22px;
+  justify-content: center;
+  min-width: 22px;
+  padding: 0 7px;
+}
+
 .primary-nav button.active,
 .ghost:hover,
 .primary-nav button:hover {

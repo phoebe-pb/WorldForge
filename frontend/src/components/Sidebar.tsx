@@ -7,6 +7,7 @@ import { View } from "../types";
 type SidebarProps = {
   activeView: View;
   isSubmitting: boolean;
+  unreadNotificationCount: number;
   onCreateWorld: (event: FormEvent<HTMLFormElement>) => void;
   onLogout: () => void;
   onSetActiveView: (view: View) => void;
@@ -15,6 +16,7 @@ type SidebarProps = {
 export function Sidebar({
   activeView,
   isSubmitting,
+  unreadNotificationCount,
   onCreateWorld,
   onLogout,
   onSetActiveView,
@@ -27,7 +29,11 @@ export function Sidebar({
           const Icon = item.icon;
           return (
             <button key={item.id} className={activeView === item.id ? "active" : ""} onClick={() => onSetActiveView(item.id)}>
-              <Icon size={16} /> {item.label}
+              <Icon size={16} />
+              <span className="nav-label">{item.label}</span>
+              {item.id === "notifications" && unreadNotificationCount > 0 && (
+                <span className="nav-badge">{unreadNotificationCount}</span>
+              )}
             </button>
           );
         })}
