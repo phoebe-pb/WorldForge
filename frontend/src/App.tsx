@@ -660,7 +660,7 @@ function App() {
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
             <KnowledgeGraph
               api={api}
-              canCreateRelationships={Boolean(selectedWorld && selectedWorld.role !== "viewer")}
+              canCreateRelationships={selectedWorld?.role === "owner"}
               worldId={selectedWorld?.id}
               worldName={selectedWorld?.name}
             />
