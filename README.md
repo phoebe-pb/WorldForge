@@ -83,3 +83,7 @@ Copy `.env.example` to `.env` and update the values. At minimum, local developme
 - `FRONTEND_ORIGIN`: usually `http://localhost:5173`
 
 Do not commit `.env`.
+
+## Account
+Email: Siyu.chen56@gmail.com
+Password: Tc12345678

@@ -1,6 +1,12 @@
 import { LayoutDashboard } from "lucide-react";
 
-export type View = "home" | "worlds" | "agent" | "graph" | "collaboration";
+export type View =
+  | "home"
+  | "worlds"
+  | "world"
+  | "agent"
+  | "graph"
+  | "collaboration";
 export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "public";
 

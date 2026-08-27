@@ -12,6 +12,7 @@ import { getPasswordError, parseEmailList } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
 import { WorldManagement } from "./views/WorldManagement";
 import "./styles.css";
+import { WorldWorkspace } from "./views/WorldWorkspace";
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
@@ -58,6 +59,7 @@ function App() {
   async function api<T = unknown>(path: string, options: RequestInit = {}) {
     return requestApi<T>(path, token, options, clearSession);
   }
+  
 
   function clearSession(reason = "") {
     localStorage.removeItem("access_token");
@@ -354,6 +356,8 @@ function App() {
             ownedWorldCount={ownedWorlds.length}
             totalWorldCount={totalWorldCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
+            worlds={worlds}
+            onSelectWorld={selectWorld}
             onSetActiveView={setActiveView}
           />
         )}
