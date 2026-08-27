@@ -1,215 +1,50 @@
-import { FormEvent } from "react";
-import { BookOpen, GitBranch, Plus, Search, Share2, Settings, Trash2 } from "lucide-react";
-
+import { FormEvent, useMemo, useState } from "react";
+import { BookOpen, ChevronLeft, ChevronRight, Globe2, Lock, MoreHorizontal, Search, Settings2, Share2, Trash2, Users, X } from "lucide-react";
 import { Entity, EntityType, World, WorldRole } from "../types";
-import { formatRole, formatVisibility } from "../utils/format";
 
-type WorldManagementProps = {
-  editableWorlds: World[];
-  entities: Entity[];
-  entityTypes: EntityType[];
-  isSubmitting: boolean;
-  isWorldLoading: boolean;
-  ownedWorlds: World[];
-  roleFilter: "all" | WorldRole;
-  searchQuery: string;
-  selectedWorld: World | null;
-  viewOnlyWorlds: World[];
-  onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
-  onDeleteWorld: (world: World) => void;
-  onOpenAccessSettings: (world: World) => void;
-  onOpenKnowledgeGraph: (world: World) => void;
-  onRequestEditAccess: (world: World) => void;
-  onSelectWorld: (world: World) => void;
-  onSetRoleFilter: (role: "all" | WorldRole) => void;
-  onSetSearchQuery: (query: string) => void;
+type Props = {
+  editableWorlds: World[]; entities: Entity[]; entityTypes: EntityType[]; isSubmitting: boolean; isWorldLoading: boolean;
+  ownedWorlds: World[]; roleFilter: "all" | WorldRole; searchQuery: string; selectedWorld: World | null; viewOnlyWorlds: World[];
+  onCreateEntity: (event: FormEvent<HTMLFormElement>) => void; onDeleteWorld: (world: World) => void;
+  onOpenAccessSettings: (world: World) => void; onOpenKnowledgeGraph: (world: World) => void; onOpenWorld: (world: World) => void;
+  onRequestEditAccess: (world: World) => void; onSelectWorld: (world: World) => void;
+  onSetRoleFilter: (role: "all" | WorldRole) => void; onSetSearchQuery: (query: string) => void;
 };
 
-export function WorldManagement({
-  editableWorlds,
-  entities,
-  entityTypes,
-  isSubmitting,
-  isWorldLoading,
-  ownedWorlds,
-  roleFilter,
-  searchQuery,
-  selectedWorld,
-  viewOnlyWorlds,
-  onCreateEntity,
-  onDeleteWorld,
-  onOpenAccessSettings,
-  onOpenKnowledgeGraph,
-  onRequestEditAccess,
-  onSelectWorld,
-  onSetRoleFilter,
-  onSetSearchQuery,
-}: WorldManagementProps) {
-  return (
-    <>
-      <header className="workspace-header">
-        <div>
-          <h1>World Management</h1>
-          <p>Search worlds, filter by role, open a world, add entities, or delete worlds you own.</p>
-        </div>
-        <div className="search-row">
-          <label className="search-box">
-            <Search size={16} />
-            <input value={searchQuery} onChange={(event) => onSetSearchQuery(event.target.value)} placeholder="Search worlds" />
-          </label>
-          <select value={roleFilter} onChange={(event) => onSetRoleFilter(event.target.value as typeof roleFilter)}>
-            <option value="all">All roles</option>
-            <option value="owner">Owner</option>
-            <option value="co_owner">Co-owner</option>
-            <option value="editor">Editor</option>
-            <option value="viewer">Viewer</option>
-          </select>
-        </div>
-      </header>
-      <section className="world-layout">
-        <div className="world-column">
-          <WorldGroup title="Owned worlds" worlds={ownedWorlds} selectedWorld={selectedWorld} onSelectWorld={onSelectWorld} />
-          <WorldGroup title="Editable worlds" worlds={editableWorlds} selectedWorld={selectedWorld} emptyText="Worlds shared with you as editor will appear here." onSelectWorld={onSelectWorld} />
-          <WorldGroup title="View-only worlds" worlds={viewOnlyWorlds} selectedWorld={selectedWorld} emptyText="Worlds shared with you as viewer will appear here." onSelectWorld={onSelectWorld} />
-        </div>
-        <div className="world-detail">
-          {selectedWorld ? (
-            <WorldDetail
-              entities={entities}
-              entityTypes={entityTypes}
-              isSubmitting={isSubmitting}
-              isWorldLoading={isWorldLoading}
-              world={selectedWorld}
-              onCreateEntity={onCreateEntity}
-              onDeleteWorld={onDeleteWorld}
-              onOpenAccessSettings={onOpenAccessSettings}
-              onOpenKnowledgeGraph={onOpenKnowledgeGraph}
-              onRequestEditAccess={onRequestEditAccess}
-            />
-          ) : (
-            <div className="empty"><BookOpen aria-hidden="true" /> Select or create a world to begin.</div>
-          )}
-        </div>
-      </section>
-    </>
-  );
-}
+type Tab = "all" | "owned" | "collaborating" | "public";
+type SortMode = "default" | "name-asc" | "name-desc";
+const covers = ["worlds-cover-one", "worlds-cover-two", "worlds-cover-three", "worlds-cover-four", "worlds-cover-five"];
 
-function WorldDetail({
-  entities,
-  entityTypes,
-  isSubmitting,
-  isWorldLoading,
-  world,
-  onCreateEntity,
-  onDeleteWorld,
-  onOpenAccessSettings,
-  onOpenKnowledgeGraph,
-  onRequestEditAccess,
-}: {
-  entities: Entity[];
-  entityTypes: EntityType[];
-  isSubmitting: boolean;
-  isWorldLoading: boolean;
-  world: World;
-  onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
-  onDeleteWorld: (world: World) => void;
-  onOpenAccessSettings: (world: World) => void;
-  onOpenKnowledgeGraph: (world: World) => void;
-  onRequestEditAccess: (world: World) => void;
-}) {
-  return (
-    <>
-      <div className="detail-heading">
-        <div>
-          <span className="role-pill">{formatRole(world.role)}</span>
-          <span className="visibility-pill">{formatVisibility(world.visibility)}</span>
-          <h2>{world.name}</h2>
-          <p>{world.description || "No description yet."}</p>
-        </div>
-        <div className="detail-actions">
-          <button onClick={() => onOpenKnowledgeGraph(world)}>
-            <Share2 size={16} /> Open knowledge graph
-          </button>
-          {(world.role === "owner" || world.role === "co_owner") && (
-            <>
-              <button onClick={() => onOpenAccessSettings(world)} disabled={isSubmitting}>
-                <Settings size={16} /> Access
-              </button>
-              <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
-                <Trash2 size={16} /> Delete world
-              </button>
-            </>
-          )}
-          {world.visibility === "public_collaborate" && world.role === "viewer" && (
-            <button onClick={() => onRequestEditAccess(world)} disabled={isSubmitting}>
-              <GitBranch size={16} /> Request edit access
-            </button>
-          )}
-        </div>
-      </div>
-      {isWorldLoading ? (
-        <div className="world-loading">Loading world content...</div>
-      ) : (
-        <>
-          <section className="entity-tools">
-            <div className="mini-heading">
-              <Settings size={16} />
-              <span>Entity setup</span>
-            </div>
-            <div className="entity-type-list">
-              {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
-            </div>
-            {world.role !== "viewer" && (
-              <form className="entity-form" onSubmit={onCreateEntity}>
-                <select name="entity_type_id" required>
-                  {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-                </select>
-                <input name="name" placeholder="Entity name" required />
-                <input name="summary" placeholder="Short summary" />
-                <textarea name="body" placeholder="Lore, notes, history, constraints" />
-                <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
-              </form>
-            )}
-          </section>
-          <section className="entity-list">
-            {entities.map((entity) => (
-              <article key={entity.id}>
-                <h3>{entity.name}</h3>
-                <p>{entity.summary || "No summary yet."}</p>
-              </article>
-            ))}
-            {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
-          </section>
-        </>
-      )}
-    </>
-  );
-}
+export function WorldManagement({ editableWorlds, entities, entityTypes, isSubmitting, ownedWorlds, roleFilter, searchQuery, selectedWorld, viewOnlyWorlds, onDeleteWorld, onOpenAccessSettings, onOpenKnowledgeGraph, onOpenWorld, onRequestEditAccess, onSelectWorld, onSetRoleFilter, onSetSearchQuery }: Props) {
+  const [tab, setTab] = useState<Tab>("all");
+  const [sort, setSort] = useState<SortMode>("default");
+  const [page, setPage] = useState(1);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const worlds = useMemo(() => {
+    const map = new Map<string, World>();
+    [...ownedWorlds, ...editableWorlds, ...viewOnlyWorlds].forEach((world) => map.set(world.id, world));
+    let list = Array.from(map.values());
+    if (tab === "owned") list = list.filter((world) => world.role === "owner" || world.role === "co_owner");
+    if (tab === "collaborating") list = list.filter((world) => world.role === "editor" || world.role === "viewer");
+    if (tab === "public") list = list.filter((world) => world.visibility === "public_view" || world.visibility === "public_collaborate");
+    if (sort === "name-asc") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
+    if (sort === "name-desc") list = [...list].sort((a, b) => b.name.localeCompare(a.name));
+    return list;
+  }, [tab, sort, ownedWorlds, editableWorlds, viewOnlyWorlds]);
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(worlds.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const visible = worlds.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const roleLabel = (world: World) => world.role === "owner" ? "Owner" : world.role === "co_owner" ? "Co-owner" : world.role === "editor" ? "Editor" : world.role === "viewer" ? "Viewer" : "Member";
+  const canManage = selectedWorld?.role === "owner" || selectedWorld?.role === "co_owner";
 
-function WorldGroup({
-  emptyText = "No worlds in this group yet.",
-  selectedWorld,
-  title,
-  worlds,
-  onSelectWorld,
-}: {
-  emptyText?: string;
-  selectedWorld: World | null;
-  title: string;
-  worlds: World[];
-  onSelectWorld: (world: World) => void;
-}) {
-  return (
-    <section className="world-group">
-      <h2>{title}</h2>
-      {worlds.map((world) => (
-        <button key={world.id} className={selectedWorld?.id === world.id ? "world-card active" : "world-card"} onClick={() => onSelectWorld(world)}>
-          <span>{world.name}</span>
-          <small>{world.description || "No description yet."}</small>
-        </button>
-      ))}
-      {!worlds.length && <p className="empty-note">{emptyText}</p>}
-    </section>
-  );
+  return <div className="worlds-page"><section className="worlds-main">
+    <div className="worlds-heading"><h1>My Worlds</h1><p>Manage and access all the worlds you own or contribute to.</p></div>
+    <div className="world-tabs">{([["all", "All Worlds"], ["owned", "Owned by me"], ["collaborating", "Collaborating"], ["public", "Public world"]] as [Tab, string][]).map(([id, label]) => <button key={id} type="button" className={tab === id ? "active" : ""} onClick={() => { setTab(id); setPage(1); }}>{label}</button>)}</div>
+    <div className="worlds-toolbar"><label className="worlds-search"><Search size={17} /><input type="search" value={searchQuery} placeholder="Search worlds..." onChange={(event) => { onSetSearchQuery(event.target.value); setPage(1); }} /></label><label className="worlds-sort"><span>Sort:</span><select value={sort} onChange={(event) => { setSort(event.target.value as SortMode); setPage(1); }}><option value="default">Default order</option><option value="name-asc">Name A-Z</option><option value="name-desc">Name Z-A</option></select></label></div>
+    {visible.length ? <div className="worlds-card-grid">{visible.map((world, index) => <button key={world.id} type="button" className={`worlds-card ${selectedWorld?.id === world.id ? "selected" : ""}`} onClick={() => { onSelectWorld(world); setIsDetailOpen(true); }}><div className={`worlds-card-image ${covers[index % covers.length]}`}><span className={`worlds-visibility-badge ${world.visibility}`}>{world.visibility !== "private" ? <Globe2 size={11} /> : <Lock size={11} />}{world.visibility}</span><span className="worlds-card-menu"><MoreHorizontal size={16} /></span></div><div className="worlds-card-content"><h2>{world.name}</h2><p>{world.description || "No description has been added to this world yet."}</p><div className="worlds-card-footer"><span>{roleLabel(world)}</span><span>Open details</span></div></div></button>)}<div className="worlds-create-placeholder"><span>+</span><strong>Create New World</strong><small>Use the Create New World button in the sidebar.</small></div></div> : <div className="worlds-empty"><BookOpen size={28} /><h2>No worlds found</h2><p>{searchQuery ? "No worlds match your current search." : "There are no worlds in this category yet."}</p></div>}
+    {pageCount > 1 && <div className="worlds-pagination"><button type="button" disabled={safePage === 1} onClick={() => setPage((pageNumber) => Math.max(1, pageNumber - 1))}><ChevronLeft size={15} /></button>{Array.from({ length: pageCount }, (_, index) => index + 1).map((number) => <button key={number} type="button" className={safePage === number ? "active" : ""} onClick={() => setPage(number)}>{number}</button>)}<button type="button" disabled={safePage === pageCount} onClick={() => setPage((pageNumber) => Math.min(pageCount, pageNumber + 1))}><ChevronRight size={15} /></button></div>}
+  </section>
+  {selectedWorld && isDetailOpen && <aside className="worlds-detail-panel"><div className="worlds-detail-header"><h2>{selectedWorld.name}</h2><button type="button" className="worlds-detail-close" onClick={() => setIsDetailOpen(false)} aria-label="Close world details"><X size={18} /></button></div><div className="worlds-detail-image worlds-cover-one" /><div className="worlds-detail-actions"><button type="button" className="worlds-open-button" onClick={() => onOpenWorld(selectedWorld)}>Open World</button><button type="button" className="worlds-icon-action" onClick={() => onOpenKnowledgeGraph(selectedWorld)} title="Open knowledge graph"><Share2 size={17} /></button>{canManage && <button type="button" className="worlds-icon-action" onClick={() => onOpenAccessSettings(selectedWorld)} title="World access settings"><Settings2 size={17} /></button>}</div><section className="worlds-detail-section"><h3>Overview</h3><p>{selectedWorld.description || "No description has been added to this world yet."}</p></section><dl className="worlds-detail-list"><div><dt>Visibility</dt><dd>{selectedWorld.visibility}</dd></div><div><dt>Your role</dt><dd>{roleLabel(selectedWorld)}</dd></div><div><dt>Entities</dt><dd>{entities.length}</dd></div><div><dt>Entity types</dt><dd>{entityTypes.length}</dd></div></dl><section className="worlds-collaboration-summary"><div><Users size={17} /><h3>Access</h3></div><p>{canManage ? "You can manage this world's visibility and collaborators." : `You currently have ${roleLabel(selectedWorld).toLowerCase()} access.`}</p>{canManage && <button type="button" onClick={() => onOpenAccessSettings(selectedWorld)}>Manage access</button>}{selectedWorld.visibility === "public_collaborate" && selectedWorld.role === "viewer" && <button type="button" onClick={() => onRequestEditAccess(selectedWorld)}>Request edit access</button>}</section>{canManage && <div className="worlds-danger-zone"><button type="button" disabled={isSubmitting} onClick={() => onDeleteWorld(selectedWorld)}><Trash2 size={15} />Delete world</button></div>}</aside>}
+  </div>;
 }

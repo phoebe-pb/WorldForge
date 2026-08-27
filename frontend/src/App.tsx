@@ -27,6 +27,7 @@ import { getPasswordError, parseEmailList } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
 import { WorldManagement } from "./views/WorldManagement";
+import { WorldWorkspace as WorldWorkspaceView } from "./views/WorldWorkspace";
 import "./styles.css";
 
 const KnowledgeGraph = lazy(() =>
@@ -50,6 +51,8 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
   const [totalWorldCount, setTotalWorldCount] = useState(0);
+  const [ownedWorldCount, setOwnedWorldCount] = useState(0);
+  const [collaboratorCount, setCollaboratorCount] = useState(0);
   const [accessWorld, setAccessWorld] = useState<World | null>(null);
   const [accessVisibility, setAccessVisibility] = useState<WorldVisibility>("private");
   const [accessMembers, setAccessMembers] = useState<WorldMember[]>([]);
@@ -104,6 +107,7 @@ function App() {
   async function api<T = unknown>(path: string, options: RequestInit = {}) {
     return requestApi<T>(path, token, options, clearSession);
   }
+  
 
   function showWorkspaceMessage(text: string, type: "success" | "error" = "success") {
     setWorkspaceMessageType(type);
@@ -116,6 +120,8 @@ function App() {
     setWorlds([]);
     setNotifications([]);
     setTotalWorldCount(0);
+    setOwnedWorldCount(0);
+    setCollaboratorCount(0);
     setSelectedWorld(null);
     setEntityTypes([]);
     setEntities([]);
@@ -236,22 +242,39 @@ function App() {
   }
 
   async function loadWorlds() {
-    try {
-      const result = await api<{ worlds: World[]; total_world_count: number } | World[]>("/worlds");
-      const visibleWorlds = Array.isArray(result) ? result : result.worlds;
-      setWorlds(visibleWorlds);
-      setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
-      if (visibleWorlds.length && !selectedWorld) {
-        await loadWorldDetails(visibleWorlds[0]);
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const result = await api<{ worlds: World[]; total_world_count: number; owned_world_count: number; collaborator_count: number } | World[]>("/worlds");
+        const visibleWorlds = Array.isArray(result) ? result : result.worlds;
+        setWorlds(visibleWorlds);
+        setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
+        setOwnedWorldCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "owner").length : result.owned_world_count);
+        setCollaboratorCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "editor" || world.role === "co_owner").length : result.collaborator_count);
+        setWorkspaceMessage("");
+        if (visibleWorlds.length && !selectedWorld) {
+          await loadWorldDetails(visibleWorlds[0]);
+        }
+        return;
+      } catch (error) {
+        lastError = error;
+        if (attempt < 2) {
+          await new Promise((resolve) => window.setTimeout(resolve, 1000));
+        }
       }
-    } catch (error) {
-      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds", "error");
+    }
+    if (!worlds.length) {
+      showWorkspaceMessage(lastError instanceof Error ? lastError.message : "Could not load worlds", "error");
     }
   }
 
   async function selectWorld(world: World) {
-    setActiveView("worlds");
     await loadWorldDetails(world);
+  }
+
+  async function openWorld(world: World) {
+    setActiveView("world");
+    void loadWorldDetails(world);
   }
 
   async function openKnowledgeGraph(world: World) {
@@ -282,6 +305,7 @@ function App() {
       worldWorkspaceCacheRef.current[world.id] = workspace;
       setEntityTypes(workspace.entity_types);
       setEntities(workspace.entities);
+      setWorkspaceMessage("");
     } catch (error) {
       if (requestId === worldDetailsRequestRef.current) {
         showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world", "error");
@@ -553,15 +577,17 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <Sidebar
-        activeView={activeView}
-        isSubmitting={isSubmitting}
-        unreadNotificationCount={unreadNotificationCount}
-        onCreateWorld={createWorld}
-        onLogout={logout}
-        onSetActiveView={setActiveView}
-      />
+    <main className={`app-shell ${activeView === "world" ? "world-app-shell" : ""}`}>
+      {activeView !== "world" && (
+        <Sidebar
+          activeView={activeView}
+          isSubmitting={isSubmitting}
+          unreadNotificationCount={unreadNotificationCount}
+          onCreateWorld={createWorld}
+          onLogout={logout}
+          onSetActiveView={setActiveView}
+        />
+      )}
       {workspaceMessage && (
         <div className={`toast ${workspaceMessageType}`} role="status" aria-live="polite">
           <p>{workspaceMessage}</p>
@@ -574,10 +600,14 @@ function App() {
         {activeView === "home" && (
           <Dashboard
             editableWorldCount={editableWorlds.length}
-            ownedWorldCount={ownedWorlds.length}
+            ownedWorldCount={ownedWorldCount}
+            collaboratorCount={collaboratorCount}
             totalWorldCount={totalWorldCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
+            worlds={worlds}
+            onSelectWorld={selectWorld}
             onSetActiveView={setActiveView}
+            onLogout={logout}
           />
         )}
         {activeView === "worlds" && (
@@ -596,6 +626,7 @@ function App() {
             onDeleteWorld={deleteWorld}
             onOpenAccessSettings={openAccessSettings}
             onOpenKnowledgeGraph={openKnowledgeGraph}
+            onOpenWorld={openWorld}
             onRequestEditAccess={requestEditAccess}
             onSelectWorld={selectWorld}
             onSetRoleFilter={setRoleFilter}
@@ -609,6 +640,19 @@ function App() {
             onMarkRead={markNotificationRead}
             onRespondInvitation={respondInvitation}
             onReviewEditorRequest={reviewEditorRequest}
+          />
+        )}
+        {activeView === "world" && selectedWorld && (
+          <WorldWorkspaceView
+            world={selectedWorld}
+            entities={entities}
+            entityTypes={entityTypes}
+            isLoading={isWorldLoading}
+            onRefresh={() => {
+              if (selectedWorld) void loadWorldDetails(selectedWorld);
+            }}
+            onBackToWorlds={() => setActiveView("worlds")}
+            onOpenAccessSettings={openAccessSettings}
           />
         )}
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}

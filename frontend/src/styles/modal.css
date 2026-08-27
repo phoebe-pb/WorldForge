@@ -1,0 +1,163 @@
+/* Create World Modal */
+.create-world-backdrop {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(27, 39, 34, 0.35);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  z-index: 100;
+}
+
+.create-world-modal {
+  width: min(100%, 460px);
+
+  background: white;
+
+  border: 1px solid #e3e8e4;
+  border-radius: 12px;
+
+  box-shadow: 0 24px 70px rgba(31, 51, 42, 0.2);
+
+  padding: 24px;
+}
+
+.create-world-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 20px;
+
+  margin-bottom: 22px;
+}
+
+.create-world-modal-header h2 {
+  margin: 0 0 6px;
+
+  color: #1d2924;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 22px;
+}
+
+.create-world-modal-header p {
+  margin: 0;
+
+  color: #77817c;
+  font-size: 12px;
+}
+
+.create-world-close {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: transparent;
+
+  border: 1px solid #e1e6e2;
+  border-radius: 7px;
+
+  color: #66716c;
+}
+
+.create-world-close:hover {
+  background: #f4f7f5;
+}
+
+.create-world-form {
+  display: grid;
+  gap: 18px;
+}
+
+.create-world-form label {
+  display: grid;
+  gap: 7px;
+
+  color: #35433d;
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.create-world-form input,
+.create-world-form textarea {
+  width: 100%;
+
+  border: 1px solid #dce3de;
+  border-radius: 7px;
+
+  background: #ffffff;
+
+  padding: 11px 12px;
+
+  color: #28352f;
+  font-size: 12px;
+}
+
+.create-world-form input:focus,
+.create-world-form textarea:focus {
+  border-color: #6b9d88;
+  outline: none;
+
+  box-shadow: 0 0 0 3px rgba(23, 101, 79, 0.08);
+}
+
+.create-world-form textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.create-world-actions {
+  display: flex;
+  justify-content: flex-end;
+
+  gap: 10px;
+
+  margin-top: 4px;
+}
+
+.create-world-cancel {
+  background: white;
+
+  border: 1px solid #dce3de;
+  border-radius: 7px;
+
+  color: #56635d;
+
+  min-height: 38px;
+  padding: 9px 16px;
+}
+
+.create-world-cancel:hover {
+  background: #f6f8f6;
+}
+
+.create-world-submit {
+  background: #17654f;
+
+  border: 0;
+  border-radius: 7px;
+
+  color: white;
+
+  min-height: 38px;
+  padding: 9px 18px;
+
+  font-weight: 700;
+}
+
+.create-world-submit:hover {
+  background: #105340;
+}

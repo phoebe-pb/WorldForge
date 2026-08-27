@@ -1,4 +1,4 @@
-export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
+export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api";
 
 export function formatApiError(detail: unknown, fallback: string) {
   if (typeof detail === "string") return detail;
@@ -17,14 +17,29 @@ export async function requestApi<T = unknown>(
   options: RequestInit = {},
   onUnauthorized?: (message: string) => void,
 ) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  const controller = new AbortController();
+  const timeoutMs = path.endsWith("/workspace") ? 30000 : 10000;
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: options.signal ?? controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(`The backend did not respond while requesting ${path}. Please start the backend and try again.`);
+    }
+    throw new Error(`Could not connect to the backend while requesting ${path}. Please start the backend and try again.`);
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/")) {
       const sessionMessage = "Your session has expired. Please log in again.";
