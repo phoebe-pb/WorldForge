@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Network, Users } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
@@ -35,6 +35,7 @@ function App() {
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
+  const [isWorldLoading, setIsWorldLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -47,6 +48,7 @@ function App() {
   const [accessEditorEmails, setAccessEditorEmails] = useState("");
   const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
+  const worldDetailsRequestRef = useRef(0);
 
   useEffect(() => {
     if (token) {
@@ -84,6 +86,7 @@ function App() {
     setSelectedWorld(null);
     setEntityTypes([]);
     setEntities([]);
+    setIsWorldLoading(false);
     setActiveView("home");
     setWorkspaceMessage("");
     setMessage(reason);
@@ -191,17 +194,31 @@ function App() {
   }
 
   async function loadWorldDetails(world: World) {
+    const requestId = worldDetailsRequestRef.current + 1;
+    worldDetailsRequestRef.current = requestId;
     try {
       setWorkspaceMessage("");
       setSelectedWorld(world);
+      setEntityTypes([]);
+      setEntities([]);
+      setIsWorldLoading(true);
       const [types, list] = await Promise.all([
         api<EntityType[]>(`/worlds/${world.id}/entity-types`),
         api<Entity[]>(`/entities?world_id=${world.id}`),
       ]);
+      if (requestId !== worldDetailsRequestRef.current) {
+        return;
+      }
       setEntityTypes(types);
       setEntities(list);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world");
+      if (requestId === worldDetailsRequestRef.current) {
+        setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world");
+      }
+    } finally {
+      if (requestId === worldDetailsRequestRef.current) {
+        setIsWorldLoading(false);
+      }
     }
   }
 
@@ -457,6 +474,7 @@ function App() {
             entities={entities}
             entityTypes={entityTypes}
             isSubmitting={isSubmitting}
+            isWorldLoading={isWorldLoading}
             ownedWorlds={ownedWorlds}
             roleFilter={roleFilter}
             searchQuery={searchQuery}

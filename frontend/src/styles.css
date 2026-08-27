@@ -433,6 +433,14 @@ aside textarea {
   padding: 20px 0;
 }
 
+.world-loading {
+  align-items: center;
+  color: #666058;
+  display: flex;
+  justify-content: center;
+  min-height: 300px;
+}
+
 .mini-heading {
   align-items: center;
   color: #393a36;

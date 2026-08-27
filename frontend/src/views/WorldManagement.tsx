@@ -9,6 +9,7 @@ type WorldManagementProps = {
   entities: Entity[];
   entityTypes: EntityType[];
   isSubmitting: boolean;
+  isWorldLoading: boolean;
   ownedWorlds: World[];
   roleFilter: "all" | WorldRole;
   searchQuery: string;
@@ -28,6 +29,7 @@ export function WorldManagement({
   entities,
   entityTypes,
   isSubmitting,
+  isWorldLoading,
   ownedWorlds,
   roleFilter,
   searchQuery,
@@ -74,6 +76,7 @@ export function WorldManagement({
               entities={entities}
               entityTypes={entityTypes}
               isSubmitting={isSubmitting}
+              isWorldLoading={isWorldLoading}
               world={selectedWorld}
               onCreateEntity={onCreateEntity}
               onDeleteWorld={onDeleteWorld}
@@ -93,6 +96,7 @@ function WorldDetail({
   entities,
   entityTypes,
   isSubmitting,
+  isWorldLoading,
   world,
   onCreateEntity,
   onDeleteWorld,
@@ -102,6 +106,7 @@ function WorldDetail({
   entities: Entity[];
   entityTypes: EntityType[];
   isSubmitting: boolean;
+  isWorldLoading: boolean;
   world: World;
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
@@ -135,33 +140,39 @@ function WorldDetail({
           </div>
         )}
       </div>
-      <section className="entity-tools">
-        <div className="mini-heading">
-          <Settings size={16} />
-          <span>Entity setup</span>
-        </div>
-        <div className="entity-type-list">
-          {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
-        </div>
-        <form className="entity-form" onSubmit={onCreateEntity}>
-          <select name="entity_type_id" required>
-            {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-          </select>
-          <input name="name" placeholder="Entity name" required />
-          <input name="summary" placeholder="Short summary" />
-          <textarea name="body" placeholder="Lore, notes, history, constraints" />
-          <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
-        </form>
-      </section>
-      <section className="entity-list">
-        {entities.map((entity) => (
-          <article key={entity.id}>
-            <h3>{entity.name}</h3>
-            <p>{entity.summary || "No summary yet."}</p>
-          </article>
-        ))}
-        {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
-      </section>
+      {isWorldLoading ? (
+        <div className="world-loading">Loading world content...</div>
+      ) : (
+        <>
+          <section className="entity-tools">
+            <div className="mini-heading">
+              <Settings size={16} />
+              <span>Entity setup</span>
+            </div>
+            <div className="entity-type-list">
+              {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
+            </div>
+            <form className="entity-form" onSubmit={onCreateEntity}>
+              <select name="entity_type_id" required>
+                {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+              </select>
+              <input name="name" placeholder="Entity name" required />
+              <input name="summary" placeholder="Short summary" />
+              <textarea name="body" placeholder="Lore, notes, history, constraints" />
+              <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
+            </form>
+          </section>
+          <section className="entity-list">
+            {entities.map((entity) => (
+              <article key={entity.id}>
+                <h3>{entity.name}</h3>
+                <p>{entity.summary || "No summary yet."}</p>
+              </article>
+            ))}
+            {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
+          </section>
+        </>
+      )}
     </>
   );
 }
