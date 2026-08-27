@@ -608,7 +608,10 @@ function App() {
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
         {activeView === "graph" && (
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
-            <KnowledgeGraph api={api} initialWorldId={selectedWorld?.id} worlds={worlds} />
+            <KnowledgeGraph
+              worldId={selectedWorld?.id ?? "wizarding-world-prototype"}
+              worldName={selectedWorld?.name}
+            />
           </Suspense>
         )}
         {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." />}

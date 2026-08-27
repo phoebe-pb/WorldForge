@@ -790,158 +790,117 @@ aside textarea {
   background: #f4f1eb;
 }
 
-.graph-header label,
-.graph-toolbar label,
-.graph-form label {
-  color: #55524c;
-  display: grid;
-  font-size: 12px;
-  font-weight: 700;
-  gap: 6px;
-}
-
-.graph-header {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-}
-
-.graph-workspace {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: minmax(0, 1fr) 330px;
-}
-
-.graph-main-panel {
+.knowledge-graph-panel {
   background: #fffdf8;
   border: 1px solid #ded6c8;
   border-radius: 8px;
-  min-height: 680px;
   overflow: hidden;
+}
+
+.knowledge-graph-panel-header {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 16px 18px;
+}
+
+.knowledge-graph-panel-header h2 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+
+.knowledge-graph-panel-header p {
+  font-size: 13px;
+}
+
+.knowledge-graph-controls {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.knowledge-graph-open {
+  background: transparent;
+  color: #2f5d62;
+  min-height: 34px;
+  padding: 6px 8px;
+}
+
+.knowledge-graph-open:hover {
+  background: #edf4f0;
+}
+
+.knowledge-graph-surface {
+  background: #f9f4eb;
+  border-bottom: 1px solid #e3dbcf;
+  border-top: 1px solid #e3dbcf;
   position: relative;
 }
 
-.graph-toolbar {
-  align-items: end;
-  border-bottom: 1px solid #e3dbcf;
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(2, minmax(170px, 1fr)) auto;
-  padding: 14px;
-}
-
-.graph-canvas {
-  height: 620px;
+.knowledge-graph-canvas {
+  height: 600px;
   width: 100%;
 }
 
-.graph-overlay,
-.graph-empty {
-  background: rgba(255, 253, 248, 0.92);
+.knowledge-graph-panel--preview .knowledge-graph-canvas {
+  height: 260px;
+}
+
+.knowledge-graph-panel--entity .knowledge-graph-canvas {
+  height: 360px;
+}
+
+.knowledge-graph-empty {
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid #ded6c8;
+  border-radius: 6px;
   color: #55524c;
   left: 50%;
   padding: 12px 16px;
   position: absolute;
   text-align: center;
-  top: 52%;
+  top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 2;
 }
 
-.graph-empty {
-  border: 1px solid #ded6c8;
-  border-radius: 6px;
-  max-width: 360px;
-}
-
-.graph-side-panel {
-  background: transparent;
-  color: #202124;
+.knowledge-graph-selection {
+  align-items: center;
   display: grid;
   gap: 14px;
-  min-width: 0;
-  padding: 0;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 14px 18px;
 }
 
-.graph-card,
-.graph-message {
-  background: #fffdf8;
-  border: 1px solid #ded6c8;
-  border-radius: 8px;
-  padding: 16px;
-}
-
-.graph-card h2 {
-  font-size: 21px;
-  margin: 10px 0 6px;
-}
-
-.graph-card h3 {
-  font-size: 14px;
-  margin: 18px 0 8px;
-}
-
-.graph-card p {
-  line-height: 1.45;
-}
-
-.graph-help svg {
-  color: #c66b3d;
-  height: 30px;
-  width: 30px;
-}
-
-.graph-form {
-  display: grid;
-  gap: 11px;
-  margin-top: 12px;
-}
-
-.graph-form textarea {
-  min-height: 68px;
-}
-
-.graph-form-actions {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: 1fr 1fr;
-}
-
-.graph-message {
-  border-color: #2f7d57;
-  color: #246044 !important;
-  font-weight: 700;
-}
-
-.graph-message.error {
-  border-color: #b84d3f;
-  color: #8f3025 !important;
-}
-
-.connection-list {
-  display: grid;
-  gap: 8px;
-}
-
-.connection-list div {
-  background: #f9f4eb;
-  border: 1px solid #e3dbcf;
-  border-radius: 6px;
-  display: grid;
-  gap: 3px;
-  padding: 9px;
-}
-
-.connection-list span,
-.connection-list small {
-  color: #666058;
+.knowledge-graph-selection > span {
+  background: #edf4f0;
+  border-radius: 999px;
+  color: #2f5d62;
   font-size: 11px;
+  font-weight: 700;
+  padding: 6px 9px;
+}
+
+.knowledge-graph-selection strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.knowledge-graph-selection p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.knowledge-graph-selection small {
+  color: #666058;
+  white-space: nowrap;
 }
 
 @media (max-width: 980px) {
   .app-shell,
   .workspace-header,
-  .world-layout,
-  .graph-workspace,
-  .graph-header {
+  .world-layout {
     grid-template-columns: 1fr;
   }
 
@@ -951,8 +910,7 @@ aside textarea {
 
   .summary-strip,
   .entity-form,
-  .search-row,
-  .graph-toolbar {
+  .search-row {
     grid-template-columns: 1fr;
   }
 
@@ -968,5 +926,19 @@ aside textarea {
 
   .detail-actions {
     justify-content: stretch;
+  }
+
+  .knowledge-graph-panel-header,
+  .knowledge-graph-selection {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .knowledge-graph-panel-header {
+    flex-direction: column;
+  }
+
+  .knowledge-graph-controls {
+    justify-content: flex-start;
   }
 }
