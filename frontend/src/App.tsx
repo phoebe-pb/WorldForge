@@ -605,7 +605,7 @@ function App() {
             totalWorldCount={totalWorldCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
             worlds={worlds}
-            onSelectWorld={selectWorld}
+            onSelectWorld={openWorld}
             onSetActiveView={setActiveView}
             onLogout={logout}
           />
