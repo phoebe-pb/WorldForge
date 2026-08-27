@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { BookOpen, GitBranch, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { BookOpen, GitBranch, Plus, Search, Share2, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
 import { formatRole, formatVisibility } from "../utils/format";
@@ -19,6 +19,7 @@ type WorldManagementProps = {
   onDeleteWorld: (world: World) => void;
   onOpenEntity: (entity: Entity) => void;
   onOpenAccessSettings: (world: World) => void;
+  onOpenKnowledgeGraph: (world: World) => void;
   onRequestEditAccess: (world: World) => void;
   onSelectWorld: (world: World) => void;
   onSetRoleFilter: (role: "all" | WorldRole) => void;
@@ -40,6 +41,7 @@ export function WorldManagement({
   onDeleteWorld,
   onOpenEntity,
   onOpenAccessSettings,
+  onOpenKnowledgeGraph,
   onRequestEditAccess,
   onSelectWorld,
   onSetRoleFilter,
@@ -84,6 +86,7 @@ export function WorldManagement({
               onDeleteWorld={onDeleteWorld}
               onOpenEntity={onOpenEntity}
               onOpenAccessSettings={onOpenAccessSettings}
+              onOpenKnowledgeGraph={onOpenKnowledgeGraph}
               onRequestEditAccess={onRequestEditAccess}
             />
           ) : (
@@ -105,6 +108,7 @@ function WorldDetail({
   onDeleteWorld,
   onOpenEntity,
   onOpenAccessSettings,
+  onOpenKnowledgeGraph,
   onRequestEditAccess,
 }: {
   entities: Entity[];
@@ -116,6 +120,7 @@ function WorldDetail({
   onDeleteWorld: (world: World) => void;
   onOpenEntity: (entity: Entity) => void;
   onOpenAccessSettings: (world: World) => void;
+  onOpenKnowledgeGraph: (world: World) => void;
   onRequestEditAccess: (world: World) => void;
 }) {
   const [selectedEntityTypeId, setSelectedEntityTypeId] = useState("");
@@ -140,23 +145,26 @@ function WorldDetail({
           <h2>{world.name}</h2>
           <p>{world.description || "No description yet."}</p>
         </div>
-        {(world.role === "owner" || world.role === "co_owner") && (
-          <div className="detail-actions">
-            <button onClick={() => onOpenAccessSettings(world)} disabled={isSubmitting}>
-              <Settings size={16} /> Access
-            </button>
-            <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
-              <Trash2 size={16} /> Delete world
-            </button>
-          </div>
-        )}
-        {world.visibility === "public_collaborate" && world.role === "viewer" && (
-          <div className="detail-actions">
+        <div className="detail-actions">
+          <button onClick={() => onOpenKnowledgeGraph(world)}>
+            <Share2 size={16} /> Open knowledge graph
+          </button>
+          {(world.role === "owner" || world.role === "co_owner") && (
+            <>
+              <button onClick={() => onOpenAccessSettings(world)} disabled={isSubmitting}>
+                <Settings size={16} /> Access
+              </button>
+              <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
+                <Trash2 size={16} /> Delete world
+              </button>
+            </>
+          )}
+          {world.visibility === "public_collaborate" && world.role === "viewer" && (
             <button onClick={() => onRequestEditAccess(world)} disabled={isSubmitting}>
               <GitBranch size={16} /> Request edit access
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
       {isWorldLoading ? (
         <div className="world-loading">Loading world content...</div>

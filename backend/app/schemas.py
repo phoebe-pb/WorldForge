@@ -243,6 +243,73 @@ class EntityRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class RelationshipCreate(BaseModel):
+    world_id: str
+    source_entity_id: str
+    target_entity_id: str
+    label: str = Field(min_length=1, max_length=150)
+    description: str = ""
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("Relationship label is required")
+        return normalized
+
+
+class RelationshipUpdate(BaseModel):
+    source_entity_id: str | None = None
+    target_entity_id: str | None = None
+    label: str | None = Field(default=None, min_length=1, max_length=150)
+    description: str | None = None
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("Relationship label is required")
+        return normalized
+
+
+class RelationshipRead(BaseModel):
+    id: str
+    world_id: str
+    source_entity_id: str
+    target_entity_id: str
+    label: str
+    description: str
+    current_version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class GraphNodeRead(BaseModel):
+    id: str
+    name: str
+    summary: str
+    entity_type_id: str
+    entity_type_name: str
+
+
+class GraphEdgeRead(BaseModel):
+    id: str
+    source_entity_id: str
+    target_entity_id: str
+    label: str
+    description: str
+
+
+class GraphRead(BaseModel):
+    world_id: str
+    nodes: list[GraphNodeRead]
+    edges: list[GraphEdgeRead]
+
+
 class WorldWorkspaceRead(BaseModel):
     entity_types: list[EntityTypeRead]
     entities: list[EntityRead]

@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Network, Users, X } from "lucide-react";
+import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Bot, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi } from "./api/client";
@@ -29,6 +29,10 @@ import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
 import { WorldManagement } from "./views/WorldManagement";
 import "./styles.css";
+
+const KnowledgeGraph = lazy(() =>
+  import("./views/KnowledgeGraph").then((module) => ({ default: module.KnowledgeGraph })),
+);
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
@@ -250,6 +254,11 @@ function App() {
   async function selectWorld(world: World) {
     setActiveView("worlds");
     await loadWorldDetails(world);
+  }
+
+  async function openKnowledgeGraph(world: World) {
+    await loadWorldDetails(world);
+    setActiveView("graph");
   }
 
   async function loadWorldDetails(world: World) {
@@ -633,6 +642,7 @@ function App() {
             onDeleteWorld={deleteWorld}
             onOpenEntity={setEditingEntity}
             onOpenAccessSettings={openAccessSettings}
+            onOpenKnowledgeGraph={openKnowledgeGraph}
             onRequestEditAccess={requestEditAccess}
             onSelectWorld={selectWorld}
             onSetRoleFilter={setRoleFilter}
@@ -649,7 +659,16 @@ function App() {
           />
         )}
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
-        {activeView === "graph" && <ComingSoon icon={<Network />} title="Knowledge Graph" text="This area will visualize entity relationships and graph navigation once relationship APIs are expanded." />}
+        {activeView === "graph" && (
+          <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
+            <KnowledgeGraph
+              api={api}
+              canCreateRelationships={Boolean(selectedWorld && selectedWorld.role !== "viewer")}
+              worldId={selectedWorld?.id}
+              worldName={selectedWorld?.name}
+            />
+          </Suspense>
+        )}
         {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." />}
       </section>
       {accessWorld && (

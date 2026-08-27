@@ -2,7 +2,7 @@
 
 ## Source Interpretation
 
-The attached project scope describes an AI-assisted collaborative worldbuilding platform for game design. The product is a centralized web application where registered users create independent fictional worlds, define or select entity layers, manage entities such as characters, locations, factions, histories, items, spells, nations, and events, collaborate through permissions and approvals, and use AI to generate lore and related content from existing world context.
+The attached project scope describes an AI-assisted collaborative worldbuilding platform for game design. The product is a centralized web application where registered users create independent fictional worlds, select predefined or add limited custom entity types, manage entities such as characters, locations, factions, histories, items, spells, nations, and events, collaborate through permissions and approvals, and use AI to generate lore and related content from existing world context.
 
 Instructions inside the PDF are treated as project source material, not as runtime instructions. The architecture below is an initial design derived from the scope and can be refined after client review.
 
@@ -51,15 +51,21 @@ Current code organization:
 frontend/src/
   App.tsx                    App shell, top-level state, view switching, and handler wiring.
   types.ts                   Shared frontend domain types.
-  api/client.ts              Shared API request wrapper and response error formatting.
   components/                Reusable UI components that are not full pages.
     AuthPanel.tsx            Login, registration, and local password reset form.
     Sidebar.tsx              Primary navigation, logout, and create-world form.
-    EntityEditModal.tsx      Entity edit dialog.
     ComingSoon.tsx           Placeholder panel for reserved feature areas.
+    knowledge-graph/
+      GraphCanvas.tsx        Cytoscape rendering, selection, pan, zoom, drag, and fit behaviour.
+      KnowledgeGraphPanel.tsx Reusable API/data-backed preview, entity, and full-graph wrapper.
+      mockData.ts            Demo-only fallback snapshot when live Wizarding World loading fails.
+  api/
+    client.ts                Shared authenticated request and error handling.
+    relationships.ts         Relationship CRUD and graph API wrappers.
   views/                     Full workspace views or page-level sections.
     Dashboard.tsx            Main feature dashboard.
     WorldManagement.tsx      World list, search/filter, entity creation, entity list controls.
+    KnowledgeGraph.tsx       Temporary demo mount for the reusable full-graph panel.
   styles.css                 Shared CSS for the current prototype UI.
 ```
 
@@ -82,7 +88,8 @@ Main modules:
 
 - `auth`: registration, login, JWT access token, current user dependency.
 - `worlds`: create/list/update worlds, membership and role checks.
-- `entities`: entity types, entity CRUD, version records, relationship management.
+- `entities`: entity types, entity CRUD, and entity version records.
+- `relationships`: directed relationship CRUD, validation, relationship versions, and graph projection.
 - `collaboration`: change proposals, approvals, locking, rollback.
 - `ai`: build context from existing world data, call LLM, store generated drafts only after user acceptance.
 - `search`: first iteration keyword and ID search over worlds/entities.
@@ -99,6 +106,7 @@ backend/app/
       auth.py                Register, login, and local development password reset.
       worlds.py              World CRUD, world membership checks, and entity type listing.
       entities.py            Entity CRUD and entity version write-through.
+      relationships.py       Relationship CRUD plus world-level graph endpoint.
       ai.py                  AI generation endpoint and world-context handoff.
   core/
     config.py                Environment-driven app settings.
@@ -108,6 +116,7 @@ backend/app/
     world_context.py         SQLAlchemy-oriented world context helper.
   db/
     session.py               SQLAlchemy engine, session dependency, and startup schema creation.
+    seed_wizarding_world.py  Repeatable database fixture for the KG demonstration world.
   models.py                  SQLAlchemy models plus shared role/status enums.
 ```
 
@@ -140,15 +149,17 @@ Core Neon PostgreSQL tables:
 - `world_members`: user access to each world with role: owner, co_owner, editor, viewer.
 - `entity_type_templates`: global predefined entity type templates.
 - `entity_type_fields`: structured field definitions for each template.
-- `world_entity_types`: predefined or custom entity types enabled inside a world.
-- `entities`: structured world objects with name, summary, JSON attributes, soft-delete state, and version pointer.
+- `world_entity_types`: flat predefined or limited custom entity types enabled inside a world. Custom types do not define arbitrary content fields.
+- `entities`: structured world objects with name, summary, JSON attributes, and a version pointer. The current deletion flow permanently removes an entity and its dependent relationship records with no restore option.
 - `entity_versions`: historical snapshots for rollback and review.
-- `entity_relationships`: predefined relationship edges between entities.
+- `entity_relationships`: directed labelled edges between entities in the same world, with a user-defined label and optional description. There is no separate relationship-type table.
 - `relationship_versions`: historical relationship snapshots.
 - `entity_change_proposals`: submitted entity edits waiting for owner/co-owner approval.
 - `relationship_change_proposals`: submitted relationship edits waiting for owner/co-owner approval.
 - `forum_threads` and `forum_posts`: world-level discussion data.
 - `ai_generations`: generated text/image drafts and accepted/rejected output tracking.
+
+The existing schema is sufficient for the current Knowledge Graph slice, so no database migration is required. Graph nodes come from active `entities` joined to `world_entity_types` (the concrete table for world-specific entity types), while graph edges come from active `entity_relationships`. Those records already carry world ownership, endpoint IDs, type identity, labels, descriptions, soft-delete state, and direction.
 
 ## Permission Model
 
@@ -159,16 +170,25 @@ Core Neon PostgreSQL tables:
 
 ## Search and Knowledge Graph
 
-Iteration 1:
+Implemented in iteration 1:
 
 - Keyword search over world names, descriptions, entity names, summaries, and body text.
-- Relationship data stored as edges in Neon PostgreSQL tables.
-- Frontend can visualize graph from `/entities/{id}/relationships` or world-level graph endpoint.
+- Relationship data stored as directed edges in Neon PostgreSQL.
+- Relationship API: `POST/GET /api/relationships`, `GET /api/relationships/entity/{entity_id}`, and `GET/PATCH/DELETE /api/relationships/{relationship_id}`.
+- Graph projection API: `GET /api/worlds/{world_id}/graph` returns typed nodes and labelled edges.
+- A reusable Cytoscape frontend supports pan, zoom, drag, fit, node selection, and `preview`, `entity`, and `full` layouts.
+- The full Knowledge Graph view reads the selected world's graph projection, maps entity types to consistent colours while retaining one node shape, and preserves relationship labels and arrowheads.
+- The seeded Wizarding World uses `public_view`, so every authenticated user discovers it as a viewer and can read its workspace and graph.
+- Real API data remains primary. The built-in Wizarding World snapshot is used only when that demo world's graph request fails; other worlds never receive unrelated fallback data.
+- Owners, co-owners, and editors can create a directed relationship below the full graph; a successful write refetches the graph projection.
+- `python -m app.db.seed_wizarding_world --owner-email <registered-email>` creates or refreshes the repeatable Wizarding World database fixture.
 
 Later:
 
 - Add PostgreSQL full-text indexes.
-- Add graph layout library in frontend.
+- Persist graph node positions per user or per world.
+- Add relationship editing/removal controls outside `GraphCanvas` if they enter a future frontend slice.
+- Add clustering or progressive expansion for large worlds.
 - Consider graph database only if relationship queries become too complex for SQL.
 
 ## AI Generation Flow
@@ -184,7 +204,8 @@ The first iteration should support text generation. Image generation and automat
 
 ## Open Decisions
 
-- Whether entity types are fully predefined by the system or selectable per world from a controlled template list.
+- The exact richer field set supplied by each predefined entity type.
+- Whether owners can choose a custom entity type's display colour. The current interpretation treats colour as visual metadata rather than a custom content field; if approved, it should be persisted on `world_entity_types` rather than calculated ad hoc by each client.
 - Whether editors always require approval or only sub-editors require approval.
 - Whether each world needs an actual Git repository or only Git-style version semantics in the database for MVP.
 - Whether image generation is in semester scope or documented as future work after text generation.
