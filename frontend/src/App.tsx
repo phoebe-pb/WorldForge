@@ -647,6 +647,10 @@ function App() {
             world={selectedWorld}
             entities={entities}
             entityTypes={entityTypes}
+            isLoading={isWorldLoading}
+            onRefresh={() => {
+              if (selectedWorld) void loadWorldDetails(selectedWorld);
+            }}
             onBackToWorlds={() => setActiveView("worlds")}
             onOpenAccessSettings={openAccessSettings}
           />

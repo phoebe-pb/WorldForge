@@ -529,7 +529,7 @@ def get_world_workspace(
     )
     entities = (
         db.query(Entity)
-        .filter(Entity.world_id == world_id)
+        .filter(Entity.world_id == world_id, Entity.is_deleted.is_(False))
         .order_by(Entity.updated_at.desc())
         .all()
     )

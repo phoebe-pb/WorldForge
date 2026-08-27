@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Bot, ChevronDown, FileText, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users } from "lucide-react";
 import { Entity, EntityType, World } from "../types";
 
@@ -6,13 +6,15 @@ type Props = {
   world: World;
   entities: Entity[];
   entityTypes: EntityType[];
+  isLoading: boolean;
+  onRefresh: () => void;
   onBackToWorlds: () => void;
   onOpenAccessSettings: (world: World) => void;
 };
 
 type WorldTab = "overview" | "entities" | "assistant" | "forum" | "requests" | "settings";
 
-export function WorldWorkspace({ world, entities, entityTypes, onBackToWorlds, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefresh, onBackToWorlds, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<"editor" | "viewer">(world.role === "viewer" ? "viewer" : "editor");
@@ -22,6 +24,10 @@ export function WorldWorkspace({ world, entities, entityTypes, onBackToWorlds, o
     if (!q) return entities;
     return entities.filter(e => e.name.toLowerCase().includes(q) || e.summary.toLowerCase().includes(q));
   }, [entities, entitySearch]);
+
+  useEffect(() => {
+    if (activeTab === "entities") onRefresh();
+  }, [activeTab]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
@@ -119,7 +125,9 @@ export function WorldWorkspace({ world, entities, entityTypes, onBackToWorlds, o
 
             <div className="entity-table">
               <div className="entity-table-head"><span>Name</span><span>Summary</span><span>Status</span></div>
-              {filteredEntities.length ? filteredEntities.map(entity => (
+              {isLoading ? (
+                <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
+              ) : filteredEntities.length ? filteredEntities.map(entity => (
                 <article className="entity-table-row" key={entity.id}>
                   <strong>{entity.name}</strong><span>{entity.summary || "No summary"}</span><span className="entity-status-pill">Available</span>
                 </article>
