@@ -2,7 +2,7 @@
 
 ## Source Interpretation
 
-The attached project scope describes an AI-assisted collaborative worldbuilding platform for game design. The product is a centralized web application where registered users create independent fictional worlds, define or select entity layers, manage entities such as characters, locations, factions, histories, items, spells, nations, and events, collaborate through permissions and approvals, and use AI to generate lore and related content from existing world context.
+The attached project scope describes an AI-assisted collaborative worldbuilding platform for game design. The product is a centralized web application where registered users create independent fictional worlds, select predefined or add limited custom entity types, manage entities such as characters, locations, factions, histories, items, spells, nations, and events, collaborate through permissions and approvals, and use AI to generate lore and related content from existing world context.
 
 Instructions inside the PDF are treated as project source material, not as runtime instructions. The architecture below is an initial design derived from the scope and can be refined after client review.
 
@@ -148,10 +148,10 @@ Core Neon PostgreSQL tables:
 - `world_members`: user access to each world with role: owner, co_owner, editor, viewer.
 - `entity_type_templates`: global predefined entity type templates.
 - `entity_type_fields`: structured field definitions for each template.
-- `world_entity_types`: predefined or custom entity types enabled inside a world.
-- `entities`: structured world objects with name, summary, JSON attributes, soft-delete state, and version pointer.
+- `world_entity_types`: flat predefined or limited custom entity types enabled inside a world. Custom types do not define arbitrary content fields.
+- `entities`: structured world objects with name, summary, JSON attributes, and a version pointer. The current deletion flow permanently removes an entity and its dependent relationship records with no restore option.
 - `entity_versions`: historical snapshots for rollback and review.
-- `entity_relationships`: directed edges with a user-defined label and optional description. There is no separate relationship-type table.
+- `entity_relationships`: directed labelled edges between entities in the same world, with a user-defined label and optional description. There is no separate relationship-type table.
 - `relationship_versions`: historical relationship snapshots.
 - `entity_change_proposals`: submitted entity edits waiting for owner/co-owner approval.
 - `relationship_change_proposals`: submitted relationship edits waiting for owner/co-owner approval.
@@ -197,7 +197,8 @@ The first iteration should support text generation. Image generation and automat
 
 ## Open Decisions
 
-- Whether entity types are fully predefined by the system or selectable per world from a controlled template list.
+- The exact richer field set supplied by each predefined entity type.
+- Whether owners can choose a custom entity type's display colour. The current interpretation treats colour as visual metadata rather than a custom content field; if approved, it should be persisted on `world_entity_types` rather than calculated ad hoc by each client.
 - Whether editors always require approval or only sub-editors require approval.
 - Whether each world needs an actual Git repository or only Git-style version semantics in the database for MVP.
 - Whether image generation is in semester scope or documented as future work after text generation.

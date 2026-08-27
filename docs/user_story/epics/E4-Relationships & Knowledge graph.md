@@ -22,6 +22,19 @@ The API enforces these MVP rules:
 - Owners, co-owners, and editors can create, edit, and remove relationships; viewers can read the graph.
 - Removing an edge soft-deletes it and records a relationship version, leaving both entities untouched.
 
+### Directed-edge behaviour
+
+- `A → B` and `B → A` remain two directed relationship records, even when both use the same label.
+- A future UI may draw matching opposite relationships as one bidirectional visual edge, but that presentation must not merge or change the underlying records.
+
+### Visual encoding
+
+- Node colour represents entity type. Predefined types use system colours; custom-type colour remains provisional visual metadata.
+- Node shape remains consistent across entity types unless later usability testing supports another encoding.
+- Edge text displays the user-defined relationship label.
+- Arrowheads display relationship direction.
+- The current prototype implements consistent shapes, edge labels, and arrowheads. Entity-type colours remain to be implemented.
+
 ---
 
 ## US-E4-01 — Link one entity to another
@@ -96,6 +109,9 @@ The API enforces these MVP rules:
 - [x] Given I open the temporary prototype, then the isolated Wizarding World entities and directed relationships are rendered.
 - [ ] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data replaces the temporary mock dataset.
 - [x] Given an edge is visible, then its user-defined label is visible.
+- [x] Given a directed relationship is visible, then an arrowhead identifies its target.
+- [ ] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
+- [x] Given nodes belong to different entity types, then their shape remains consistent in the current visual grammar.
 - [ ] Given a world has entities but no relationships, then the final integrated UI explains how to create the first edge.
 - [x] Given the supplied graph data has no entities, then the reusable panel shows an empty state.
 
@@ -115,7 +131,7 @@ The API enforces these MVP rules:
 
 - [x] Given the graph is open, when I pan, zoom, drag nodes, or fit the layout, then the graph responds interactively.
 - [x] Given I select a node, then I see its name, entity type, summary, and connections.
-- [x] Given I select an edge, then I see its source, target, label, and description.
+- [ ] Given I select an edge, then I see its source, target, label, and description.
 
 ---
 

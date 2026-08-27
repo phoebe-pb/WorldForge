@@ -10,7 +10,7 @@ Priority 1:
 - Main dashboard with navigation to major feature areas.
 - Create, search, filter, open, and delete worlds.
 - Separate worlds by user role: owner/co-owner, editor, viewer.
-- Manage predefined entity layers for each world.
+- Manage predefined and limited custom entity types as a flat list for each world.
 - Create and list entities inside a selected world.
 
 Priority 2:
@@ -26,10 +26,14 @@ Priority 3:
 - AI lore generation using existing world/entity context.
 - User review before accepting AI output.
 
-Priority 4:
+Knowledge Graph delivery:
 
-- Saved graph layouts and scaling strategies for very large worlds.
-- Search improvements beyond basic keyword filtering.
+- Completed: reusable Cytoscape graph component and Wizarding World prototype.
+- Completed: relationship CRUD and graph retrieval APIs.
+- Next: connect the reusable panel to real world relationship data.
+- Next: add relationship editing outside the low-level graph canvas.
+- Next: apply entity-type colours once the visual metadata decision is confirmed.
+- Later: saved graph layouts, large-graph scaling, and search beyond basic keyword filtering.
 
 ## Current Scaffold Status
 
@@ -51,7 +55,7 @@ Implemented now:
 - Frontend split into app shell, reusable components, views, API client, and shared types.
 - Placeholder entry points for AI Agent and Collaboration Center.
 
-Reserved for later:
+Next and later work:
 
 - Member invitation and role editing UI.
 - Approval workflow.
@@ -60,6 +64,7 @@ Reserved for later:
 - Large-graph clustering or progressive expansion.
 - Replace the isolated Wizarding World mock data with relationship API data in the final world workspace.
 - Relationship editing and graph filters in the final frontend integration.
+- Persist and render entity-type display colours if the provisional visual metadata interpretation is approved.
 - AI chatbot conversation history.
 
 ## Implementation Placement Guide
