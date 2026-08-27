@@ -37,6 +37,12 @@ class UserRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class UserSearchRead(BaseModel):
+    id: str
+    email: EmailStr
+    display_name: str
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
@@ -94,8 +100,14 @@ class PendingInvitationRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class WorldMemberRead(BaseModel):
+    email: EmailStr
+    role: WorldRole
+
+
 class WorldAccessRead(BaseModel):
     visibility: WorldVisibility
+    members: list[WorldMemberRead] = Field(default_factory=list)
     viewer_emails: list[EmailStr]
     editor_emails: list[EmailStr]
     co_owner_emails: list[EmailStr]

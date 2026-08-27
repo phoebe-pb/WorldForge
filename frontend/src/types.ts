@@ -35,10 +35,22 @@ export type ApiClient = <T = unknown>(path: string, options?: RequestInit) => Pr
 
 export type WorldAccess = {
   visibility: WorldVisibility;
+  members: WorldMember[];
   viewer_emails: string[];
   editor_emails: string[];
   co_owner_emails: string[];
   pending_invitations: PendingInvitation[];
+};
+
+export type WorldMember = {
+  email: string;
+  role: WorldRole;
+};
+
+export type UserSearchResult = {
+  id: string;
+  email: string;
+  display_name: string;
 };
 
 export type WorldWorkspace = {

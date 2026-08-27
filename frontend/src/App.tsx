@@ -14,9 +14,11 @@ import {
   InvitationStatus,
   Notification as AppNotification,
   PendingInvitation,
+  UserSearchResult,
   View,
   World,
   WorldAccess,
+  WorldMember,
   WorldRole,
   WorldWorkspace,
   WorldVisibility,
@@ -46,9 +48,12 @@ function App() {
   const [totalWorldCount, setTotalWorldCount] = useState(0);
   const [accessWorld, setAccessWorld] = useState<World | null>(null);
   const [accessVisibility, setAccessVisibility] = useState<WorldVisibility>("private");
-  const [accessViewerEmails, setAccessViewerEmails] = useState("");
-  const [accessEditorEmails, setAccessEditorEmails] = useState("");
-  const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
+  const [accessMembers, setAccessMembers] = useState<WorldMember[]>([]);
+  const [accessViewerEmails, setAccessViewerEmails] = useState<string[]>([]);
+  const [accessEditorEmails, setAccessEditorEmails] = useState<string[]>([]);
+  const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState<string[]>([]);
+  const [inviteSearchQuery, setInviteSearchQuery] = useState("");
+  const [inviteCandidates, setInviteCandidates] = useState<UserSearchResult[]>([]);
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
@@ -65,6 +70,14 @@ function App() {
     const timeoutId = window.setTimeout(() => setWorkspaceMessage(""), 10000);
     return () => window.clearTimeout(timeoutId);
   }, [workspaceMessage]);
+
+  useEffect(() => {
+    if (!token || !accessWorld) return;
+    const timeoutId = window.setTimeout(() => {
+      loadInviteCandidates(inviteSearchQuery);
+    }, 200);
+    return () => window.clearTimeout(timeoutId);
+  }, [accessWorld, inviteSearchQuery, token]);
 
   const filteredWorlds = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -115,6 +128,15 @@ function App() {
       setNotifications(list);
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
+    }
+  }
+
+  async function loadInviteCandidates(query: string) {
+    try {
+      const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
+      setInviteCandidates(users);
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
     }
   }
 
@@ -337,9 +359,12 @@ function App() {
       const access = await api<WorldAccess>(`/worlds/${world.id}/access`);
       setAccessWorld(world);
       setAccessVisibility(access.visibility);
-      setAccessViewerEmails(access.viewer_emails.join("\n"));
-      setAccessEditorEmails(access.editor_emails.join("\n"));
-      setAccessCoOwnerEmails(access.co_owner_emails.join("\n"));
+      setAccessMembers(access.members ?? []);
+      setAccessViewerEmails([]);
+      setAccessEditorEmails([]);
+      setAccessCoOwnerEmails([]);
+      setInviteSearchQuery("");
+      setInviteCandidates([]);
       setPendingInvitations(access.pending_invitations ?? []);
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access", "error");
@@ -349,10 +374,38 @@ function App() {
   function closeAccessSettings() {
     setAccessWorld(null);
     setAccessVisibility("private");
-    setAccessViewerEmails("");
-    setAccessEditorEmails("");
-    setAccessCoOwnerEmails("");
+    setAccessMembers([]);
+    setAccessViewerEmails([]);
+    setAccessEditorEmails([]);
+    setAccessCoOwnerEmails([]);
+    setInviteSearchQuery("");
+    setInviteCandidates([]);
     setPendingInvitations([]);
+  }
+
+  function addInviteEmail(role: WorldRole, email: string) {
+    if (!email) return;
+    if (role === "viewer") {
+      setAccessViewerEmails((current) => (current.includes(email) ? current : [...current, email]));
+    }
+    if (role === "editor") {
+      setAccessEditorEmails((current) => (current.includes(email) ? current : [...current, email]));
+    }
+    if (role === "co_owner") {
+      setAccessCoOwnerEmails((current) => (current.includes(email) ? current : [...current, email]));
+    }
+  }
+
+  function removeInviteEmail(role: WorldRole, email: string) {
+    if (role === "viewer") {
+      setAccessViewerEmails((current) => current.filter((item) => item !== email));
+    }
+    if (role === "editor") {
+      setAccessEditorEmails((current) => current.filter((item) => item !== email));
+    }
+    if (role === "co_owner") {
+      setAccessCoOwnerEmails((current) => current.filter((item) => item !== email));
+    }
   }
 
   async function updateWorldAccess(event: FormEvent<HTMLFormElement>) {
@@ -365,9 +418,9 @@ function App() {
         method: "PUT",
         body: JSON.stringify({
           visibility: accessVisibility,
-          viewer_emails: parseEmailList(accessViewerEmails),
-          editor_emails: parseEmailList(accessEditorEmails),
-          co_owner_emails: parseEmailList(accessCoOwnerEmails),
+          viewer_emails: accessVisibility === "private" ? accessViewerEmails : [],
+          editor_emails: accessEditorEmails,
+          co_owner_emails: accessCoOwnerEmails,
         }),
       });
       setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));
@@ -537,15 +590,18 @@ function App() {
         <AccessModal
           coOwnerEmails={accessCoOwnerEmails}
           editorEmails={accessEditorEmails}
+          inviteCandidates={inviteCandidates}
+          inviteSearchQuery={inviteSearchQuery}
+          members={accessMembers}
           isSubmitting={isSubmitting}
           pendingInvitations={pendingInvitations}
           viewerEmails={accessViewerEmails}
           visibility={accessVisibility}
           world={accessWorld}
           onClose={closeAccessSettings}
-          onSetCoOwnerEmails={setAccessCoOwnerEmails}
-          onSetEditorEmails={setAccessEditorEmails}
-          onSetViewerEmails={setAccessViewerEmails}
+          onAddInviteEmail={addInviteEmail}
+          onRemoveInviteEmail={removeInviteEmail}
+          onSetInviteSearchQuery={setInviteSearchQuery}
           onSetVisibility={setAccessVisibility}
           onSubmit={updateWorldAccess}
         />

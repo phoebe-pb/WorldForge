@@ -292,6 +292,7 @@ def get_world_access(
     )
     return {
         "visibility": world.visibility,
+        "members": [{"email": email, "role": role} for email, role in rows],
         "viewer_emails": [email for email, role in rows if role == WorldRole.VIEWER],
         "editor_emails": [email for email, role in rows if role == WorldRole.EDITOR],
         "co_owner_emails": [email for email, role in rows if role == WorldRole.CO_OWNER],
@@ -315,12 +316,10 @@ def update_world_access(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    if membership.role == WorldRole.CO_OWNER and current_user.email not in payload.co_owner_emails:
-        payload.co_owner_emails.append(current_user.email)
     apply_world_access(db, world, payload, current_user.id)
     db.commit()
     db.refresh(world)

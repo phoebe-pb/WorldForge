@@ -599,6 +599,11 @@ aside textarea {
   width: min(100%, 560px);
 }
 
+.wide-modal {
+  max-width: 760px;
+  width: min(100%, 760px);
+}
+
 .modal-heading {
   align-items: start;
   display: flex;
@@ -627,6 +632,77 @@ aside textarea {
 
 .access-form textarea {
   min-height: 78px;
+}
+
+.access-panel {
+  background: #f9f4eb;
+  border: 1px solid #e3dbcf;
+  border-radius: 8px;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
+
+.access-panel h3 {
+  font-size: 15px;
+  margin: 0;
+}
+
+.member-list {
+  display: grid;
+  gap: 8px;
+}
+
+.member-row {
+  align-items: center;
+  background: #fffdf8;
+  border: 1px solid #ded6c8;
+  border-radius: 6px;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 9px 11px;
+}
+
+.member-row span {
+  overflow-wrap: anywhere;
+}
+
+.member-row small,
+.access-note {
+  color: #666058;
+  text-transform: capitalize;
+}
+
+.invite-grid,
+.invite-picker {
+  display: grid;
+  gap: 12px;
+}
+
+.invite-control {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.invite-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.invite-chip {
+  background: #fffdf8;
+  border: 1px solid #9fb1a7;
+  color: #2f5d62;
+  min-height: 32px;
+  padding: 6px 9px;
+}
+
+.invite-chip:hover {
+  background: #edf4f0;
 }
 
 .pending-invitations {
