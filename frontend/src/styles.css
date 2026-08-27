@@ -420,6 +420,24 @@ aside textarea {
   font-weight: 700;
 }
 
+.world-card-cover {
+  aspect-ratio: 16 / 7;
+  border-radius: 5px;
+  margin-bottom: 8px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.world-cover-detail {
+  aspect-ratio: 16 / 6;
+  border-radius: 7px;
+  display: block;
+  margin-bottom: 14px;
+  max-height: 240px;
+  object-fit: cover;
+  width: min(100%, 720px);
+}
+
 .world-card small,
 .empty-note {
   color: #666058;
@@ -516,12 +534,23 @@ aside textarea {
 }
 
 .entity-type-list span {
+  align-items: center;
   background: #f4f1eb;
   border: 1px solid #ded6c8;
   border-radius: 999px;
   color: #4e4b45;
+  display: inline-flex;
   font-size: 13px;
+  gap: 7px;
   padding: 6px 10px;
+}
+
+.entity-type-color {
+  border: 1px solid rgba(32, 33, 36, 0.18);
+  border-radius: 50%;
+  display: inline-block;
+  height: 10px;
+  width: 10px;
 }
 
 .entity-form {
@@ -547,9 +576,49 @@ aside textarea {
   padding: 16px;
 }
 
+.entity-list article {
+  display: flex;
+  flex-direction: column;
+}
+
 .entity-list h3 {
   font-size: 18px;
   margin: 0 0 8px;
+}
+
+.entity-open-button {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.entity-edit-modal {
+  max-width: 680px;
+  width: min(100%, 680px);
+}
+
+.entity-edit-form {
+  display: grid;
+  gap: 14px;
+}
+
+.entity-edit-form label {
+  color: #393a36;
+  display: grid;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.entity-edit-form textarea {
+  min-height: 110px;
+}
+
+.entity-edit-actions {
+  align-items: center;
+}
+
+.entity-edit-action-spacer {
+  flex: 1;
 }
 
 .coming-soon,

@@ -1,4 +1,4 @@
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { BookOpen, GitBranch, Plus, Search, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
@@ -17,6 +17,7 @@ type WorldManagementProps = {
   viewOnlyWorlds: World[];
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
+  onOpenEntity: (entity: Entity) => void;
   onOpenAccessSettings: (world: World) => void;
   onRequestEditAccess: (world: World) => void;
   onSelectWorld: (world: World) => void;
@@ -37,6 +38,7 @@ export function WorldManagement({
   viewOnlyWorlds,
   onCreateEntity,
   onDeleteWorld,
+  onOpenEntity,
   onOpenAccessSettings,
   onRequestEditAccess,
   onSelectWorld,
@@ -80,6 +82,7 @@ export function WorldManagement({
               world={selectedWorld}
               onCreateEntity={onCreateEntity}
               onDeleteWorld={onDeleteWorld}
+              onOpenEntity={onOpenEntity}
               onOpenAccessSettings={onOpenAccessSettings}
               onRequestEditAccess={onRequestEditAccess}
             />
@@ -100,6 +103,7 @@ function WorldDetail({
   world,
   onCreateEntity,
   onDeleteWorld,
+  onOpenEntity,
   onOpenAccessSettings,
   onRequestEditAccess,
 }: {
@@ -110,13 +114,27 @@ function WorldDetail({
   world: World;
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
+  onOpenEntity: (entity: Entity) => void;
   onOpenAccessSettings: (world: World) => void;
   onRequestEditAccess: (world: World) => void;
 }) {
+  const [selectedEntityTypeId, setSelectedEntityTypeId] = useState("");
+
+  useEffect(() => {
+    if (!entityTypes.some((type) => type.id === selectedEntityTypeId)) {
+      setSelectedEntityTypeId(entityTypes[0]?.id ?? "");
+    }
+  }, [entityTypes, selectedEntityTypeId]);
+
+  const selectedEntityType = entityTypes.find((type) => type.id === selectedEntityTypeId);
+
   return (
     <>
       <div className="detail-heading">
         <div>
+          {world.cover_page_image_url && (
+            <img className="world-cover-detail" src={world.cover_page_image_url} alt={`Cover for ${world.name}`} />
+          )}
           <span className="role-pill">{formatRole(world.role)}</span>
           <span className="visibility-pill">{formatVisibility(world.visibility)}</span>
           <h2>{world.name}</h2>
@@ -150,26 +168,46 @@ function WorldDetail({
               <span>Entity setup</span>
             </div>
             <div className="entity-type-list">
-              {entityTypes.map((type) => <span key={type.id}>{type.name}</span>)}
+              {entityTypes.map((type) => (
+                <span key={type.id}>
+                  <i className="entity-type-color" style={{ backgroundColor: type.color }} aria-hidden="true" />
+                  {type.name}
+                </span>
+              ))}
             </div>
-            <form className="entity-form" onSubmit={onCreateEntity}>
-              <select name="entity_type_id" required>
-                {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
-              </select>
-              <input name="name" placeholder="Entity name" required />
-              <input name="summary" placeholder="Short summary" />
-              <textarea name="body" placeholder="Lore, notes, history, constraints" />
-              <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
-            </form>
+            {world.role !== "viewer" ? (
+              <form className="entity-form" onSubmit={onCreateEntity}>
+                <select
+                  name="entity_type_id"
+                  required
+                  value={selectedEntityTypeId}
+                  onChange={(event) => setSelectedEntityTypeId(event.target.value)}
+                >
+                  {entityTypes.map((type) => <option key={type.id} value={type.id}>{type.name}</option>)}
+                </select>
+                <input name="name" placeholder="Entity name" required />
+                <input name="summary" placeholder="Short summary" />
+                {selectedEntityType?.type_kind !== "custom" && (
+                  <textarea name="body" placeholder="Lore, notes, history, constraints" />
+                )}
+                <button type="submit" disabled={isSubmitting}><Plus size={16} /> Add entity</button>
+              </form>
+            ) : (
+              <p className="empty-note">This world is view-only for you.</p>
+            )}
           </section>
           <section className="entity-list">
             {entities.map((entity) => (
               <article key={entity.id}>
                 <h3>{entity.name}</h3>
+                <small>{entityTypes.find((type) => type.id === entity.entity_type_id)?.name ?? "Unknown type"}</small>
                 <p>{entity.summary || "No summary yet."}</p>
+                <button type="button" className="entity-open-button" onClick={() => onOpenEntity(entity)}>
+                  {world.role === "viewer" ? "View details" : "Open / edit"}
+                </button>
               </article>
             ))}
-            {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, item, or event.</p>}
+            {!entities.length && <p className="empty-note">No entities yet. Add the first character, location, faction, organisation, or item.</p>}
           </section>
         </>
       )}
@@ -195,8 +233,12 @@ function WorldGroup({
       <h2>{title}</h2>
       {worlds.map((world) => (
         <button key={world.id} className={selectedWorld?.id === world.id ? "world-card active" : "world-card"} onClick={() => onSelectWorld(world)}>
+          {world.cover_page_image_url && (
+            <img className="world-card-cover" src={world.cover_page_image_url} alt="" />
+          )}
           <span>{world.name}</span>
           <small>{world.description || "No description yet."}</small>
+          <small>Updated {new Date(world.updated_at).toLocaleDateString()}</small>
         </button>
       ))}
       {!worlds.length && <p className="empty-note">{emptyText}</p>}

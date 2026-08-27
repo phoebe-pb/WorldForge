@@ -7,6 +7,7 @@ from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
 from app.models import (
     AiGeneration,
+    DEFAULT_WORLD_ENTITY_TYPE_KEYS,
     Entity,
     EntityChangeProposal,
     EntityRelationship,
@@ -59,13 +60,21 @@ ROLE_PRIORITY = {
 }
 
 
+def normalized_visibility(world: World) -> str:
+    if world.visibility == "public":
+        return WorldVisibility.PUBLIC_COLLABORATE.value
+    return world.visibility
+
+
 def serialize_world(world: World, role: WorldRole | None) -> dict:
     return {
         "id": world.id,
         "name": world.name,
         "description": world.description,
-        "visibility": world.visibility,
+        "cover_page_image_url": world.cover_page_image_url,
+        "visibility": normalized_visibility(world),
         "created_at": world.created_at,
+        "updated_at": world.updated_at,
         "role": role,
     }
 
@@ -182,16 +191,46 @@ def invite_user_to_world(
 
 
 def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAccessUpdate, actor_id: str) -> None:
-    invited_emails = [*payload.viewer_emails, *payload.editor_emails, *payload.co_owner_emails]
+    if payload.viewer_emails:
+        raise HTTPException(
+            status_code=400,
+            detail="Viewer access is derived from public visibility and is not assigned by invitation",
+        )
+    if payload.visibility != WorldVisibility.PRIVATE_GROUP and (
+        payload.editor_emails or payload.co_owner_emails
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Editor and co-owner invitations are only available for private group worlds",
+        )
+
+    invited_emails = [*payload.editor_emails, *payload.co_owner_emails]
     invited_users = users_by_email(db, invited_emails)
     world.visibility = payload.visibility.value
 
-    for email in payload.viewer_emails:
-        invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.VIEWER)
     for email in payload.editor_emails:
         invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.EDITOR)
     for email in payload.co_owner_emails:
         invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.CO_OWNER)
+
+    if payload.visibility != WorldVisibility.PRIVATE_GROUP:
+        pending_invitations = (
+            db.query(WorldInvitation)
+            .filter(
+                WorldInvitation.world_id == world.id,
+                WorldInvitation.status == InvitationStatus.PENDING,
+            )
+            .all()
+        )
+        for invitation in pending_invitations:
+            invitation.status = InvitationStatus.REJECTED
+            invitation.responded_at = datetime.utcnow()
+
+    if payload.visibility == WorldVisibility.PRIVATE:
+        db.query(WorldMember).filter(
+            WorldMember.world_id == world.id,
+            WorldMember.user_id != world.created_by_id,
+        ).delete(synchronize_session=False)
 
 
 @router.get("", response_model=WorldListResponse)
@@ -203,20 +242,25 @@ def list_worlds(
         db.query(World, WorldMember.role)
         .join(WorldMember, WorldMember.world_id == World.id)
         .filter(WorldMember.user_id == current_user.id)
-        .order_by(World.created_at.desc())
+        .order_by(World.updated_at.desc())
         .all()
     )
+    member_rows = [
+        (world, role)
+        for world, role in member_rows
+        if world.visibility != WorldVisibility.PRIVATE.value or world.created_by_id == current_user.id
+    ]
     member_world_ids = {world.id for world, _role in member_rows}
     public_worlds = (
         db.query(World)
         .filter(World.visibility.in_(PUBLIC_VISIBILITIES), World.id.not_in(member_world_ids))
-        .order_by(World.created_at.desc())
+        .order_by(World.updated_at.desc())
         .all()
     )
     rows = [*member_rows, *[(world, WorldRole.VIEWER) for world in public_worlds]]
     return {
         "worlds": [serialize_world(world, role) for world, role in rows],
-        "total_world_count": db.query(World).count(),
+        "total_world_count": len(rows),
     }
 
 
@@ -229,6 +273,7 @@ def create_world(
     world = World(
         name=payload.name,
         summary=payload.description,
+        cover_page_image_url=payload.cover_page_image_url,
         visibility=payload.visibility.value,
         created_by_id=current_user.id,
     )
@@ -237,7 +282,12 @@ def create_world(
     apply_membership(db, world.id, current_user.id, WorldRole.OWNER)
     db.flush()
     apply_world_access(db, world, payload, current_user.id)
-    templates = db.query(EntityTypeTemplate).order_by(EntityTypeTemplate.display_name).all()
+    templates = (
+        db.query(EntityTypeTemplate)
+        .filter(EntityTypeTemplate.key.in_(DEFAULT_WORLD_ENTITY_TYPE_KEYS))
+        .order_by(EntityTypeTemplate.display_name)
+        .all()
+    )
     for template in templates:
         db.add(
             EntityType(
@@ -291,7 +341,7 @@ def get_world_access(
         .all()
     )
     return {
-        "visibility": world.visibility,
+        "visibility": normalized_visibility(world),
         "members": [{"email": email, "role": role} for email, role in rows],
         "viewer_emails": [email for email, role in rows if role == WorldRole.VIEWER],
         "editor_emails": [email for email, role in rows if role == WorldRole.EDITOR],
@@ -320,6 +370,8 @@ def update_world_access(
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
+    if payload.visibility == WorldVisibility.PRIVATE and current_user.id != world.created_by_id:
+        raise HTTPException(status_code=403, detail="Only the original owner can make a world private")
     apply_world_access(db, world, payload, current_user.id)
     db.commit()
     db.refresh(world)

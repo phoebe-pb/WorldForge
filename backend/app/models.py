@@ -28,6 +28,7 @@ class WorldRole(str, enum.Enum):
 
 class WorldVisibility(str, enum.Enum):
     PRIVATE = "private"
+    PRIVATE_GROUP = "private_group"
     PUBLIC_VIEW = "public_view"
     PUBLIC_COLLABORATE = "public_collaborate"
 
@@ -624,6 +625,14 @@ DEFAULT_ENTITY_TYPE_TEMPLATES = [
     ),
     ("event", "Event", "Historical, planned, or narrative events.", "#DB2777"),
 ]
+
+DEFAULT_WORLD_ENTITY_TYPE_KEYS = {
+    "character",
+    "location",
+    "faction",
+    "item",
+    "organisation",
+}
 
 
 def seed_entity_type_templates(db) -> None:

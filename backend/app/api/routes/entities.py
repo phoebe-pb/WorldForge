@@ -11,6 +11,7 @@ from app.models import (
     EntityChangeProposal,
     EntityRelationship,
     EntityType,
+    EntityTypeKind,
     EntityVersion,
     ProposalAction,
     RelationshipChangeProposal,
@@ -100,6 +101,8 @@ def create_entity(
     entity_type = db.get(EntityType, payload.entity_type_id)
     if not entity_type or entity_type.world_id != payload.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and (payload.body or payload.attributes):
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
     attributes = dict(payload.attributes or {})
     if payload.body:
         attributes["_body"] = payload.body
@@ -158,6 +161,8 @@ def update_entity(
     entity_type = db.get(EntityType, payload.entity_type_id)
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and (payload.body or payload.attributes):
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
 
     attributes = dict(payload.attributes or {})
     if payload.body:

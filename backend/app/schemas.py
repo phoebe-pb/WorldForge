@@ -59,12 +59,21 @@ class LocalPasswordResetRequest(BaseModel):
 
 
 class WorldCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     description: str = ""
+    cover_page_image_url: str | None = None
     visibility: WorldVisibility = WorldVisibility.PRIVATE
     viewer_emails: list[EmailStr] = Field(default_factory=list)
     editor_emails: list[EmailStr] = Field(default_factory=list)
     co_owner_emails: list[EmailStr] = Field(default_factory=list)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("World name is required")
+        return value
 
 
 class WorldAccessUpdate(BaseModel):
@@ -78,8 +87,10 @@ class WorldRead(BaseModel):
     id: str
     name: str
     description: str
+    cover_page_image_url: str | None = None
     visibility: WorldVisibility = WorldVisibility.PRIVATE
     created_at: datetime
+    updated_at: datetime
     role: WorldRole | None = None
 
     model_config = {"from_attributes": True}
@@ -158,17 +169,26 @@ class NotificationRead(BaseModel):
 
 
 class EntityTypeCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     description: str = ""
     layer_order: int = 0
     field_schema: dict = Field(default_factory=dict)
     color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity type name is required")
+        return value
 
 
 class EntityTypeRead(BaseModel):
     id: str
     world_id: str
     name: str
+    type_kind: str
     description: str
     layer_order: int
     field_schema: dict
@@ -180,18 +200,34 @@ class EntityTypeRead(BaseModel):
 class EntityCreate(BaseModel):
     world_id: str
     entity_type_id: str
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     summary: str = ""
     body: str = ""
     attributes: dict = Field(default_factory=dict)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity name is required")
+        return value
 
 
 class EntityUpdate(BaseModel):
     entity_type_id: str
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     summary: str = ""
     body: str = ""
     attributes: dict = Field(default_factory=dict)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity name is required")
+        return value
 
 
 class EntityRead(BaseModel):

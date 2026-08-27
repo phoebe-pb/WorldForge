@@ -12,7 +12,6 @@ type AccessModalProps = {
   isSubmitting: boolean;
   members: WorldMember[];
   pendingInvitations: PendingInvitation[];
-  viewerEmails: string[];
   visibility: WorldVisibility;
   world: World;
   onAddInviteEmail: (role: WorldRole, email: string) => void;
@@ -31,7 +30,6 @@ export function AccessModal({
   isSubmitting,
   members,
   pendingInvitations,
-  viewerEmails,
   visibility,
   world,
   onAddInviteEmail,
@@ -42,8 +40,8 @@ export function AccessModal({
   onSubmit,
 }: AccessModalProps) {
   const selectedEmails = useMemo(
-    () => new Set([...viewerEmails, ...editorEmails, ...coOwnerEmails]),
-    [coOwnerEmails, editorEmails, viewerEmails],
+    () => new Set([...editorEmails, ...coOwnerEmails]),
+    [coOwnerEmails, editorEmails],
   );
   const unavailableEmails = useMemo(
     () =>
@@ -73,7 +71,8 @@ export function AccessModal({
           <label>
             Visibility
             <select value={visibility} onChange={(event) => onSetVisibility(event.target.value as WorldVisibility)}>
-              <option value="private">Private world</option>
+              <option value="private" disabled={world.role !== "owner"}>Private world</option>
+              <option value="private_group">Private Group</option>
               <option value="public_view">Public View</option>
               <option value="public_collaborate">Public Collaborate</option>
             </select>
@@ -82,7 +81,7 @@ export function AccessModal({
           <section className="access-panel">
             <h3>Current access</h3>
             <div className="member-list">
-              {visibility !== "private" && (
+              {(visibility === "public_view" || visibility === "public_collaborate") && (
                 <div className="member-row">
                   <span>Everyone</span>
                   <small>viewer</small>
@@ -111,41 +110,41 @@ export function AccessModal({
             </section>
           )}
 
-          <section className="access-panel">
-            <h3>Invite people</h3>
-            <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
-            <div className="invite-grid">
-              {visibility === "private" && (
+          {visibility === "private_group" ? (
+            <section className="access-panel">
+              <h3>Invite private-group collaborators</h3>
+              <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
+              <div className="invite-grid">
                 <InvitePicker
                   candidates={candidates}
-                  label="Invite viewers"
-                  role="viewer"
-                  selectedEmails={viewerEmails}
+                  label="Invite editors"
+                  role="editor"
+                  selectedEmails={editorEmails}
                   onAddInviteEmail={onAddInviteEmail}
                   onRemoveInviteEmail={onRemoveInviteEmail}
                 />
-              )}
-              {visibility !== "private" && (
-                <p className="access-note">{formatVisibility(visibility)} worlds are already viewable by everyone.</p>
-              )}
-              <InvitePicker
-                candidates={candidates}
-                label="Invite editors"
-                role="editor"
-                selectedEmails={editorEmails}
-                onAddInviteEmail={onAddInviteEmail}
-                onRemoveInviteEmail={onRemoveInviteEmail}
-              />
-              <InvitePicker
-                candidates={candidates}
-                label="Invite co-owners"
-                role="co_owner"
-                selectedEmails={coOwnerEmails}
-                onAddInviteEmail={onAddInviteEmail}
-                onRemoveInviteEmail={onRemoveInviteEmail}
-              />
-            </div>
-          </section>
+                <InvitePicker
+                  candidates={candidates}
+                  label="Invite co-owners"
+                  role="co_owner"
+                  selectedEmails={coOwnerEmails}
+                  onAddInviteEmail={onAddInviteEmail}
+                  onRemoveInviteEmail={onRemoveInviteEmail}
+                />
+              </div>
+            </section>
+          ) : (
+            <section className="access-panel">
+              <h3>{formatVisibility(visibility)}</h3>
+              <p className="access-note">
+                {visibility === "private"
+                  ? "Only the original owner can access this world."
+                  : visibility === "public_collaborate"
+                    ? "Everyone can view this world. Registered viewers request editor access for contributions."
+                    : "Everyone can view this world, but contribution requests are disabled."}
+              </p>
+            </section>
+          )}
 
           <div className="modal-actions">
             <button type="button" className="secondary-action" onClick={onClose}>Cancel</button>

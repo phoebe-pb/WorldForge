@@ -8,5 +8,6 @@ export function formatRole(role?: WorldRole) {
 export function formatVisibility(visibility: WorldVisibility) {
   if (visibility === "public_view") return "Public View";
   if (visibility === "public_collaborate") return "Public Collaborate";
-  return "Private";
+  if (visibility === "private_group") return "Private Group";
+  return "Private World";
 }
