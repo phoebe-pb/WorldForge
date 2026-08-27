@@ -19,13 +19,13 @@ The API enforces these MVP rules:
 - An entity cannot connect to itself.
 - An active edge with the same source, target, and case-insensitive label cannot be created twice.
 - Direction matters: `A → friend of → B` does not automatically create `B → friend of → A`.
-- Owners, co-owners, and editors can create, edit, and remove relationships; viewers can read the graph.
+- Owners can directly create, edit, and remove canonical relationships. Editor and collaborative co-owner changes must use the proposal workflow; until that workflow is implemented, direct mutation is denied.
 - Removing an edge soft-deletes it and records a relationship version, leaving both entities untouched.
 
 ### Directed-edge behaviour
 
 - `A → B` and `B → A` remain two directed relationship records, even when both use the same label.
-- A future UI may draw matching opposite relationships as one bidirectional visual edge, but that presentation must not merge or change the underlying records.
+- Matching opposite relationships with the same label must render as one bidirectional visual edge without merging or changing the two underlying records. This visual merge is not implemented yet.
 
 ### Visual encoding
 
@@ -49,7 +49,8 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [x] Given I can edit the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved and the graph refetches.
+- [x] Given I own the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved and the graph refetches.
+- [ ] Given I am an editor or collaborative co-owner, when I submit a relationship change, then it creates a proposal instead of directly changing canonical data.
 - [x] Given the source or target belongs to another world, when I submit, then the relationship is rejected.
 - [x] Given source and target are the same entity, when I submit, then the relationship is rejected.
 - [x] Given an active relationship has the same source, target, and label, when I submit it again, then it is rejected as a duplicate.
@@ -107,9 +108,10 @@ The API enforces these MVP rules:
 ### Acceptance criteria
 
 - [x] Given I run the repeatable fixture and select Wizarding World, then its database entities and directed relationships are rendered.
-- [x] Given a real world has entities and relationships, when I open Knowledge Graph, then its API data is the primary rendered source. The Wizarding World alone retains a temporary mock fallback for demo resilience.
+- [x] Given a real world has entities and relationships, when I open Knowledge Graph in API mode, then its API data is the rendered source and request errors are shown rather than replaced with mock data.
 - [x] Given an edge is visible, then its user-defined label is visible.
 - [x] Given a directed relationship is visible, then an arrowhead identifies its target.
+- [ ] Given matching opposite relationships have the same label, then they render as one visual edge with arrowheads at both ends while remaining two stored records.
 - [x] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
 - [x] Given nodes belong to different entity types, then their shape remains consistent in the current visual grammar.
 - [x] Given an editable world has at least two entities but no relationships, then the integrated UI explains how to create the first edge.
