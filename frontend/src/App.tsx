@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Network, Users } from "lucide-react";
+import { Bot, Network, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi } from "./api/client";
@@ -39,6 +39,7 @@ function App() {
   const [isWorldLoading, setIsWorldLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const [workspaceMessageType, setWorkspaceMessageType] = useState<"success" | "error">("success");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
@@ -59,6 +60,12 @@ function App() {
     }
   }, [token]);
 
+  useEffect(() => {
+    if (!workspaceMessage) return;
+    const timeoutId = window.setTimeout(() => setWorkspaceMessage(""), 10000);
+    return () => window.clearTimeout(timeoutId);
+  }, [workspaceMessage]);
+
   const filteredWorlds = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return worlds.filter((world) => {
@@ -77,6 +84,11 @@ function App() {
 
   async function api<T = unknown>(path: string, options: RequestInit = {}) {
     return requestApi<T>(path, token, options, clearSession);
+  }
+
+  function showWorkspaceMessage(text: string, type: "success" | "error" = "success") {
+    setWorkspaceMessageType(type);
+    setWorkspaceMessage(text);
   }
 
   function clearSession(reason = "") {
@@ -101,7 +113,7 @@ function App() {
       const list = await api<AppNotification[]>("/notifications");
       setNotifications(list);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
     }
   }
 
@@ -187,7 +199,7 @@ function App() {
         await loadWorldDetails(visibleWorlds[0]);
       }
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load worlds", "error");
     }
   }
 
@@ -221,7 +233,7 @@ function App() {
       setEntities(workspace.entities);
     } catch (error) {
       if (requestId === worldDetailsRequestRef.current) {
-        setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world");
+        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world", "error");
       }
     } finally {
       if (requestId === worldDetailsRequestRef.current) {
@@ -254,9 +266,9 @@ function App() {
       setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
-      setWorkspaceMessage(`Created world "${ownedWorld.name}".`);
+      showWorkspaceMessage(`Created world "${ownedWorld.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not create world");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not create world", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -264,7 +276,7 @@ function App() {
 
   async function deleteWorld(world: World) {
     if (world.role !== "owner" && world.role !== "co_owner") {
-      setWorkspaceMessage("Only owners can delete a world.");
+      showWorkspaceMessage("Only owners can delete a world.", "error");
       return;
     }
     const confirmed = window.confirm(`Delete "${world.name}" and all of its entities?`);
@@ -281,9 +293,9 @@ function App() {
         setEntityTypes([]);
         setEntities([]);
       }
-      setWorkspaceMessage(`Deleted world "${world.name}".`);
+      showWorkspaceMessage(`Deleted world "${world.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not delete world");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not delete world", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -310,9 +322,9 @@ function App() {
       form.reset();
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => [entity, ...current]);
-      setWorkspaceMessage(`Added entity "${entity.name}".`);
+      showWorkspaceMessage(`Added entity "${entity.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -329,7 +341,7 @@ function App() {
       setAccessCoOwnerEmails(access.co_owner_emails.join("\n"));
       setPendingInvitations(access.pending_invitations ?? []);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access", "error");
     }
   }
 
@@ -363,9 +375,9 @@ function App() {
       }
       await loadNotifications();
       closeAccessSettings();
-      setWorkspaceMessage(`Updated access for "${world.name}" and sent invitations for new members.`);
+      showWorkspaceMessage(`Updated access for "${world.name}" and sent invitations for new members.`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -381,9 +393,9 @@ function App() {
       setWorkspaceMessage("");
       await api(`/worlds/${world.id}/editor-requests`, { method: "POST" });
       await loadNotifications();
-      setWorkspaceMessage(`Sent editor request for "${world.name}".`);
+      showWorkspaceMessage(`Sent editor request for "${world.name}".`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not request editor access");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not request editor access", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -395,7 +407,7 @@ function App() {
       await api(`/notifications/${notification.id}/read`, { method: "POST" });
       await loadNotifications();
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update notification");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not update notification", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -412,9 +424,9 @@ function App() {
       });
       await loadWorlds();
       await loadNotifications();
-      setWorkspaceMessage(`Invitation ${decision}.`);
+      showWorkspaceMessage(`Invitation ${decision}.`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not respond to invitation");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not respond to invitation", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -432,9 +444,9 @@ function App() {
       await api(`/notifications/${notification.id}/read`, { method: "POST" });
       await loadWorlds();
       await loadNotifications();
-      setWorkspaceMessage(`Editor request ${decision}.`);
+      showWorkspaceMessage(`Editor request ${decision}.`);
     } catch (error) {
-      setWorkspaceMessage(error instanceof Error ? error.message : "Could not review editor request");
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not review editor request", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -463,11 +475,18 @@ function App() {
       <Sidebar
         activeView={activeView}
         isSubmitting={isSubmitting}
-        message={workspaceMessage}
         onCreateWorld={createWorld}
         onLogout={logout}
         onSetActiveView={setActiveView}
       />
+      {workspaceMessage && (
+        <div className={`toast ${workspaceMessageType}`} role="status" aria-live="polite">
+          <p>{workspaceMessage}</p>
+          <button type="button" className="toast-close" onClick={() => setWorkspaceMessage("")} aria-label="Dismiss message">
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <section className="workspace">
         {activeView === "home" && (
           <Dashboard

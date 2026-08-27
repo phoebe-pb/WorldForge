@@ -7,7 +7,6 @@ import { View } from "../types";
 type SidebarProps = {
   activeView: View;
   isSubmitting: boolean;
-  message: string;
   onCreateWorld: (event: FormEvent<HTMLFormElement>) => void;
   onLogout: () => void;
   onSetActiveView: (view: View) => void;
@@ -16,7 +15,6 @@ type SidebarProps = {
 export function Sidebar({
   activeView,
   isSubmitting,
-  message,
   onCreateWorld,
   onLogout,
   onSetActiveView,
@@ -47,7 +45,6 @@ export function Sidebar({
         <textarea name="co_owner_emails" className="compact-textarea" placeholder="Co-owner emails" />
         <button type="submit" disabled={isSubmitting}><Plus size={16} /> Create world</button>
       </form>
-      {message && <p className="sidebar-message">{message}</p>}
       <button className="ghost" onClick={onLogout}><LogOut size={16} /> Logout</button>
     </aside>
   );
