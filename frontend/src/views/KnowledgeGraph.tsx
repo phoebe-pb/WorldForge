@@ -1,22 +1,34 @@
 import { KnowledgeGraphPanel } from "../components/knowledge-graph";
+import { ApiClient } from "../types";
 
 type KnowledgeGraphProps = {
-  worldId: string;
+  api: ApiClient;
+  canCreateRelationships: boolean;
+  worldId?: string;
   worldName?: string;
 };
 
-export function KnowledgeGraph({ worldId, worldName }: KnowledgeGraphProps) {
+export function KnowledgeGraph({ api, canCreateRelationships, worldId, worldName }: KnowledgeGraphProps) {
   return (
     <>
       <header className="workspace-header compact-header">
         <div>
           <h1>Knowledge Graph</h1>
           <p>
-            Frontend prototype for {worldName ?? "the selected world"}. It currently uses isolated Wizarding World mock data.
+            {worldId
+              ? `Explore the entities and directed relationships in ${worldName ?? "the selected world"}.`
+              : "Select or create a world in World Management before opening its graph."}
           </p>
         </div>
       </header>
-      <KnowledgeGraphPanel worldId={worldId} variant="full" />
+      {worldId && (
+        <KnowledgeGraphPanel
+          api={api}
+          canCreateRelationships={canCreateRelationships}
+          worldId={worldId}
+          variant="full"
+        />
+      )}
     </>
   );
 }

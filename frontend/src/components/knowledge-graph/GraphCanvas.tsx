@@ -3,6 +3,24 @@ import cytoscape, { Core } from "cytoscape";
 
 import { GraphEdge, GraphNode } from "../../types";
 
+const ENTITY_TYPE_COLOURS: Record<string, string> = {
+  Character: "#2f7d75",
+  Event: "#b85c57",
+  Faction: "#7766a6",
+  Item: "#b4872f",
+  Location: "#c66b3d",
+  Spell: "#4779a7",
+};
+
+const FALLBACK_TYPE_COLOURS = ["#56876d", "#976b8b", "#8a744f", "#4f7f8f", "#a65f73"];
+
+function colourForEntityType(entityTypeName: string) {
+  const systemColour = ENTITY_TYPE_COLOURS[entityTypeName];
+  if (systemColour) return systemColour;
+  const hash = Array.from(entityTypeName).reduce((total, character) => total + character.charCodeAt(0), 0);
+  return FALLBACK_TYPE_COLOURS[hash % FALLBACK_TYPE_COLOURS.length];
+}
+
 export type GraphCanvasHandle = {
   fit: () => void;
   reset: () => void;
@@ -53,6 +71,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
             id: node.id,
             label: node.name,
             type: node.entity_type_name,
+            colour: colourForEntityType(node.entity_type_name),
           },
         })),
         ...edges.map((edge) => ({
@@ -77,7 +96,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
         {
           selector: "node",
           style: {
-            "background-color": "#2f5d62",
+            "background-color": "data(colour)",
             "border-color": "#fffdf8",
             "border-width": 3,
             color: "#202124",
@@ -90,14 +109,14 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
             "text-margin-y": 10,
             "text-valign": "bottom",
             height: 42,
+            shape: "ellipse",
             width: 42,
           },
         },
         {
           selector: "node:selected",
           style: {
-            "background-color": "#c66b3d",
-            "border-color": "#f0c8a7",
+            "border-color": "#202124",
             "border-width": 5,
           },
         },

@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2 } from "lucide-react";
 
-import { GraphNode, WorldGraph } from "../../types";
+import { createRelationship, getWorldGraph } from "../../api/relationships";
+import { ApiClient, GraphNode, WorldGraph } from "../../types";
 import { GraphCanvas, GraphCanvasHandle } from "./GraphCanvas";
-import { WIZARDING_WORLD_GRAPH } from "./mockData";
 
 export type KnowledgeGraphVariant = "preview" | "entity" | "full";
 
 export type KnowledgeGraphPanelProps = {
+  api?: ApiClient;
+  canCreateRelationships?: boolean;
   data?: WorldGraph;
   entityId?: string;
   onNodeSelect?: (node: GraphNode | null) => void;
@@ -17,7 +19,9 @@ export type KnowledgeGraphPanelProps = {
 };
 
 export function KnowledgeGraphPanel({
-  data = WIZARDING_WORLD_GRAPH,
+  api,
+  canCreateRelationships = false,
+  data,
   entityId,
   onNodeSelect,
   onOpenFullGraph,
@@ -25,14 +29,64 @@ export function KnowledgeGraphPanel({
   worldId,
 }: KnowledgeGraphPanelProps) {
   const graphRef = useRef<GraphCanvasHandle | null>(null);
+  const apiRef = useRef(api);
+  apiRef.current = api;
+  const [remoteData, setRemoteData] = useState<WorldGraph | null>(null);
+  const [isLoading, setIsLoading] = useState(!data && Boolean(api));
+  const [loadError, setLoadError] = useState("");
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(entityId ?? null);
+  const [sourceEntityId, setSourceEntityId] = useState("");
+  const [targetEntityId, setTargetEntityId] = useState("");
+  const [relationshipLabel, setRelationshipLabel] = useState("");
+  const [relationshipDescription, setRelationshipDescription] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
+  const [createMessage, setCreateMessage] = useState("");
+  const [createMessageType, setCreateMessageType] = useState<"success" | "error">("success");
 
-  const scopedData = useMemo(() => {
-    if (variant !== "entity" || !entityId || !data.nodes.some((node) => node.id === entityId)) {
-      return data;
+  const graphData = data ?? remoteData ?? { world_id: worldId, nodes: [], edges: [] };
+
+  useEffect(() => {
+    if (data) {
+      setIsLoading(false);
+      setLoadError("");
+      return;
+    }
+    if (!apiRef.current) {
+      setRemoteData(null);
+      setIsLoading(false);
+      setLoadError("No graph data source is configured.");
+      return;
     }
 
-    const edges = data.edges.filter(
+    let isCancelled = false;
+    setRemoteData(null);
+    setIsLoading(true);
+    setLoadError("");
+    getWorldGraph(apiRef.current, worldId)
+      .then((nextData) => {
+        if (!isCancelled) setRemoteData(nextData);
+      })
+      .catch((error) => {
+        if (!isCancelled) {
+          setLoadError(error instanceof Error ? error.message : "Could not load the knowledge graph.");
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) setIsLoading(false);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [data, refreshVersion, worldId]);
+
+  const scopedData = useMemo(() => {
+    if (variant !== "entity" || !entityId || !graphData.nodes.some((node) => node.id === entityId)) {
+      return graphData;
+    }
+
+    const edges = graphData.edges.filter(
       (edge) => edge.source_entity_id === entityId || edge.target_entity_id === entityId,
     );
     const visibleNodeIds = new Set<string>([entityId]);
@@ -41,16 +95,24 @@ export function KnowledgeGraphPanel({
       visibleNodeIds.add(edge.target_entity_id);
     });
     return {
-      world_id: data.world_id,
-      nodes: data.nodes.filter((node) => visibleNodeIds.has(node.id)),
+      world_id: graphData.world_id,
+      nodes: graphData.nodes.filter((node) => visibleNodeIds.has(node.id)),
       edges,
     };
-  }, [data, entityId, variant]);
+  }, [graphData, entityId, variant]);
 
   useEffect(() => {
     const nextSelectedId = entityId && scopedData.nodes.some((node) => node.id === entityId) ? entityId : null;
     setSelectedNodeId(nextSelectedId);
-  }, [entityId, variant, worldId]);
+  }, [entityId, scopedData.nodes, variant, worldId]);
+
+  useEffect(() => {
+    setSourceEntityId("");
+    setTargetEntityId("");
+    setRelationshipLabel("");
+    setRelationshipDescription("");
+    setCreateMessage("");
+  }, [worldId]);
 
   useEffect(() => {
     if (selectedNodeId && !scopedData.nodes.some((node) => node.id === selectedNodeId)) {
@@ -69,6 +131,41 @@ export function KnowledgeGraphPanel({
     setSelectedNodeId(nodeId);
     onNodeSelect?.(scopedData.nodes.find((node) => node.id === nodeId) ?? null);
   }
+
+  async function submitRelationship(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!apiRef.current || data) return;
+    if (sourceEntityId === targetEntityId) {
+      setCreateMessageType("error");
+      setCreateMessage("Source and target must be different entities.");
+      return;
+    }
+
+    try {
+      setIsCreating(true);
+      setCreateMessage("");
+      await createRelationship(apiRef.current, {
+        world_id: worldId,
+        source_entity_id: sourceEntityId,
+        target_entity_id: targetEntityId,
+        label: relationshipLabel,
+        description: relationshipDescription,
+      });
+      setRelationshipLabel("");
+      setRelationshipDescription("");
+      setCreateMessageType("success");
+      setCreateMessage("Relationship created. The graph has been refreshed.");
+      setRefreshVersion((current) => current + 1);
+    } catch (error) {
+      setCreateMessageType("error");
+      setCreateMessage(error instanceof Error ? error.message : "Could not create the relationship.");
+    } finally {
+      setIsCreating(false);
+    }
+  }
+
+  const showCreateFlow =
+    variant === "full" && canCreateRelationships && Boolean(api) && !data;
 
   return (
     <section
@@ -102,10 +199,94 @@ export function KnowledgeGraphPanel({
           selectedNodeId={selectedNodeId}
           onNodeSelect={selectNode}
         />
-        {!scopedData.nodes.length && (
-          <p className="knowledge-graph-empty">No entities are available for this graph.</p>
+        {(isLoading || loadError || !scopedData.nodes.length) && (
+          <p className={`knowledge-graph-empty${loadError ? " error" : ""}`} role={loadError ? "alert" : undefined}>
+            {isLoading
+              ? "Loading graph data…"
+              : loadError || "No entities are available for this graph."}
+          </p>
         )}
       </div>
+
+      {showCreateFlow && (
+        <form className="knowledge-graph-create" onSubmit={submitRelationship}>
+          <div className="knowledge-graph-create-heading">
+            <div>
+              <h3>Create relationship</h3>
+              <p>
+                {scopedData.nodes.length >= 2 && !scopedData.edges.length
+                  ? "Connect two entities to create the first edge in this world."
+                  : "Add a directed, labelled connection between two entities."}
+              </p>
+            </div>
+            <span aria-hidden="true">source → target</span>
+          </div>
+          <div className="knowledge-graph-create-fields">
+            <label>
+              Source
+              <select
+                value={sourceEntityId}
+                onChange={(event) => setSourceEntityId(event.target.value)}
+                required
+                disabled={isCreating || scopedData.nodes.length < 2}
+              >
+                <option value="">Select source</option>
+                {scopedData.nodes.map((node) => (
+                  <option key={node.id} value={node.id} disabled={node.id === targetEntityId}>
+                    {node.name} · {node.entity_type_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Target
+              <select
+                value={targetEntityId}
+                onChange={(event) => setTargetEntityId(event.target.value)}
+                required
+                disabled={isCreating || scopedData.nodes.length < 2}
+              >
+                <option value="">Select target</option>
+                {scopedData.nodes.map((node) => (
+                  <option key={node.id} value={node.id} disabled={node.id === sourceEntityId}>
+                    {node.name} · {node.entity_type_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Relationship label
+              <input
+                value={relationshipLabel}
+                onChange={(event) => setRelationshipLabel(event.target.value)}
+                placeholder="e.g. member of"
+                maxLength={150}
+                required
+                disabled={isCreating || scopedData.nodes.length < 2}
+              />
+            </label>
+            <label>
+              Description <span>(optional)</span>
+              <input
+                value={relationshipDescription}
+                onChange={(event) => setRelationshipDescription(event.target.value)}
+                placeholder="Add context for this connection"
+                disabled={isCreating || scopedData.nodes.length < 2}
+              />
+            </label>
+          </div>
+          <div className="knowledge-graph-create-actions">
+            {createMessage && (
+              <p className={`knowledge-graph-create-message ${createMessageType}`} role="status" aria-live="polite">
+                {createMessage}
+              </p>
+            )}
+            <button type="submit" disabled={isCreating || scopedData.nodes.length < 2}>
+              {isCreating ? "Creating…" : "Create relationship"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {variant !== "preview" && selectedNode && (
         <div className="knowledge-graph-selection" aria-live="polite">

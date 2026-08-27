@@ -609,7 +609,9 @@ function App() {
         {activeView === "graph" && (
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
             <KnowledgeGraph
-              worldId={selectedWorld?.id ?? "wizarding-world-prototype"}
+              api={api}
+              canCreateRelationships={Boolean(selectedWorld && selectedWorld.role !== "viewer")}
+              worldId={selectedWorld?.id}
               worldName={selectedWorld?.name}
             />
           </Suspense>
