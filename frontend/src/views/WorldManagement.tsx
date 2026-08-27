@@ -1,5 +1,5 @@
 import { FormEvent } from "react";
-import { BookOpen, Plus, Search, Settings, Trash2 } from "lucide-react";
+import { BookOpen, GitBranch, Plus, Search, Settings, Trash2 } from "lucide-react";
 
 import { Entity, EntityType, World, WorldRole } from "../types";
 import { formatRole } from "../utils/format";
@@ -17,6 +17,7 @@ type WorldManagementProps = {
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
   onOpenAccessSettings: (world: World) => void;
+  onRequestEditAccess: (world: World) => void;
   onSelectWorld: (world: World) => void;
   onSetRoleFilter: (role: "all" | WorldRole) => void;
   onSetSearchQuery: (query: string) => void;
@@ -35,6 +36,7 @@ export function WorldManagement({
   onCreateEntity,
   onDeleteWorld,
   onOpenAccessSettings,
+  onRequestEditAccess,
   onSelectWorld,
   onSetRoleFilter,
   onSetSearchQuery,
@@ -76,6 +78,7 @@ export function WorldManagement({
               onCreateEntity={onCreateEntity}
               onDeleteWorld={onDeleteWorld}
               onOpenAccessSettings={onOpenAccessSettings}
+              onRequestEditAccess={onRequestEditAccess}
             />
           ) : (
             <div className="empty"><BookOpen aria-hidden="true" /> Select or create a world to begin.</div>
@@ -94,6 +97,7 @@ function WorldDetail({
   onCreateEntity,
   onDeleteWorld,
   onOpenAccessSettings,
+  onRequestEditAccess,
 }: {
   entities: Entity[];
   entityTypes: EntityType[];
@@ -102,6 +106,7 @@ function WorldDetail({
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
   onDeleteWorld: (world: World) => void;
   onOpenAccessSettings: (world: World) => void;
+  onRequestEditAccess: (world: World) => void;
 }) {
   return (
     <>
@@ -119,6 +124,13 @@ function WorldDetail({
             </button>
             <button className="danger-button" onClick={() => onDeleteWorld(world)} disabled={isSubmitting}>
               <Trash2 size={16} /> Delete world
+            </button>
+          </div>
+        )}
+        {world.visibility === "public" && world.role === "viewer" && (
+          <div className="detail-actions">
+            <button onClick={() => onRequestEditAccess(world)} disabled={isSubmitting}>
+              <GitBranch size={16} /> Request edit access
             </button>
           </div>
         )}

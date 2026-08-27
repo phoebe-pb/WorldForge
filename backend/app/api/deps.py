@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import ALGORITHM
 from app.db.session import get_db
-from app.models import User, WorldMember, WorldRole
+from app.models import User, World, WorldMember, WorldRole, WorldVisibility
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
@@ -43,6 +43,10 @@ def require_world_role(
         .filter(WorldMember.world_id == world_id, WorldMember.user_id == user_id)
         .first()
     )
+    if not membership and WorldRole.VIEWER in allowed_roles:
+        world = db.get(World, world_id)
+        if world and world.visibility == WorldVisibility.PUBLIC.value:
+            return WorldMember(world_id=world_id, user_id=user_id, role=WorldRole.VIEWER)
     if not membership or membership.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Insufficient world permissions")
     return membership

@@ -7,9 +7,22 @@ import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
 import { Sidebar } from "./components/Sidebar";
-import { Entity, EntityType, View, World, WorldAccess, WorldRole, WorldVisibility } from "./types";
+import {
+  EditorAccessRequestStatus,
+  Entity,
+  EntityType,
+  InvitationStatus,
+  Notification as AppNotification,
+  PendingInvitation,
+  View,
+  World,
+  WorldAccess,
+  WorldRole,
+  WorldVisibility,
+} from "./types";
 import { getPasswordError, parseEmailList } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
+import { Notifications } from "./views/Notifications";
 import { WorldManagement } from "./views/WorldManagement";
 import "./styles.css";
 
@@ -18,6 +31,7 @@ function App() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
   const [worlds, setWorlds] = useState<World[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
@@ -32,10 +46,12 @@ function App() {
   const [accessViewerEmails, setAccessViewerEmails] = useState("");
   const [accessEditorEmails, setAccessEditorEmails] = useState("");
   const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState("");
+  const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
 
   useEffect(() => {
     if (token) {
       loadWorlds();
+      loadNotifications();
     }
   }, [token]);
 
@@ -63,6 +79,7 @@ function App() {
     localStorage.removeItem("access_token");
     setToken("");
     setWorlds([]);
+    setNotifications([]);
     setTotalWorldCount(0);
     setSelectedWorld(null);
     setEntityTypes([]);
@@ -71,6 +88,15 @@ function App() {
     setWorkspaceMessage("");
     setMessage(reason);
     closeAccessSettings();
+  }
+
+  async function loadNotifications() {
+    try {
+      const list = await api<AppNotification[]>("/notifications");
+      setNotifications(list);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications");
+    }
   }
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
@@ -274,6 +300,7 @@ function App() {
       setAccessViewerEmails(access.viewer_emails.join("\n"));
       setAccessEditorEmails(access.editor_emails.join("\n"));
       setAccessCoOwnerEmails(access.co_owner_emails.join("\n"));
+      setPendingInvitations(access.pending_invitations ?? []);
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access");
     }
@@ -285,6 +312,7 @@ function App() {
     setAccessViewerEmails("");
     setAccessEditorEmails("");
     setAccessCoOwnerEmails("");
+    setPendingInvitations([]);
   }
 
   async function updateWorldAccess(event: FormEvent<HTMLFormElement>) {
@@ -306,8 +334,9 @@ function App() {
       if (selectedWorld?.id === world.id) {
         setSelectedWorld(world);
       }
+      await loadNotifications();
       closeAccessSettings();
-      setWorkspaceMessage(`Updated access for "${world.name}".`);
+      setWorkspaceMessage(`Updated access for "${world.name}" and sent invitations for new members.`);
     } catch (error) {
       setWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access");
     } finally {
@@ -317,6 +346,71 @@ function App() {
 
   function logout() {
     clearSession();
+  }
+
+  async function requestEditAccess(world: World) {
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/worlds/${world.id}/editor-requests`, { method: "POST" });
+      await loadNotifications();
+      setWorkspaceMessage(`Sent editor request for "${world.name}".`);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not request editor access");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function markNotificationRead(notification: AppNotification) {
+    try {
+      setIsSubmitting(true);
+      await api(`/notifications/${notification.id}/read`, { method: "POST" });
+      await loadNotifications();
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not update notification");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function respondInvitation(notification: AppNotification, decision: InvitationStatus) {
+    if (!notification.invitation_id) return;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/notifications/invitations/${notification.invitation_id}/respond`, {
+        method: "POST",
+        body: JSON.stringify({ decision }),
+      });
+      await loadWorlds();
+      await loadNotifications();
+      setWorkspaceMessage(`Invitation ${decision}.`);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not respond to invitation");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function reviewEditorRequest(notification: AppNotification, decision: EditorAccessRequestStatus) {
+    if (!notification.editor_request_id) return;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      await api(`/worlds/editor-requests/${notification.editor_request_id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ decision }),
+      });
+      await api(`/notifications/${notification.id}/read`, { method: "POST" });
+      await loadWorlds();
+      await loadNotifications();
+      setWorkspaceMessage(`Editor request ${decision}.`);
+    } catch (error) {
+      setWorkspaceMessage(error instanceof Error ? error.message : "Could not review editor request");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function switchMode(nextMode: "login" | "register") {
@@ -371,9 +465,19 @@ function App() {
             onCreateEntity={createEntity}
             onDeleteWorld={deleteWorld}
             onOpenAccessSettings={openAccessSettings}
+            onRequestEditAccess={requestEditAccess}
             onSelectWorld={selectWorld}
             onSetRoleFilter={setRoleFilter}
             onSetSearchQuery={setSearchQuery}
+          />
+        )}
+        {activeView === "notifications" && (
+          <Notifications
+            isSubmitting={isSubmitting}
+            notifications={notifications}
+            onMarkRead={markNotificationRead}
+            onRespondInvitation={respondInvitation}
+            onReviewEditorRequest={reviewEditorRequest}
           />
         )}
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
@@ -385,6 +489,7 @@ function App() {
           coOwnerEmails={accessCoOwnerEmails}
           editorEmails={accessEditorEmails}
           isSubmitting={isSubmitting}
+          pendingInvitations={pendingInvitations}
           viewerEmails={accessViewerEmails}
           visibility={accessVisibility}
           world={accessWorld}

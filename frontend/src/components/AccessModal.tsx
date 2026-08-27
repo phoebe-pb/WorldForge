@@ -1,12 +1,13 @@
 import { FormEvent } from "react";
 import { X } from "lucide-react";
 
-import { World, WorldVisibility } from "../types";
+import { PendingInvitation, World, WorldVisibility } from "../types";
 
 type AccessModalProps = {
   coOwnerEmails: string;
   editorEmails: string;
   isSubmitting: boolean;
+  pendingInvitations: PendingInvitation[];
   viewerEmails: string;
   visibility: WorldVisibility;
   world: World;
@@ -22,6 +23,7 @@ export function AccessModal({
   coOwnerEmails,
   editorEmails,
   isSubmitting,
+  pendingInvitations,
   viewerEmails,
   visibility,
   world,
@@ -54,16 +56,27 @@ export function AccessModal({
           </label>
           <label>
             Viewers
-            <textarea value={viewerEmails} onChange={(event) => onSetViewerEmails(event.target.value)} placeholder="viewer@example.com" />
+            <textarea value={viewerEmails} onChange={(event) => onSetViewerEmails(event.target.value)} placeholder="Invite viewer@example.com" />
           </label>
           <label>
             Editors
-            <textarea value={editorEmails} onChange={(event) => onSetEditorEmails(event.target.value)} placeholder="editor@example.com" />
+            <textarea value={editorEmails} onChange={(event) => onSetEditorEmails(event.target.value)} placeholder="Invite editor@example.com" />
           </label>
           <label>
             Co-owners
-            <textarea value={coOwnerEmails} onChange={(event) => onSetCoOwnerEmails(event.target.value)} placeholder="coowner@example.com" />
+            <textarea value={coOwnerEmails} onChange={(event) => onSetCoOwnerEmails(event.target.value)} placeholder="Invite coowner@example.com" />
           </label>
+          {!!pendingInvitations.length && (
+            <section className="pending-invitations">
+              <h3>Pending invitations</h3>
+              {pendingInvitations.map((invitation) => (
+                <div key={invitation.id}>
+                  <span>{invitation.email}</span>
+                  <small>{invitation.role.replace("_", " ")}</small>
+                </div>
+              ))}
+            </section>
+          )}
           <div className="modal-actions">
             <button type="button" className="secondary-action" onClick={onClose}>Cancel</button>
             <button type="submit" disabled={isSubmitting}>{isSubmitting ? "Saving..." : "Save access"}</button>

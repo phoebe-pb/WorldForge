@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
-from app.models import User, World, WorldMember, WorldRole, WorldVisibility
+from app.models import User
 from app.schemas import LocalPasswordResetRequest, LoginRequest, Token, UserCreate, UserRead
 
 
@@ -22,9 +22,6 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     db.add(user)
     try:
         db.flush()
-        public_worlds = db.query(World).filter(World.visibility == WorldVisibility.PUBLIC.value).all()
-        for world in public_worlds:
-            db.add(WorldMember(world_id=world.id, user_id=user.id, role=WorldRole.VIEWER))
         db.commit()
     except IntegrityError as exc:
         db.rollback()

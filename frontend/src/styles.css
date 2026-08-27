@@ -217,6 +217,10 @@ aside textarea {
   grid-template-columns: minmax(0, 1fr) minmax(320px, 520px);
 }
 
+.compact-header {
+  grid-template-columns: 1fr;
+}
+
 .workspace h1 {
   font-size: 32px;
   margin: 0 0 8px;
@@ -557,6 +561,72 @@ aside textarea {
   min-height: 78px;
 }
 
+.pending-invitations {
+  background: #f9f4eb;
+  border: 1px solid #e3dbcf;
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.pending-invitations h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+.pending-invitations div {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.pending-invitations small {
+  color: #666058;
+  text-transform: capitalize;
+}
+
+.notification-list {
+  display: grid;
+  gap: 12px;
+}
+
+.notification-card {
+  align-items: start;
+  background: #fffdf8;
+  border: 1px solid #ded6c8;
+  border-radius: 8px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 18px;
+}
+
+.notification-card.unread {
+  border-color: #7aa09b;
+  box-shadow: 0 0 0 2px rgba(122, 160, 155, 0.18);
+}
+
+.notification-card h2 {
+  font-size: 18px;
+  margin: 4px 0 6px;
+}
+
+.notification-type {
+  color: #815632;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 .modal-actions {
   display: flex;
   gap: 10px;
@@ -597,6 +667,10 @@ aside textarea {
   .modal-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .notification-card {
+    grid-template-columns: 1fr;
   }
 
   .detail-actions {

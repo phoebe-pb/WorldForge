@@ -1,8 +1,10 @@
 import { LayoutDashboard } from "lucide-react";
 
-export type View = "home" | "worlds" | "agent" | "graph" | "collaboration";
+export type View = "home" | "worlds" | "notifications" | "agent" | "graph" | "collaboration";
 export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "public";
+export type InvitationStatus = "pending" | "accepted" | "rejected";
+export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
 
 export type World = {
   id: string;
@@ -36,4 +38,25 @@ export type WorldAccess = {
   viewer_emails: string[];
   editor_emails: string[];
   co_owner_emails: string[];
+  pending_invitations: PendingInvitation[];
+};
+
+export type PendingInvitation = {
+  id: string;
+  email: string;
+  role: WorldRole;
+  status: InvitationStatus;
+  created_at: string;
+};
+
+export type Notification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  is_read: boolean;
+  world_id?: string | null;
+  invitation_id?: string | null;
+  editor_request_id?: string | null;
+  created_at: string;
 };
