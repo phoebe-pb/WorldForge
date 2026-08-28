@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import cytoscape, { Core } from "cytoscape";
 
 import { GraphEdge, GraphNode } from "../../types";
+import { getEntityTypeColor } from "./entityTypeColors";
 
 const FIT_PADDING = 34;
 const DEFAULT_FIT_ZOOM = 1.25;
@@ -67,7 +68,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
             id: node.id,
             label: node.name,
             type: node.entity_type_name,
-            colour: node.color ?? "#64748B",
+            colour: getEntityTypeColor(node.entity_type_name, node.color),
           },
         })),
         ...edges.map((edge) => ({

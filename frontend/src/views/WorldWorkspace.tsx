@@ -1,6 +1,7 @@
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users, X } from "lucide-react";
 import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
+import { getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { Entity, EntityType, GraphNode, World } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
@@ -142,7 +143,10 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
                         className={selectedGraphNode?.id === node.id ? "active" : ""}
                         onClick={() => setSelectedGraphNode(node)}
                       >
-                        <span className={`world-graph-list-dot type-${node.entity_type_name.toLowerCase()}`} />
+                        <span
+                          className="world-graph-list-dot"
+                          style={{ backgroundColor: getEntityTypeColor(node.entity_type_name, node.color) }}
+                        />
                         <span><strong>{node.name}</strong><small>{node.entity_type_name}</small></span>
                         <small>{WIZARDING_WORLD_GRAPH.edges.filter(edge => edge.source_entity_id === node.id || edge.target_entity_id === node.id).length} links</small>
                       </button>
