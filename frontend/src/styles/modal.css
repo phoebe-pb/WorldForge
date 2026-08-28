@@ -92,7 +92,8 @@
 }
 
 .create-world-form input,
-.create-world-form textarea {
+.create-world-form textarea,
+.create-world-form select {
   width: 100%;
 
   border: 1px solid #dce3de;
@@ -107,7 +108,8 @@
 }
 
 .create-world-form input:focus,
-.create-world-form textarea:focus {
+.create-world-form textarea:focus,
+.create-world-form select:focus {
   border-color: #6b9d88;
   outline: none;
 

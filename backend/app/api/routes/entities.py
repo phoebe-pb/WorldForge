@@ -11,6 +11,7 @@ from app.models import (
     EntityChangeProposal,
     EntityRelationship,
     EntityType,
+    EntityTypeKind,
     EntityVersion,
     ProposalAction,
     RelationshipChangeProposal,
@@ -23,6 +24,7 @@ from app.schemas import EntityCreate, EntityRead, EntityUpdate
 
 router = APIRouter()
 WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
+MAX_ENTITY_VERSIONS = 3
 
 
 def entity_snapshot(entity: Entity) -> dict:
@@ -33,6 +35,27 @@ def entity_snapshot(entity: Entity) -> dict:
         "attributes": entity.attributes,
         "entity_type_id": entity.entity_type_id,
     }
+
+
+def prune_entity_versions(db: Session, entity_id: str) -> None:
+    stale_version_ids = [
+        version_id
+        for (version_id,) in (
+            db.query(EntityVersion.id)
+            .filter(EntityVersion.entity_id == entity_id)
+            .order_by(
+                EntityVersion.version_no.desc(),
+                EntityVersion.saved_at.desc(),
+                EntityVersion.id.desc(),
+            )
+            .offset(MAX_ENTITY_VERSIONS)
+            .all()
+        )
+    ]
+    if stale_version_ids:
+        db.query(EntityVersion).filter(EntityVersion.id.in_(stale_version_ids)).delete(
+            synchronize_session=False
+        )
 
 
 def entity_read(entity: Entity) -> dict:
@@ -78,6 +101,8 @@ def create_entity(
     entity_type = db.get(EntityType, payload.entity_type_id)
     if not entity_type or entity_type.world_id != payload.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and (payload.body or payload.attributes):
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
     attributes = dict(payload.attributes or {})
     if payload.body:
         attributes["_body"] = payload.body
@@ -102,6 +127,8 @@ def create_entity(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_entity_versions(db, entity.id)
     db.commit()
     db.refresh(entity)
     return entity_read(entity)
@@ -134,6 +161,8 @@ def update_entity(
     entity_type = db.get(EntityType, payload.entity_type_id)
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and (payload.body or payload.attributes):
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
 
     attributes = dict(payload.attributes or {})
     if payload.body:
@@ -154,6 +183,8 @@ def update_entity(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_entity_versions(db, entity.id)
     db.commit()
     db.refresh(entity)
     return entity_read(entity)

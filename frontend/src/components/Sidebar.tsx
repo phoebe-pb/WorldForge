@@ -1,7 +1,8 @@
 import { FormEvent, useState } from "react";
-import { Box, ClipboardList, LayoutDashboard, Plus, X } from "lucide-react";
+import { LogOut, Plus, X } from "lucide-react";
 
-import { View } from "../types";
+import { navItems } from "../navigation";
+import { View, WorldVisibility } from "../types";
 
 type SidebarProps = {
   activeView: View;
@@ -14,11 +15,7 @@ type SidebarProps = {
 
 export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onCreateWorld, onLogout, onSetActiveView }: SidebarProps) {
   const [showCreateWorld, setShowCreateWorld] = useState(false);
-  const items = [
-    { id: "home" as View, label: "Dashboard", icon: LayoutDashboard },
-    { id: "worlds" as View, label: "World", icon: Box },
-    { id: "collaboration" as View, label: "Request", icon: ClipboardList },
-  ];
+  const [visibility, setVisibility] = useState<WorldVisibility>("private");
 
   function handleCreateWorld(event: FormEvent<HTMLFormElement>) {
     onCreateWorld(event);
@@ -33,12 +30,15 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onC
           <img src="/assets/logo.png" alt="WorldForge" className="worldforge-logo" />
         </button>
         <nav className="worldforge-nav">
-          {items.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             return (
               <button key={item.id} type="button" className={activeView === item.id ? "active" : ""} onClick={() => onSetActiveView(item.id)}>
                 <Icon size={18} />
                 <span>{item.label}</span>
+                {item.id === "notifications" && unreadNotificationCount > 0 && (
+                  <span className="nav-badge">{unreadNotificationCount}</span>
+                )}
               </button>
             );
           })}
@@ -46,6 +46,7 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onC
         <img src="/assets/leave.png" alt="" className="sidebar-leaves-image" aria-hidden="true" />
         <div className="worldforge-sidebar-bottom">
           <button className="create-world-button" type="button" onClick={() => setShowCreateWorld(true)}><Plus size={17} />Create New World</button>
+          <button className="sidebar-logout" type="button" onClick={onLogout}><LogOut size={16} />Logout</button>
         </div>
       </aside>
       {showCreateWorld && (
@@ -55,10 +56,29 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onC
             <form className="create-world-form" onSubmit={handleCreateWorld}>
               <label>World Name<input type="text" name="name" placeholder="Enter world name" required /></label>
               <label>World Description<textarea name="description" placeholder="Describe your world..." required /></label>
-              <input type="hidden" name="visibility" value="private" />
-              <input type="hidden" name="viewer_emails" value="" />
-              <input type="hidden" name="editor_emails" value="" />
-              <input type="hidden" name="co_owner_emails" value="" />
+              <label>Cover image URL<input type="url" name="cover_page_image_url" placeholder="Optional cover image URL" /></label>
+              <label>
+                Visibility
+                <select name="visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as WorldVisibility)}>
+                  <option value="private">Private world</option>
+                  <option value="private_group">Private Group</option>
+                  <option value="public_view">Public View</option>
+                  <option value="public_collaborate">Public Collaborate</option>
+                </select>
+              </label>
+              {visibility === "private_group" ? (
+                <>
+                  <label>Editor emails<textarea name="editor_emails" placeholder="Comma-separated emails" /></label>
+                  <label>Co-owner emails<textarea name="co_owner_emails" placeholder="Comma-separated emails" /></label>
+                  <input type="hidden" name="viewer_emails" value="" />
+                </>
+              ) : (
+                <>
+                  <input type="hidden" name="viewer_emails" value="" />
+                  <input type="hidden" name="editor_emails" value="" />
+                  <input type="hidden" name="co_owner_emails" value="" />
+                </>
+              )}
               <div className="create-world-actions"><button type="button" className="create-world-cancel" onClick={() => setShowCreateWorld(false)}>Cancel</button><button type="submit" className="create-world-submit" disabled={isSubmitting}>{isSubmitting ? "Creating..." : "Create World"}</button></div>
             </form>
           </div>

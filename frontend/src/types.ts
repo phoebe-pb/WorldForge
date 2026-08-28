@@ -2,7 +2,7 @@ import { LayoutDashboard } from "lucide-react";
 
 export type View = "home" | "worlds" | "world" | "notifications" | "agent" | "graph" | "collaboration";
 export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
-export type WorldVisibility = "private" | "public_view" | "public_collaborate";
+export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";
 export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
 
@@ -10,13 +10,17 @@ export type World = {
   id: string;
   name: string;
   description: string;
+  cover_page_image_url?: string | null;
   visibility: WorldVisibility;
   role?: WorldRole;
+  updated_at: string;
 };
 
 export type EntityType = {
   id: string;
   name: string;
+  type_kind: "predefined" | "custom";
+  color: string;
 };
 
 export type Entity = {
@@ -25,6 +29,9 @@ export type Entity = {
   entity_type_id: string;
   name: string;
   summary: string;
+  body: string;
+  attributes: Record<string, unknown>;
+  current_version: number;
 };
 
 export type Relationship = {
@@ -60,6 +67,7 @@ export type GraphNode = {
   summary: string;
   entity_type_id: string;
   entity_type_name: string;
+  color?: string;
 };
 
 export type GraphEdge = {

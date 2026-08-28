@@ -38,19 +38,24 @@ def require_world_role(
     allowed_roles: set[WorldRole],
     db: Session,
 ) -> WorldMember:
+    world = db.get(World, world_id)
+    if not world:
+        raise HTTPException(status_code=404, detail="World not found")
+    if world.visibility == WorldVisibility.PRIVATE.value and world.created_by_id != user_id:
+        raise HTTPException(status_code=403, detail="Insufficient world permissions")
+
     membership = (
         db.query(WorldMember)
         .filter(WorldMember.world_id == world_id, WorldMember.user_id == user_id)
         .first()
     )
     if not membership and WorldRole.VIEWER in allowed_roles:
-        world = db.get(World, world_id)
         public_visibilities = {
             WorldVisibility.PUBLIC_VIEW.value,
             WorldVisibility.PUBLIC_COLLABORATE.value,
             "public",
         }
-        if world and world.visibility in public_visibilities:
+        if world.visibility in public_visibilities:
             return WorldMember(world_id=world_id, user_id=user_id, role=WorldRole.VIEWER)
     if not membership or membership.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Insufficient world permissions")

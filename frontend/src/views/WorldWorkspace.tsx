@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users, X } from "lucide-react";
 import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
+import { getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { Entity, EntityType, GraphNode, World } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
@@ -13,6 +14,8 @@ type Props = {
   entityTypes: EntityType[];
   isLoading: boolean;
   onRefresh: () => void;
+  onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
+  onOpenEntity: (entity: Entity) => void;
   onBackToWorlds: () => void;
   onOpenFullGraph: () => void;
   onOpenAccessSettings: (world: World) => void;
@@ -20,11 +23,12 @@ type Props = {
 
 type WorldTab = "overview" | "entities" | "assistant" | "forum" | "requests" | "settings";
 
-export function WorldWorkspace({ world, entities, isLoading, onRefresh, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onOpenEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<"editor" | "viewer">(world.role === "viewer" ? "viewer" : "editor");
   const [overviewMode, setOverviewMode] = useState<"graph" | "list">("graph");
+  const [showCreateEntity, setShowCreateEntity] = useState(false);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(
     WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
   );
@@ -55,6 +59,11 @@ export function WorldWorkspace({ world, entities, isLoading, onRefresh, onBackTo
     { id: "requests", label: "Pull Request", icon: GitPullRequest },
     { id: "settings", label: "Settings", icon: Settings },
   ];
+
+  function handleCreateEntity(event: FormEvent<HTMLFormElement>) {
+    onCreateEntity(event);
+    setShowCreateEntity(false);
+  }
 
   return (
     <div className="world-workspace">
@@ -134,7 +143,10 @@ export function WorldWorkspace({ world, entities, isLoading, onRefresh, onBackTo
                         className={selectedGraphNode?.id === node.id ? "active" : ""}
                         onClick={() => setSelectedGraphNode(node)}
                       >
-                        <span className={`world-graph-list-dot type-${node.entity_type_name.toLowerCase()}`} />
+                        <span
+                          className="world-graph-list-dot"
+                          style={{ backgroundColor: getEntityTypeColor(node.entity_type_name, node.color) }}
+                        />
                         <span><strong>{node.name}</strong><small>{node.entity_type_name}</small></span>
                         <small>{WIZARDING_WORLD_GRAPH.edges.filter(edge => edge.source_entity_id === node.id || edge.target_entity_id === node.id).length} links</small>
                       </button>
@@ -204,8 +216,20 @@ export function WorldWorkspace({ world, entities, isLoading, onRefresh, onBackTo
           <section>
             <div className="world-section-heading">
               <div><h2>Entities</h2><p>Browse the entities already stored in this world.</p></div>
-              {mode === "editor" && <button className="world-primary-button" type="button"><Plus size={16}/>New Entity</button>}
+              {mode === "editor" && <button className="world-primary-button" type="button" onClick={() => setShowCreateEntity((visible) => !visible)}><Plus size={16}/>{showCreateEntity ? "Cancel" : "New Entity"}</button>}
             </div>
+
+            {mode === "editor" && showCreateEntity && (
+              <form className="workspace-entity-form" onSubmit={handleCreateEntity}>
+                <select name="entity_type_id" aria-label="Entity type" required>
+                  {entityTypes.map((entityType) => <option key={entityType.id} value={entityType.id}>{entityType.name}</option>)}
+                </select>
+                <input name="name" placeholder="Entity name" required />
+                <input name="summary" placeholder="Short summary" />
+                <textarea name="body" placeholder="Lore, notes, history, constraints" />
+                <button className="world-primary-button" type="submit"><Plus size={16}/>Add Entity</button>
+              </form>
+            )}
 
             <label className="entity-search-box"><Search size={17}/><input type="search" value={entitySearch} onChange={e => setEntitySearch(e.target.value)} placeholder="Search entities..."/></label>
 
@@ -215,7 +239,8 @@ export function WorldWorkspace({ world, entities, isLoading, onRefresh, onBackTo
                 <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
               ) : filteredEntities.length ? filteredEntities.map(entity => (
                 <article className="entity-table-row" key={entity.id}>
-                  <strong>{entity.name}</strong><span>{entity.summary || "No summary"}</span><span className="entity-status-pill">Available</span>
+                  <strong>{entity.name}</strong><span>{entity.summary || "No summary"}</span>
+                  <button className="entity-row-action" type="button" onClick={() => onOpenEntity(entity)}>{mode === "editor" ? "Open / edit" : "View details"}</button>
                 </article>
               )) : (
                 <div className="world-empty-state"><List size={30}/><h3>No entities found</h3><p>{entitySearch ? "No entities match your search." : "This world does not have any entities yet."}</p></div>

@@ -70,13 +70,43 @@
   color: #fff;
 }
 
+.nav-badge {
+  align-items: center;
+  background: #b43b32;
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 10px;
+  font-weight: 800;
+  justify-content: center;
+  margin-left: auto;
+  min-height: 19px;
+  min-width: 19px;
+  padding: 2px 6px;
+}
+
 .worldforge-sidebar-bottom {
   align-items: center;
   display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-top: auto;
   position: relative;
   width: 100%;
   z-index: 3;
+}
+
+.sidebar-logout {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #d6dfd9;
+  border-radius: 7px;
+  color: #415049;
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  min-height: 40px;
+  width: 100%;
 }
 
 .create-world-button {

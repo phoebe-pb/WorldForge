@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.api.routes.worlds import apply_membership
 from app.db.session import get_db
-from app.models import InvitationStatus, Notification, User, World, WorldInvitation
+from app.models import InvitationStatus, Notification, User, World, WorldInvitation, WorldRole, WorldVisibility
 from app.schemas import InvitationResponse, NotificationRead
 
 
@@ -71,6 +71,12 @@ def respond_to_invitation(
     if invitation.status != InvitationStatus.PENDING:
         raise HTTPException(status_code=400, detail="Invitation has already been answered")
 
+    world = db.get(World, invitation.world_id)
+    if not world or world.visibility != WorldVisibility.PRIVATE_GROUP.value:
+        raise HTTPException(status_code=400, detail="This private group invitation is no longer active")
+    if invitation.role not in {WorldRole.EDITOR, WorldRole.CO_OWNER}:
+        raise HTTPException(status_code=400, detail="This invitation has an unsupported role")
+
     invitation.status = payload.decision
     invitation.responded_at = datetime.utcnow()
     if payload.decision == InvitationStatus.ACCEPTED:
@@ -81,16 +87,14 @@ def respond_to_invitation(
         notification.is_read = True
         notification.read_at = datetime.utcnow()
 
-    world = db.get(World, invitation.world_id)
-    if world:
-        db.add(
-            Notification(
-                user_id=invitation.invited_by_id,
-                world_id=invitation.world_id,
-                type="world_invitation_response",
-                title=f"Invitation {payload.decision.value}",
-                body=f"{current_user.email} {payload.decision.value} the invitation to {world.name}.",
-            )
+    db.add(
+        Notification(
+            user_id=invitation.invited_by_id,
+            world_id=invitation.world_id,
+            type="world_invitation_response",
+            title=f"Invitation {payload.decision.value}",
+            body=f"{current_user.email} {payload.decision.value} the invitation to {world.name}.",
         )
+    )
     db.commit()
     return None

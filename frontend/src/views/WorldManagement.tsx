@@ -6,6 +6,7 @@ type Props = {
   editableWorlds: World[]; entities: Entity[]; entityTypes: EntityType[]; isSubmitting: boolean; isWorldLoading: boolean;
   ownedWorlds: World[]; roleFilter: "all" | WorldRole; searchQuery: string; selectedWorld: World | null; viewOnlyWorlds: World[];
   onCreateEntity: (event: FormEvent<HTMLFormElement>) => void; onDeleteWorld: (world: World) => void;
+  onOpenEntity: (entity: Entity) => void;
   onOpenAccessSettings: (world: World) => void; onOpenKnowledgeGraph: (world: World) => void; onOpenWorld: (world: World) => void;
   onRequestEditAccess: (world: World) => void; onSelectWorld: (world: World) => void;
   onSetRoleFilter: (role: "all" | WorldRole) => void; onSetSearchQuery: (query: string) => void;
