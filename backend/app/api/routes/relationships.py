@@ -25,6 +25,7 @@ from app.schemas import (
 router = APIRouter()
 graph_router = APIRouter()
 DIRECT_WRITE_ROLES = {WorldRole.OWNER}
+MAX_RELATIONSHIP_VERSIONS = 3
 
 
 def relationship_snapshot(relationship: EntityRelationship) -> dict:
@@ -49,6 +50,27 @@ def relationship_read(relationship: EntityRelationship) -> dict:
         "created_at": relationship.created_at,
         "updated_at": relationship.updated_at,
     }
+
+
+def prune_relationship_versions(db: Session, relationship_id: str) -> None:
+    stale_version_ids = [
+        version_id
+        for (version_id,) in (
+            db.query(RelationshipVersion.id)
+            .filter(RelationshipVersion.relationship_id == relationship_id)
+            .order_by(
+                RelationshipVersion.version_no.desc(),
+                RelationshipVersion.saved_at.desc(),
+                RelationshipVersion.id.desc(),
+            )
+            .offset(MAX_RELATIONSHIP_VERSIONS)
+            .all()
+        )
+    ]
+    if stale_version_ids:
+        db.query(RelationshipVersion).filter(RelationshipVersion.id.in_(stale_version_ids)).delete(
+            synchronize_session=False
+        )
 
 
 def get_relationship_or_404(relationship_id: str, db: Session) -> EntityRelationship:
@@ -167,6 +189,8 @@ def create_relationship(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_relationship_versions(db, relationship.id)
     db.commit()
     db.refresh(relationship)
     return relationship_read(relationship)
@@ -249,6 +273,8 @@ def update_relationship(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_relationship_versions(db, relationship.id)
     db.commit()
     db.refresh(relationship)
     return relationship_read(relationship)
@@ -275,6 +301,8 @@ def delete_relationship(
             saved_by_id=current_user.id,
         )
     )
+    db.flush()
+    prune_relationship_versions(db, relationship.id)
     db.commit()
     return None
 
@@ -287,13 +315,13 @@ def get_world_graph(
 ):
     require_world_role(world_id, current_user.id, set(WorldRole), db)
     entity_rows = (
-        db.query(Entity, EntityType.name)
+        db.query(Entity, EntityType)
         .join(EntityType, EntityType.id == Entity.entity_type_id)
         .filter(Entity.world_id == world_id, Entity.is_deleted.is_(False))
         .order_by(Entity.name)
         .all()
     )
-    node_ids = {entity.id for entity, _type_name in entity_rows}
+    node_ids = {entity.id for entity, _entity_type in entity_rows}
     relationships = (
         db.query(EntityRelationship)
         .filter(
@@ -311,9 +339,10 @@ def get_world_graph(
                 "name": entity.name,
                 "summary": entity.summary,
                 "entity_type_id": entity.entity_type_id,
-                "entity_type_name": type_name,
+                "entity_type_name": entity_type.name,
+                "color": entity_type.color,
             }
-            for entity, type_name in entity_rows
+            for entity, entity_type in entity_rows
         ],
         "edges": [
             {

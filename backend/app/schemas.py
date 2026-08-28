@@ -296,6 +296,7 @@ class GraphNodeRead(BaseModel):
     summary: str
     entity_type_id: str
     entity_type_name: str
+    color: str
 
 
 class GraphEdgeRead(BaseModel):

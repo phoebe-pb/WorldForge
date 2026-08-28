@@ -3,25 +3,8 @@ import cytoscape, { Core } from "cytoscape";
 
 import { GraphEdge, GraphNode } from "../../types";
 
-const ENTITY_TYPE_COLOURS: Record<string, string> = {
-  Character: "#2f7d75",
-  Event: "#b85c57",
-  Faction: "#7766a6",
-  Item: "#b4872f",
-  Location: "#c66b3d",
-  Spell: "#4779a7",
-};
-
-const FALLBACK_TYPE_COLOURS = ["#56876d", "#976b8b", "#8a744f", "#4f7f8f", "#a65f73"];
 const FIT_PADDING = 34;
 const DEFAULT_FIT_ZOOM = 1.25;
-
-function colourForEntityType(entityTypeName: string) {
-  const systemColour = ENTITY_TYPE_COLOURS[entityTypeName];
-  if (systemColour) return systemColour;
-  const hash = Array.from(entityTypeName).reduce((total, character) => total + character.charCodeAt(0), 0);
-  return FALLBACK_TYPE_COLOURS[hash % FALLBACK_TYPE_COLOURS.length];
-}
 
 function fitGraph(graph: Core) {
   graph.fit(undefined, FIT_PADDING);
@@ -84,7 +67,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
             id: node.id,
             label: node.name,
             type: node.entity_type_name,
-            colour: colourForEntityType(node.entity_type_name),
+            colour: node.color ?? "#64748B",
           },
         })),
         ...edges.map((edge) => ({

@@ -67,6 +67,7 @@ export type GraphNode = {
   summary: string;
   entity_type_id: string;
   entity_type_name: string;
+  color?: string;
 };
 
 export type GraphEdge = {
