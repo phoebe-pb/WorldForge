@@ -1,6 +1,6 @@
 /* Sidebar */
 .worldforge-sidebar {
-  background: var(--sidebar-bg);
+  background: var(--sidebar-bg) url("/assets/Side_bar.png") center bottom / cover no-repeat;
   border-right: 1px solid #e4e8e2;
   color: #27322e;
   display: flex;
@@ -129,18 +129,6 @@
   background: var(--green-dark);
 }
 
-
-.sidebar-leaves-image {
-  bottom: -6px;
-  height: auto;
-  left: -8px;
-  object-fit: contain;
-  pointer-events: none;
-  position: absolute;
-  opacity: .72;
-  width: 158px;
-  z-index: 1;
-}
 
 .sidebar-message {
   background: rgba(255,255,255,.75);

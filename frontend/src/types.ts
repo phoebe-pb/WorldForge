@@ -1,6 +1,6 @@
 import { LayoutDashboard } from "lucide-react";
 
-export type View = "home" | "worlds" | "world" | "notifications" | "agent" | "graph" | "collaboration";
+export type View = "home" | "worlds" | "world" | "notifications" | "settings" | "agent" | "graph" | "collaboration";
 export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";

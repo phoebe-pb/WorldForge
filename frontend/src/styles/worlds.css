@@ -55,7 +55,7 @@
 .worlds-card-content h2{font-family:Georgia,"Times New Roman",serif;font-size:12px;margin:0 0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .worlds-card-content p{color:#6f7974;display:-webkit-box;font-size:9px;line-height:1.45;margin:0;min-height:27px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .worlds-card-footer{align-items:center;color:#8b948f;display:flex;font-size:8px;justify-content:space-between;margin-top:10px}
-.worlds-create-placeholder{align-items:center;border:1px dashed #d9dfda;border-radius:9px;color:#557064;display:flex;flex-direction:column;justify-content:center;min-height:195px;padding:20px;text-align:center}
+.worlds-create-placeholder{align-items:center;background:#fff;border:1px dashed #d9dfda;border-radius:9px;color:#557064;display:flex;flex-direction:column;justify-content:center;min-height:195px;padding:20px;text-align:center;width:100%}.worlds-create-placeholder:hover{background:#f5f9f6;border-color:#91ac9d}
 .worlds-create-placeholder>span{color:var(--green);font-size:36px;font-weight:300;line-height:1}
 .worlds-create-placeholder strong{font-size:11px;margin-top:8px}
 .worlds-create-placeholder small{color:#8a948f;font-size:8.5px;line-height:1.4;margin-top:5px;max-width:120px}

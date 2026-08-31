@@ -39,12 +39,43 @@ button { cursor: pointer; }
   background: #fff;
 }
 
-/* Generic app styles */
-.auth-shell { display: grid; min-height: 100vh; place-items: center; padding: 24px; background:#f5f7f4; }
-.auth-panel { background:#fff; border:1px solid #e1e5e1; border-radius:10px; max-width:420px; padding:32px; width:100%; }
-.auth-panel form, .stack, .entity-form { display:grid; gap:12px; }
+/* Authentication */
+.auth-shell { background:#edf3f1 url("/assets/Background.png") center top 76px / cover no-repeat; color:#123f34; min-height:100vh; }
+.auth-header { align-items:center; background:rgba(255,255,255,.96); border-bottom:1px solid #d7deda; display:flex; height:76px; justify-content:space-between; padding:0 40px; }
+.auth-brand { background:transparent; border:0; padding:0; }
+.auth-brand img { display:block; height:50px; object-fit:contain; object-position:left center; width:205px; }
+.auth-nav { align-items:center; display:flex; gap:34px; }
+.auth-nav button { background:transparent; border:0; color:#075c50; font-size:14px; font-weight:700; padding:9px 0; }
+.auth-nav .auth-header-login { border:1px solid #0a6659; border-radius:7px; padding:10px 20px; }
+.auth-main { align-items:center; display:flex; flex-direction:column; min-height:calc(100vh - 76px); padding:48px 24px 72px; }
+.auth-welcome { margin-bottom:30px; text-align:center; }
+.auth-welcome h1 { font-family:Georgia,"Times New Roman",serif; font-size:36px; font-weight:700; line-height:1.1; margin:0 0 10px; }
+.auth-welcome p { color:#5e6764; font-size:16px; margin:0; }
+.auth-panel { background:rgba(255,255,255,.94); border:1px solid #d1d8d4; border-radius:18px; box-shadow:0 16px 28px rgba(28,49,42,.18); padding:36px 46px 38px; width:min(535px,calc(100vw - 36px)); }
+.auth-card-icon { margin-bottom:20px; }
+.auth-panel h2 { font-family:Georgia,"Times New Roman",serif; font-size:28px; line-height:1.15; margin:0 0 24px; }
+.auth-tabs { display:flex; margin-bottom:12px; }
+.auth-tabs button { background:#edf1ef; border:0; color:#125247; font-size:16px; font-weight:700; min-height:43px; padding:0 15px; }
+.auth-tabs button:first-child { border-radius:7px 0 0 7px; }
+.auth-tabs button:last-child { border-radius:0 7px 7px 0; }
+.auth-tabs button.active { background:#075647; color:#fff; }
+.auth-panel form { display:grid; gap:17px; }
+.auth-input { align-items:center; background:rgba(255,255,255,.72); border:1px solid #cbd4d0; border-radius:8px; color:#5b6e68; display:flex; min-height:58px; padding:0 18px; }
+.auth-input:focus-within { border-color:#17654f; box-shadow:0 0 0 3px rgba(23,101,79,.1); }
+.auth-input input { background:transparent; border:0; border-radius:0; height:56px; outline:0; padding:0 14px; }
+.auth-input input::placeholder { color:#747d7a; }
+.auth-eye { align-items:center; background:transparent; border:0; color:#64746e; display:flex; justify-content:center; padding:8px; }
+.auth-submit { background:linear-gradient(135deg,#075647,#064d41); border:0; border-radius:8px; color:#fff; font-size:17px; font-weight:700; min-height:54px; }
+.auth-submit:hover { background:#06483d; }
+.auth-submit:disabled,.auth-reset:disabled { cursor:wait; opacity:.65; }
+.auth-reset-copy { color:#26332f; font-size:16px; line-height:1.45; margin:14px 0 3px; }
+.auth-divider { background:#d4dad7; height:1px; }
+.auth-reset { background:transparent; border:1px solid #789e95; border-radius:7px; color:#087064; font-size:16px; font-weight:700; min-height:51px; }
+.auth-password-rule { color:#596762; font-size:12px; margin:-8px 0 0; }
+.auth-message { background:#fff0ed; border:1px solid #e8c9c4; border-radius:7px; color:#9d352d; font-size:13px; margin:16px 0 0; padding:10px 12px; text-align:center; }
+.stack, .entity-form { display:grid; gap:12px; }
 input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:10px 12px; width:100%; }
-.auth-panel button, .modal button, .world-card, .feature-tile, .secondary-action, .danger-button, .icon-button { min-height:40px; }
+.modal button, .world-card, .feature-tile, .secondary-action, .danger-button, .icon-button { min-height:40px; }
 .modal-backdrop { align-items:center; background:rgba(20,30,26,.4); display:flex; inset:0; justify-content:center; position:fixed; z-index:20; }
 .modal { background:#fff; border-radius:10px; max-width:560px; padding:22px; width:min(90vw,560px); }
 .modal-heading, .detail-heading { display:flex; justify-content:space-between; }
