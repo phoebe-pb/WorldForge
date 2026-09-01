@@ -81,19 +81,15 @@ def test_blank_search_returns_everything(alice, searchable_entities):
     assert sorted(search(alice, world, "")) == ["Frodo", "Gandalf"]
 
 
-@pytest.mark.xfail(
-    reason="q is interpolated straight into an ILIKE needle, so LIKE metacharacters leak through",
-    strict=True,
-)
 def test_search_treats_like_wildcards_literally(alice, searchable_entities):
-    """A bare % currently acts as a match-everything wildcard.
-
-    entities.py:61 builds the needle as f"%{q}%" without escaping, so % and _
-    from user input are treated as LIKE metacharacters. Escaping them (and
-    passing escape="\\\\") would make this test pass.
-    """
     world, _ = searchable_entities
     assert search(alice, world, "%") == []
+
+
+def test_search_matches_richer_free_text_attribute(alice, world_with_type):
+    world, entity_type = world_with_type
+    post_entity(alice, world, entity_type["id"], name="Aragorn", attributes={"occupation_role": "Ranger of the North"})
+    assert search(alice, world, "ranger of") == ["Aragorn"]
 
 
 def test_search_does_not_cross_world_boundaries(alice, searchable_entities):

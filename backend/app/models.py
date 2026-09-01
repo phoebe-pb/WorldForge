@@ -2,7 +2,7 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, String, Text, UniqueConstraint, Uuid, func, text
+from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Index, Integer, LargeBinary, String, Text, UniqueConstraint, Uuid, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -172,6 +172,7 @@ class EntityTypeTemplate(Base):
     display_name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     description: Mapped[str] = mapped_column(Text, default="")
     color: Mapped[str] = mapped_column(String(32), default="#64748B")
+    display_size: Mapped[int] = mapped_column(Integer, default=24)
 
     fields: Mapped[list["EntityTypeField"]] = relationship(back_populates="template", cascade="all, delete-orphan")
     world_entity_types: Mapped[list["EntityType"]] = relationship(back_populates="template")
@@ -210,6 +211,7 @@ class EntityType(Base):
     name: Mapped[str] = mapped_column(String(100))
     type_kind: Mapped[EntityTypeKind] = mapped_column(entity_type_kind_enum, default=EntityTypeKind.CUSTOM)
     custom_color: Mapped[str | None] = mapped_column("color", String(32), nullable=True)
+    custom_display_size: Mapped[int | None] = mapped_column("display_size", Integer, nullable=True)
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -232,12 +234,33 @@ class EntityType(Base):
     def color(self) -> str:
         if self.type_kind == EntityTypeKind.PREDEFINED and self.template:
             return self.template.color
-        return self.custom_color or "#64748B"
+        return self.custom_color or "#6F8F7D"
+
+    @property
+    def display_size(self) -> int:
+        if self.type_kind == EntityTypeKind.PREDEFINED and self.template:
+            return self.template.display_size
+        return max(16, min(48, self.custom_display_size or 24))
 
     @property
     def field_schema(self) -> dict:
         if not self.template:
-            return {}
+            return {
+                "name": {
+                    "display_name": "Name",
+                    "data_type": EntityFieldDataType.TEXT.value,
+                    "required": True,
+                    "display_order": 0,
+                    "options": {"placeholder": "Enter name"},
+                },
+                "summary": {
+                    "display_name": "Summary",
+                    "data_type": EntityFieldDataType.TEXT.value,
+                    "required": False,
+                    "display_order": 1,
+                    "options": {"placeholder": "Briefly describe this entity"},
+                },
+            }
         return {
             field.field_key: {
                 "display_name": field.display_name,
@@ -277,6 +300,7 @@ class Entity(Base):
 
     world: Mapped["World"] = relationship(back_populates="entities")
     entity_type: Mapped["EntityType"] = relationship(back_populates="entities")
+    created_by: Mapped["User"] = relationship(foreign_keys=[created_by_id])
     versions: Mapped[list["EntityVersion"]] = relationship(back_populates="entity", cascade="all, delete-orphan")
     resources: Mapped[list["EntityResource"]] = relationship(
         back_populates="entity",
@@ -312,6 +336,10 @@ class Entity(Base):
     def current_version(self) -> int:
         return self.current_version_no
 
+    @property
+    def created_by_name(self) -> str:
+        return self.created_by.display_name
+
 
 class EntityResource(Base):
     __tablename__ = "entity_resources"
@@ -329,6 +357,11 @@ class EntityResource(Base):
     resource_url: Mapped[str] = mapped_column(Text)
     title: Mapped[str | None] = mapped_column(String(255), nullable=True)
     caption: Mapped[str | None] = mapped_column(Text, nullable=True)
+    original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    content_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    is_profile_image: Mapped[bool] = mapped_column(Boolean, default=False)
     display_order: Mapped[int] = mapped_column(Integer, default=0)
     uploaded_by_id: Mapped[str] = mapped_column("uploaded_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -363,6 +396,7 @@ class EntityVersion(Base):
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     entity: Mapped["Entity"] = relationship(back_populates="versions")
+    saved_by: Mapped["User"] = relationship(foreign_keys=[saved_by_id])
 
 
 class EntityRelationship(Base):
@@ -613,40 +647,155 @@ class AiGeneration(Base):
 
 
 DEFAULT_ENTITY_TYPE_TEMPLATES = [
-    ("character", "Character", "People, creatures, and notable beings in a world.", "#7C3AED"),
-    ("location", "Location", "Places, regions, settlements, and landmarks.", "#2E8B57"),
-    ("faction", "Faction", "Groups, organizations, cultures, and political bodies.", "#D97706"),
-    ("item", "Item", "Objects, artifacts, resources, and equipment.", "#2563EB"),
-    (
-        "organisation",
-        "Organisation",
-        "Structured organizations, institutions, and formal groups.",
-        "#DC2626",
-    ),
-    ("event", "Event", "Historical, planned, or narrative events.", "#DB2777"),
+    {
+        "key": "character",
+        "display_name": "Character",
+        "description": "People, creatures, and notable beings in a world.",
+        "color": "#4F86C6",
+        "display_size": 24,
+        "fields": [
+            ("name", "Name", True, "Enter character name"),
+            ("age", "Age", False, "e.g. 32"),
+            ("gender", "Gender", False, "e.g. Woman"),
+            ("species", "Species", False, "e.g. Human"),
+            ("occupation_role", "Occupation / Role", False, "e.g. Ranger"),
+            ("summary", "Summary", False, "Briefly describe this character"),
+        ],
+    },
+    {
+        "key": "location",
+        "display_name": "Location",
+        "description": "Places, regions, settlements, and landmarks.",
+        "color": "#4B9B78",
+        "display_size": 36,
+        "fields": [
+            ("name", "Name", True, "Enter location name"),
+            ("type", "Type", False, "e.g. Country / City / Building / Natural Area"),
+            ("region", "Region", False, "e.g. Northern Realm / North / South / East / West"),
+            ("climate", "Climate", False, "e.g. Tropical Monsoon / Arctic"),
+            ("terrain", "Terrain", False, "e.g. Mountain / Hill / Plain"),
+            ("summary", "Summary", False, "Briefly describe this location"),
+        ],
+    },
+    {
+        "key": "faction",
+        "display_name": "Faction",
+        "description": "Political, cultural, revolutionary, and other aligned groups.",
+        "color": "#C98645",
+        "display_size": 32,
+        "fields": [
+            ("name", "Name", True, "Enter faction name"),
+            ("type", "Type", False, "e.g. Political / Cultural / Revolutionary"),
+            ("ideology_values", "Ideology / Values", False, "Describe the faction's beliefs and values"),
+            ("goals_agenda", "Goals / Agenda", False, "Describe the faction's goals or agenda"),
+            ("status", "Status", False, "e.g. Active / Inactive / Disbanded / Historical"),
+            ("summary", "Summary", False, "Briefly describe this faction"),
+        ],
+    },
+    {
+        "key": "organisation",
+        "display_name": "Organisation",
+        "description": "Structured institutions and formal groups.",
+        "color": "#8A6FB0",
+        "display_size": 28,
+        "fields": [
+            ("name", "Name", True, "Enter organisation name"),
+            ("type", "Type", False, "e.g. Government / Military / Religious / Academic"),
+            ("purpose_function", "Purpose / Function", False, "Describe the organisation's purpose"),
+            ("structure", "Structure", False, "e.g. Hierarchical / Council-led"),
+            ("status", "Status", False, "e.g. Active / Inactive / Disbanded / Historical"),
+            ("summary", "Summary", False, "Briefly describe this organisation"),
+        ],
+    },
 ]
 
 DEFAULT_WORLD_ENTITY_TYPE_KEYS = {
     "character",
     "location",
     "faction",
-    "item",
     "organisation",
 }
 
 
 def seed_entity_type_templates(db) -> None:
-    for key, display_name, description, color in DEFAULT_ENTITY_TYPE_TEMPLATES:
-        exists = db.query(EntityTypeTemplate).filter(EntityTypeTemplate.key == key).first()
-        if not exists:
+    templates_by_key = {}
+    for definition in DEFAULT_ENTITY_TYPE_TEMPLATES:
+        template = (
+            db.query(EntityTypeTemplate)
+            .filter(EntityTypeTemplate.key == definition["key"])
+            .first()
+        )
+        if not template:
+            template = EntityTypeTemplate(key=definition["key"], display_name=definition["display_name"])
+            db.add(template)
+        template.display_name = definition["display_name"]
+        template.description = definition["description"]
+        template.color = definition["color"]
+        template.display_size = definition["display_size"]
+        db.flush()
+        templates_by_key[definition["key"]] = template
+
+        existing_fields = {field.field_key: field for field in template.fields}
+        current_keys = set()
+        for display_order, (field_key, display_name, required, placeholder) in enumerate(definition["fields"]):
+            current_keys.add(field_key)
+            field = existing_fields.get(field_key)
+            if not field:
+                field = EntityTypeField(template_id=template.id, field_key=field_key)
+                db.add(field)
+            field.display_name = display_name
+            field.data_type = EntityFieldDataType.TEXT
+            field.required = required
+            field.display_order = display_order
+            field.options_json = {"placeholder": placeholder}
+        for field_key, field in existing_fields.items():
+            if field_key not in current_keys:
+                db.delete(field)
+
+    deprecated_templates = (
+        db.query(EntityTypeTemplate)
+        .filter(EntityTypeTemplate.key.in_({"item", "event"}))
+        .all()
+    )
+    for template in deprecated_templates:
+        for world_type in list(template.world_entity_types):
+            has_entities = (
+                db.query(Entity.id)
+                .filter(Entity.entity_type_id == world_type.id)
+                .first()
+                is not None
+            )
+            if not has_entities:
+                db.delete(world_type)
+                continue
+
+            # Preserve existing entity data, but legacy types with no entities
+            # must disappear rather than being exposed as apparent custom types.
+            world_type.custom_color = world_type.custom_color or template.color
+            world_type.custom_display_size = (
+                world_type.custom_display_size or template.display_size
+            )
+            world_type.type_kind = EntityTypeKind.CUSTOM
+            world_type.template = None
+
+        db.flush()
+        db.delete(template)
+
+    for world in db.query(World).all():
+        existing_names = {
+            name
+            for (name,) in db.query(EntityType.name).filter(EntityType.world_id == world.id).all()
+        }
+        for definition in DEFAULT_ENTITY_TYPE_TEMPLATES:
+            if definition["display_name"] in existing_names:
+                continue
             db.add(
-                EntityTypeTemplate(
-                    key=key,
-                    display_name=display_name,
-                    description=description,
-                    color=color,
+                EntityType(
+                    world_id=world.id,
+                    template_id=templates_by_key[definition["key"]].id,
+                    name=definition["display_name"],
+                    type_kind=EntityTypeKind.PREDEFINED,
+                    created_by_id=world.created_by_id,
                 )
             )
-        else:
-            exists.color = color
     db.commit()

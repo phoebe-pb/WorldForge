@@ -90,6 +90,9 @@ def serialize_entity(entity: Entity) -> dict:
         "body": entity.body,
         "attributes": entity.attributes,
         "current_version": entity.current_version,
+        "created_by_name": entity.created_by_name,
+        "created_at": entity.created_at,
+        "updated_at": entity.updated_at,
     }
 
 
@@ -610,11 +613,19 @@ def create_entity_type(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    existing_type = (
+        db.query(EntityType)
+        .filter(EntityType.world_id == world_id, func.lower(EntityType.name) == payload.name.lower())
+        .first()
+    )
+    if existing_type:
+        raise HTTPException(status_code=409, detail="An entity type with this name already exists")
     entity_type = EntityType(
         world_id=world_id,
         name=payload.name,
         type_kind=EntityTypeKind.CUSTOM,
         custom_color=payload.color,
+        custom_display_size=payload.display_size,
         created_by_id=current_user.id,
     )
     db.add(entity_type)
