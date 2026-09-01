@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { LogOut, Plus, X } from "lucide-react";
 
 import { navItems } from "../navigation";
@@ -8,14 +8,19 @@ type SidebarProps = {
   activeView: View;
   isSubmitting: boolean;
   unreadNotificationCount: number;
+  createWorldRequestKey: number;
   onCreateWorld: (event: FormEvent<HTMLFormElement>) => void;
   onLogout: () => void;
   onSetActiveView: (view: View) => void;
 };
 
-export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onCreateWorld, onLogout, onSetActiveView }: SidebarProps) {
+export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, createWorldRequestKey, onCreateWorld, onLogout, onSetActiveView }: SidebarProps) {
   const [showCreateWorld, setShowCreateWorld] = useState(false);
   const [visibility, setVisibility] = useState<WorldVisibility>("private");
+
+  useEffect(() => {
+    if (createWorldRequestKey > 0) setShowCreateWorld(true);
+  }, [createWorldRequestKey]);
 
   function handleCreateWorld(event: FormEvent<HTMLFormElement>) {
     onCreateWorld(event);
@@ -43,7 +48,6 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, onC
             );
           })}
         </nav>
-        <img src="/assets/leave.png" alt="" className="sidebar-leaves-image" aria-hidden="true" />
         <div className="worldforge-sidebar-bottom">
           <button className="create-world-button" type="button" onClick={() => setShowCreateWorld(true)}><Plus size={17} />Create New World</button>
           <button className="sidebar-logout" type="button" onClick={onLogout}><LogOut size={16} />Logout</button>

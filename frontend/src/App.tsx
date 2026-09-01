@@ -1,5 +1,5 @@
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Users, X } from "lucide-react";
+import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi } from "./api/client";
@@ -50,6 +50,7 @@ function App() {
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceMessageType, setWorkspaceMessageType] = useState<"success" | "error">("success");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createWorldRequestKey, setCreateWorldRequestKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | WorldRole>("all");
   const [totalWorldCount, setTotalWorldCount] = useState(0);
@@ -627,6 +628,7 @@ function App() {
       {activeView !== "world" && (
         <Sidebar
           activeView={activeView}
+          createWorldRequestKey={createWorldRequestKey}
           isSubmitting={isSubmitting}
           unreadNotificationCount={unreadNotificationCount}
           onCreateWorld={createWorld}
@@ -672,6 +674,7 @@ function App() {
             onDeleteWorld={deleteWorld}
             onOpenEntity={setEditingEntity}
             onOpenAccessSettings={openAccessSettings}
+            onOpenCreateWorld={() => setCreateWorldRequestKey((key) => key + 1)}
             onOpenKnowledgeGraph={openKnowledgeGraph}
             onOpenWorld={openWorld}
             onRequestEditAccess={requestEditAccess}
@@ -689,8 +692,16 @@ function App() {
             onReviewEditorRequest={reviewEditorRequest}
           />
         )}
+        {activeView === "settings" && (
+          <ComingSoon
+            icon={<Settings />}
+            title="Settings"
+            text="Account and application preferences will be available here."
+          />
+        )}
         {activeView === "world" && selectedWorld && (
           <WorldWorkspaceView
+            api={api}
             world={selectedWorld}
             entities={entities}
             entityTypes={entityTypes}

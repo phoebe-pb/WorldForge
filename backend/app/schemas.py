@@ -168,6 +168,14 @@ class NotificationRead(BaseModel):
     invitation_id: str | None = None
     editor_request_id: str | None = None
     created_at: datetime
+    request_status: EditorAccessRequestStatus | None = None
+    requester_name: str | None = None
+    requester_email: EmailStr | None = None
+    requester_joined_at: datetime | None = None
+    requester_world_count: int | None = None
+    requester_collaboration_count: int | None = None
+    request_message: str | None = None
+    world_name: str | None = None
 
 
 class EntityTypeCreate(BaseModel):

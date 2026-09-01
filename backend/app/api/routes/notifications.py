@@ -6,15 +6,15 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.api.routes.worlds import apply_membership
 from app.db.session import get_db
-from app.models import InvitationStatus, Notification, User, World, WorldInvitation, WorldRole, WorldVisibility
+from app.models import EditorAccessRequest, InvitationStatus, Notification, User, World, WorldInvitation, WorldMember, WorldRole, WorldVisibility
 from app.schemas import InvitationResponse, NotificationRead
 
 
 router = APIRouter()
 
 
-def serialize_notification(notification: Notification) -> dict:
-    return {
+def serialize_notification(notification: Notification, db: Session) -> dict:
+    result = {
         "id": notification.id,
         "type": notification.type,
         "title": notification.title,
@@ -25,6 +25,22 @@ def serialize_notification(notification: Notification) -> dict:
         "editor_request_id": notification.editor_request_id,
         "created_at": notification.created_at,
     }
+    world = db.get(World, notification.world_id) if notification.world_id else None
+    result["world_name"] = world.name if world else None
+    if notification.editor_request_id:
+        request = db.get(EditorAccessRequest, notification.editor_request_id)
+        requester = db.get(User, request.requested_by_id) if request else None
+        if request and requester:
+            result.update({
+                "request_status": request.status,
+                "requester_name": requester.display_name,
+                "requester_email": requester.email,
+                "requester_joined_at": requester.created_at,
+                "requester_world_count": db.query(World).filter(World.created_by_id == requester.id).count(),
+                "requester_collaboration_count": db.query(WorldMember).filter(WorldMember.user_id == requester.id, WorldMember.role != WorldRole.OWNER).count(),
+                "request_message": request.message or notification.body,
+            })
+    return result
 
 
 @router.get("", response_model=list[NotificationRead])
@@ -39,7 +55,7 @@ def list_notifications(
         .limit(50)
         .all()
     )
-    return [serialize_notification(notification) for notification in notifications]
+    return [serialize_notification(notification, db) for notification in notifications]
 
 
 @router.post("/{notification_id}/read", response_model=NotificationRead)
@@ -55,7 +71,7 @@ def mark_notification_read(
     notification.read_at = datetime.utcnow()
     db.commit()
     db.refresh(notification)
-    return serialize_notification(notification)
+    return serialize_notification(notification, db)
 
 
 @router.post("/invitations/{invitation_id}/respond", status_code=status.HTTP_204_NO_CONTENT)

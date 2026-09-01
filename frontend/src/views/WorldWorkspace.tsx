@@ -1,14 +1,16 @@
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users, X } from "lucide-react";
+import { createRelationship, deleteRelationship, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
 import { getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
-import { Entity, EntityType, GraphNode, World } from "../types";
+import { ApiClient, Entity, EntityType, GraphNode, Relationship, World } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
 );
 
 type Props = {
+  api: ApiClient;
   world: World;
   entities: Entity[];
   entityTypes: EntityType[];
@@ -21,14 +23,21 @@ type Props = {
   onOpenAccessSettings: (world: World) => void;
 };
 
-type WorldTab = "overview" | "entities" | "assistant" | "forum" | "requests" | "settings";
+type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "settings";
 
-export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onOpenEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onOpenEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<"editor" | "viewer">(world.role === "viewer" ? "viewer" : "editor");
   const [overviewMode, setOverviewMode] = useState<"graph" | "list">("graph");
   const [showCreateEntity, setShowCreateEntity] = useState(false);
+  const [relationships, setRelationships] = useState<Relationship[]>([]);
+  const [relationshipSearch, setRelationshipSearch] = useState("");
+  const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
+  const [showRelationshipForm, setShowRelationshipForm] = useState(false);
+  const [editingRelationship, setEditingRelationship] = useState<Relationship | null>(null);
+  const [relationshipMessage, setRelationshipMessage] = useState("");
+  const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(
     WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
   );
@@ -39,13 +48,23 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
     return entities.filter(e => e.name.toLowerCase().includes(q) || e.summary.toLowerCase().includes(q));
   }, [entities, entitySearch]);
 
+  const entityNames = useMemo(() => new Map(entities.map(entity => [entity.id, entity.name])), [entities]);
+  const filteredRelationships = useMemo(() => {
+    const query = relationshipSearch.trim().toLowerCase();
+    if (!query) return relationships;
+    return relationships.filter(relationship => [entityNames.get(relationship.source_entity_id), relationship.label, entityNames.get(relationship.target_entity_id), relationship.description].some(value => value?.toLowerCase().includes(query)));
+  }, [entityNames, relationshipSearch, relationships]);
+
   useEffect(() => {
-    if (activeTab === "entities") onRefresh();
+    if (activeTab === "entities" || activeTab === "relationships") onRefresh();
+    if (activeTab === "relationships") void loadRelationships();
   }, [activeTab]);
 
   useEffect(() => {
     setActiveTab("overview");
     setOverviewMode("graph");
+    setRelationships([]);
+    setSelectedRelationship(null);
     setSelectedGraphNode(
       WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
     );
@@ -54,6 +73,7 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
     { id: "entities", label: "Entities", icon: List },
+    { id: "relationships", label: "Relationships", icon: Network },
     { id: "assistant", label: "AI Assistant", icon: Bot },
     { id: "forum", label: "Forum", icon: MessageCircle },
     { id: "requests", label: "Pull Request", icon: GitPullRequest },
@@ -63,6 +83,79 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
   function handleCreateEntity(event: FormEvent<HTMLFormElement>) {
     onCreateEntity(event);
     setShowCreateEntity(false);
+  }
+
+  async function loadRelationships() {
+    setIsRelationshipLoading(true);
+    setRelationshipMessage("");
+    try {
+      const list = await listWorldRelationships(api, world.id);
+      setRelationships(list);
+      setSelectedRelationship(current => current ? list.find(item => item.id === current.id) ?? null : list[0] ?? null);
+    } catch (error) {
+      setRelationshipMessage(error instanceof Error ? error.message : "Could not load relationships.");
+    } finally {
+      setIsRelationshipLoading(false);
+    }
+  }
+
+  async function handleRelationshipSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const payload = {
+      source_entity_id: String(data.get("source_entity_id")),
+      target_entity_id: String(data.get("target_entity_id")),
+      label: String(data.get("label")).trim(),
+      description: String(data.get("description") || "").trim(),
+    };
+    setIsRelationshipLoading(true);
+    setRelationshipMessage("");
+    try {
+      if (editingRelationship) await updateRelationship(api, editingRelationship.id, payload);
+      else await createRelationship(api, { world_id: world.id, ...payload });
+      setShowRelationshipForm(false);
+      setEditingRelationship(null);
+      await loadRelationships();
+    } catch (error) {
+      setRelationshipMessage(error instanceof Error ? error.message : "Could not save the relationship.");
+      setIsRelationshipLoading(false);
+    }
+  }
+
+  async function handleRemoveRelationship() {
+    if (!selectedRelationship || !window.confirm("Remove this relationship?")) return;
+    setIsRelationshipLoading(true);
+    try {
+      await deleteRelationship(api, selectedRelationship.id);
+      setSelectedRelationship(null);
+      await loadRelationships();
+    } catch (error) {
+      setRelationshipMessage(error instanceof Error ? error.message : "Could not remove the relationship.");
+      setIsRelationshipLoading(false);
+    }
+  }
+
+  async function handleDuplicateRelationship() {
+    if (!selectedRelationship) return;
+    setIsRelationshipLoading(true);
+    setRelationshipMessage("");
+    try {
+      await createRelationship(api, {
+        world_id: world.id,
+        source_entity_id: selectedRelationship.source_entity_id,
+        target_entity_id: selectedRelationship.target_entity_id,
+        label: `${selectedRelationship.label} copy`,
+        description: selectedRelationship.description,
+      });
+      await loadRelationships();
+    } catch (error) {
+      setRelationshipMessage(error instanceof Error ? error.message : "Could not duplicate the relationship.");
+      setIsRelationshipLoading(false);
+    }
+  }
+
+  function formatRelationshipDate(value: string) {
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   }
 
   return (
@@ -245,6 +338,55 @@ export function WorldWorkspace({ world, entities, entityTypes, isLoading, onRefr
               )) : (
                 <div className="world-empty-state"><List size={30}/><h3>No entities found</h3><p>{entitySearch ? "No entities match your search." : "This world does not have any entities yet."}</p></div>
               )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === "relationships" && (
+          <section className="relationships-page">
+            <div className="world-section-heading">
+              <div><h2>Manage Relationships</h2><p>Connect entities and maintain how they relate within this world.</p></div>
+              {world.role === "owner" && <button className="world-primary-button" type="button" onClick={() => { setEditingRelationship(null); setShowRelationshipForm(visible => !visible); }}><Plus size={16}/>{showRelationshipForm ? "Cancel" : "New Relationship"}</button>}
+            </div>
+
+            {showRelationshipForm && world.role === "owner" && (
+              <form key={editingRelationship?.id ?? "new-relationship"} className="relationship-form" onSubmit={handleRelationshipSubmit}>
+                <label><span>From entity</span><select name="source_entity_id" defaultValue={editingRelationship?.source_entity_id} required><option value="">Select entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
+                <label><span>Relationship type</span><input name="label" defaultValue={editingRelationship?.label} placeholder="e.g. Rules, Belongs to, Located in" required /></label>
+                <label><span>To entity</span><select name="target_entity_id" defaultValue={editingRelationship?.target_entity_id} required><option value="">Select entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
+                <label className="relationship-description-field"><span>Description</span><textarea name="description" defaultValue={editingRelationship?.description} placeholder="Describe this relationship..." /></label>
+                <button className="world-primary-button" type="submit" disabled={isRelationshipLoading}>{editingRelationship ? "Save Changes" : "Create Relationship"}</button>
+              </form>
+            )}
+
+            {relationshipMessage && <p className="relationship-message" role="alert">{relationshipMessage}</p>}
+            <div className="relationships-layout">
+              <div className="relationships-list-panel">
+                <label className="relationship-search"><Search size={17}/><input type="search" value={relationshipSearch} onChange={event => setRelationshipSearch(event.target.value)} placeholder="Search relationships..." /></label>
+                <div className="relationship-table">
+                  <div className="relationship-table-head"><span>From Entity</span><span>Relationship Type</span><span>To Entity</span><span>Updated</span></div>
+                  {isRelationshipLoading && !relationships.length ? <div className="world-empty-state"><Network size={30}/><h3>Loading relationships...</h3></div> : filteredRelationships.length ? filteredRelationships.map(relationship => (
+                    <button key={relationship.id} type="button" className={`relationship-table-row${selectedRelationship?.id === relationship.id ? " active" : ""}`} onClick={() => setSelectedRelationship(relationship)}>
+                      <span>{entityNames.get(relationship.source_entity_id) ?? "Unknown entity"}</span><strong>{relationship.label}</strong><span>{entityNames.get(relationship.target_entity_id) ?? "Unknown entity"}</span><time>{formatRelationshipDate(relationship.updated_at)}</time>
+                    </button>
+                  )) : <div className="world-empty-state"><Network size={30}/><h3>No relationships found</h3><p>{relationshipSearch ? "Try a different search." : "Create the first relationship between two entities."}</p></div>}
+                </div>
+              </div>
+
+              <aside className="relationship-inspector">
+                {selectedRelationship ? <>
+                  <div className="relationship-inspector-heading"><div><span>Relationship</span><h2>{entityNames.get(selectedRelationship.source_entity_id)} — {selectedRelationship.label} — {entityNames.get(selectedRelationship.target_entity_id)}</h2></div><button type="button" aria-label="Close relationship details" onClick={() => setSelectedRelationship(null)}><X size={18}/></button></div>
+                  <dl className="relationship-meta">
+                    <div><dt>Relationship Type</dt><dd>{selectedRelationship.label}</dd></div>
+                    <div><dt>Created</dt><dd>{formatRelationshipDate(selectedRelationship.created_at)}</dd></div>
+                    <div><dt>Updated</dt><dd>{formatRelationshipDate(selectedRelationship.updated_at)}</dd></div>
+                    <div><dt>Version</dt><dd>{selectedRelationship.current_version}</dd></div>
+                  </dl>
+                  <div className="relationship-inspector-tabs"><button type="button" className="active">Overview</button><button type="button">Version History</button></div>
+                  <section className="relationship-description"><h3>Description</h3><p>{selectedRelationship.description || "No description has been added yet."}</p></section>
+                  {world.role === "owner" && <div className="relationship-actions"><button type="button" onClick={() => { setEditingRelationship(selectedRelationship); setShowRelationshipForm(true); }}>Edit</button><button type="button" onClick={() => void handleDuplicateRelationship()}>Duplicate</button><button type="button" className="danger" onClick={() => void handleRemoveRelationship()}>Remove</button></div>}
+                </> : <div className="world-entity-inspector-empty"><Network size={30}/><h2>Select a relationship</h2><p>Choose a relationship from the list to inspect its details.</p></div>}
+              </aside>
             </div>
           </section>
         )}
