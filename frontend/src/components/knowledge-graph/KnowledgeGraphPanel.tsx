@@ -1,9 +1,10 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Maximize2 } from "lucide-react";
+import { ChevronDown, Maximize2, Minus, Plus, SlidersHorizontal } from "lucide-react";
 
-import { createRelationship, getWorldGraph } from "../../api/relationships";
+import { createRelationship, getWorldGraph, invalidateWorldGraphCache } from "../../api/relationships";
 import { ApiClient, GraphNode, WorldGraph } from "../../types";
-import { GraphCanvas, GraphCanvasHandle } from "./GraphCanvas";
+import { getEntityTypeColor } from "./entityTypeColors";
+import { GraphCanvas, GraphCanvasHandle, GraphSizeMode } from "./GraphCanvas";
 
 export type KnowledgeGraphVariant = "preview" | "entity" | "full";
 
@@ -40,6 +41,12 @@ export function KnowledgeGraphPanel({
   const [isUsingFallback, setIsUsingFallback] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(entityId ?? null);
+  const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
+  const [sizeMode, setSizeMode] = useState<GraphSizeMode>("connections");
+  const [alwaysShowRelationshipLabels, setAlwaysShowRelationshipLabels] = useState(false);
+  const [fadeUnrelated, setFadeUnrelated] = useState(true);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isLegendOpen, setIsLegendOpen] = useState(false);
   const [sourceEntityId, setSourceEntityId] = useState("");
   const [targetEntityId, setTargetEntityId] = useState("");
   const [relationshipLabel, setRelationshipLabel] = useState("");
@@ -142,6 +149,12 @@ export function KnowledgeGraphPanel({
         (edge) => edge.source_entity_id === selectedNode.id || edge.target_entity_id === selectedNode.id,
       ).length
     : 0;
+  const legendEntries = useMemo(() => {
+    const orderedTypes = [...new Map(
+      graphData.nodes.map((node) => [node.entity_type_name, node]),
+    ).values()];
+    return orderedTypes.sort((left, right) => left.entity_type_name.localeCompare(right.entity_type_name));
+  }, [graphData.nodes]);
 
   function selectNode(nodeId: string | null) {
     setSelectedNodeId(nodeId);
@@ -171,6 +184,7 @@ export function KnowledgeGraphPanel({
       setRelationshipDescription("");
       setCreateMessageType("success");
       setCreateMessage("Relationship created. The graph has been refreshed.");
+      invalidateWorldGraphCache(worldId);
       setRefreshVersion((current) => current + 1);
     } catch (error) {
       setCreateMessageType("error");
@@ -199,11 +213,6 @@ export function KnowledgeGraphPanel({
               Open full graph →
             </button>
           )}
-          {variant !== "preview" && (
-            <button type="button" className="secondary-action" onClick={() => graphRef.current?.fit()}>
-              <Maximize2 size={15} /> Fit graph
-            </button>
-          )}
         </div>
       </div>
 
@@ -219,8 +228,83 @@ export function KnowledgeGraphPanel({
           nodes={scopedData.nodes}
           edges={scopedData.edges}
           selectedNodeId={selectedNodeId}
+          hoveredNodeId={hoveredNodeId}
+          onHoveredNodeChange={setHoveredNodeId}
           onNodeSelect={selectNode}
+          sizeMode={sizeMode}
+          alwaysShowRelationshipLabels={alwaysShowRelationshipLabels}
+          fadeUnrelated={fadeUnrelated}
         />
+        {scopedData.nodes.length > 0 && (
+          <>
+            <div className="knowledge-graph-toolbar" aria-label="Graph controls">
+              <button type="button" onClick={() => graphRef.current?.zoomIn()} aria-label="Zoom in"><Plus size={15} /></button>
+              <button type="button" onClick={() => graphRef.current?.zoomOut()} aria-label="Zoom out"><Minus size={15} /></button>
+              <button type="button" onClick={() => graphRef.current?.fit()} aria-label="Fit graph to view"><Maximize2 size={14} /></button>
+            </div>
+            <div className="knowledge-graph-settings-panel" data-open={isSettingsOpen}>
+              <button
+                type="button"
+                className="knowledge-graph-settings-toggle"
+                aria-expanded={isSettingsOpen}
+                onClick={() => setIsSettingsOpen((current) => !current)}
+              >
+                <SlidersHorizontal size={13} />
+                <span>Display settings</span>
+                <ChevronDown size={14} className={isSettingsOpen ? "open" : ""} />
+              </button>
+              {isSettingsOpen && (
+                <div className="knowledge-graph-settings-body">
+                  <div className="knowledge-graph-setting-group">
+                    <span>Node size</span>
+                    <div className="knowledge-graph-segmented">
+                      <button type="button" className={sizeMode === "connections" ? "selected" : ""} onClick={() => setSizeMode("connections")}>Connections</button>
+                      <button type="button" className={sizeMode === "uniform" ? "selected" : ""} onClick={() => setSizeMode("uniform")}>Uniform</button>
+                    </div>
+                  </div>
+                  <div className="knowledge-graph-setting-group toggles">
+                    <label>
+                      <input type="checkbox" checked={alwaysShowRelationshipLabels} onChange={(event) => setAlwaysShowRelationshipLabels(event.target.checked)} />
+                      <span>Always show relationship labels</span>
+                    </label>
+                    <label>
+                      <input type="checkbox" checked={fadeUnrelated} onChange={(event) => setFadeUnrelated(event.target.checked)} />
+                      <span>Fade unrelated entities</span>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </div>
+            {legendEntries.length > 0 && (
+              <div className="knowledge-graph-legend" data-open={isLegendOpen} aria-label="Entity type colour guide">
+                <button
+                  type="button"
+                  className="knowledge-graph-legend-toggle"
+                  aria-expanded={isLegendOpen}
+                  onClick={() => setIsLegendOpen((current) => !current)}
+                >
+                  <span className="knowledge-graph-legend-swatches" aria-hidden="true">
+                    {legendEntries.slice(0, 4).map((node) => (
+                      <span key={node.id} style={{ backgroundColor: getEntityTypeColor(node.entity_type_name, node.color) }} />
+                    ))}
+                  </span>
+                  <span>Entity types</span>
+                  <ChevronDown size={14} className={isLegendOpen ? "open" : ""} />
+                </button>
+                {isLegendOpen && (
+                  <div className="knowledge-graph-legend-body">
+                    {legendEntries.map((node) => (
+                      <div key={node.id} className="knowledge-graph-legend-item">
+                        <span className="knowledge-graph-legend-dot" style={{ backgroundColor: getEntityTypeColor(node.entity_type_name, node.color) }} />
+                        <span>{node.entity_type_name}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
         {(isLoading || loadError || !scopedData.nodes.length) && (
           <p className={`knowledge-graph-empty${loadError ? " error" : ""}`} role={loadError ? "alert" : undefined}>
             {isLoading
