@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import {
   Bell,
   BookOpen,
@@ -23,7 +21,6 @@ type DashboardProps = {
   worlds: World[];
   onSelectWorld: (world: World) => void;
   onSetActiveView: (view: View) => void;
-  onLogout: () => void;
 };
 
 const coverClasses = [
@@ -41,9 +38,7 @@ export function Dashboard({
   worlds,
   onSelectWorld,
   onSetActiveView,
-  onLogout,
 }: DashboardProps) {
-  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const cards = worlds.slice(0, 3);
 
   return (
@@ -73,9 +68,8 @@ export function Dashboard({
             <button
               className="dashboard-avatar"
               type="button"
-              aria-label="Open account menu"
-              aria-expanded={isAccountMenuOpen}
-              onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
+              aria-label="Open user profile"
+              onClick={() => onSetActiveView("profile")}
             >
               C
             </button>
@@ -88,13 +82,6 @@ export function Dashboard({
               aria-hidden="true"
             />
 
-            {isAccountMenuOpen && (
-              <div className="dashboard-account-menu">
-                <button type="button" onClick={onLogout}>
-                  Log out
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </header>

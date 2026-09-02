@@ -1,6 +1,8 @@
 @import "./styles/base.css";
 @import "./styles/sidebar.css";
+@import "./styles/profile.css";
 @import "./styles/dashboard.css";
+@import "./styles/notifications.css";
 @import "./styles/worlds.css";
 @import "./styles/modal.css";
 @import "./styles/responsive.css";
