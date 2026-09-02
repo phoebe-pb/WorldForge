@@ -6,8 +6,32 @@ import {
   WorldGraph,
 } from "../types";
 
+const WORLD_GRAPH_CACHE_TTL_MS = 60_000;
+const worldGraphCache = new Map<string, { expiresAt: number; data: WorldGraph }>();
+
 export function getWorldGraph(api: ApiClient, worldId: string) {
-  return api<WorldGraph>(`/worlds/${worldId}/graph`);
+  const cached = worldGraphCache.get(worldId);
+
+  if (cached && cached.expiresAt > Date.now()) {
+    return Promise.resolve(cached.data);
+  }
+
+  return api<WorldGraph>(`/worlds/${worldId}/graph`).then((data) => {
+    worldGraphCache.set(worldId, {
+      expiresAt: Date.now() + WORLD_GRAPH_CACHE_TTL_MS,
+      data,
+    });
+    return data;
+  });
+}
+
+export function invalidateWorldGraphCache(worldId?: string) {
+  if (!worldId) {
+    worldGraphCache.clear();
+    return;
+  }
+
+  worldGraphCache.delete(worldId);
 }
 
 export function listWorldRelationships(api: ApiClient, worldId: string) {
