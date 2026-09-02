@@ -27,6 +27,7 @@ import {
 import { getPasswordError, parseEmailList } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
+import { UserProfile } from "./views/UserProfile";
 import { WorldManagement } from "./views/WorldManagement";
 import { WorldWorkspace as WorldWorkspaceView } from "./views/WorldWorkspace";
 import "./styles.css";
@@ -655,7 +656,16 @@ function App() {
             worlds={worlds}
             onSelectWorld={openWorld}
             onSetActiveView={setActiveView}
-            onLogout={logout}
+          />
+        )}
+        {activeView === "profile" && (
+          <UserProfile
+            collaboratorCount={collaboratorCount}
+            ownedWorldCount={ownedWorldCount}
+            worlds={worlds}
+            onCreateWorld={() => setCreateWorldRequestKey((key) => key + 1)}
+            onOpenWorld={openWorld}
+            onSetActiveView={setActiveView}
           />
         )}
         {activeView === "worlds" && (
@@ -690,6 +700,7 @@ function App() {
             onMarkRead={markNotificationRead}
             onRespondInvitation={respondInvitation}
             onReviewEditorRequest={reviewEditorRequest}
+            onSetActiveView={setActiveView}
           />
         )}
         {activeView === "settings" && (
