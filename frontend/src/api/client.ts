@@ -27,7 +27,7 @@ export async function requestApi<T = unknown>(
       ...options,
       signal: options.signal ?? controller.signal,
       headers: {
-        "Content-Type": "application/json",
+        ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...options.headers,
       },
@@ -51,4 +51,42 @@ export async function requestApi<T = unknown>(
   }
   if (response.status === 204) return null as T;
   return response.json() as Promise<T>;
+}
+
+export async function requestApiBlob(
+  path: string,
+  token: string,
+  options: RequestInit = {},
+  onUnauthorized?: (message: string) => void,
+) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: options.signal ?? controller.signal,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(`The image request for ${path} timed out.`);
+    }
+    throw new Error(`Could not load the requested image resource.`);
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      const sessionMessage = "Your session has expired. Please log in again.";
+      onUnauthorized?.(sessionMessage);
+      throw new Error(sessionMessage);
+    }
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(formatApiError(detail.detail, response.statusText));
+  }
+  return response.blob();
 }

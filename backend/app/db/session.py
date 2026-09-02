@@ -66,6 +66,10 @@ def ensure_schema_columns() -> None:
                 connection.execute(
                     text("ALTER TABLE entity_type_templates ADD COLUMN color VARCHAR(32)")
                 )
+            if "display_size" not in template_columns:
+                connection.execute(
+                    text("ALTER TABLE entity_type_templates ADD COLUMN display_size INTEGER DEFAULT 24")
+                )
 
         if "world_entity_types" in table_names:
             entity_type_columns = {
@@ -75,6 +79,27 @@ def ensure_schema_columns() -> None:
                 connection.execute(
                     text("ALTER TABLE world_entity_types ADD COLUMN color VARCHAR(32)")
                 )
+            if "display_size" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN display_size INTEGER")
+                )
+
+        if "entity_resources" in table_names:
+            resource_columns = {
+                column["name"] for column in inspector.get_columns("entity_resources")
+            }
+            resource_definitions = {
+                "original_filename": "VARCHAR(255)",
+                "mime_type": "VARCHAR(100)",
+                "file_size": "INTEGER",
+                "content_bytes": "BYTEA" if engine.dialect.name == "postgresql" else "BLOB",
+                "is_profile_image": "BOOLEAN NOT NULL DEFAULT FALSE",
+            }
+            for column_name, column_type in resource_definitions.items():
+                if column_name not in resource_columns:
+                    connection.execute(
+                        text(f"ALTER TABLE entity_resources ADD COLUMN {column_name} {column_type}")
+                    )
 
 
 def get_db() -> Generator:

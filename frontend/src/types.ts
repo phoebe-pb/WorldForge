@@ -18,9 +18,19 @@ export type World = {
 
 export type EntityType = {
   id: string;
+  world_id: string;
   name: string;
   type_kind: "predefined" | "custom";
+  description: string;
+  field_schema: Record<string, {
+    display_name: string;
+    data_type: "text";
+    required: boolean;
+    display_order: number;
+    options?: { placeholder?: string } | null;
+  }>;
   color: string;
+  display_size: number;
 };
 
 export type Entity = {
@@ -32,6 +42,34 @@ export type Entity = {
   body: string;
   attributes: Record<string, unknown>;
   current_version: number;
+  created_by_name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EntityResource = {
+  id: string;
+  entity_id: string;
+  resource_url: string;
+  title?: string | null;
+  caption?: string | null;
+  original_filename?: string | null;
+  mime_type?: string | null;
+  file_size?: number | null;
+  is_profile_image: boolean;
+  display_order: number;
+  created_at: string;
+};
+
+export type EntityVersion = {
+  id: string;
+  entity_id: string;
+  version_no: number;
+  snapshot: Record<string, unknown>;
+  action_type: string;
+  commit_source: string;
+  saved_by_name: string;
+  saved_at: string;
 };
 
 export type Relationship = {
@@ -68,6 +106,7 @@ export type GraphNode = {
   entity_type_id: string;
   entity_type_name: string;
   color?: string;
+  display_size?: number;
 };
 
 export type GraphEdge = {
@@ -91,6 +130,7 @@ export type NavItem = {
 };
 
 export type ApiClient = <T = unknown>(path: string, options?: RequestInit) => Promise<T>;
+export type BinaryApiClient = (path: string, options?: RequestInit) => Promise<Blob>;
 
 export type WorldAccess = {
   visibility: WorldVisibility;

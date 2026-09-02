@@ -2,7 +2,7 @@ import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from 
 import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
-import { requestApi } from "./api/client";
+import { requestApi, requestApiBlob } from "./api/client";
 import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
@@ -30,6 +30,16 @@ import { Notifications } from "./views/Notifications";
 import { UserProfile } from "./views/UserProfile";
 import { WorldManagement } from "./views/WorldManagement";
 import { WorldWorkspace as WorldWorkspaceView } from "./views/WorldWorkspace";
+
+function attributesFromForm(data: FormData): Record<string, string> {
+  const attributes: Record<string, string> = {};
+  data.forEach((value, key) => {
+    if (!key.startsWith("attribute.")) return;
+    const textValue = String(value).trim();
+    if (textValue) attributes[key.slice("attribute.".length)] = textValue;
+  });
+  return attributes;
+}
 import "./styles.css";
 
 const KnowledgeGraph = lazy(() =>
@@ -43,6 +53,7 @@ function App() {
   const [worlds, setWorlds] = useState<World[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
+  const [canCreateGraphRelationships, setCanCreateGraphRelationships] = useState(false);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
@@ -109,6 +120,10 @@ function App() {
 
   async function api<T = unknown>(path: string, options: RequestInit = {}) {
     return requestApi<T>(path, token, options, clearSession);
+  }
+
+  async function binaryApi(path: string, options: RequestInit = {}) {
+    return requestApiBlob(path, token, options, clearSession);
   }
 
 
@@ -283,6 +298,7 @@ function App() {
 
   async function openKnowledgeGraph(world: World) {
     await loadWorldDetails(world);
+    setCanCreateGraphRelationships(world.role === "owner" || world.role === "co_owner" || world.role === "editor");
     setActiveView("graph");
   }
 
@@ -382,38 +398,61 @@ function App() {
     }
   }
 
-  async function createEntity(event: FormEvent<HTMLFormElement>) {
+  async function uploadEntityImage(entityId: string, image: File | null | undefined) {
+    if (!image || !image.size) return "";
+    try {
+      const upload = new FormData();
+      upload.append("file", image);
+      upload.append("title", image.name);
+      upload.append("is_profile_image", "true");
+      await api(`/entities/${entityId}/resources`, { method: "POST", body: upload });
+      return "";
+    } catch (error) {
+      return error instanceof Error ? error.message : "the image could not be uploaded";
+    }
+  }
+
+  async function createEntity(event: FormEvent<HTMLFormElement>, image?: File | null): Promise<Entity | null> {
     event.preventDefault();
     const form = event.currentTarget;
-    if (!selectedWorld || !entityTypes[0]) return;
+    if (!selectedWorld || !entityTypes[0]) return null;
     const data = new FormData(form);
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      const entityTypeId = String(data.get("entity_type_id"));
+      const selectedType = entityTypes.find((type) => type.id === entityTypeId);
       const entity = await api<Entity>("/entities", {
         method: "POST",
         body: JSON.stringify({
           world_id: selectedWorld.id,
-          entity_type_id: String(data.get("entity_type_id")),
+          entity_type_id: entityTypeId,
           name: String(data.get("name")),
-          summary: String(data.get("summary")),
-          body: String(data.get("body")),
+          summary: String(data.get("summary") || ""),
+          body: "",
+          attributes: selectedType?.type_kind === "custom" ? {} : attributesFromForm(data),
         }),
       });
+      const imageError = await uploadEntityImage(entity.id, image);
       form.reset();
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => [entity, ...current]);
-      showWorkspaceMessage(`Added entity "${entity.name}".`);
+      showWorkspaceMessage(
+        imageError ? `Added entity "${entity.name}", but ${imageError}` : `Added entity "${entity.name}".`,
+        imageError ? "error" : "success",
+      );
+      return entity;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity", "error");
+      return null;
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function updateEntity(event: FormEvent<HTMLFormElement>, entity: Entity) {
+  async function updateEntity(event: FormEvent<HTMLFormElement>, entity: Entity, image?: File | null): Promise<Entity | null> {
     event.preventDefault();
-    if (!selectedWorld || selectedWorld.role === "viewer") return;
+    if (!selectedWorld || selectedWorld.role === "viewer") return null;
     const data = new FormData(event.currentTarget);
     const entityTypeId = String(data.get("entity_type_id"));
     const selectedType = entityTypes.find((type) => type.id === entityTypeId);
@@ -427,25 +466,86 @@ function App() {
           entity_type_id: entityTypeId,
           name: String(data.get("name")),
           summary: String(data.get("summary") || ""),
-          body: isCustomType ? "" : String(data.get("body") || ""),
-          attributes: isCustomType ? {} : entity.attributes,
+          body: "",
+          attributes: isCustomType ? {} : attributesFromForm(data),
         }),
       });
+      const imageError = await uploadEntityImage(entity.id, image);
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => current.map((item) => (item.id === updatedEntity.id ? updatedEntity : item)));
       setEditingEntity(updatedEntity);
-      showWorkspaceMessage(`Updated entity "${updatedEntity.name}".`);
+      showWorkspaceMessage(
+        imageError ? `Updated entity "${updatedEntity.name}", but ${imageError}` : `Updated entity "${updatedEntity.name}".`,
+        imageError ? "error" : "success",
+      );
+      return updatedEntity;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not update entity", "error");
+      return null;
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function deleteEntity(entity: Entity) {
-    if (!selectedWorld || selectedWorld.role === "viewer") return;
+  async function updateEntityInline(event: FormEvent<HTMLFormElement>, entity: Entity, image?: File | null) {
+    const updated = await updateEntity(event, entity, image);
+    if (updated) setEditingEntity(null);
+    return updated;
+  }
+
+  async function createEntityType(payload: { name: string; color: string; display_size: number }) {
+    if (!selectedWorld || (selectedWorld.role !== "owner" && selectedWorld.role !== "co_owner")) return null;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      const entityType = await api<EntityType>(`/worlds/${selectedWorld.id}/entity-types`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      delete worldWorkspaceCacheRef.current[selectedWorld.id];
+      setEntityTypes((current) => [...current, entityType]);
+      showWorkspaceMessage(`Created entity type "${entityType.name}".`);
+      return entityType;
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity type", "error");
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function duplicateEntity(entity: Entity): Promise<Entity | null> {
+    if (!selectedWorld || selectedWorld.role === "viewer") return null;
+    try {
+      setIsSubmitting(true);
+      setWorkspaceMessage("");
+      const duplicate = await api<Entity>("/entities", {
+        method: "POST",
+        body: JSON.stringify({
+          world_id: entity.world_id,
+          entity_type_id: entity.entity_type_id,
+          name: `${entity.name} copy`,
+          summary: entity.summary,
+          body: entity.body,
+          attributes: entity.attributes,
+        }),
+      });
+      delete worldWorkspaceCacheRef.current[selectedWorld.id];
+      setEntities((current) => [duplicate, ...current]);
+      showWorkspaceMessage(`Duplicated entity "${entity.name}".`);
+      return duplicate;
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not duplicate entity", "error");
+      return null;
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function deleteEntity(entity: Entity): Promise<boolean> {
+    if (!selectedWorld || selectedWorld.role === "viewer") return false;
     const confirmed = window.confirm(`Delete entity "${entity.name}"? This cannot be undone.`);
-    if (!confirmed) return;
+    if (!confirmed) return false;
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
@@ -454,8 +554,10 @@ function App() {
       setEntities((current) => current.filter((item) => item.id !== entity.id));
       setEditingEntity(null);
       showWorkspaceMessage(`Deleted entity "${entity.name}".`);
+      return true;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not delete entity", "error");
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -713,17 +815,24 @@ function App() {
         {activeView === "world" && selectedWorld && (
           <WorldWorkspaceView
             api={api}
+            binaryApi={binaryApi}
             world={selectedWorld}
             entities={entities}
             entityTypes={entityTypes}
             isLoading={isWorldLoading}
             onCreateEntity={createEntity}
-            onOpenEntity={setEditingEntity}
+            onCreateEntityType={createEntityType}
+            onUpdateEntity={updateEntityInline}
+            onDeleteEntity={deleteEntity}
+            onDuplicateEntity={duplicateEntity}
             onRefresh={() => {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
             onBackToWorlds={() => setActiveView("worlds")}
-            onOpenFullGraph={() => setActiveView("graph")}
+            onOpenFullGraph={(canEdit) => {
+              setCanCreateGraphRelationships(canEdit);
+              setActiveView("graph");
+            }}
             onOpenAccessSettings={openAccessSettings}
           />
         )}
@@ -732,7 +841,7 @@ function App() {
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
             <KnowledgeGraph
               api={api}
-              canCreateRelationships={selectedWorld?.role === "owner"}
+              canCreateRelationships={canCreateGraphRelationships}
               worldId={selectedWorld?.id}
               worldName={selectedWorld?.name}
             />

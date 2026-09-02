@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.session import SessionLocal, init_db
 from app.models import (
     CommitSource,
+    DEFAULT_WORLD_ENTITY_TYPE_KEYS,
     Entity,
     EntityRelationship,
     EntityType,
@@ -161,7 +162,11 @@ def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAUL
     else:
         db.add(WorldMember(world_id=world.id, user_id=owner.id, role=WorldRole.OWNER))
 
-    templates = db.query(EntityTypeTemplate).all()
+    templates = (
+        db.query(EntityTypeTemplate)
+        .filter(EntityTypeTemplate.key.in_(DEFAULT_WORLD_ENTITY_TYPE_KEYS))
+        .all()
+    )
     types_by_name: dict[str, EntityType] = {}
     for template in templates:
         entity_type = (
@@ -181,21 +186,24 @@ def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAUL
             db.flush()
         types_by_name[entity_type.name] = entity_type
 
-    spell_type = (
-        db.query(EntityType)
-        .filter(EntityType.world_id == world.id, EntityType.name == "Spell")
-        .first()
-    )
-    if not spell_type:
-        spell_type = EntityType(
-            world_id=world.id,
-            name="Spell",
-            type_kind=EntityTypeKind.CUSTOM,
-            created_by_id=owner.id,
+    predefined_names = {template.display_name for template in templates}
+    custom_names = {type_name for _, type_name, _ in ENTITY_FIXTURES} - predefined_names
+    for custom_name in custom_names:
+        custom_type = (
+            db.query(EntityType)
+            .filter(EntityType.world_id == world.id, EntityType.name == custom_name)
+            .first()
         )
-        db.add(spell_type)
-        db.flush()
-    types_by_name[spell_type.name] = spell_type
+        if not custom_type:
+            custom_type = EntityType(
+                world_id=world.id,
+                name=custom_name,
+                type_kind=EntityTypeKind.CUSTOM,
+                created_by_id=owner.id,
+            )
+            db.add(custom_type)
+            db.flush()
+        types_by_name[custom_type.name] = custom_type
 
     entities_by_name: dict[str, Entity] = {}
     for name, type_name, summary in ENTITY_FIXTURES:
