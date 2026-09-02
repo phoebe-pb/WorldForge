@@ -1,9 +1,9 @@
-import { FormEvent, lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, Search, Settings, Users, X } from "lucide-react";
-import { createRelationship, deleteRelationship, listWorldRelationships, updateRelationship } from "../api/relationships";
+import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { createRelationship, deleteRelationship, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
 import { getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
-import { ApiClient, Entity, EntityType, GraphNode, Relationship, World } from "../types";
+import { ApiClient, BinaryApiClient, Entity, EntityResource, EntityType, EntityVersion, GraphNode, Relationship, World } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -11,26 +11,56 @@ const KnowledgeGraphPanel = lazy(() =>
 
 type Props = {
   api: ApiClient;
+  binaryApi: BinaryApiClient;
   world: World;
   entities: Entity[];
   entityTypes: EntityType[];
   isLoading: boolean;
   onRefresh: () => void;
-  onCreateEntity: (event: FormEvent<HTMLFormElement>) => void;
-  onOpenEntity: (entity: Entity) => void;
+  onCreateEntity: (event: FormEvent<HTMLFormElement>, image?: File | null) => Promise<Entity | null>;
+  onUpdateEntity: (event: FormEvent<HTMLFormElement>, entity: Entity, image?: File | null) => Promise<Entity | null>;
+  onCreateEntityType: (payload: { name: string; color: string; display_size: number }) => Promise<EntityType | null>;
+  onDeleteEntity: (entity: Entity) => Promise<boolean>;
+  onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
   onBackToWorlds: () => void;
-  onOpenFullGraph: () => void;
+  onOpenFullGraph: (canEdit: boolean) => void;
   onOpenAccessSettings: (world: World) => void;
 };
 
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "settings";
+type WorkspaceMode = "viewer" | "editor" | "owner";
+type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
+type EntityDetailTab = "overview" | "relationships" | "history" | "resources";
 
-export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onOpenEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
+function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
+  if (role === "owner" || role === "co_owner") return "owner";
+  if (role === "editor") return "editor";
+  return "viewer";
+}
+
+export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
-  const [mode, setMode] = useState<"editor" | "viewer">(world.role === "viewer" ? "viewer" : "editor");
+  const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
   const [overviewMode, setOverviewMode] = useState<"graph" | "list">("graph");
-  const [showCreateEntity, setShowCreateEntity] = useState(false);
+  const [entityPanelMode, setEntityPanelMode] = useState<EntityPanelMode>("closed");
+  const [entityDetailTab, setEntityDetailTab] = useState<EntityDetailTab>("overview");
+  const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
+  const [selectedEntityTypeId, setSelectedEntityTypeId] = useState("");
+  const [entityDetailRelationships, setEntityDetailRelationships] = useState<Relationship[]>([]);
+  const [entityVersions, setEntityVersions] = useState<EntityVersion[]>([]);
+  const [entityResources, setEntityResources] = useState<EntityResource[]>([]);
+  const [resourceUrls, setResourceUrls] = useState<Record<string, string>>({});
+  const resourceUrlsRef = useRef<Record<string, string>>({});
+  const entityDetailRequestRef = useRef(0);
+  const [entityDetailLoading, setEntityDetailLoading] = useState(false);
+  const [entityDetailMessage, setEntityDetailMessage] = useState("");
+  const [previewResourceId, setPreviewResourceId] = useState<string | null>(null);
+  const [pendingImage, setPendingImage] = useState<File | null>(null);
+  const [imageDragActive, setImageDragActive] = useState(false);
+  const [customTypeColor, setCustomTypeColor] = useState("#6F8F7D");
+  const [customTypeSize, setCustomTypeSize] = useState(28);
+  const [customTypeMessage, setCustomTypeMessage] = useState("");
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const [relationshipSearch, setRelationshipSearch] = useState("");
   const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
@@ -45,8 +75,48 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
     if (!q) return entities;
-    return entities.filter(e => e.name.toLowerCase().includes(q) || e.summary.toLowerCase().includes(q));
-  }, [entities, entitySearch]);
+    return entities.filter(entity => {
+      const typeName = entityTypes.find(type => type.id === entity.entity_type_id)?.name ?? "";
+      return [entity.name, entity.summary, typeName, ...Object.values(entity.attributes).map(String)]
+        .some(value => value.toLowerCase().includes(q));
+    });
+  }, [entities, entitySearch, entityTypes]);
+
+  const orderedEntityTypes = useMemo(() => {
+    const predefinedOrder = new Map(["Character", "Location", "Faction", "Organisation"].map((name, index) => [name, index]));
+    return [...entityTypes].sort((left, right) => {
+      const leftOrder = predefinedOrder.get(left.name) ?? 100;
+      const rightOrder = predefinedOrder.get(right.name) ?? 100;
+      return leftOrder - rightOrder || left.name.localeCompare(right.name);
+    });
+  }, [entityTypes]);
+  const selectedEntity = useMemo(
+    () => entities.find(entity => entity.id === selectedEntityId) ?? null,
+    [entities, selectedEntityId],
+  );
+  const selectedEntityType = useMemo(
+    () => entityTypes.find(type => type.id === selectedEntityTypeId),
+    [entityTypes, selectedEntityTypeId],
+  );
+  const selectedAttributeFields = useMemo(
+    () => Object.entries(selectedEntityType?.field_schema ?? {})
+      .filter(([key]) => key !== "name" && key !== "summary")
+      .sort(([, left], [, right]) => left.display_order - right.display_order),
+    [selectedEntityType],
+  );
+  const profileResource = entityResources.find(resource => resource.is_profile_image) ?? null;
+  const previewResource = entityResources.find(resource => resource.id === previewResourceId) ?? null;
+  const canEditContent = mode === "editor" || mode === "owner";
+  const canUseOwnerFeatures = mode === "owner";
+  const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
+  const availableModes: WorkspaceMode[] = world.role === "owner" || world.role === "co_owner"
+    ? ["viewer", "editor", "owner"]
+    : world.role === "editor"
+      ? ["viewer", "editor"]
+      : ["viewer"];
+  const predefinedSizeTypes = ["Character", "Organisation", "Faction", "Location"]
+    .map(name => entityTypes.find(type => type.type_kind === "predefined" && type.name === name))
+    .filter((type): type is EntityType => Boolean(type));
 
   const entityNames = useMemo(() => new Map(entities.map(entity => [entity.id, entity.name])), [entities]);
   const filteredRelationships = useMemo(() => {
@@ -61,14 +131,29 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
   }, [activeTab]);
 
   useEffect(() => {
+    if (!selectedEntityTypeId && orderedEntityTypes[0]) setSelectedEntityTypeId(orderedEntityTypes[0].id);
+  }, [orderedEntityTypes, selectedEntityTypeId]);
+
+  useEffect(() => {
+    setMode(defaultWorkspaceMode(world.role));
     setActiveTab("overview");
     setOverviewMode("graph");
     setRelationships([]);
+    setEntityPanelMode("closed");
+    setEntityDetailTab("overview");
+    setSelectedEntityId(null);
+    setSelectedEntityTypeId("");
+    setEntityResources([]);
+    setEntityVersions([]);
+    setEntityDetailRelationships([]);
+    replaceResourceUrls({});
     setSelectedRelationship(null);
+    setShowRelationshipForm(false);
+    setEditingRelationship(null);
     setSelectedGraphNode(
       WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
     );
-  }, [world.id]);
+  }, [world.id, world.role]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
@@ -79,10 +164,182 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
     { id: "requests", label: "Pull Request", icon: GitPullRequest },
     { id: "settings", label: "Settings", icon: Settings },
   ];
+  const visibleTabs = tabs.filter(tab => {
+    if (mode === "viewer") return ["overview", "entities", "relationships"].includes(tab.id);
+    if (mode === "editor") return !["requests", "settings"].includes(tab.id);
+    return true;
+  });
 
-  function handleCreateEntity(event: FormEvent<HTMLFormElement>) {
-    onCreateEntity(event);
-    setShowCreateEntity(false);
+  const pendingImageUrl = useMemo(
+    () => pendingImage ? URL.createObjectURL(pendingImage) : "",
+    [pendingImage],
+  );
+
+  useEffect(() => () => {
+    if (pendingImageUrl) URL.revokeObjectURL(pendingImageUrl);
+  }, [pendingImageUrl]);
+
+  useEffect(() => () => {
+    Object.values(resourceUrlsRef.current).forEach(url => URL.revokeObjectURL(url));
+  }, []);
+
+  function replaceResourceUrls(nextUrls: Record<string, string>) {
+    Object.values(resourceUrlsRef.current).forEach(url => URL.revokeObjectURL(url));
+    resourceUrlsRef.current = nextUrls;
+    setResourceUrls(nextUrls);
+  }
+
+  async function loadEntityDetail(entityId: string) {
+    const requestId = entityDetailRequestRef.current + 1;
+    entityDetailRequestRef.current = requestId;
+    setEntityDetailLoading(true);
+    setEntityDetailMessage("");
+    try {
+      const [related, versions, resources] = await Promise.all([
+        listEntityRelationships(api, entityId),
+        api<EntityVersion[]>(`/entities/${entityId}/versions`),
+        api<EntityResource[]>(`/entities/${entityId}/resources`),
+      ]);
+      const loadedUrls = await Promise.all(resources.map(async resource => {
+        try {
+          const blob = await binaryApi(resource.resource_url);
+          return [resource.id, URL.createObjectURL(blob)] as const;
+        } catch {
+          return null;
+        }
+      }));
+      if (requestId !== entityDetailRequestRef.current) {
+        loadedUrls.forEach(item => item && URL.revokeObjectURL(item[1]));
+        return;
+      }
+      setEntityDetailRelationships(related);
+      setEntityVersions(versions);
+      setEntityResources(resources);
+      replaceResourceUrls(Object.fromEntries(loadedUrls.filter((item): item is readonly [string, string] => Boolean(item))));
+      setPreviewResourceId(current => current && resources.some(item => item.id === current) ? current : resources[0]?.id ?? null);
+    } catch (error) {
+      if (requestId === entityDetailRequestRef.current) {
+        setEntityDetailMessage(error instanceof Error ? error.message : "Could not load entity details.");
+      }
+    } finally {
+      if (requestId === entityDetailRequestRef.current) setEntityDetailLoading(false);
+    }
+  }
+
+  async function handleEntitySubmit(event: FormEvent<HTMLFormElement>) {
+    const saved = entityPanelMode === "edit" && selectedEntity
+      ? await onUpdateEntity(event, selectedEntity, pendingImage)
+      : await onCreateEntity(event, pendingImage);
+    if (!saved) return;
+    setSelectedEntityId(saved.id);
+    setSelectedEntityTypeId(saved.entity_type_id);
+    setPendingImage(null);
+    setEntityPanelMode("detail");
+    setEntityDetailTab("overview");
+    await loadEntityDetail(saved.id);
+  }
+
+  function openEntityDetail(entity: Entity) {
+    setSelectedEntityId(entity.id);
+    setSelectedEntityTypeId(entity.entity_type_id);
+    setEntityPanelMode("detail");
+    setEntityDetailTab("overview");
+    setPendingImage(null);
+    void loadEntityDetail(entity.id);
+  }
+
+  function openEntityEditor(entity: Entity) {
+    setSelectedEntityId(entity.id);
+    setSelectedEntityTypeId(entity.entity_type_id);
+    setPendingImage(null);
+    setEntityPanelMode("edit");
+  }
+
+  function openNewEntityEditor() {
+    setSelectedEntityId(null);
+    setEntityPanelMode("create");
+    setSelectedEntityTypeId(orderedEntityTypes[0]?.id ?? "");
+    setPendingImage(null);
+  }
+
+  async function removeSelectedEntity() {
+    if (!selectedEntity) return;
+    const deleted = await onDeleteEntity(selectedEntity);
+    if (deleted) closeEntityPanel();
+  }
+
+  function closeEntityPanel() {
+    entityDetailRequestRef.current += 1;
+    setSelectedEntityId(null);
+    setEntityPanelMode("closed");
+    setPendingImage(null);
+    setEntityDetailMessage("");
+    setEntityResources([]);
+    setEntityVersions([]);
+    setEntityDetailRelationships([]);
+    replaceResourceUrls({});
+  }
+
+  function chooseEntityImage(file?: File) {
+    setEntityDetailMessage("");
+    if (!file) return;
+    if (!["image/png", "image/jpeg"].includes(file.type)) {
+      setEntityDetailMessage("Choose a PNG or JPG image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setEntityDetailMessage("Images must be 5 MB or smaller.");
+      return;
+    }
+    setPendingImage(file);
+  }
+
+  function handleImageDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setImageDragActive(false);
+    chooseEntityImage(event.dataTransfer.files[0]);
+  }
+
+  async function downloadResource(resource: EntityResource) {
+    try {
+      const blob = await binaryApi(`${resource.resource_url}?download=true`);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = resource.original_filename || resource.title || "entity-image";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setEntityDetailMessage(error instanceof Error ? error.message : "Could not download the image.");
+    }
+  }
+
+  async function duplicateSelectedEntity() {
+    if (!selectedEntity) return;
+    const duplicate = await onDuplicateEntity(selectedEntity);
+    if (!duplicate) return;
+    setSelectedEntityId(duplicate.id);
+    setSelectedEntityTypeId(duplicate.entity_type_id);
+    setEntityPanelMode("detail");
+    await loadEntityDetail(duplicate.id);
+  }
+
+  async function handleCreateEntityType(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setCustomTypeMessage("");
+    const created = await onCreateEntityType({
+      name: String(data.get("name") || "").trim(),
+      color: customTypeColor,
+      display_size: customTypeSize,
+    });
+    if (!created) return;
+    setSelectedEntityTypeId(created.id);
+    setCustomTypeMessage(`Created ${created.name}. It is now available when creating or editing entities.`);
+    window.setTimeout(() => {
+      setEntityPanelMode("create");
+      setCustomTypeMessage("");
+    }, 700);
   }
 
   async function loadRelationships() {
@@ -111,8 +368,10 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
     try {
-      if (editingRelationship) await updateRelationship(api, editingRelationship.id, payload);
-      else await createRelationship(api, { world_id: world.id, ...payload });
+      const saved = editingRelationship
+        ? await updateRelationship(api, editingRelationship.id, payload)
+        : await createRelationship(api, { world_id: world.id, ...payload });
+      setSelectedRelationship(saved);
       setShowRelationshipForm(false);
       setEditingRelationship(null);
       await loadRelationships();
@@ -120,6 +379,12 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
       setRelationshipMessage(error instanceof Error ? error.message : "Could not save the relationship.");
       setIsRelationshipLoading(false);
     }
+  }
+
+  function closeRelationshipEditor() {
+    setShowRelationshipForm(false);
+    setEditingRelationship(null);
+    setRelationshipMessage("");
   }
 
   async function handleRemoveRelationship() {
@@ -158,6 +423,28 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   }
 
+  function formatEntityDate(value?: string) {
+    if (!value) return "Recently";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? "Recently" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  }
+
+  function handleWorkspaceModeChange(nextMode: WorkspaceMode) {
+    if (!availableModes.includes(nextMode)) return;
+    setMode(nextMode);
+
+    const tabRemainsVisible = nextMode === "owner"
+      || (nextMode === "editor" && !["requests", "settings"].includes(activeTab))
+      || (nextMode === "viewer" && ["overview", "entities", "relationships"].includes(activeTab));
+    if (!tabRemainsVisible) setActiveTab("overview");
+
+    if (nextMode !== "owner" && entityPanelMode === "new-type") closeEntityPanel();
+    if (nextMode === "viewer") {
+      closeEntityPanel();
+      closeRelationshipEditor();
+    }
+  }
+
   return (
     <div className="world-workspace">
       <header className="world-workspace-header">
@@ -182,9 +469,8 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
         <label className="world-mode-select">
           <span>You are currently in:</span>
           <div>
-            <select value={mode} onChange={e => setMode(e.target.value as "editor" | "viewer")} disabled={world.role === "viewer"}>
-              {world.role !== "viewer" && <option value="editor">Editor Mode</option>}
-              <option value="viewer">Viewer Mode</option>
+            <select value={mode} onChange={event => handleWorkspaceModeChange(event.target.value as WorkspaceMode)} disabled={availableModes.length === 1}>
+              {availableModes.map(availableMode => <option key={availableMode} value={availableMode}>{availableMode[0].toUpperCase() + availableMode.slice(1)} Mode</option>)}
             </select>
             <ChevronDown size={16}/>
           </div>
@@ -192,7 +478,7 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
       </header>
 
       <nav className="world-tab-nav">
-        {tabs.map(tab => {
+        {visibleTabs.map(tab => {
           const Icon = tab.icon;
           return (
             <button key={tab.id} type="button" className={activeTab === tab.id ? "active" : ""} onClick={() => setActiveTab(tab.id)}>
@@ -247,12 +533,12 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
                   </div>
                 )}
                 <div className="world-graph-actions">
-                  {mode === "editor" && (
-                    <button className="world-primary-outline" type="button" onClick={() => setActiveTab("entities")}>
+                  {canEditContent && (
+                    <button className="world-primary-outline" type="button" onClick={() => { setActiveTab("entities"); openNewEntityEditor(); }}>
                       <Plus size={16}/>New Entity
                     </button>
                   )}
-                  <button className="world-primary-outline" type="button" onClick={onOpenFullGraph}>
+                  <button className="world-primary-outline" type="button" onClick={() => onOpenFullGraph(canEditContent)}>
                     <Network size={16}/>Open full graph →
                   </button>
                 </div>
@@ -287,7 +573,7 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
                       <h3>Description</h3>
                       <p>{selectedGraphNode.summary || "No description has been added yet."}</p>
                     </section>
-                    {mode === "editor" && (
+                    {canEditContent && (
                       <div className="world-entity-inspector-actions">
                         <button type="button" disabled title="Available when entity editing is connected">Edit</button>
                         <button type="button" disabled title="Available when entity editing is connected">Duplicate</button>
@@ -306,39 +592,169 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
         )}
 
         {activeTab === "entities" && (
-          <section>
+          <section className="entities-page">
             <div className="world-section-heading">
-              <div><h2>Entities</h2><p>Browse the entities already stored in this world.</p></div>
-              {mode === "editor" && <button className="world-primary-button" type="button" onClick={() => setShowCreateEntity((visible) => !visible)}><Plus size={16}/>{showCreateEntity ? "Cancel" : "New Entity"}</button>}
+              <div><h2>Entities</h2><p>Create, search, and maintain the entities stored in this world.</p></div>
+              {canEditContent && <div className="entity-heading-actions">
+                {canManageEntityTypes && <button className="world-primary-outline" type="button" onClick={() => { closeEntityPanel(); setEntityPanelMode("new-type"); }}><Plus size={16}/>New Type</button>}
+                <button className="world-primary-button" type="button" onClick={openNewEntityEditor}><Plus size={16}/>New Entity</button>
+              </div>}
             </div>
 
-            {mode === "editor" && showCreateEntity && (
-              <form className="workspace-entity-form" onSubmit={handleCreateEntity}>
-                <select name="entity_type_id" aria-label="Entity type" required>
-                  {entityTypes.map((entityType) => <option key={entityType.id} value={entityType.id}>{entityType.name}</option>)}
-                </select>
-                <input name="name" placeholder="Entity name" required />
-                <input name="summary" placeholder="Short summary" />
-                <textarea name="body" placeholder="Lore, notes, history, constraints" />
-                <button className="world-primary-button" type="submit"><Plus size={16}/>Add Entity</button>
+            {entityPanelMode === "new-type" ? (
+              <form className="entity-type-builder" onSubmit={handleCreateEntityType}>
+                <div className="entity-type-builder-heading">
+                  <div><span>Custom entity type</span><h3>Create a New Type</h3><p>Custom types contain Name and Summary fields. Choose how their nodes will initially appear in the knowledge graph.</p></div>
+                  <button type="button" onClick={closeEntityPanel} aria-label="Close new type panel"><X size={18}/></button>
+                </div>
+                <div className="entity-type-builder-grid">
+                  <section className="entity-type-builder-fields">
+                    <label>Type name *<input name="name" placeholder="e.g. Artefact" maxLength={100} required autoFocus /></label>
+                    <fieldset>
+                      <legend>Display colour</legend>
+                      <div className="entity-colour-presets">
+                        {["#6F8F7D", "#3F7CAC", "#8A6FB0", "#C98645", "#B45F67", "#6E7A43"].map(colour => (
+                          <button key={colour} type="button" className={customTypeColor === colour ? "active" : ""} style={{ backgroundColor: colour }} onClick={() => setCustomTypeColor(colour)} aria-label={`Use colour ${colour}`} />
+                        ))}
+                        <label className="entity-custom-colour">Custom<input type="color" value={customTypeColor} onChange={event => setCustomTypeColor(event.target.value)} /></label>
+                      </div>
+                    </fieldset>
+                    <label className="entity-size-control"><span>Node size <strong>{customTypeSize}px</strong></span><input type="range" min="16" max="48" step="1" value={customTypeSize} onChange={event => setCustomTypeSize(Number(event.target.value))} /></label>
+                    <p className="entity-type-helper">This sets the initial graph node diameter. The graph can still scale all nodes while users zoom.</p>
+                  </section>
+                  <section className="entity-node-preview" aria-label="Live comparison of entity node sizes">
+                    <div><span>Live size comparison</span><h4>Custom node beside predefined types</h4></div>
+                    <div className="entity-node-preview-line">
+                      {predefinedSizeTypes.map(type => <div className="entity-node-preview-item" key={type.id}><i style={{ width: type.display_size, height: type.display_size, backgroundColor: type.color }}/><span>{type.name}</span><small>{type.display_size}px</small></div>)}
+                      <div className="entity-node-preview-item custom"><i style={{ width: customTypeSize, height: customTypeSize, backgroundColor: customTypeColor }}/><span>New type</span><small>{customTypeSize}px</small></div>
+                    </div>
+                  </section>
+                </div>
+                {customTypeMessage && <p className="entity-type-success" role="status">{customTypeMessage}</p>}
+                <div className="entity-type-builder-actions"><button type="button" className="world-primary-outline" onClick={closeEntityPanel}>Cancel</button><button type="submit" className="world-primary-button">Create Type</button></div>
               </form>
-            )}
+            ) : (
+            <div className={`entity-management-layout${entityPanelMode === "closed" ? " list-only" : ""}`}>
+              <section className="entity-list-panel" aria-label="Entity list">
+                <label className="entity-search-box"><Search size={17}/><input type="search" value={entitySearch} onChange={e => setEntitySearch(e.target.value)} placeholder="Search names, types, summaries, and attributes..."/></label>
+                <div className="entity-table">
+                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Status</span><span>Updated</span><span>Actions</span></div>
+                  {isLoading ? (
+                    <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
+                  ) : filteredEntities.length ? filteredEntities.map(entity => {
+                    const entityType = entityTypes.find(type => type.id === entity.entity_type_id);
+                    return (
+                      <button className={`entity-table-row${selectedEntityId === entity.id ? " active" : ""}`} key={entity.id} type="button" onClick={() => openEntityDetail(entity)}>
+                        <strong>{entity.name}</strong>
+                        <span className="entity-type-cell"><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</span>
+                        <span className="entity-status-pill">Approved</span>
+                        <time>{formatEntityDate(entity.updated_at)}</time>
+                        <MoreHorizontal size={17}/>
+                      </button>
+                    );
+                  }) : (
+                    <div className="world-empty-state"><List size={30}/><h3>No entities found</h3><p>{entitySearch ? "No entities match your search." : "This world does not have any entities yet."}</p></div>
+                  )}
+                </div>
+              </section>
 
-            <label className="entity-search-box"><Search size={17}/><input type="search" value={entitySearch} onChange={e => setEntitySearch(e.target.value)} placeholder="Search entities..."/></label>
+              {entityPanelMode === "detail" && selectedEntity && <aside className="entity-detail-panel">
+                <div className="entity-detail-heading">
+                  <div><span>{selectedEntityType?.name ?? "Entity"}</span><h3>{selectedEntity.name}</h3></div>
+                  <button type="button" onClick={closeEntityPanel} aria-label="Close entity details"><X size={18}/></button>
+                </div>
+                <div className="entity-detail-profile">
+                  <div className="entity-profile-image">
+                    {profileResource && resourceUrls[profileResource.id] ? <img src={resourceUrls[profileResource.id]} alt={`${selectedEntity.name} profile`} /> : <ImageIcon size={30}/>}
+                  </div>
+                  <dl>
+                    <div><dt>Type</dt><dd><i style={{ backgroundColor: selectedEntityType?.color }}/>{selectedEntityType?.name ?? "Unknown"}</dd></div>
+                    <div><dt>Status</dt><dd><span className="entity-status-pill">Approved</span></dd></div>
+                    <div><dt>Created by</dt><dd>{selectedEntity.created_by_name || "Unknown"}</dd></div>
+                    <div><dt>Updated</dt><dd>{formatEntityDate(selectedEntity.updated_at)}</dd></div>
+                  </dl>
+                </div>
+                <div className="entity-detail-tabs" role="tablist" aria-label="Entity information sections">
+                  {([['overview', 'Overview'], ['relationships', 'Relationships'], ['history', 'Version History'], ['resources', 'Resource']] as [EntityDetailTab, string][]).map(([id, label]) => <button key={id} type="button" className={entityDetailTab === id ? "active" : ""} onClick={() => setEntityDetailTab(id)}>{label}{id === "resources" && entityResources.length ? ` (${entityResources.length})` : ""}</button>)}
+                </div>
+                <div className="entity-detail-content">
+                  {entityDetailLoading && <div className="entity-detail-loading">Loading entity information…</div>}
+                  {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
+                  {!entityDetailLoading && entityDetailTab === "overview" && <section>
+                    <h4>Summary</h4><p>{selectedEntity.summary || "No summary has been added yet."}</p>
+                    {Object.keys(selectedEntity.attributes).length > 0 && <dl className="entity-attribute-list">{Object.entries(selectedEntity.attributes).map(([key, value]) => <div key={key}><dt>{selectedEntityType?.field_schema[key]?.display_name ?? key.replace(/_/g, " ")}</dt><dd>{String(value)}</dd></div>)}</dl>}
+                  </section>}
+                  {!entityDetailLoading && entityDetailTab === "relationships" && <section className="entity-detail-list"><h4>Existing relationships</h4>{entityDetailRelationships.length ? entityDetailRelationships.map(relationship => {
+                    const isSource = relationship.source_entity_id === selectedEntity.id;
+                    return <article key={relationship.id}><strong>{relationship.label}</strong><span>{isSource ? "to" : "from"} {entityNames.get(isSource ? relationship.target_entity_id : relationship.source_entity_id) ?? "Unknown entity"}</span>{relationship.description && <p>{relationship.description}</p>}</article>;
+                  }) : <p>No relationships connect to this entity yet.</p>}</section>}
+                  {!entityDetailLoading && entityDetailTab === "history" && <section className="entity-detail-list"><h4>Version history</h4>{entityVersions.length ? entityVersions.map(version => <article key={version.id}><strong>Version {version.version_no} · {version.action_type}</strong><span>{formatRelationshipDate(version.saved_at)} by {version.saved_by_name}</span><p>{String(version.snapshot.summary || "No summary in this version.")}</p></article>) : <p>No saved versions are available.</p>}</section>}
+                  {!entityDetailLoading && entityDetailTab === "resources" && <section className="entity-resource-bank">
+                    <h4>Image resources</h4>
+                    {previewResource && resourceUrls[previewResource.id] && <div className="entity-resource-preview"><img src={resourceUrls[previewResource.id]} alt={previewResource.title || previewResource.original_filename || "Entity resource"}/><div><strong>{previewResource.title || previewResource.original_filename}</strong><button type="button" onClick={() => void downloadResource(previewResource)}><Download size={15}/>Download</button></div></div>}
+                    {entityResources.length ? <div className="entity-resource-grid">{entityResources.map(resource => <div key={resource.id} className={previewResourceId === resource.id ? "active" : ""}><button type="button" onClick={() => setPreviewResourceId(resource.id)}>{resourceUrls[resource.id] ? <img src={resourceUrls[resource.id]} alt={resource.title || resource.original_filename || "Entity resource"}/> : <ImageIcon size={23}/>}<span>{resource.title || resource.original_filename || "Image"}</span></button><button type="button" className="resource-download" onClick={() => void downloadResource(resource)} aria-label={`Download ${resource.title || resource.original_filename || "image"}`}><Download size={14}/></button></div>)}</div> : <p>No images have been uploaded for this entity yet. Add one while editing the entity.</p>}
+                  </section>}
+                </div>
+                {canEditContent && <div className="entity-detail-actions"><button type="button" onClick={() => openEntityEditor(selectedEntity)}>Edit</button><button type="button" onClick={() => void duplicateSelectedEntity()}><Copy size={15}/>Duplicate</button><button type="button" className="danger" onClick={() => void removeSelectedEntity()}>Remove</button></div>}
+              </aside>}
 
-            <div className="entity-table">
-              <div className="entity-table-head"><span>Name</span><span>Summary</span><span>Status</span></div>
-              {isLoading ? (
-                <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
-              ) : filteredEntities.length ? filteredEntities.map(entity => (
-                <article className="entity-table-row" key={entity.id}>
-                  <strong>{entity.name}</strong><span>{entity.summary || "No summary"}</span>
-                  <button className="entity-row-action" type="button" onClick={() => onOpenEntity(entity)}>{mode === "editor" ? "Open / edit" : "View details"}</button>
-                </article>
-              )) : (
-                <div className="world-empty-state"><List size={30}/><h3>No entities found</h3><p>{entitySearch ? "No entities match your search." : "This world does not have any entities yet."}</p></div>
-              )}
+              {(entityPanelMode === "create" || entityPanelMode === "edit") && <aside className="entity-editor-panel">
+                <div className="entity-editor-heading">
+                  <div><span>{entityPanelMode === "edit" ? "Edit Entity" : "Create New Entity"}</span><h3>{selectedEntity?.name || "Add to this world"}</h3></div>
+                  <div className="entity-editor-heading-actions">{entityPanelMode === "edit" && canEditContent && <button type="button" className="entity-delete-button" onClick={() => void removeSelectedEntity()} aria-label="Delete entity"><Trash2 size={16}/></button>}<button type="button" onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()} aria-label="Close entity editor"><X size={18}/></button></div>
+                </div>
+
+                <form key={`${entityPanelMode}-${selectedEntity?.id ?? "new"}-${selectedEntityTypeId}`} className="entity-editor-form" onSubmit={handleEntitySubmit}>
+                  <section className="entity-type-step">
+                    <h4><span>1</span>Select Entity Type</h4>
+                    <label>Entity Type
+                      <select name="entity_type_id" value={selectedEntityTypeId} onChange={event => setSelectedEntityTypeId(event.target.value)} disabled={!canEditContent} required>
+                        {orderedEntityTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
+                      </select>
+                    </label>
+                    <p>Different entity types have different free-text attributes.</p>
+                    <div className="entity-type-legend">
+                      {orderedEntityTypes.map(type => (
+                        <button key={type.id} type="button" className={selectedEntityTypeId === type.id ? "active" : ""} onClick={() => setSelectedEntityTypeId(type.id)} disabled={!canEditContent}>
+                          <i style={{ backgroundColor: type.color }}/><span>{type.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+
+                  <section className="entity-attributes-step">
+                    <h4><span>2</span>Attributes</h4>
+                    <div className="entity-core-fields">
+                      <label className="entity-name-field">Name *
+                        <input name="name" defaultValue={selectedEntity?.name ?? ""} placeholder={selectedEntityType?.field_schema.name?.options?.placeholder ?? "Enter name"} disabled={!canEditContent} required />
+                      </label>
+                      {selectedAttributeFields.map(([key, field]) => (
+                        <label key={key}>{field.display_name}{field.required ? " *" : ""}
+                          <input name={`attribute.${key}`} defaultValue={String(selectedEntity?.attributes[key] ?? "")} placeholder={field.options?.placeholder} disabled={!canEditContent} required={field.required} />
+                        </label>
+                      ))}
+                      <label className="entity-summary-field">Summary
+                        <textarea name="summary" defaultValue={selectedEntity?.summary ?? ""} placeholder={selectedEntityType?.field_schema.summary?.options?.placeholder ?? "Brief summary"} disabled={!canEditContent} />
+                      </label>
+                    </div>
+                    <h4 className="entity-image-heading"><span>3</span>Image</h4>
+                    <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
+                      <input type="file" accept="image/png,image/jpeg" onChange={event => chooseEntityImage(event.target.files?.[0])}/>
+                      {(pendingImageUrl || (profileResource && resourceUrls[profileResource.id])) ? <img src={pendingImageUrl || resourceUrls[profileResource!.id]} alt="Selected entity profile"/> : <Upload size={24}/>}
+                      <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG up to 5 MB</small></span>
+                    </label>
+                    {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
+                    {canEditContent && (
+                      <div className="entity-editor-actions">
+                        <button type="button" className="world-primary-outline" onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()}>Cancel</button>
+                        <button className="world-primary-button" type="submit">{entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
+                      </div>
+                    )}
+                  </section>
+                </form>
+              </aside>}
             </div>
+            )}
           </section>
         )}
 
@@ -346,25 +762,17 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
           <section className="relationships-page">
             <div className="world-section-heading">
               <div><h2>Manage Relationships</h2><p>Connect entities and maintain how they relate within this world.</p></div>
-              {world.role === "owner" && <button className="world-primary-button" type="button" onClick={() => { setEditingRelationship(null); setShowRelationshipForm(visible => !visible); }}><Plus size={16}/>{showRelationshipForm ? "Cancel" : "New Relationship"}</button>}
+              {canEditContent && (showRelationshipForm
+                ? <button className="world-primary-outline" type="button" onClick={closeRelationshipEditor}>Cancel</button>
+                : <button className="world-primary-button" type="button" onClick={() => { setEditingRelationship(null); setShowRelationshipForm(true); }}><Plus size={16}/>New Relationship</button>)}
             </div>
-
-            {showRelationshipForm && world.role === "owner" && (
-              <form key={editingRelationship?.id ?? "new-relationship"} className="relationship-form" onSubmit={handleRelationshipSubmit}>
-                <label><span>From entity</span><select name="source_entity_id" defaultValue={editingRelationship?.source_entity_id} required><option value="">Select entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
-                <label><span>Relationship type</span><input name="label" defaultValue={editingRelationship?.label} placeholder="e.g. Rules, Belongs to, Located in" required /></label>
-                <label><span>To entity</span><select name="target_entity_id" defaultValue={editingRelationship?.target_entity_id} required><option value="">Select entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
-                <label className="relationship-description-field"><span>Description</span><textarea name="description" defaultValue={editingRelationship?.description} placeholder="Describe this relationship..." /></label>
-                <button className="world-primary-button" type="submit" disabled={isRelationshipLoading}>{editingRelationship ? "Save Changes" : "Create Relationship"}</button>
-              </form>
-            )}
 
             {relationshipMessage && <p className="relationship-message" role="alert">{relationshipMessage}</p>}
             <div className="relationships-layout">
               <div className="relationships-list-panel">
                 <label className="relationship-search"><Search size={17}/><input type="search" value={relationshipSearch} onChange={event => setRelationshipSearch(event.target.value)} placeholder="Search relationships..." /></label>
                 <div className="relationship-table">
-                  <div className="relationship-table-head"><span>From Entity</span><span>Relationship Type</span><span>To Entity</span><span>Updated</span></div>
+                  <div className="relationship-table-head"><span>Source Entity</span><span>Relationship Label</span><span>Target Entity</span><span>Updated</span></div>
                   {isRelationshipLoading && !relationships.length ? <div className="world-empty-state"><Network size={30}/><h3>Loading relationships...</h3></div> : filteredRelationships.length ? filteredRelationships.map(relationship => (
                     <button key={relationship.id} type="button" className={`relationship-table-row${selectedRelationship?.id === relationship.id ? " active" : ""}`} onClick={() => setSelectedRelationship(relationship)}>
                       <span>{entityNames.get(relationship.source_entity_id) ?? "Unknown entity"}</span><strong>{relationship.label}</strong><span>{entityNames.get(relationship.target_entity_id) ?? "Unknown entity"}</span><time>{formatRelationshipDate(relationship.updated_at)}</time>
@@ -373,18 +781,37 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
                 </div>
               </div>
 
-              <aside className="relationship-inspector">
-                {selectedRelationship ? <>
-                  <div className="relationship-inspector-heading"><div><span>Relationship</span><h2>{entityNames.get(selectedRelationship.source_entity_id)} — {selectedRelationship.label} — {entityNames.get(selectedRelationship.target_entity_id)}</h2></div><button type="button" aria-label="Close relationship details" onClick={() => setSelectedRelationship(null)}><X size={18}/></button></div>
+              <aside className={`relationship-inspector${showRelationshipForm ? " relationship-editor-panel" : ""}`}>
+                {showRelationshipForm && canEditContent ? <>
+                  <div className="relationship-inspector-heading">
+                    <div><span>{editingRelationship ? "Edit relationship" : "Create relationship"}</span><h2>{editingRelationship ? "Update this connection" : "Connect two entities"}</h2></div>
+                    <button type="button" aria-label="Cancel relationship editing" onClick={closeRelationshipEditor}><X size={18}/></button>
+                  </div>
+                  <form key={editingRelationship?.id ?? "new-relationship"} className="relationship-form" onSubmit={handleRelationshipSubmit}>
+                    <label><span>Source entity</span><select name="source_entity_id" defaultValue={editingRelationship?.source_entity_id ?? ""} required><option value="">Select source entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
+                    <div className="relationship-direction-cue"><span>Source</span><div><small>relationship label</small><ArrowRight size={28}/></div><span>Target</span></div>
+                    <label><span>Relationship label</span><input name="label" defaultValue={editingRelationship?.label} placeholder="e.g. friend of, rules, located in" required /></label>
+                    <label><span>Target entity</span><select name="target_entity_id" defaultValue={editingRelationship?.target_entity_id ?? ""} required><option value="">Select target entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
+                    <label className="relationship-description-field"><span>Description</span><textarea name="description" defaultValue={editingRelationship?.description} placeholder="Describe this relationship..." /></label>
+                    <div className="relationship-editor-actions"><button className="world-primary-outline" type="button" onClick={closeRelationshipEditor}>Cancel</button><button className="world-primary-button" type="submit" disabled={isRelationshipLoading}>{editingRelationship ? "Save Changes" : "Create Relationship"}</button></div>
+                  </form>
+                </> : selectedRelationship ? <>
+                  <div className="relationship-inspector-heading"><div><span>Relationship</span><h2>{entityNames.get(selectedRelationship.source_entity_id)} <ArrowRight size={20}/> {entityNames.get(selectedRelationship.target_entity_id)}</h2></div><button type="button" aria-label="Close relationship details" onClick={() => setSelectedRelationship(null)}><X size={18}/></button></div>
+                  <div className="relationship-edge-summary" aria-label={`${entityNames.get(selectedRelationship.source_entity_id)} ${selectedRelationship.label} ${entityNames.get(selectedRelationship.target_entity_id)}`}>
+                    <strong>{entityNames.get(selectedRelationship.source_entity_id) ?? "Unknown source"}</strong>
+                    <div><span>{selectedRelationship.label}</span><i><ArrowRight size={28}/></i></div>
+                    <strong>{entityNames.get(selectedRelationship.target_entity_id) ?? "Unknown target"}</strong>
+                  </div>
                   <dl className="relationship-meta">
-                    <div><dt>Relationship Type</dt><dd>{selectedRelationship.label}</dd></div>
+                    <div><dt>Direction</dt><dd>Source → Target</dd></div>
+                    <div><dt>Relationship Label</dt><dd>{selectedRelationship.label}</dd></div>
                     <div><dt>Created</dt><dd>{formatRelationshipDate(selectedRelationship.created_at)}</dd></div>
                     <div><dt>Updated</dt><dd>{formatRelationshipDate(selectedRelationship.updated_at)}</dd></div>
                     <div><dt>Version</dt><dd>{selectedRelationship.current_version}</dd></div>
                   </dl>
                   <div className="relationship-inspector-tabs"><button type="button" className="active">Overview</button><button type="button">Version History</button></div>
                   <section className="relationship-description"><h3>Description</h3><p>{selectedRelationship.description || "No description has been added yet."}</p></section>
-                  {world.role === "owner" && <div className="relationship-actions"><button type="button" onClick={() => { setEditingRelationship(selectedRelationship); setShowRelationshipForm(true); }}>Edit</button><button type="button" onClick={() => void handleDuplicateRelationship()}>Duplicate</button><button type="button" className="danger" onClick={() => void handleRemoveRelationship()}>Remove</button></div>}
+                  {canEditContent && <div className="relationship-actions"><button type="button" onClick={() => { setEditingRelationship(selectedRelationship); setShowRelationshipForm(true); setRelationshipMessage(""); }}>Edit</button><button type="button" onClick={() => void handleDuplicateRelationship()}>Duplicate</button><button type="button" className="danger" onClick={() => void handleRemoveRelationship()}>Remove</button></div>}
                 </> : <div className="world-entity-inspector-empty"><Network size={30}/><h2>Select a relationship</h2><p>Choose a relationship from the list to inspect its details.</p></div>}
               </aside>
             </div>
@@ -412,7 +839,7 @@ export function WorldWorkspace({ api, world, entities, entityTypes, isLoading, o
             <aside className="forum-list">
               <div className="forum-toolbar">
                 <label><Search size={16}/><input type="search" placeholder="Search posts..."/></label>
-                {mode === "editor" && <button className="world-primary-button" type="button">New post</button>}
+                {canEditContent && <button className="world-primary-button" type="button">New post</button>}
               </div>
               <div className="world-empty-state small"><MessageCircle size={30}/><h3>No forum posts yet</h3><p>Posts from this world will appear here.</p></div>
             </aside>

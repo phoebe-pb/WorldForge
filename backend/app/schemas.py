@@ -184,6 +184,7 @@ class EntityTypeCreate(BaseModel):
     layer_order: int = 0
     field_schema: dict = Field(default_factory=dict)
     color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    display_size: int = Field(default=24, ge=16, le=48)
 
     @field_validator("name")
     @classmethod
@@ -203,6 +204,7 @@ class EntityTypeRead(BaseModel):
     layer_order: int
     field_schema: dict
     color: str
+    display_size: int
 
     model_config = {"from_attributes": True}
 
@@ -249,8 +251,38 @@ class EntityRead(BaseModel):
     body: str
     attributes: dict
     current_version: int
+    created_by_name: str
+    created_at: datetime
+    updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EntityResourceRead(BaseModel):
+    id: str
+    entity_id: str
+    resource_url: str
+    title: str | None = None
+    caption: str | None = None
+    original_filename: str | None = None
+    mime_type: str | None = None
+    file_size: int | None = None
+    is_profile_image: bool
+    display_order: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class EntityVersionRead(BaseModel):
+    id: str
+    entity_id: str
+    version_no: int
+    snapshot: dict
+    action_type: str
+    commit_source: str
+    saved_by_name: str
+    saved_at: datetime
 
 
 class RelationshipCreate(BaseModel):
@@ -305,6 +337,7 @@ class GraphNodeRead(BaseModel):
     entity_type_id: str
     entity_type_name: str
     color: str
+    display_size: int
 
 
 class GraphEdgeRead(BaseModel):

@@ -33,6 +33,12 @@ export function EntityEditModal({
     [entityTypeId, entityTypes],
   );
   const isCustomType = selectedType?.type_kind === "custom";
+  const attributeFields = useMemo(
+    () => Object.entries(selectedType?.field_schema ?? {})
+      .filter(([key]) => key !== "name" && key !== "summary")
+      .sort(([, left], [, right]) => left.display_order - right.display_order),
+    [selectedType],
+  );
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -75,11 +81,20 @@ export function EntityEditModal({
             Summary
             <textarea name="summary" defaultValue={entity.summary} disabled={!canEdit || isSubmitting} />
           </label>
-          {!isCustomType && (
-            <label>
-              Details
-              <textarea name="body" defaultValue={entity.body} disabled={!canEdit || isSubmitting} />
-            </label>
+          {!isCustomType && attributeFields.length > 0 && (
+            <div className="entity-edit-attribute-grid">
+              {attributeFields.map(([key, field]) => (
+                <label key={`${entity.id}-${entityTypeId}-${key}`}>
+                  {field.display_name}
+                  <input
+                    name={`attribute.${key}`}
+                    defaultValue={String(entity.attributes[key] ?? "")}
+                    placeholder={field.options?.placeholder}
+                    disabled={!canEdit || isSubmitting}
+                  />
+                </label>
+              ))}
+            </div>
           )}
 
           <div className="modal-actions entity-edit-actions">

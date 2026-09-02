@@ -24,7 +24,7 @@ from app.schemas import (
 
 router = APIRouter()
 graph_router = APIRouter()
-DIRECT_WRITE_ROLES = {WorldRole.OWNER}
+DIRECT_WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
 MAX_RELATIONSHIP_VERSIONS = 3
 
 
@@ -341,6 +341,7 @@ def get_world_graph(
                 "entity_type_id": entity.entity_type_id,
                 "entity_type_name": entity_type.name,
                 "color": entity_type.color,
+                "display_size": entity_type.display_size,
             }
             for entity, entity_type in entity_rows
         ],
