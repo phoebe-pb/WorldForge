@@ -17,6 +17,7 @@ type DashboardProps = {
   ownedWorldCount: number;
   collaboratorCount: number;
   totalWorldCount: number;
+  unreadNotificationCount: number;
   viewOnlyWorldCount: number;
   worlds: World[];
   onSelectWorld: (world: World) => void;
@@ -34,6 +35,7 @@ export function Dashboard({
   ownedWorldCount,
   collaboratorCount,
   totalWorldCount,
+  unreadNotificationCount,
   viewOnlyWorldCount,
   worlds,
   onSelectWorld,
@@ -59,9 +61,15 @@ export function Dashboard({
           <button
             className="dashboard-bell"
             type="button"
-            aria-label="Notifications"
+            aria-label={
+              unreadNotificationCount
+                ? `Notifications, ${unreadNotificationCount} unread`
+                : "Notifications"
+            }
+            onClick={() => onSetActiveView("notifications")}
           >
             <Bell size={19} />
+            {unreadNotificationCount > 0 && <span />}
           </button>
 
           <div className="dashboard-account">
@@ -275,7 +283,7 @@ export function Dashboard({
               <button
                 type="button"
                 onClick={() =>
-                  onSetActiveView("collaboration")
+                  onSetActiveView("notifications")
                 }
               >
                 View all
@@ -287,7 +295,9 @@ export function Dashboard({
               <Bell size={20} />
 
               <p>
-                No notifications yet.
+                {unreadNotificationCount
+                  ? `${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "notification" : "notifications"}.`
+                  : "No unread notifications."}
               </p>
             </div>
           </section>

@@ -32,7 +32,9 @@ def respond(user, invitation_id, decision):
 @pytest.fixture
 def invitation(alice, bob):
     """Alice invites Bob as an editor; returns (world, notification)."""
-    world = alice.create_world(name="Middle Earth", editor_emails=[bob.email])
+    world = alice.create_world(
+        name="Middle Earth", visibility="private_group", editor_emails=[bob.email]
+    )
     notifications = inbox(bob)
     assert len(notifications) == 1
     return world, notifications[0]
@@ -61,7 +63,9 @@ def test_an_invitation_notifies_only_the_invitee(alice, bob, invitation):
 
 
 def test_notification_body_names_the_role(alice, bob):
-    alice.create_world(name="Middle Earth", co_owner_emails=[bob.email])
+    alice.create_world(
+        name="Middle Earth", visibility="private_group", co_owner_emails=[bob.email]
+    )
     assert "co owner" in inbox(bob)[0]["body"]
 
 
@@ -77,8 +81,8 @@ def test_notifications_are_newest_first(alice, bob):
     from app.db.session import SessionLocal
     from app.models import Notification
 
-    alice.create_world(name="First World", viewer_emails=[bob.email])
-    alice.create_world(name="Second World", viewer_emails=[bob.email])
+    alice.create_world(name="First World", visibility="private_group", editor_emails=[bob.email])
+    alice.create_world(name="Second World", visibility="private_group", editor_emails=[bob.email])
 
     db = SessionLocal()
     try:
@@ -100,8 +104,8 @@ def test_notifications_from_the_same_second_have_no_stable_order(alice, bob):
     Postgres, so notifications raised together tie and fall back to insertion
     order - the inbox can show a newer invitation below an older one.
     """
-    alice.create_world(name="First World", viewer_emails=[bob.email])
-    alice.create_world(name="Second World", viewer_emails=[bob.email])
+    alice.create_world(name="First World", visibility="private_group", editor_emails=[bob.email])
+    alice.create_world(name="Second World", visibility="private_group", editor_emails=[bob.email])
 
     notifications = inbox(bob)
     assert len(notifications) == 2
@@ -254,11 +258,11 @@ def test_only_accepted_or_rejected_are_valid_decisions(bob, invitation, decision
 
 
 def test_accepting_never_downgrades_an_existing_role(alice, bob):
-    """Bob is already a co-owner; accepting a viewer invite must not demote him."""
+    """Bob is already a co-owner; accepting an editor invite must not demote him."""
     from app.db.session import SessionLocal
     from app.models import WorldMember, WorldInvitation
 
-    world = alice.create_world(name="Middle Earth")
+    world = alice.create_world(name="Middle Earth", visibility="private_group")
     db = SessionLocal()
     try:
         db.add(WorldMember(world_id=world["id"], user_id=bob.id, role=WorldRole.CO_OWNER))
@@ -266,7 +270,7 @@ def test_accepting_never_downgrades_an_existing_role(alice, bob):
             world_id=world["id"],
             invited_user_id=bob.id,
             invited_by_id=alice.id,
-            role=WorldRole.VIEWER,
+            role=WorldRole.EDITOR,
             status=InvitationStatus.PENDING,
         )
         db.add(stale)
@@ -287,3 +291,52 @@ def test_deleting_a_world_clears_its_notifications(alice, bob, invitation):
         f"/api/worlds/{world['id']}", headers=alice.headers
     ).status_code == 204
     assert inbox(bob) == []
+
+
+# --- invitation fields the notifications page renders -------------------------
+
+
+def test_invitation_notification_carries_role_inviter_and_status(alice, bob, invitation):
+    """The invitations list needs these to render a card without extra requests."""
+    _, notification = invitation
+
+    assert notification["invitation_status"] == InvitationStatus.PENDING.value
+    assert notification["invitation_role"] == WorldRole.EDITOR.value
+    assert notification["inviter_name"] == alice.display_name
+
+
+def test_invitation_status_follows_the_decision(bob, invitation):
+    _, notification = invitation
+    respond(bob, notification["invitation_id"], "accepted")
+
+    answered = [n for n in inbox(bob) if n["type"] == "world_invitation"][0]
+    assert answered["invitation_status"] == InvitationStatus.ACCEPTED.value
+
+
+def test_declined_invitation_reports_rejected(bob, invitation):
+    _, notification = invitation
+    respond(bob, notification["invitation_id"], "rejected")
+
+    answered = [n for n in inbox(bob) if n["type"] == "world_invitation"][0]
+    assert answered["invitation_status"] == InvitationStatus.REJECTED.value
+
+
+def test_the_reply_notification_links_back_to_the_invitation(alice, bob, invitation):
+    """Without the link the inviter's card cannot show accepted vs declined."""
+    _, notification = invitation
+    respond(bob, notification["invitation_id"], "accepted")
+
+    reply = inbox(alice)[0]
+    assert reply["invitation_id"] == notification["invitation_id"]
+    assert reply["invitation_status"] == InvitationStatus.ACCEPTED.value
+
+
+def test_editor_request_notifications_carry_no_invitation_fields(alice, bob):
+    """The two notification kinds must not bleed into each other."""
+    world = alice.create_world(name="Open World", visibility="public_collaborate")
+    bob.client.post(f"/api/worlds/{world['id']}/editor-requests", headers=bob.headers)
+
+    request_notification = [n for n in inbox(alice) if n["type"] == "editor_access_request"][0]
+    assert request_notification["invitation_status"] is None
+    assert request_notification["invitation_role"] is None
+    assert request_notification["inviter_name"] is None

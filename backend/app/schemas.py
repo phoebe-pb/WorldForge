@@ -170,6 +170,9 @@ class NotificationRead(BaseModel):
     entity_proposal_id: str | None = None
     relationship_proposal_id: str | None = None
     created_at: datetime
+    invitation_status: InvitationStatus | None = None
+    invitation_role: WorldRole | None = None
+    inviter_name: str | None = None
     request_status: EditorAccessRequestStatus | None = None
     requester_name: str | None = None
     requester_email: EmailStr | None = None
