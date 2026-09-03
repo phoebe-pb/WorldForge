@@ -137,6 +137,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     .filter((type): type is EntityType => Boolean(type));
 
   const entityNames = useMemo(() => new Map(entities.map(entity => [entity.id, entity.name])), [entities]);
+  const entityTypeNames = useMemo(() => new Map(entityTypes.map(type => [type.id, type.name])), [entityTypes]);
   const filteredRelationships = useMemo(() => {
     const query = relationshipSearch.trim().toLowerCase();
     if (!query) return relationships;
@@ -158,7 +159,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     }
     const sourceSnapshot = selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot;
     setResolutionValues(Object.fromEntries(
-      selectedProposal.conflicting_fields.map(field => [field, formatProposalValue(readSnapshotPath(sourceSnapshot, field))]),
+      selectedProposal.conflicting_fields.map(field => [field, formatProposalValue(readSnapshotPath(sourceSnapshot, field), field)]),
     ));
   }, [selectedProposal?.id, selectedProposal?.status]);
 
@@ -634,14 +635,57 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     current[keys[keys.length - 1]] = value;
   }
 
-  function formatProposalValue(value: unknown) {
+  function formatProposalValue(value: unknown, field = "") {
     if (value === null || value === undefined || value === "") return "empty";
+    if (field === "source_entity_id" || field === "target_entity_id" || field === "entity_id") {
+      return entityNames.get(String(value)) ?? String(value);
+    }
+    if (field === "entity_type_id") {
+      return entityTypeNames.get(String(value)) ?? String(value);
+    }
+    if (field === "is_deleted") return value ? "removed" : "active";
     if (typeof value === "object") return JSON.stringify(value);
     return String(value);
   }
 
   function proposalFieldLabel(path: string) {
-    return path.replace(/^attributes\./, "").replace(/_/g, " ");
+    const label = path.replace(/^attributes\./, "").replace(/_/g, " ");
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
+    const before = readSnapshotPath(proposal.base_snapshot, field);
+    const after = readSnapshotPath(proposal.resolved_snapshot ?? proposal.proposed_snapshot, field);
+    const beforeText = formatProposalValue(before, field);
+    const afterText = formatProposalValue(after, field);
+    const targetName = proposal.target_name ?? proposal.entity_name ?? proposal.relationship_label ?? "this item";
+    if (proposal.action_type === "create") {
+      if (proposal.target_type === "relationship") {
+        const source = formatProposalValue(readSnapshotPath(proposal.proposed_snapshot, "source_entity_id"), "source_entity_id");
+        const target = formatProposalValue(readSnapshotPath(proposal.proposed_snapshot, "target_entity_id"), "target_entity_id");
+        const label = formatProposalValue(readSnapshotPath(proposal.proposed_snapshot, "label"), "label");
+        return field === "label"
+          ? `Create relationship "${label}" from ${source} to ${target}.`
+          : `Set ${proposalFieldLabel(field).toLowerCase()} to ${afterText}.`;
+      }
+      return field === "name"
+        ? `Create entity "${afterText}".`
+        : `Set ${proposalFieldLabel(field).toLowerCase()} to ${afterText}.`;
+    }
+    if (proposal.action_type === "delete") {
+      return `Request to remove ${proposal.target_type} "${targetName}".`;
+    }
+    if (beforeText === "empty") return `Add ${proposalFieldLabel(field).toLowerCase()}: ${afterText}.`;
+    if (afterText === "empty") return `Remove ${proposalFieldLabel(field).toLowerCase()} "${beforeText}".`;
+    return `Change ${proposalFieldLabel(field).toLowerCase()} from ${beforeText} to ${afterText}.`;
+  }
+
+  function visibleProposalFields(proposal: EntityProposal) {
+    if (proposal.action_type === "delete") return ["is_deleted"];
+    if (proposal.action_type === "create" && proposal.target_type === "relationship") {
+      return proposal.changed_fields.filter(field => field !== "is_deleted");
+    }
+    return proposal.changed_fields.filter(field => field !== "is_deleted");
   }
 
   function proposalTitle(proposal: EntityProposal) {
@@ -1102,16 +1146,16 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     <div><dt>Author</dt><dd>{selectedProposal.submitted_by_name}</dd></div>
                     <div><dt>Base Version</dt><dd>{selectedProposal.base_version_no ?? "New"}</dd></div>
                     <div><dt>Action</dt><dd>{selectedProposal.action_type}</dd></div>
-                    <div><dt>Changed Fields</dt><dd>{selectedProposal.changed_fields.length}</dd></div>
+                    <div><dt>Changed Fields</dt><dd>{visibleProposalFields(selectedProposal).length}</dd></div>
                     <div><dt>Status</dt><dd>{selectedProposal.status}</dd></div>
                   </dl>
                   {selectedProposal.conflicting_fields.length > 0 && <div className="relationship-message" role="alert">Conflict on {selectedProposal.conflicting_fields.map(proposalFieldLabel).join(", ")}</div>}
-                  <section className="entity-detail-list">
+                  <section className="proposal-change-list">
                     <h4>Field changes</h4>
-                    {selectedProposal.changed_fields.map(field => (
+                    {visibleProposalFields(selectedProposal).map(field => (
                       <article key={field} className={selectedProposal.conflicting_fields.includes(field) ? "proposal-conflict-row" : ""}>
-                        <strong>{proposalFieldLabel(field)}</strong>
-                        <span>{formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field))} → {formatProposalValue(readSnapshotPath(selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot, field))}</span>
+                        <strong>{proposalFieldChangeSummary(selectedProposal, field)}</strong>
+                        <span>{proposalFieldLabel(field)}: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)} → {formatProposalValue(readSnapshotPath(selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot, field), field)}</span>
                       </article>
                     ))}
                   </section>
@@ -1120,9 +1164,9 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     {selectedProposal.conflicting_fields.map(field => (
                       <label key={field}>
                         <span>{proposalFieldLabel(field)}</span>
-                        <small>Base: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field))}</small>
-                        <small>Current: {formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field))}</small>
-                        <small>Proposed: {formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field))}</small>
+                        <small>Base: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</small>
+                        <small>Current: {formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)}</small>
+                        <small>Proposed: {formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)}</small>
                         <input value={resolutionValues[field] ?? ""} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} />
                       </label>
                     ))}
