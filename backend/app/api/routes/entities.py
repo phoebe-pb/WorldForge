@@ -27,7 +27,6 @@ from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpda
 
 
 router = APIRouter()
-WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
 DIRECT_COMMIT_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
 MAX_ENTITY_VERSIONS = 3
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -138,7 +137,7 @@ def create_entity(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(payload.world_id, current_user.id, WRITE_ROLES, db)
+    require_world_role(payload.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
     entity_type = db.get(EntityType, payload.entity_type_id)
     if not entity_type or entity_type.world_id != payload.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
@@ -182,7 +181,7 @@ def get_entity(
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
-    if not entity:
+    if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
     require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
     return entity_read(entity)

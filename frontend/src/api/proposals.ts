@@ -6,12 +6,13 @@ export function listWorldProposals(api: ApiClient, worldId: string) {
 
 export function submitEntityProposal(api: ApiClient, payload: {
   world_id: string;
-  entity_id: string;
+  entity_id?: string | null;
   entity_type_id: string;
   name: string;
   summary: string;
   body: string;
   attributes: Record<string, unknown>;
+  action_type?: "create" | "update" | "delete";
 }) {
   return api<EntityProposal>("/proposals/entities", {
     method: "POST",

@@ -104,6 +104,10 @@ def snapshot_from_entity_payload(payload: EntityProposalCreate, entity_type: Ent
     }
 
 
+def deleted_entity_snapshot(entity: Entity) -> dict:
+    return {**entity_snapshot(entity), "is_deleted": True}
+
+
 def snapshot_from_relationship_payload(payload: RelationshipProposalCreate) -> dict:
     return {
         "source_entity_id": payload.source_entity_id,
@@ -207,30 +211,41 @@ def create_entity_proposal(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    entity = db.get(Entity, payload.entity_id)
-    if not entity or entity.is_deleted:
-        raise HTTPException(status_code=404, detail="Entity not found")
-    membership = require_world_role(entity.world_id, current_user.id, SUBMIT_ROLES, db)
-    if payload.world_id != entity.world_id:
-        raise HTTPException(status_code=400, detail="Entity does not belong to world")
+    membership = require_world_role(payload.world_id, current_user.id, SUBMIT_ROLES, db)
     entity_type = db.get(EntityType, payload.entity_type_id)
-    if not entity_type or entity_type.world_id != entity.world_id:
+    if not entity_type or entity_type.world_id != payload.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
     if entity_type.type_kind == EntityTypeKind.CUSTOM and payload.body:
         raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
 
-    base_snapshot = entity_snapshot(entity)
-    proposed_snapshot = snapshot_from_entity_payload(payload, entity_type)
+    entity = db.get(Entity, payload.entity_id) if payload.entity_id else None
+    if payload.action_type == ProposalAction.CREATE:
+        base_snapshot = {}
+        proposed_snapshot = snapshot_from_entity_payload(payload, entity_type)
+        base_version_no = None
+    else:
+        if not entity or entity.is_deleted:
+            raise HTTPException(status_code=404, detail="Entity not found")
+        if payload.world_id != entity.world_id:
+            raise HTTPException(status_code=400, detail="Entity does not belong to world")
+        base_snapshot = entity_snapshot(entity)
+        proposed_snapshot = (
+            deleted_entity_snapshot(entity)
+            if payload.action_type == ProposalAction.DELETE
+            else snapshot_from_entity_payload(payload, entity_type)
+        )
+        base_version_no = entity.current_version_no
+
     changed_fields = changed_field_paths(base_snapshot, proposed_snapshot)
     if not changed_fields:
         raise HTTPException(status_code=400, detail="Proposal does not change any fields")
 
     proposal = EntityChangeProposal(
-        world_id=entity.world_id,
-        entity_id=entity.id,
+        world_id=payload.world_id,
+        entity_id=entity.id if entity else None,
         submitted_by_id=current_user.id,
-        action_type=ProposalAction.UPDATE,
-        base_version_no=entity.current_version_no,
+        action_type=payload.action_type,
+        base_version_no=base_version_no,
         base_snapshot_json=base_snapshot,
         proposed_snapshot_json=proposed_snapshot,
         changed_fields_json=changed_fields,
@@ -238,7 +253,7 @@ def create_entity_proposal(
     db.add(proposal)
     db.flush()
     if membership.role == WorldRole.EDITOR:
-        notify_world_reviewers(db, entity.world_id, proposal, current_user)
+        notify_world_reviewers(db, payload.world_id, proposal, current_user)
     db.commit()
     db.refresh(proposal)
     return proposal_read(proposal, db)
@@ -447,11 +462,42 @@ def review_change_proposal(
 
 
 def apply_entity_proposal(proposal: EntityChangeProposal, current_user: User, db: Session) -> bool:
+    proposed_snapshot = proposal.resolved_snapshot_json or proposal.proposed_snapshot_json or {}
+    if proposal.action_type == ProposalAction.CREATE:
+        entity_type = db.get(EntityType, proposed_snapshot.get("entity_type_id"))
+        if not entity_type or entity_type.world_id != proposal.world_id:
+            raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+        entity = Entity(
+            world_id=proposal.world_id,
+            entity_type_id=proposed_snapshot["entity_type_id"],
+            name=proposed_snapshot["name"],
+            summary=proposed_snapshot.get("summary") or "",
+            attributes_json=dict(proposed_snapshot.get("attributes") or {}),
+            created_by_id=proposal.submitted_by_id,
+            updated_by_id=current_user.id,
+        )
+        db.add(entity)
+        db.flush()
+        proposal.entity_id = entity.id
+        db.add(
+            EntityVersion(
+                entity_id=entity.id,
+                version_no=entity.current_version_no,
+                snapshot_json=entity_snapshot(entity),
+                action_type=ProposalAction.CREATE,
+                commit_source=CommitSource.APPROVED_PROPOSAL,
+                approved_proposal_id=proposal.id,
+                saved_by_id=current_user.id,
+            )
+        )
+        db.flush()
+        prune_entity_versions(db, entity.id)
+        return True
+
     entity = db.get(Entity, proposal.entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
     current_snapshot = entity_snapshot(entity)
-    proposed_snapshot = proposal.resolved_snapshot_json or proposal.proposed_snapshot_json or {}
     conflicts = conflicting_field_paths(proposal.base_snapshot_json or {}, current_snapshot, proposed_snapshot)
     if conflicts:
         proposal.status = ProposalStatus.CONFLICT
@@ -461,6 +507,37 @@ def apply_entity_proposal(proposal: EntityChangeProposal, current_user: User, db
 
     changed_fields = proposal.changed_fields_json or changed_field_paths(proposal.base_snapshot_json or {}, proposed_snapshot)
     final_snapshot = merge_changed_fields(current_snapshot, proposed_snapshot, changed_fields)
+    if proposal.action_type == ProposalAction.DELETE:
+        entity.is_deleted = True
+        entity.updated_by_id = current_user.id
+        entity.current_version_no += 1
+        connected_relationships = (
+            db.query(EntityRelationship)
+            .filter(
+                EntityRelationship.world_id == entity.world_id,
+                EntityRelationship.is_deleted.is_(False),
+                (EntityRelationship.source_entity_id == entity.id) | (EntityRelationship.target_entity_id == entity.id),
+            )
+            .all()
+        )
+        for relationship in connected_relationships:
+            relationship.is_deleted = True
+            relationship.updated_by_id = current_user.id
+        db.add(
+            EntityVersion(
+                entity_id=entity.id,
+                version_no=entity.current_version_no,
+                snapshot_json={**entity_snapshot(entity), "is_deleted": True},
+                action_type=ProposalAction.DELETE,
+                commit_source=CommitSource.APPROVED_PROPOSAL,
+                approved_proposal_id=proposal.id,
+                saved_by_id=current_user.id,
+            )
+        )
+        db.flush()
+        prune_entity_versions(db, entity.id)
+        return True
+
     entity_type = db.get(EntityType, final_snapshot.get("entity_type_id"))
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")

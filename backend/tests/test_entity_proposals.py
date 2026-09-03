@@ -94,6 +94,90 @@ def test_editor_cannot_bypass_proposals_with_direct_patch(alice, bob, world_with
     assert response.status_code == 403
 
 
+def test_editor_cannot_bypass_proposals_with_direct_create(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = bob.client.post(
+        "/api/entities",
+        headers=bob.headers,
+        json={
+            "world_id": world["id"],
+            "entity_type_id": entity_type["id"],
+            "name": "Pending Lyra",
+            "summary": "Submitted by editor",
+            "body": "",
+            "attributes": {"age": "26", "gender": "Female"},
+        },
+    )
+
+    assert response.status_code == 403
+
+
+def test_editor_create_entity_proposal_stays_pending_until_approved(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = submit_proposal(
+        bob,
+        {
+            "world_id": world["id"],
+            "entity_id": None,
+            "entity_type_id": entity_type["id"],
+            "name": "Pending Lyra",
+            "summary": "Submitted by editor",
+            "body": "",
+            "attributes": {"age": "26", "gender": "Female"},
+            "action_type": "create",
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    proposal = response.json()
+    assert proposal["status"] == "pending"
+    assert proposal["action_type"] == "create"
+    assert proposal["entity_id"] is None
+    entities_before_approval = alice.client.get(
+        f"/api/entities?world_id={world['id']}", headers=alice.headers
+    ).json()
+    assert all(entity["name"] != "Pending Lyra" for entity in entities_before_approval)
+
+    approved = review(alice, proposal["id"]).json()
+
+    assert approved["status"] == "approved"
+    assert approved["entity_id"]
+    created = alice.client.get(f"/api/entities/{approved['entity_id']}", headers=alice.headers).json()
+    assert created["name"] == "Pending Lyra"
+    assert created["created_by_name"] == bob.display_name
+    assert created["current_version"] == 1
+
+
+def test_editor_delete_entity_proposal_stays_pending_until_approved(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = submit_proposal(
+        bob,
+        {
+            **proposal_payload(world, entity),
+            "action_type": "delete",
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    proposal = response.json()
+    assert proposal["status"] == "pending"
+    assert proposal["action_type"] == "delete"
+    assert proposal["changed_fields"] == ["is_deleted"]
+    assert alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).status_code == 200
+
+    approved = review(alice, proposal["id"]).json()
+
+    assert approved["status"] == "approved"
+    assert alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).status_code == 404
+
+
 def test_owner_approval_applies_proposal_and_records_approved_version(alice, bob, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type)

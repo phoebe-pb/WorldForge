@@ -449,16 +449,27 @@ function App() {
       setWorkspaceMessage("");
       const entityTypeId = String(data.get("entity_type_id"));
       const selectedType = entityTypes.find((type) => type.id === entityTypeId);
+      const payload = {
+        world_id: selectedWorld.id,
+        entity_type_id: entityTypeId,
+        name: String(data.get("name")),
+        summary: String(data.get("summary") || ""),
+        body: "",
+        attributes: selectedType?.type_kind === "custom" ? {} : attributesFromForm(data),
+      };
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          ...payload,
+          entity_id: null,
+          action_type: "create",
+        });
+        form.reset();
+        showWorkspaceMessage(`Submitted new entity "${payload.name}" for owner review.`);
+        return null;
+      }
       const entity = await api<Entity>("/entities", {
         method: "POST",
-        body: JSON.stringify({
-          world_id: selectedWorld.id,
-          entity_type_id: entityTypeId,
-          name: String(data.get("name")),
-          summary: String(data.get("summary") || ""),
-          body: "",
-          attributes: selectedType?.type_kind === "custom" ? {} : attributesFromForm(data),
-        }),
+        body: JSON.stringify(payload),
       });
       const imageError = await uploadEntityImage(entity.id, image);
       form.reset();
@@ -496,6 +507,7 @@ function App() {
           summary: String(data.get("summary") || ""),
           body: "",
           attributes: isCustomType ? {} : attributesFromForm(data),
+          action_type: "update",
         });
         showWorkspaceMessage(`Submitted proposed changes for "${entity.name}" for owner review.`);
         return entity;
@@ -559,6 +571,20 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: entity.world_id,
+          entity_id: null,
+          entity_type_id: entity.entity_type_id,
+          name: `${entity.name} copy`,
+          summary: entity.summary,
+          body: entity.body,
+          attributes: entity.attributes,
+          action_type: "create",
+        });
+        showWorkspaceMessage(`Submitted duplicate entity "${entity.name}" for owner review.`);
+        return null;
+      }
       const duplicate = await api<Entity>("/entities", {
         method: "POST",
         body: JSON.stringify({
@@ -589,6 +615,20 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: entity.world_id,
+          entity_id: entity.id,
+          entity_type_id: entity.entity_type_id,
+          name: entity.name,
+          summary: entity.summary,
+          body: entity.body,
+          attributes: entity.attributes,
+          action_type: "delete",
+        });
+        showWorkspaceMessage(`Submitted delete request for "${entity.name}" for owner review.`);
+        return true;
+      }
       await api(`/entities/${entity.id}`, { method: "DELETE" });
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => current.filter((item) => item.id !== entity.id));

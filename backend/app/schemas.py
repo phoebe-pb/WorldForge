@@ -268,12 +268,13 @@ class EntityUpdate(BaseModel):
 
 class EntityProposalCreate(BaseModel):
     world_id: str
-    entity_id: str
+    entity_id: str | None = None
     entity_type_id: str
     name: str = Field(min_length=1, max_length=255)
     summary: str = ""
     body: str = ""
     attributes: dict = Field(default_factory=dict)
+    action_type: ProposalAction = ProposalAction.UPDATE
 
     @field_validator("name")
     @classmethod
@@ -281,6 +282,13 @@ class EntityProposalCreate(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("Entity name is required")
+        return value
+
+    @field_validator("action_type")
+    @classmethod
+    def action_must_be_entity_change(cls, value: ProposalAction) -> ProposalAction:
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
+            raise ValueError("Action must be create, update, or delete")
         return value
 
 
