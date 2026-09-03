@@ -688,6 +688,14 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }
 
   function proposalFieldLabel(path: string) {
+    const friendlyLabels: Record<string, string> = {
+      entity_id: "Entity",
+      entity_type_id: "Entity type",
+      source_entity_id: "Source entity",
+      target_entity_id: "Target entity",
+      is_deleted: "Deletion status",
+    };
+    if (friendlyLabels[path]) return friendlyLabels[path];
     const label = path.replace(/^attributes\./, "").replace(/_/g, " ");
     return label.charAt(0).toUpperCase() + label.slice(1);
   }
@@ -1181,7 +1189,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
             <div className="request-tabs">
               {(["pending", "approved", "rejected", "all"] as ProposalFilter[]).map(filter => (
                 <button key={filter} className={proposalFilter === filter ? "active" : ""} type="button" onClick={() => setProposalFilter(filter)}>
-                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "all" ? "All Requests" : "Requests"}
+                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "all" ? "All Pull Requests" : "Pending"}
                 </button>
               ))}
             </div>
