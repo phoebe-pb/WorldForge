@@ -175,6 +175,9 @@ export type Notification = {
   invitation_id?: string | null;
   editor_request_id?: string | null;
   created_at: string;
+  invitation_status?: InvitationStatus | null;
+  invitation_role?: WorldRole | null;
+  inviter_name?: string | null;
   request_status?: EditorAccessRequestStatus | null;
   requester_name?: string | null;
   requester_email?: string | null;
