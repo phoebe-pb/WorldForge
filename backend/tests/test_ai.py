@@ -93,13 +93,13 @@ def test_co_owners_and_editors_can_generate(alice, bob, ai_world, stub_llm, role
     assert generate(bob, world).status_code == 200
 
 
-def test_generate_on_unknown_world_is_forbidden(alice, stub_llm):
+def test_generate_on_unknown_world_is_not_found(alice, stub_llm):
     response = alice.client.post(
         "/api/ai/generate",
         headers=alice.headers,
         json={"world_id": MISSING_ID, "prompt": "anything"},
     )
-    assert response.status_code == 403
+    assert response.status_code == 404
     assert response.status_code < 500
 
 

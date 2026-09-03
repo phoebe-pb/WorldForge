@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest,
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ForumPanel } from "../components/ForumPanel";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphNode, ProposalStatus, Relationship, World, WorldGraph } from "../types";
 
@@ -241,7 +242,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     { id: "settings", label: "Settings", icon: Settings },
   ];
   const visibleTabs = tabs.filter(tab => {
-    if (mode === "viewer") return ["overview", "entities", "relationships"].includes(tab.id);
+    if (mode === "viewer") return ["overview", "entities", "relationships", "forum"].includes(tab.id);
     if (mode === "editor") return !["requests", "settings"].includes(tab.id);
     return true;
   });
@@ -1064,16 +1065,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
         )}
 
         {activeTab === "forum" && (
-          <section className="forum-page">
-            <aside className="forum-list">
-              <div className="forum-toolbar">
-                <label><Search size={16}/><input type="search" placeholder="Search posts..."/></label>
-                {canEditContent && <button className="world-primary-button" type="button">New post</button>}
-              </div>
-              <div className="world-empty-state small"><MessageCircle size={30}/><h3>No forum posts yet</h3><p>Posts from this world will appear here.</p></div>
-            </aside>
-            <div className="forum-thread"><div className="world-empty-state"><MessageCircle size={38}/><h3>Select a forum post</h3><p>Choose a post on the left to read and reply.</p></div></div>
-          </section>
+          <ForumPanel api={api} worldId={world.id} canCreateThreads={canEditContent}/>
         )}
 
         {activeTab === "requests" && (

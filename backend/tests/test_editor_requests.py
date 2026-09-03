@@ -145,7 +145,7 @@ def test_approval_grants_editor_membership(alice, bob, open_world):
     assert detail["role"] == WorldRole.EDITOR.value
 
 
-def test_approval_lets_the_requester_write(alice, bob, open_world):
+def test_approval_lets_the_requester_submit_entity_proposals(alice, bob, open_world):
     request_id = request_editor(bob, open_world).json()["id"]
     before = bob.client.get(
         f"/api/worlds/{open_world['id']}/entity-types", headers=bob.headers
@@ -153,19 +153,22 @@ def test_approval_lets_the_requester_write(alice, bob, open_world):
 
     review(alice, request_id, "approved")
 
-    created = bob.client.post(
-        "/api/entities",
+    proposal = bob.client.post(
+        "/api/proposals/entities",
         headers=bob.headers,
         json={
             "world_id": open_world["id"],
+            "entity_id": None,
             "entity_type_id": before[0]["id"],
             "name": "Contributed",
             "summary": "",
             "body": "",
             "attributes": {},
+            "action_type": "create",
         },
     )
-    assert created.status_code == 201
+    assert proposal.status_code == 201
+    assert proposal.json()["status"] == "pending"
 
 
 def test_rejection_grants_nothing(alice, bob, open_world):

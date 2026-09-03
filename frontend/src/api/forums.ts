@@ -1,0 +1,28 @@
+import { ApiClient, ForumPost, ForumThread, ForumThreadSummary } from "../types";
+
+export function listForumThreads(api: ApiClient, worldId: string, query = "") {
+  const params = new URLSearchParams({ world_id: worldId });
+  if (query.trim()) params.set("q", query.trim());
+  return api<ForumThreadSummary[]>(`/forums/threads?${params.toString()}`);
+}
+
+export function getForumThread(api: ApiClient, threadId: string) {
+  return api<ForumThread>(`/forums/threads/${threadId}`);
+}
+
+export function createForumThread(
+  api: ApiClient,
+  payload: { world_id: string; title: string; category: string; content: string },
+) {
+  return api<ForumThread>("/forums/threads", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createForumReply(api: ApiClient, threadId: string, content: string) {
+  return api<ForumPost>(`/forums/threads/${threadId}/posts`, {
+    method: "POST",
+    body: JSON.stringify({ content }),
+  });
+}

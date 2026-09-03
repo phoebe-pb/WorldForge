@@ -516,6 +516,7 @@ class ForumThread(Base):
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
     title: Mapped[str] = mapped_column(String(255))
+    category: Mapped[str] = mapped_column(String(100), default="General", server_default="General")
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

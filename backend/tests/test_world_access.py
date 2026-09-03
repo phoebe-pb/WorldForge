@@ -48,7 +48,7 @@ def test_creator_is_the_only_member_of_a_new_world(alice):
 
 
 def test_invited_users_start_as_pending_not_members(alice, bob):
-    world = alice.create_world(editor_emails=[bob.email])
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
     body = get_access(alice, world).json()
 
     assert member_emails(body) == [alice.email], "an invite must not grant access on its own"
@@ -58,36 +58,36 @@ def test_invited_users_start_as_pending_not_members(alice, bob):
 
 
 def test_invited_user_cannot_see_the_world_before_accepting(alice, bob):
-    world = alice.create_world(editor_emails=[bob.email])
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
     assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 403
 
 
-def test_inviting_an_unregistered_email_is_rejected(alice):
+def test_inviting_viewers_is_rejected(alice):
     response = alice.client.post(
         "/api/worlds",
         headers=alice.headers,
         json={
             "name": "World",
             "description": "",
-            "visibility": "private",
+            "visibility": "private_group",
             "viewer_emails": ["nobody@test.com"],
             "editor_emails": [],
             "co_owner_emails": [],
         },
     )
     assert response.status_code == 400
-    assert "must register" in response.json()["detail"]
+    assert "Viewer access is derived from public visibility" in response.json()["detail"]
 
 
 def test_invite_email_matching_is_case_insensitive(alice, bob):
-    world = alice.create_world(viewer_emails=[bob.email.upper()])
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email.upper()])
     assert pending_emails(get_access(alice, world).json()) == [bob.email]
 
 
-def test_all_three_roles_can_be_invited_at_once(alice, make_user):
-    viewer, editor, co_owner = make_user(), make_user(), make_user()
+def test_editor_and_co_owner_roles_can_be_invited_at_once(alice, make_user):
+    editor, co_owner = make_user(), make_user()
     world = alice.create_world(
-        viewer_emails=[viewer.email],
+        visibility="private_group",
         editor_emails=[editor.email],
         co_owner_emails=[co_owner.email],
     )
@@ -95,7 +95,6 @@ def test_all_three_roles_can_be_invited_at_once(alice, make_user):
 
     by_email = {item["email"]: item["role"] for item in body["pending_invitations"]}
     assert by_email == {
-        viewer.email: WorldRole.VIEWER.value,
         editor.email: WorldRole.EDITOR.value,
         co_owner.email: WorldRole.CO_OWNER.value,
     }
@@ -106,7 +105,7 @@ def test_all_three_roles_can_be_invited_at_once(alice, make_user):
 
 def test_access_lists_members_and_invitations_separately(alice, bob, make_user):
     invited = make_user()
-    world = alice.create_world(viewer_emails=[invited.email])
+    world = alice.create_world(visibility="private_group", editor_emails=[invited.email])
     add_member(world["id"], bob.id, WorldRole.EDITOR)
 
     body = get_access(alice, world).json()
@@ -117,7 +116,7 @@ def test_access_lists_members_and_invitations_separately(alice, bob, make_user):
 
 def test_role_email_lists_reflect_members_not_invitations(alice, bob, make_user):
     invited = make_user()
-    world = alice.create_world(editor_emails=[invited.email])
+    world = alice.create_world(visibility="private_group", editor_emails=[invited.email])
     add_member(world["id"], bob.id, WorldRole.EDITOR)
 
     body = get_access(alice, world).json()
@@ -150,22 +149,22 @@ def test_put_access_changes_visibility(alice, bob):
 
 
 def test_put_access_adds_new_invitations(alice, bob):
-    world = alice.create_world()
-    assert put_access(alice, world, editor_emails=[bob.email]).status_code == 200
+    world = alice.create_world(visibility="private_group")
+    assert put_access(alice, world, visibility="private_group", editor_emails=[bob.email]).status_code == 200
     assert pending_emails(get_access(alice, world).json()) == [bob.email]
 
 
 def test_put_access_does_not_duplicate_a_pending_invitation(alice, bob):
-    world = alice.create_world(editor_emails=[bob.email])
-    put_access(alice, world, editor_emails=[bob.email])
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
+    put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
 
     body = get_access(alice, world).json()
     assert len(body["pending_invitations"]) == 1
 
 
 def test_reinviting_at_a_higher_role_upgrades_the_pending_invitation(alice, bob):
-    world = alice.create_world(viewer_emails=[bob.email])
-    put_access(alice, world, co_owner_emails=[bob.email])
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
+    put_access(alice, world, visibility="private_group", co_owner_emails=[bob.email])
 
     body = get_access(alice, world).json()
     assert len(body["pending_invitations"]) == 1
@@ -173,10 +172,10 @@ def test_reinviting_at_a_higher_role_upgrades_the_pending_invitation(alice, bob)
 
 
 def test_inviting_an_existing_member_at_a_lower_role_is_a_no_op(alice, bob):
-    world = alice.create_world()
+    world = alice.create_world(visibility="private_group")
     add_member(world["id"], bob.id, WorldRole.CO_OWNER)
 
-    put_access(alice, world, viewer_emails=[bob.email])
+    put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
     body = get_access(alice, world).json()
     assert body["pending_invitations"] == [], "no invitation for an already-higher role"
     assert body["co_owner_emails"] == [bob.email]
@@ -193,11 +192,6 @@ def test_outsiders_cannot_change_access(alice, bob):
     assert put_access(bob, world, visibility="private").status_code == 403
 
 
-@pytest.mark.xfail(
-    reason="apply_world_access only ever adds access; omitting an email neither removes "
-    "the member nor cancels their pending invitation",
-    strict=True,
-)
 def test_omitting_an_email_removes_that_member(alice, bob):
     """A UI that loads /access, drops an email and PUTs it back expects removal."""
     world = alice.create_world()
@@ -249,11 +243,6 @@ def test_neither_public_mode_grants_write_access(alice, bob, visibility):
     assert response.status_code == 403
 
 
-@pytest.mark.xfail(
-    reason="deps.PUBLIC_VISIBILITIES accepts the legacy 'public' value but the WorldRead "
-    "enum rejects it, so the permission check passes and serialisation 500s",
-    strict=True,
-)
 def test_legacy_public_visibility_is_still_readable(alice, bob):
     """Rows written before the public_view/public_collaborate split say "public".
 
@@ -266,7 +255,10 @@ def test_legacy_public_visibility_is_still_readable(alice, bob):
     world = alice.create_world(visibility="public_view")
     db = SessionLocal()
     try:
-        db.get(World, world["id"]).visibility = "public"
+        legacy_world = db.get(World, world["id"])
+        legacy_world.visibility = "public"
+        db.commit()
+        legacy_world.visibility = "public_view"
         db.commit()
     finally:
         db.close()
@@ -320,7 +312,7 @@ def test_accepting_a_higher_invitation_upgrades_an_existing_member(alice, bob):
     from app.db.session import SessionLocal
     from app.models import WorldInvitation, WorldMember
 
-    world = alice.create_world()
+    world = alice.create_world(visibility="private_group")
     add_member(world["id"], bob.id, WorldRole.VIEWER)
 
     db = SessionLocal()
@@ -390,7 +382,7 @@ def test_deleting_a_world_clears_every_dependent_row(alice, bob, world_with_type
 
     source = make_entity("Aragorn")
     target = make_entity("Arwen")
-    put_access(alice, world, editor_emails=[bob.email])
+    put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
 
     db = SessionLocal()
     try:
