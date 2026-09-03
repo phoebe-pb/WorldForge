@@ -360,6 +360,95 @@ def get_relationship_proposal(
     return proposal_read(proposal, db)
 
 
+@router.patch("/proposals/entities/{proposal_id}", response_model=EntityProposalRead)
+def update_entity_proposal(
+    proposal_id: str,
+    payload: EntityProposalCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    proposal = db.get(EntityChangeProposal, proposal_id)
+    if not proposal:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    if proposal.submitted_by_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the submitter can edit this proposal")
+    if proposal.status != ProposalStatus.PENDING:
+        raise HTTPException(status_code=400, detail="Only pending proposals can be edited")
+    if payload.world_id != proposal.world_id or payload.action_type != proposal.action_type:
+        raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
+    entity_type = db.get(EntityType, payload.entity_type_id)
+    if not entity_type or entity_type.world_id != proposal.world_id:
+        raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and payload.body:
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
+    if proposal.action_type == ProposalAction.CREATE:
+        proposed_snapshot = snapshot_from_entity_payload(payload, entity_type)
+    else:
+        if payload.entity_id != proposal.entity_id:
+            raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
+        entity = db.get(Entity, proposal.entity_id)
+        if not entity or entity.is_deleted:
+            raise HTTPException(status_code=404, detail="Entity not found")
+        proposed_snapshot = (
+            deleted_entity_snapshot(entity)
+            if proposal.action_type == ProposalAction.DELETE
+            else snapshot_from_entity_payload(payload, entity_type)
+        )
+    changed_fields = changed_field_paths(proposal.base_snapshot_json or {}, proposed_snapshot)
+    if not changed_fields:
+        raise HTTPException(status_code=400, detail="Proposal does not change any fields")
+    proposal.proposed_snapshot_json = proposed_snapshot
+    proposal.resolved_snapshot_json = None
+    proposal.changed_fields_json = changed_fields
+    proposal.conflicting_fields_json = []
+    db.commit()
+    db.refresh(proposal)
+    return proposal_read(proposal, db)
+
+
+@router.patch("/proposals/relationships/{proposal_id}", response_model=EntityProposalRead)
+def update_relationship_proposal(
+    proposal_id: str,
+    payload: RelationshipProposalCreate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    proposal = db.get(RelationshipChangeProposal, proposal_id)
+    if not proposal:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    if proposal.submitted_by_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Only the submitter can edit this proposal")
+    if proposal.status != ProposalStatus.PENDING:
+        raise HTTPException(status_code=400, detail="Only pending proposals can be edited")
+    if payload.world_id != proposal.world_id or payload.action_type != proposal.action_type:
+        raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
+    if proposal.action_type in {ProposalAction.UPDATE, ProposalAction.DELETE}:
+        if payload.relationship_id != proposal.relationship_id:
+            raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
+        relationship = db.get(EntityRelationship, proposal.relationship_id)
+        if not relationship or relationship.is_deleted:
+            raise HTTPException(status_code=404, detail="Relationship not found")
+    else:
+        relationship = None
+    proposed_snapshot = snapshot_from_relationship_payload(payload)
+    validate_relationship_snapshot(
+        proposal.world_id,
+        proposed_snapshot,
+        db,
+        excluding_id=relationship.id if relationship else None,
+    )
+    changed_fields = changed_field_paths(proposal.base_snapshot_json or {}, proposed_snapshot)
+    if not changed_fields:
+        raise HTTPException(status_code=400, detail="Proposal does not change any fields")
+    proposal.proposed_snapshot_json = proposed_snapshot
+    proposal.resolved_snapshot_json = None
+    proposal.changed_fields_json = changed_fields
+    proposal.conflicting_fields_json = []
+    db.commit()
+    db.refresh(proposal)
+    return proposal_read(proposal, db)
+
+
 def resolve_proposal_conflict(
     proposal: EntityChangeProposal | RelationshipChangeProposal,
     resolved_snapshot: dict,

@@ -80,6 +80,55 @@ def test_editor_update_creates_pending_proposal_without_changing_entity(alice, b
     assert unchanged["current_version"] == 1
 
 
+def test_submitter_can_edit_pending_entity_proposal_without_renotifying(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    ).json()["id"]
+
+    response = bob.client.patch(
+        f"/api/proposals/entities/{proposal_id}",
+        headers=bob.headers,
+        json=proposal_payload(world, entity, summary="Edited proposal summary"),
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["id"] == proposal_id
+    assert body["changed_fields"] == ["summary"]
+    assert body["proposed_snapshot"]["summary"] == "Edited proposal summary"
+
+    db = SessionLocal()
+    try:
+        assert db.query(Notification).filter(Notification.user_id == alice.id).count() == 1
+    finally:
+        db.close()
+
+
+def test_non_submitter_and_reviewed_entity_proposals_cannot_be_edited(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    payload = proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"})
+    proposal_id = submit_proposal(bob, payload).json()["id"]
+
+    assert alice.client.patch(
+        f"/api/proposals/entities/{proposal_id}",
+        headers=alice.headers,
+        json=payload,
+    ).status_code == 403
+
+    review(alice, proposal_id, "rejected")
+    assert bob.client.patch(
+        f"/api/proposals/entities/{proposal_id}",
+        headers=bob.headers,
+        json=payload,
+    ).status_code == 400
+
+
 def test_editor_cannot_bypass_proposals_with_direct_patch(alice, bob, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type)

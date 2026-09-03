@@ -42,6 +42,37 @@ export function submitRelationshipProposal(api: ApiClient, payload: {
   });
 }
 
+export function updateEntityProposal(api: ApiClient, proposalId: string, payload: {
+  world_id: string;
+  entity_id?: string | null;
+  entity_type_id: string;
+  name: string;
+  summary: string;
+  body: string;
+  attributes: Record<string, unknown>;
+  action_type?: "create" | "update" | "delete";
+}) {
+  return api<EntityProposal>(`/proposals/entities/${proposalId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateRelationshipProposal(api: ApiClient, proposalId: string, payload: {
+  world_id: string;
+  relationship_id?: string | null;
+  source_entity_id: string;
+  target_entity_id: string;
+  label: string;
+  description?: string;
+  action_type: "create" | "update" | "delete";
+}) {
+  return api<EntityProposal>(`/proposals/relationships/${proposalId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export function reviewProposal(api: ApiClient, proposal: EntityProposal, decision: Extract<ProposalStatus, "approved" | "rejected">) {
   const target = proposal.target_type === "relationship" ? "relationships" : "entities";
   return api<EntityProposal>(`/proposals/${target}/${proposal.id}/review`, {

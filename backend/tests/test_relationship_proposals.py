@@ -117,6 +117,36 @@ def test_editor_relationship_update_creates_pending_proposal(alice, bob, world_w
     assert unchanged["description"] == "Original relationship"
 
 
+def test_submitter_can_edit_pending_relationship_proposal_without_renotifying(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, name="A")
+    target = create_entity(alice, world, entity_type, name="B")
+    relationship = create_relationship(alice, world, source, target)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_relationship_proposal(
+        bob,
+        relationship_payload(world, source, target, relationship_id=relationship["id"], description="Changed"),
+    ).json()["id"]
+
+    response = bob.client.patch(
+        f"/api/proposals/relationships/{proposal_id}",
+        headers=bob.headers,
+        json=relationship_payload(world, source, target, relationship_id=relationship["id"], label="rivals"),
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["id"] == proposal_id
+    assert body["changed_fields"] == ["label"]
+    assert body["proposed_snapshot"]["label"] == "rivals"
+
+    db = SessionLocal()
+    try:
+        assert db.query(Notification).filter(Notification.user_id == alice.id).count() == 1
+    finally:
+        db.close()
+
+
 def test_stale_relationship_non_overlapping_proposal_auto_merges(alice, bob, world_with_type):
     world, entity_type = world_with_type
     source = create_entity(alice, world, entity_type, name="A")
