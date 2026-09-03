@@ -754,6 +754,7 @@ function App() {
             ownedWorldCount={ownedWorldCount}
             collaboratorCount={collaboratorCount}
             totalWorldCount={totalWorldCount}
+            unreadNotificationCount={unreadNotificationCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
             worlds={worlds}
             onSelectWorld={openWorld}
