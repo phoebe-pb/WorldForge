@@ -15,6 +15,7 @@ type Props = {
 type Channel = "invitations" | "access" | "pullRequests";
 type RequestTab = "pending" | "approved" | "rejected" | "all";
 type SortOrder = "newest" | "oldest";
+type TabCountMap = Record<RequestTab, number>;
 
 const ROLE_LABELS: Record<WorldRole, string> = {
   owner: "an owner",
@@ -52,7 +53,7 @@ export function Notifications({
   const [selected, setSelected] = useState<Notification | null>(null);
 
   const accessRequests = useMemo(
-    () => notifications.filter((item) => item.type === "editor_access_request" && item.editor_request_id),
+    () => notifications.filter((item) => item.editor_request_id),
     [notifications],
   );
   const pullRequests = useMemo(
@@ -88,19 +89,44 @@ export function Notifications({
   const visibleUpdates = useMemo(() => [...invitationUpdates].sort(byDate(sort)), [invitationUpdates, sort]);
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
-  const pendingRequestCount = accessRequests.filter((item) => !item.is_read && item.request_status === "pending").length;
-  const pendingPullRequestCount = pullRequests.filter((item) => {
-    const status = item.proposal_status ?? "pending";
-    return !item.is_read && (status === "pending" || status === "conflict" || status === "resolved");
-  }).length;
-  const pendingInvitationCount = invitations.filter(
-    (item) => !item.is_read && (item.invitation_status ?? "pending") === "pending",
+  const invitationUnreadCount = notifications.filter(
+    (item) => !item.is_read && (item.type === "world_invitation" || item.type === "world_invitation_response"),
   ).length;
+  const accessUnreadCount = accessRequests.filter((item) => !item.is_read).length;
+  const pullRequestUnreadCount = pullRequests.filter((item) => !item.is_read).length;
+  const accessTabCounts = accessRequests.reduce<TabCountMap>((counts, item) => {
+    if (item.is_read) return counts;
+    const status = item.request_status ?? "pending";
+    counts.all += 1;
+    if (status === "pending" || status === "approved" || status === "rejected") counts[status] += 1;
+    return counts;
+  }, { pending: 0, approved: 0, rejected: 0, all: 0 });
+  const pullRequestTabCounts = pullRequests.reduce<TabCountMap>((counts, item) => {
+    if (item.is_read) return counts;
+    const status = item.proposal_status ?? "pending";
+    counts.all += 1;
+    if (status === "approved" || status === "rejected") counts[status] += 1;
+    else counts.pending += 1;
+    return counts;
+  }, { pending: 0, approved: 0, rejected: 0, all: 0 });
 
   const reviewRequest = (item: Notification, decision: EditorAccessRequestStatus) => {
     onReviewEditorRequest(item, decision);
     setSelected(null);
   };
+
+  const markReadButton = (item: Notification) => !item.is_read && (
+    <button
+      type="button"
+      disabled={isSubmitting}
+      onClick={(event) => {
+        event.stopPropagation();
+        onMarkRead(item);
+      }}
+    >
+      Mark Read
+    </button>
+  );
 
   const joined = (item: Notification) =>
     item.requester_joined_at
@@ -166,9 +192,9 @@ export function Notifications({
           <nav className="notification-channels" aria-label="Notification categories">
             {(
               [
-                ["invitations", "Invitations", pendingInvitationCount],
-                ["access", "Access Requests", pendingRequestCount],
-                ["pullRequests", "Pull Requests", pendingPullRequestCount],
+                ["invitations", "Invitations", invitationUnreadCount],
+                ["access", "Access Requests", accessUnreadCount],
+                ["pullRequests", "Pull Requests", pullRequestUnreadCount],
               ] as [Channel, string, number][]
             ).map(([id, label, count]) => (
               <button
@@ -231,11 +257,15 @@ export function Notifications({
                             <X size={16} />
                             Decline
                           </button>
+                          {markReadButton(item)}
                         </div>
                       ) : (
-                        <span className={`request-status ${status === "accepted" ? "approved" : "rejected"}`}>
-                          {status === "accepted" ? "Accepted" : "Declined"}
-                        </span>
+                        <div className="request-actions">
+                          <span className={`request-status ${status === "accepted" ? "approved" : "rejected"}`}>
+                            {status === "accepted" ? "Accepted" : "Declined"}
+                          </span>
+                          {markReadButton(item)}
+                        </div>
                       )}
                     </article>
                   );
@@ -289,7 +319,7 @@ export function Notifications({
                     onClick={() => setTab(id)}
                   >
                     {label}
-                    {id === "pending" && <span>{pendingRequestCount}</span>}
+                    {accessTabCounts[id] > 0 && <span>{accessTabCounts[id]}</span>}
                   </button>
                 ))}
               </nav>
@@ -346,11 +376,15 @@ export function Notifications({
                           <X size={16} />
                           Decline
                         </button>
+                        {markReadButton(item)}
                       </div>
                     ) : (
-                      <span className={`request-status ${item.request_status}`}>
-                        {item.request_status === "approved" ? "Approved" : "Declined"}
-                      </span>
+                      <div className="request-actions">
+                        <span className={`request-status ${item.request_status}`}>
+                          {item.request_status === "approved" ? "Approved" : "Declined"}
+                        </span>
+                        {markReadButton(item)}
+                      </div>
                     )}
                   </article>
                 ))}
@@ -381,7 +415,7 @@ export function Notifications({
                     onClick={() => setTab(id)}
                   >
                     {label}
-                    {id === "pending" && <span>{pendingPullRequestCount}</span>}
+                    {pullRequestTabCounts[id] > 0 && <span>{pullRequestTabCounts[id]}</span>}
                   </button>
                 ))}
               </nav>
@@ -414,9 +448,12 @@ export function Notifications({
                         <strong>{relativeTime(item.created_at)}</strong>
                         <span>{formatDate(item.created_at)}</span>
                       </div>
-                      <span className={`request-status ${status === "conflict" || status === "resolved" ? "pending" : status}`}>
-                        {status === "approved" ? "Approved" : status === "rejected" ? "Declined" : status}
-                      </span>
+                      <div className="request-actions">
+                        <span className={`request-status ${status === "conflict" || status === "resolved" ? "pending" : status}`}>
+                          {status === "approved" ? "Approved" : status === "rejected" ? "Declined" : status}
+                        </span>
+                        {markReadButton(item)}
+                      </div>
                     </article>
                   );
                 })}
