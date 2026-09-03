@@ -23,6 +23,8 @@ def serialize_notification(notification: Notification, db: Session) -> dict:
         "world_id": notification.world_id,
         "invitation_id": notification.invitation_id,
         "editor_request_id": notification.editor_request_id,
+        "entity_proposal_id": notification.entity_proposal_id,
+        "relationship_proposal_id": notification.relationship_proposal_id,
         "created_at": notification.created_at,
     }
     world = db.get(World, notification.world_id) if notification.world_id else None

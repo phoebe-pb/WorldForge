@@ -101,6 +101,27 @@ def ensure_schema_columns() -> None:
                         text(f"ALTER TABLE entity_resources ADD COLUMN {column_name} {column_type}")
                     )
 
+        for proposal_table in ("entity_change_proposals", "relationship_change_proposals"):
+            if proposal_table not in table_names:
+                continue
+            proposal_columns = {
+                column["name"] for column in inspector.get_columns(proposal_table)
+            }
+            json_type = "JSONB" if engine.dialect.name == "postgresql" else "JSON"
+            for column_name in ("changed_fields_json", "conflicting_fields_json"):
+                if column_name not in proposal_columns:
+                    connection.execute(
+                        text(f"ALTER TABLE {proposal_table} ADD COLUMN {column_name} {json_type}")
+                    )
+
+        if "notifications" in table_names:
+            notification_columns = {
+                column["name"] for column in inspector.get_columns("notifications")
+            }
+            for column_name in ("entity_proposal_id", "relationship_proposal_id"):
+                if column_name not in notification_columns:
+                    connection.execute(text(f"ALTER TABLE notifications ADD COLUMN {column_name} VARCHAR(36)"))
+
 
 def get_db() -> Generator:
     db = SessionLocal()
