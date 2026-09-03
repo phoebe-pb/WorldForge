@@ -27,6 +27,15 @@ def serialize_notification(notification: Notification, db: Session) -> dict:
     }
     world = db.get(World, notification.world_id) if notification.world_id else None
     result["world_name"] = world.name if world else None
+    if notification.invitation_id:
+        invitation = db.get(WorldInvitation, notification.invitation_id)
+        inviter = db.get(User, invitation.invited_by_id) if invitation else None
+        if invitation:
+            result.update({
+                "invitation_status": invitation.status,
+                "invitation_role": invitation.role,
+                "inviter_name": inviter.display_name if inviter else None,
+            })
     if notification.editor_request_id:
         request = db.get(EditorAccessRequest, notification.editor_request_id)
         requester = db.get(User, request.requested_by_id) if request else None
@@ -107,6 +116,7 @@ def respond_to_invitation(
         Notification(
             user_id=invitation.invited_by_id,
             world_id=invitation.world_id,
+            invitation_id=invitation.id,
             type="world_invitation_response",
             title=f"Invitation {payload.decision.value}",
             body=f"{current_user.email} {payload.decision.value} the invitation to {world.name}.",
