@@ -202,6 +202,10 @@ export type Notification = {
   entity_proposal_id?: string | null;
   relationship_proposal_id?: string | null;
   created_at: string;
+  proposal_status?: ProposalStatus | null;
+  proposal_action?: string | null;
+  proposal_target_type?: "entity" | "relationship" | null;
+  proposal_target_name?: string | null;
   invitation_status?: InvitationStatus | null;
   invitation_role?: WorldRole | null;
   inviter_name?: string | null;

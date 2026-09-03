@@ -23,6 +23,7 @@ type Props = {
   onDeleteEntity: (entity: Entity) => Promise<boolean>;
   onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
   onBackToWorlds: () => void;
+  initialTab?: "requests";
   onOpenFullGraph: (canEdit: boolean) => void;
   onOpenAccessSettings: (world: World) => void;
 };
@@ -39,7 +40,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, initialTab, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
@@ -194,8 +195,9 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }, [api, world.id]);
 
   useEffect(() => {
-    setMode(defaultWorkspaceMode(world.role));
-    setActiveTab("overview");
+    const shouldOpenRequests = initialTab === "requests" && (world.role === "owner" || world.role === "co_owner");
+    setMode(shouldOpenRequests ? "owner" : defaultWorkspaceMode(world.role));
+    setActiveTab(shouldOpenRequests ? "requests" : "overview");
     setOverviewMode("graph");
     setRelationships([]);
     setEntityPanelMode("closed");
@@ -216,7 +218,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setProposalFilter("pending");
     setProposalMessage("");
     setResolutionValues({});
-  }, [world.id, world.role]);
+  }, [world.id, world.role, initialTab]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },

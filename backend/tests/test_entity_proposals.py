@@ -272,3 +272,10 @@ def test_entity_proposal_notifications_link_to_proposal(alice, bob, world_with_t
         assert notification.relationship_proposal_id is None
     finally:
         db.close()
+
+    inbox = alice.client.get("/api/notifications", headers=alice.headers).json()
+    proposal_notice = next(item for item in inbox if item["entity_proposal_id"] == proposal_id)
+    assert proposal_notice["proposal_status"] == "pending"
+    assert proposal_notice["proposal_action"] == "update"
+    assert proposal_notice["proposal_target_type"] == "entity"
+    assert proposal_notice["proposal_target_name"] == "Lyra"

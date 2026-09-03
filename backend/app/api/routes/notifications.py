@@ -6,7 +6,21 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.api.routes.worlds import apply_membership
 from app.db.session import get_db
-from app.models import EditorAccessRequest, InvitationStatus, Notification, User, World, WorldInvitation, WorldMember, WorldRole, WorldVisibility
+from app.models import (
+    EditorAccessRequest,
+    Entity,
+    EntityChangeProposal,
+    EntityRelationship,
+    InvitationStatus,
+    Notification,
+    RelationshipChangeProposal,
+    User,
+    World,
+    WorldInvitation,
+    WorldMember,
+    WorldRole,
+    WorldVisibility,
+)
 from app.schemas import InvitationResponse, NotificationRead
 
 
@@ -50,6 +64,26 @@ def serialize_notification(notification: Notification, db: Session) -> dict:
                 "requester_world_count": db.query(World).filter(World.created_by_id == requester.id).count(),
                 "requester_collaboration_count": db.query(WorldMember).filter(WorldMember.user_id == requester.id, WorldMember.role != WorldRole.OWNER).count(),
                 "request_message": request.message or notification.body,
+            })
+    if notification.entity_proposal_id:
+        proposal = db.get(EntityChangeProposal, notification.entity_proposal_id)
+        entity = db.get(Entity, proposal.entity_id) if proposal and proposal.entity_id else None
+        if proposal:
+            result.update({
+                "proposal_status": proposal.status,
+                "proposal_action": proposal.action_type.value,
+                "proposal_target_type": "entity",
+                "proposal_target_name": entity.name if entity else proposal.proposed_snapshot_json.get("name", "Entity"),
+            })
+    if notification.relationship_proposal_id:
+        proposal = db.get(RelationshipChangeProposal, notification.relationship_proposal_id)
+        relationship = db.get(EntityRelationship, proposal.relationship_id) if proposal and proposal.relationship_id else None
+        if proposal:
+            result.update({
+                "proposal_status": proposal.status,
+                "proposal_action": proposal.action_type.value,
+                "proposal_target_type": "relationship",
+                "proposal_target_name": relationship.label if relationship else proposal.proposed_snapshot_json.get("label", "Relationship"),
             })
     return result
 

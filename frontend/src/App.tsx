@@ -54,6 +54,7 @@ function App() {
   const [worlds, setWorlds] = useState<World[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
+  const [worldInitialTab, setWorldInitialTab] = useState<"requests" | undefined>();
   const [canCreateGraphRelationships, setCanCreateGraphRelationships] = useState(false);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
@@ -142,6 +143,7 @@ function App() {
     setOwnedWorldCount(0);
     setCollaboratorCount(0);
     setSelectedWorld(null);
+    setWorldInitialTab(undefined);
     setEntityTypes([]);
     setEntities([]);
     setEditingEntity(null);
@@ -293,8 +295,32 @@ function App() {
   }
 
   async function openWorld(world: World) {
+    setWorldInitialTab(undefined);
     setActiveView("world");
     void loadWorldDetails(world);
+  }
+
+  async function openWorldPullRequests(notification: AppNotification) {
+    if (!notification.world_id) return;
+    const world = worlds.find((item) => item.id === notification.world_id) ?? selectedWorld;
+    if (!world || world.id !== notification.world_id) {
+      showWorkspaceMessage("Could not find the world for this pull request notification.", "error");
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      setWorldInitialTab("requests");
+      setActiveView("world");
+      await loadWorldDetails(world);
+      if (!notification.is_read) {
+        await api(`/notifications/${notification.id}/read`, { method: "POST" });
+        await loadNotifications();
+      }
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not open this pull request.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function openKnowledgeGraph(world: World) {
@@ -815,6 +841,7 @@ function App() {
             isSubmitting={isSubmitting}
             notifications={notifications}
             onMarkRead={markNotificationRead}
+            onOpenPullRequests={openWorldPullRequests}
             onRespondInvitation={respondInvitation}
             onReviewEditorRequest={reviewEditorRequest}
             onSetActiveView={setActiveView}
@@ -844,6 +871,7 @@ function App() {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
             onBackToWorlds={() => setActiveView("worlds")}
+            initialTab={worldInitialTab}
             onOpenFullGraph={(canEdit) => {
               setCanCreateGraphRelationships(canEdit);
               setActiveView("graph");

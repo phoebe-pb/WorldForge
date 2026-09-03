@@ -6,12 +6,13 @@ type Props = {
   isSubmitting: boolean;
   notifications: Notification[];
   onMarkRead: (notification: Notification) => void;
+  onOpenPullRequests: (notification: Notification) => void;
   onRespondInvitation: (notification: Notification, decision: InvitationStatus) => void;
   onReviewEditorRequest: (notification: Notification, decision: EditorAccessRequestStatus) => void;
   onSetActiveView: (view: View) => void;
 };
 
-type Channel = "invitations" | "requests";
+type Channel = "invitations" | "access" | "pullRequests";
 type RequestTab = "pending" | "approved" | "rejected" | "all";
 type SortOrder = "newest" | "oldest";
 
@@ -40,17 +41,22 @@ export function Notifications({
   isSubmitting,
   notifications,
   onMarkRead,
+  onOpenPullRequests,
   onRespondInvitation,
   onReviewEditorRequest,
   onSetActiveView,
 }: Props) {
-  const [channel, setChannel] = useState<Channel>("requests");
+  const [channel, setChannel] = useState<Channel>("pullRequests");
   const [tab, setTab] = useState<RequestTab>("pending");
   const [sort, setSort] = useState<SortOrder>("newest");
   const [selected, setSelected] = useState<Notification | null>(null);
 
-  const requests = useMemo(
+  const accessRequests = useMemo(
     () => notifications.filter((item) => item.type === "editor_access_request" && item.editor_request_id),
+    [notifications],
+  );
+  const pullRequests = useMemo(
+    () => notifications.filter((item) => item.entity_proposal_id || item.relationship_proposal_id),
     [notifications],
   );
   const invitations = useMemo(
@@ -63,15 +69,30 @@ export function Notifications({
   );
 
   const visibleRequests = useMemo(() => {
-    const list = tab === "all" ? requests : requests.filter((item) => item.request_status === tab);
+    const list = tab === "all" ? accessRequests : accessRequests.filter((item) => item.request_status === tab);
     return [...list].sort(byDate(sort));
-  }, [requests, sort, tab]);
+  }, [accessRequests, sort, tab]);
+
+  const visiblePullRequests = useMemo(() => {
+    const list = tab === "all"
+      ? pullRequests
+      : pullRequests.filter((item) => {
+        const status = item.proposal_status ?? "pending";
+        if (tab === "pending") return status === "pending" || status === "conflict" || status === "resolved";
+        return status === tab;
+      });
+    return [...list].sort(byDate(sort));
+  }, [pullRequests, sort, tab]);
 
   const visibleInvitations = useMemo(() => [...invitations].sort(byDate(sort)), [invitations, sort]);
   const visibleUpdates = useMemo(() => [...invitationUpdates].sort(byDate(sort)), [invitationUpdates, sort]);
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
-  const pendingRequestCount = requests.filter((item) => item.request_status === "pending").length;
+  const pendingRequestCount = accessRequests.filter((item) => item.request_status === "pending").length;
+  const pendingPullRequestCount = pullRequests.filter((item) => {
+    const status = item.proposal_status ?? "pending";
+    return status === "pending" || status === "conflict" || status === "resolved";
+  }).length;
   const pendingInvitationCount = invitations.filter(
     (item) => (item.invitation_status ?? "pending") === "pending",
   ).length;
@@ -136,7 +157,9 @@ export function Notifications({
             <p>
               {channel === "invitations"
                 ? "Respond to invitations to collaborate on worlds other people own."
-                : "Manage requests from users who want to join and edit your worlds."}
+                : channel === "access"
+                  ? "Manage access requests from users who want to join and edit your worlds."
+                  : "Keep track of proposed entity and relationship changes that need review."}
             </p>
           </div>
 
@@ -144,7 +167,8 @@ export function Notifications({
             {(
               [
                 ["invitations", "Invitations", pendingInvitationCount],
-                ["requests", "Editor Requests", pendingRequestCount],
+                ["access", "Access Requests", pendingRequestCount],
+                ["pullRequests", "Pull Requests", pendingPullRequestCount],
               ] as [Channel, string, number][]
             ).map(([id, label, count]) => (
               <button
@@ -247,7 +271,7 @@ export function Notifications({
                 </>
               )}
             </>
-          ) : (
+          ) : channel === "access" ? (
             <>
               <nav className="request-tabs-hi-fi">
                 {(
@@ -333,8 +357,74 @@ export function Notifications({
                 {!visibleRequests.length && (
                   <div className="requests-empty">
                     <Bell size={28} />
-                    <h2>No {tab === "all" ? "editor requests" : `${tab} requests`}</h2>
-                    <p>Database requests matching this filter will appear here.</p>
+                    <h2>No {tab === "all" ? "access requests" : `${tab} access requests`}</h2>
+                    <p>Requests to become an editor will appear here.</p>
+                  </div>
+                )}
+              </section>
+            </>
+          ) : (
+            <>
+              <nav className="request-tabs-hi-fi">
+                {(
+                  [
+                    ["pending", "Pending"],
+                    ["approved", "Approved"],
+                    ["rejected", "Declined"],
+                    ["all", "All Requests"],
+                  ] as [RequestTab, string][]
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={tab === id ? "active" : ""}
+                    onClick={() => setTab(id)}
+                  >
+                    {label}
+                    {id === "pending" && <span>{pendingPullRequestCount}</span>}
+                  </button>
+                ))}
+              </nav>
+
+              {sortControl}
+
+              <section className="request-list-hi-fi">
+                {visiblePullRequests.map((item) => {
+                  const status = item.proposal_status ?? "pending";
+                  return (
+                    <article
+                      key={item.id}
+                      className={selected?.id === item.id ? "selected" : ""}
+                      onClick={() => setSelected(item)}
+                    >
+                      <div className="requester-avatar">
+                        {(item.proposal_target_type ?? "P").charAt(0).toUpperCase()}
+                      </div>
+                      <div className="requester-info">
+                        <h2>{item.proposal_target_name || item.title}</h2>
+                        <p>{item.proposal_target_type ?? "proposal"}</p>
+                        <small>{item.proposal_action ? `${item.proposal_action} proposal` : "Change proposal"}</small>
+                      </div>
+                      <div className="request-summary">
+                        <p>Proposed content change</p>
+                        <strong>{item.world_name || "World"}</strong>
+                        <span>{item.body}</span>
+                      </div>
+                      <div className="request-date">
+                        <strong>{relativeTime(item.created_at)}</strong>
+                        <span>{formatDate(item.created_at)}</span>
+                      </div>
+                      <span className={`request-status ${status === "conflict" || status === "resolved" ? "pending" : status}`}>
+                        {status === "approved" ? "Approved" : status === "rejected" ? "Declined" : status}
+                      </span>
+                    </article>
+                  );
+                })}
+                {!visiblePullRequests.length && (
+                  <div className="requests-empty">
+                    <Bell size={28} />
+                    <h2>No {tab === "all" ? "pull requests" : `${tab} pull requests`}</h2>
+                    <p>Entity and relationship proposals matching this filter will appear here.</p>
                   </div>
                 )}
               </section>
@@ -342,7 +432,7 @@ export function Notifications({
           )}
         </main>
 
-        {channel === "requests" && selected && (
+        {channel === "access" && selected && (
           <aside className="request-details">
             <header>
               <h2>Request Details</h2>
@@ -394,6 +484,53 @@ export function Notifications({
                 </button>
               </div>
             )}
+          </aside>
+        )}
+        {channel === "pullRequests" && selected && (
+          <aside className="request-details">
+            <header>
+              <h2>Pull Request</h2>
+              <button type="button" onClick={() => setSelected(null)} aria-label="Close pull request details">
+                <X size={19} />
+              </button>
+            </header>
+            <div className="request-details-person">
+              <div className="requester-avatar">{(selected.proposal_target_type ?? "P").charAt(0).toUpperCase()}</div>
+              <div>
+                <h3>{selected.proposal_target_name || selected.title}</h3>
+                <p>{selected.proposal_target_type ?? "Change proposal"}</p>
+                <small>{selected.proposal_action ? `${selected.proposal_action} request` : "Proposal request"}</small>
+              </div>
+            </div>
+            <section>
+              <p>Proposed content change</p>
+              <strong>{selected.world_name || "World"}</strong>
+              <dl>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{selected.proposal_status ?? "pending"}</dd>
+                </div>
+                <div>
+                  <dt>Requested</dt>
+                  <dd>{formatDate(selected.created_at, "long")}</dd>
+                </div>
+              </dl>
+            </section>
+            <section>
+              <h3>Summary:</h3>
+              <p className="request-message-box">{selected.body || "Open the world pull request tab to review the field changes."}</p>
+            </section>
+            <div className="request-details-actions">
+              <button type="button" disabled={isSubmitting} onClick={() => onOpenPullRequests(selected)}>
+                <ChevronRight size={16} />
+                Open Pull Request
+              </button>
+              {!selected.is_read && (
+                <button type="button" className="decline" disabled={isSubmitting} onClick={() => onMarkRead(selected)}>
+                  Mark read
+                </button>
+              )}
+            </div>
           </aside>
         )}
       </div>
