@@ -318,11 +318,14 @@ def list_world_proposals(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
-    entity_proposals = db.query(EntityChangeProposal).filter(EntityChangeProposal.world_id == world_id).all()
-    relationship_proposals = (
-        db.query(RelationshipChangeProposal).filter(RelationshipChangeProposal.world_id == world_id).all()
-    )
+    membership = require_world_role(world_id, current_user.id, SUBMIT_ROLES, db)
+    entity_query = db.query(EntityChangeProposal).filter(EntityChangeProposal.world_id == world_id)
+    relationship_query = db.query(RelationshipChangeProposal).filter(RelationshipChangeProposal.world_id == world_id)
+    if membership.role not in OWNER_ROLES:
+        entity_query = entity_query.filter(EntityChangeProposal.submitted_by_id == current_user.id)
+        relationship_query = relationship_query.filter(RelationshipChangeProposal.submitted_by_id == current_user.id)
+    entity_proposals = entity_query.all()
+    relationship_proposals = relationship_query.all()
     proposals = sorted(
         [*entity_proposals, *relationship_proposals],
         key=lambda item: (item.submitted_at or datetime.min, item.id),

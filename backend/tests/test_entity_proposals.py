@@ -307,6 +307,28 @@ def test_reject_marks_proposal_without_changing_entity(alice, bob, world_with_ty
         db.close()
 
 
+def test_editor_lists_only_their_own_world_proposals(alice, bob, make_user, world_with_type):
+    world, entity_type = world_with_type
+    other_editor = make_user(display_name="Other Editor")
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    add_member(world["id"], other_editor.id, WorldRole.EDITOR)
+    bob_proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    ).json()["id"]
+    other_proposal_id = submit_proposal(
+        other_editor,
+        proposal_payload(world, entity, summary="Other editor change"),
+    ).json()["id"]
+
+    bob_list = bob.client.get(f"/api/worlds/{world['id']}/proposals", headers=bob.headers).json()
+    owner_list = alice.client.get(f"/api/worlds/{world['id']}/proposals", headers=alice.headers).json()
+
+    assert [proposal["id"] for proposal in bob_list] == [bob_proposal_id]
+    assert {proposal["id"] for proposal in owner_list} == {bob_proposal_id, other_proposal_id}
+
+
 def test_conflicted_entity_proposal_can_be_resolved_and_approved(alice, bob, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
