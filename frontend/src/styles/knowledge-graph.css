@@ -82,6 +82,243 @@
   background: var(--green-soft);
 }
 
+.knowledge-graph-toolbar {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 4;
+}
+
+.knowledge-graph-toolbar button {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #cfdcd5;
+  border-radius: 7px;
+  color: var(--green);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 28px;
+  min-width: 30px;
+  padding: 5px;
+}
+
+.knowledge-graph-toolbar button:hover {
+  background: var(--green-soft);
+}
+
+/* Collapsible display-settings control, docked top-left over the canvas. */
+.knowledge-graph-settings-panel {
+  background: #fff;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  left: 16px;
+  overflow: hidden;
+  position: absolute;
+  top: 16px;
+  width: max-content;
+  z-index: 4;
+}
+
+.knowledge-graph-settings-panel[data-open="true"] {
+  width: 250px;
+}
+
+.knowledge-graph-settings-toggle {
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: #23352f;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 7px;
+  padding: 8px 11px;
+  width: 100%;
+}
+
+.knowledge-graph-settings-toggle > span {
+  margin-right: auto;
+}
+
+.knowledge-graph-settings-toggle svg {
+  color: var(--green);
+  transition: transform 0.15s ease;
+}
+
+.knowledge-graph-settings-toggle svg.open {
+  transform: rotate(180deg);
+}
+
+.knowledge-graph-settings-body {
+  border-top: 1px solid var(--panel-border);
+  display: grid;
+  gap: 14px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.knowledge-graph-setting-group {
+  display: grid;
+  gap: 8px;
+}
+
+.knowledge-graph-setting-group > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.knowledge-graph-segmented {
+  background: #f2f7f4;
+  border: 1px solid #dfe8e2;
+  border-radius: 8px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+}
+
+.knowledge-graph-segmented button {
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #50615c;
+  cursor: pointer;
+  flex: 1;
+  font-size: 11px;
+  min-height: 28px;
+  padding: 6px 8px;
+}
+
+.knowledge-graph-segmented button.selected {
+  background: var(--green-soft);
+  color: var(--green);
+  font-weight: 700;
+}
+
+.knowledge-graph-setting-group.toggles {
+  gap: 9px;
+}
+
+.knowledge-graph-setting-group.toggles label {
+  align-items: center;
+  color: #394a42;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  gap: 8px;
+  line-height: 1.3;
+}
+
+/* Override the global `input { width: 100% }` rule from base.css so the
+   checkbox stays a fixed square and the label text sits beside it. */
+.knowledge-graph-setting-group.toggles input[type="checkbox"] {
+  accent-color: var(--green);
+  border: none;
+  flex: 0 0 auto;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  width: 15px;
+}
+
+.knowledge-graph-setting-group.toggles label span {
+  flex: 1;
+}
+
+/* Collapsible entity-type colour guide, docked bottom-left over the canvas. */
+.knowledge-graph-legend {
+  background: #fff;
+  border: 1px solid var(--panel-border);
+  border-radius: 9px;
+  bottom: 14px;
+  left: 16px;
+  overflow: hidden;
+  position: absolute;
+  width: max-content;
+  z-index: 4;
+}
+
+.knowledge-graph-legend[data-open="true"] {
+  width: 190px;
+}
+
+.knowledge-graph-legend-toggle {
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: #23352f;
+  cursor: pointer;
+  display: flex;
+  font-size: 12px;
+  font-weight: 700;
+  gap: 8px;
+  padding: 8px 11px;
+  width: 100%;
+}
+
+.knowledge-graph-legend-toggle > span:nth-of-type(2) {
+  margin-right: auto;
+}
+
+.knowledge-graph-legend-toggle svg {
+  color: var(--green);
+  transition: transform 0.15s ease;
+}
+
+.knowledge-graph-legend-toggle svg.open {
+  transform: rotate(180deg);
+}
+
+.knowledge-graph-legend-swatches {
+  display: inline-flex;
+}
+
+.knowledge-graph-legend-swatches span {
+  border: 1px solid #fff;
+  border-radius: 50%;
+  height: 11px;
+  margin-left: -3px;
+  width: 11px;
+}
+
+.knowledge-graph-legend-swatches span:first-child {
+  margin-left: 0;
+}
+
+.knowledge-graph-legend-body {
+  border-top: 1px solid var(--panel-border);
+  display: grid;
+  gap: 7px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.knowledge-graph-legend-item {
+  align-items: center;
+  color: #465a54;
+  display: flex;
+  font-size: 11px;
+  gap: 7px;
+  text-transform: capitalize;
+}
+
+.knowledge-graph-legend-dot {
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+  height: 9px;
+  width: 9px;
+}
+
 .knowledge-graph-fallback {
   background: #fff7df;
   border-top: 1px solid #ead8a9;
@@ -105,8 +342,8 @@
 }
 
 .knowledge-graph-panel--preview .knowledge-graph-canvas {
-  height: 260px;
-  min-height: 260px;
+  height: 320px;
+  min-height: 320px;
 }
 
 .knowledge-graph-panel--entity .knowledge-graph-canvas {

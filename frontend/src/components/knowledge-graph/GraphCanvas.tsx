@@ -15,26 +15,239 @@ function fitGraph(graph: Core) {
   }
 }
 
+export type GraphSizeMode = "connections" | "uniform";
+
 export type GraphCanvasHandle = {
   fit: () => void;
   reset: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
 };
 
 export type GraphCanvasProps = {
+  alwaysShowRelationshipLabels?: boolean;
   ariaLabel?: string;
   edges: GraphEdge[];
+  fadeUnrelated?: boolean;
+  hoveredNodeId?: string | null;
   nodes: GraphNode[];
+  onHoveredNodeChange?: (nodeId: string | null) => void;
   onNodeSelect?: (nodeId: string | null) => void;
   selectedNodeId?: string | null;
+  sizeMode?: GraphSizeMode;
 };
+
+function getNodeDegree(nodeId: string, edges: GraphEdge[]) {
+  return edges.filter(
+    (edge) => edge.source_entity_id === nodeId || edge.target_entity_id === nodeId,
+  ).length;
+}
+
+function getNodeSize(nodeId: string, edges: GraphEdge[], sizeMode: GraphSizeMode) {
+  if (sizeMode === "uniform") return 42;
+
+  const degree = getNodeDegree(nodeId, edges);
+  if (degree <= 2) return 34;
+  if (degree <= 5) return 48;
+  return 68;
+}
+
+function getEdgePairKey(sourceEntityId: string, targetEntityId: string) {
+  return [sourceEntityId, targetEntityId].sort().join("::");
+}
+
+function getEdgeVisualCurve(edge: GraphEdge, edges: GraphEdge[]) {
+  const pairKey = getEdgePairKey(edge.source_entity_id, edge.target_entity_id);
+  const pairEdges = edges.filter(
+    (candidate) => getEdgePairKey(candidate.source_entity_id, candidate.target_entity_id) === pairKey,
+  );
+
+  if (pairEdges.length <= 1) {
+    return { isReciprocal: false, controlPointDistance: 0, labelOffset: 0 };
+  }
+
+  const pairIndex = pairEdges.findIndex((candidate) => candidate.id === edge.id);
+  const directionOffset = pairIndex % 2 === 0 ? 1 : -1;
+  return {
+    isReciprocal: true,
+    controlPointDistance: 18 + (pairIndex + 1) * 12 * directionOffset,
+    labelOffset: directionOffset * 8,
+  };
+}
+
+function applyGraphVisualState(
+  graph: Core,
+  {
+    edges,
+    nodes,
+    sizeMode,
+    selectedNodeId,
+    hoveredNodeId,
+    fadeUnrelated,
+    alwaysShowRelationshipLabels,
+  }: {
+    edges: GraphEdge[];
+    nodes: GraphNode[];
+    sizeMode: GraphSizeMode;
+    selectedNodeId: string | null;
+    hoveredNodeId: string | null;
+    fadeUnrelated: boolean;
+    alwaysShowRelationshipLabels: boolean;
+  },
+) {
+  const selectedNeighbors = selectedNodeId
+    ? new Set(
+        edges
+          .filter(
+            (edge) => edge.source_entity_id === selectedNodeId || edge.target_entity_id === selectedNodeId,
+          )
+          .flatMap((edge) => [edge.source_entity_id, edge.target_entity_id]),
+      )
+    : new Set<string>();
+
+  const hoveredNeighbors = hoveredNodeId
+    ? new Set(
+        edges
+          .filter(
+            (edge) => edge.source_entity_id === hoveredNodeId || edge.target_entity_id === hoveredNodeId,
+          )
+          .flatMap((edge) => [edge.source_entity_id, edge.target_entity_id]),
+      )
+    : new Set<string>();
+
+  graph.nodes().forEach((node) => {
+    const nodeId = node.id();
+    const isSelected = selectedNodeId === nodeId;
+    const isConnectedToSelection = selectedNodeId !== null && selectedNeighbors.has(nodeId);
+    const isConnectedToHover = hoveredNodeId !== null && hoveredNeighbors.has(nodeId);
+    const nodeSize = getNodeSize(nodeId, edges, sizeMode);
+
+    let opacity = 1;
+    if (selectedNodeId && !isSelected && !isConnectedToSelection && fadeUnrelated) {
+      opacity = 0.18;
+    }
+    if (hoveredNodeId && hoveredNodeId !== nodeId && !isConnectedToHover && !isSelected && fadeUnrelated) {
+      opacity = Math.min(opacity, 0.55);
+    }
+
+    // Entity names are always visible; fading only dims the label so it stays legible.
+    const isFaded = opacity < 1;
+
+    node.style({
+      width: nodeSize,
+      height: nodeSize,
+      opacity,
+      "border-width": isSelected ? 3 : 2,
+      "border-color": isSelected ? "#1f2d2a" : "rgba(255,255,255,0.9)",
+      "text-opacity": isFaded ? 0.5 : 1,
+      "font-size": 10,
+      "font-weight": isSelected ? 700 : 600,
+      "text-max-width": "110px",
+      "text-margin-y": 8,
+      "text-background-color": "#ffffff",
+      "text-background-opacity": isFaded ? 0.4 : 0.85,
+      "text-background-padding": "2px",
+      "text-background-shape": "roundrectangle",
+      label: node.data("label"),
+    });
+  });
+
+  graph.edges().forEach((edge) => {
+    const edgeSource = edge.source().id();
+    const edgeTarget = edge.target().id();
+    const isConnectedToSelection =
+      selectedNodeId !== null &&
+      (edgeSource === selectedNodeId || edgeTarget === selectedNodeId);
+    const isConnectedToHover =
+      hoveredNodeId !== null && (edgeSource === hoveredNodeId || edgeTarget === hoveredNodeId);
+    const showLabel =
+      alwaysShowRelationshipLabels || isConnectedToSelection || isConnectedToHover;
+    const curve = getEdgeVisualCurve(
+      {
+        id: edge.id(),
+        source_entity_id: edgeSource,
+        target_entity_id: edgeTarget,
+        label: edge.data("label") ?? "",
+        description: edge.data("description") ?? "",
+      },
+      edges,
+    );
+
+    let opacity = 0.8;
+    if (selectedNodeId && !isConnectedToSelection && fadeUnrelated) {
+      opacity = 0.08;
+    }
+    if (hoveredNodeId && !isConnectedToHover && !isConnectedToSelection && fadeUnrelated) {
+      opacity = Math.min(opacity, 0.35);
+    }
+
+    edge.style({
+      opacity,
+      width: isConnectedToSelection || isConnectedToHover ? 1.6 : 1.2,
+      "line-color": isConnectedToSelection || isConnectedToHover ? "#7a8a91" : "#c9d0d4",
+      "target-arrow-color": isConnectedToSelection || isConnectedToHover ? "#7a8a91" : "#c9d0d4",
+      "font-size": showLabel ? 8 : 0,
+      "text-opacity": showLabel ? 1 : 0,
+      color: "#3c4a42",
+      "text-background-color": "#ffffff",
+      "text-background-opacity": showLabel ? 0.92 : 0,
+      "text-background-padding": "3px",
+      "text-background-shape": "roundrectangle",
+      "text-border-color": "#d9e0dd",
+      "text-border-width": showLabel ? 1 : 0,
+      "text-border-opacity": showLabel ? 1 : 0,
+      "text-margin-y": curve.labelOffset,
+      label: showLabel ? edge.data("label") : "",
+      "curve-style": curve.isReciprocal ? "bezier" : "straight",
+      "control-point-distance": curve.isReciprocal ? Math.abs(curve.controlPointDistance) : 0,
+      "control-point-weight": curve.isReciprocal ? 0.5 : 0,
+      "control-point-weights": curve.isReciprocal ? [0.5, 0.5] : [0.5],
+      "target-arrow-shape": "triangle",
+      "arrow-scale": 0.55,
+      "text-rotation": "autorotate",
+    });
+  });
+
+  if (selectedNodeId) {
+    const selectedElement = graph.getElementById(selectedNodeId);
+    if (selectedElement.nonempty()) {
+      selectedElement.style({
+        "border-width": 3,
+        "border-color": "#1a2523",
+        scale: 1.08,
+      });
+    }
+  }
+
+  if (hoveredNodeId) {
+    const hoveredElement = graph.getElementById(hoveredNodeId);
+    if (hoveredElement.nonempty()) {
+      hoveredElement.style({
+        scale: 1.05,
+      });
+    }
+  }
+
+  const nodeIdsInView = new Set(nodes.map((node) => node.id));
+  graph.nodes().forEach((node) => {
+    if (!nodeIdsInView.has(node.id())) {
+      node.style({ display: "none" });
+    }
+  });
+}
 
 export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(function GraphCanvas(
   {
+    alwaysShowRelationshipLabels = false,
     ariaLabel = "Interactive knowledge graph",
     edges,
+    fadeUnrelated = true,
+    hoveredNodeId = null,
     nodes,
+    onHoveredNodeChange,
     onNodeSelect,
     selectedNodeId = null,
+    sizeMode = "connections",
   },
   ref,
 ) {
@@ -54,6 +267,14 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       graph.reset();
       fitGraph(graph);
     },
+    zoomIn: () => {
+      const graph = cytoscapeRef.current;
+      if (graph) graph.zoom(graph.zoom() * 1.15);
+    },
+    zoomOut: () => {
+      const graph = cytoscapeRef.current;
+      if (graph) graph.zoom(graph.zoom() / 1.15);
+    },
   }), []);
 
   useEffect(() => {
@@ -67,6 +288,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
           data: {
             id: node.id,
             label: node.name,
+            degree: getNodeDegree(node.id, edges),
             type: node.entity_type_name,
             colour: getEntityTypeColor(node.entity_type_name, node.color),
           },
@@ -102,46 +324,39 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
           selector: "node",
           style: {
             "background-color": "data(colour)",
-            "border-color": "#fffdf8",
+            "border-color": "rgba(255,255,255,0.9)",
             "border-width": 2,
-            color: "#202124",
+            color: "#1f2d2a",
             label: "data(label)",
-            "font-size": 9,
+            "font-size": 10,
             "font-weight": 600,
-            "text-background-color": "#fffdf8",
-            "text-background-opacity": 0.88,
-            "text-background-padding": "2px",
-            "text-max-width": "82px",
-            "text-margin-y": 7,
+            "text-max-width": "110px",
+            "text-margin-y": 8,
             "text-wrap": "wrap",
             "text-valign": "bottom",
-            height: 30,
+            "text-background-color": "#ffffff",
+            "text-background-opacity": 0.85,
+            "text-background-padding": "2px",
+            "text-background-shape": "roundrectangle",
             shape: "ellipse",
-            width: 30,
-          },
-        },
-        {
-          selector: "node:selected",
-          style: {
-            "border-color": "#202124",
-            "border-width": 3,
+            width: 42,
+            height: 42,
+            opacity: 1,
           },
         },
         {
           selector: "edge",
           style: {
             "curve-style": "bezier",
-            "line-color": "#7aa09b",
-            "target-arrow-color": "#7aa09b",
+            "line-color": "#c9d0d4",
+            "target-arrow-color": "#c9d0d4",
             "target-arrow-shape": "triangle",
-            "arrow-scale": 0.75,
-            color: "#55524c",
-            label: "data(label)",
-            "font-size": 8,
-            "text-background-color": "#f4f1eb",
-            "text-background-opacity": 0.9,
-            "text-background-padding": "2px",
-            width: 1.5,
+            "arrow-scale": 0.55,
+            color: "#445259",
+            "font-size": 0,
+            label: "",
+            width: 1.2,
+            opacity: 0.8,
           },
         },
       ],
@@ -152,6 +367,12 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     });
     graph.on("tap", (event) => {
       if (event.target === graph) onNodeSelectRef.current?.(null);
+    });
+    graph.on("mouseover", "node", (event) => {
+      onHoveredNodeChange?.(event.target.id());
+    });
+    graph.on("mouseout", "node", () => {
+      onHoveredNodeChange?.(null);
     });
 
     const resizeObserver = new ResizeObserver(() => graph.resize());
@@ -170,9 +391,21 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   useEffect(() => {
     const graph = cytoscapeRef.current;
     if (!graph) return;
+    applyGraphVisualState(graph, {
+      edges,
+      nodes,
+      sizeMode,
+      selectedNodeId,
+      hoveredNodeId,
+      fadeUnrelated,
+      alwaysShowRelationshipLabels,
+    });
     graph.nodes().unselect();
-    if (selectedNodeId) graph.getElementById(selectedNodeId).select();
-  }, [selectedNodeId]);
+    if (selectedNodeId) {
+      const selectedElement = graph.getElementById(selectedNodeId);
+      if (selectedElement.nonempty()) selectedElement.select();
+    }
+  }, [alwaysShowRelationshipLabels, edges, fadeUnrelated, hoveredNodeId, nodes, selectedNodeId, sizeMode]);
 
   return (
     <div

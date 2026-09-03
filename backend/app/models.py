@@ -651,7 +651,7 @@ DEFAULT_ENTITY_TYPE_TEMPLATES = [
         "key": "character",
         "display_name": "Character",
         "description": "People, creatures, and notable beings in a world.",
-        "color": "#4F86C6",
+        "color": "#B5432E",
         "display_size": 24,
         "fields": [
             ("name", "Name", True, "Enter character name"),
@@ -666,7 +666,7 @@ DEFAULT_ENTITY_TYPE_TEMPLATES = [
         "key": "location",
         "display_name": "Location",
         "description": "Places, regions, settlements, and landmarks.",
-        "color": "#4B9B78",
+        "color": "#4C8C5A",
         "display_size": 36,
         "fields": [
             ("name", "Name", True, "Enter location name"),
@@ -681,7 +681,7 @@ DEFAULT_ENTITY_TYPE_TEMPLATES = [
         "key": "faction",
         "display_name": "Faction",
         "description": "Political, cultural, revolutionary, and other aligned groups.",
-        "color": "#C98645",
+        "color": "#D98E3C",
         "display_size": 32,
         "fields": [
             ("name", "Name", True, "Enter faction name"),
@@ -696,7 +696,7 @@ DEFAULT_ENTITY_TYPE_TEMPLATES = [
         "key": "organisation",
         "display_name": "Organisation",
         "description": "Structured institutions and formal groups.",
-        "color": "#8A6FB0",
+        "color": "#3D7EA6",
         "display_size": 28,
         "fields": [
             ("name", "Name", True, "Enter organisation name"),

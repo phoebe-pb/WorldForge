@@ -1,9 +1,8 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
-import { createRelationship, deleteRelationship, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
-import { WIZARDING_WORLD_GRAPH } from "../components/knowledge-graph/mockData";
-import { getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
-import { ApiClient, BinaryApiClient, Entity, EntityResource, EntityType, EntityVersion, GraphNode, Relationship, World } from "../types";
+import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
+import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
+import { ApiClient, BinaryApiClient, Entity, EntityResource, EntityType, EntityVersion, GraphNode, Relationship, World, WorldGraph } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -58,7 +57,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [previewResourceId, setPreviewResourceId] = useState<string | null>(null);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [imageDragActive, setImageDragActive] = useState(false);
-  const [customTypeColor, setCustomTypeColor] = useState("#6F8F7D");
+  const [customTypeColor, setCustomTypeColor] = useState(CUSTOM_COLOR_PALETTE[4]);
   const [customTypeSize, setCustomTypeSize] = useState(28);
   const [customTypeMessage, setCustomTypeMessage] = useState("");
   const [relationships, setRelationships] = useState<Relationship[]>([]);
@@ -68,9 +67,8 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [editingRelationship, setEditingRelationship] = useState<Relationship | null>(null);
   const [relationshipMessage, setRelationshipMessage] = useState("");
   const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
-  const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(
-    WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
-  );
+  const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
+  const [worldGraph, setWorldGraph] = useState<WorldGraph | null>(null);
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -134,6 +132,39 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     if (!selectedEntityTypeId && orderedEntityTypes[0]) setSelectedEntityTypeId(orderedEntityTypes[0].id);
   }, [orderedEntityTypes, selectedEntityTypeId]);
 
+  async function refreshWorldGraph() {
+    invalidateWorldGraphCache(world.id);
+    try {
+      const graph = await getWorldGraph(api, world.id);
+      setWorldGraph(graph);
+      setSelectedGraphNode(current => {
+        if (!current) return null;
+        return graph.nodes.find(node => node.id === current.id) ?? null;
+      });
+    } catch {
+      setWorldGraph({ world_id: world.id, nodes: [], edges: [] });
+      setSelectedGraphNode(null);
+    }
+  }
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function loadWorldGraph() {
+      try {
+        const graph = await getWorldGraph(api, world.id);
+        if (!isCancelled) setWorldGraph(graph);
+      } catch {
+        if (!isCancelled) setWorldGraph({ world_id: world.id, nodes: [], edges: [] });
+      }
+    }
+
+    void loadWorldGraph();
+    return () => {
+      isCancelled = true;
+    };
+  }, [api, world.id]);
+
   useEffect(() => {
     setMode(defaultWorkspaceMode(world.role));
     setActiveTab("overview");
@@ -150,9 +181,8 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setSelectedRelationship(null);
     setShowRelationshipForm(false);
     setEditingRelationship(null);
-    setSelectedGraphNode(
-      WIZARDING_WORLD_GRAPH.nodes.find(node => node.id === "ron-weasley") ?? WIZARDING_WORLD_GRAPH.nodes[0] ?? null,
-    );
+    setSelectedGraphNode(null);
+    setWorldGraph(null);
   }, [world.id, world.role]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
@@ -374,6 +404,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
       setSelectedRelationship(saved);
       setShowRelationshipForm(false);
       setEditingRelationship(null);
+      await refreshWorldGraph();
       await loadRelationships();
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not save the relationship.");
@@ -393,6 +424,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     try {
       await deleteRelationship(api, selectedRelationship.id);
       setSelectedRelationship(null);
+      await refreshWorldGraph();
       await loadRelationships();
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not remove the relationship.");
@@ -412,6 +444,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
         label: `${selectedRelationship.label} copy`,
         description: selectedRelationship.description,
       });
+      await refreshWorldGraph();
       await loadRelationships();
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not duplicate the relationship.");
@@ -506,16 +539,17 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                 {overviewMode === "graph" ? (
                   <Suspense fallback={<div className="world-graph-loading">Loading knowledge graph…</div>}>
                     <KnowledgeGraphPanel
-                      data={WIZARDING_WORLD_GRAPH}
+                      api={api}
+                      data={worldGraph ?? undefined}
                       entityId={selectedGraphNode?.id}
-                      onNodeSelect={setSelectedGraphNode}
+                      onNodeSelect={node => setSelectedGraphNode(node)}
                       worldId={world.id}
                       variant="preview"
                     />
                   </Suspense>
                 ) : (
                   <div className="world-graph-list" aria-label="Knowledge graph entities">
-                    {WIZARDING_WORLD_GRAPH.nodes.map(node => (
+                    {(worldGraph?.nodes ?? []).map(node => (
                       <button
                         key={node.id}
                         type="button"
@@ -527,7 +561,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                           style={{ backgroundColor: getEntityTypeColor(node.entity_type_name, node.color) }}
                         />
                         <span><strong>{node.name}</strong><small>{node.entity_type_name}</small></span>
-                        <small>{WIZARDING_WORLD_GRAPH.edges.filter(edge => edge.source_entity_id === node.id || edge.target_entity_id === node.id).length} links</small>
+                        <small>{(worldGraph?.edges ?? []).filter(edge => edge.source_entity_id === node.id || edge.target_entity_id === node.id).length} links</small>
                       </button>
                     ))}
                   </div>
@@ -559,8 +593,8 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                       <dl>
                         <div><dt>Type</dt><dd>{selectedGraphNode.entity_type_name}</dd></div>
                         <div><dt>Status</dt><dd>Approved</dd></div>
-                        <div><dt>Source</dt><dd>Demo snapshot</dd></div>
-                        <div><dt>Connections</dt><dd>{WIZARDING_WORLD_GRAPH.edges.filter(edge => edge.source_entity_id === selectedGraphNode.id || edge.target_entity_id === selectedGraphNode.id).length}</dd></div>
+                        <div><dt>Source</dt><dd>World data</dd></div>
+                        <div><dt>Connections</dt><dd>{(worldGraph?.edges ?? []).filter(edge => edge.source_entity_id === selectedGraphNode.id || edge.target_entity_id === selectedGraphNode.id).length}</dd></div>
                       </dl>
                     </div>
                     <div className="world-entity-inspector-tabs" aria-label="Entity detail sections">
@@ -613,7 +647,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     <fieldset>
                       <legend>Display colour</legend>
                       <div className="entity-colour-presets">
-                        {["#6F8F7D", "#3F7CAC", "#8A6FB0", "#C98645", "#B45F67", "#6E7A43"].map(colour => (
+                        {CUSTOM_COLOR_PALETTE.map(colour => (
                           <button key={colour} type="button" className={customTypeColor === colour ? "active" : ""} style={{ backgroundColor: colour }} onClick={() => setCustomTypeColor(colour)} aria-label={`Use colour ${colour}`} />
                         ))}
                         <label className="entity-custom-colour">Custom<input type="color" value={customTypeColor} onChange={event => setCustomTypeColor(event.target.value)} /></label>
