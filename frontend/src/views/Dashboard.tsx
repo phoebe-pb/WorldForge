@@ -19,6 +19,7 @@ type DashboardProps = {
   totalWorldCount: number;
   unreadNotificationCount: number;
   viewOnlyWorldCount: number;
+  isWorldLoading: boolean;
   worlds: World[];
   onSelectWorld: (world: World) => void;
   onSetActiveView: (view: View) => void;
@@ -37,6 +38,7 @@ export function Dashboard({
   totalWorldCount,
   unreadNotificationCount,
   viewOnlyWorldCount,
+  isWorldLoading,
   worlds,
   onSelectWorld,
   onSetActiveView,
@@ -116,7 +118,17 @@ export function Dashboard({
             </div>
 
             <div className="dashboard-worlds">
-              {cards.map((world, index) => (
+              {isWorldLoading && !cards.length ? (
+                <div className="dashboard-worlds-status" role="status">
+                  <div className="dashboard-loading-mark" aria-hidden="true" />
+
+                  <h3>Loading worlds...</h3>
+
+                  <p>
+                    Fetching your worlds and collaboration access.
+                  </p>
+                </div>
+              ) : cards.length ? cards.map((world, index) => (
                 <button
                   key={world.id}
                   type="button"
@@ -147,7 +159,16 @@ export function Dashboard({
                     </div>
                   </div>
                 </button>
-              ))}
+              )) : (
+                <div className="dashboard-worlds-status dashboard-worlds-status-empty">
+                  <h3>No worlds yet</h3>
+
+                  <p>
+                    Create a world to start adding entities,
+                    relationships and collaborators.
+                  </p>
+                </div>
+              )}
             </div>
           </section>
 

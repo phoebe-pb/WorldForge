@@ -796,6 +796,7 @@ function App() {
             totalWorldCount={totalWorldCount}
             unreadNotificationCount={unreadNotificationCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
+            isWorldLoading={isWorldLoading}
             worlds={worlds}
             onSelectWorld={openWorld}
             onSetActiveView={setActiveView}

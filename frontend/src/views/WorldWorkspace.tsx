@@ -116,6 +116,12 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const canEditContent = mode === "editor" || mode === "owner";
   const canUseOwnerFeatures = mode === "owner";
   const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
+  const entityDetailLoadingCopy: Record<EntityDetailTab, string> = {
+    overview: "Loading overview...",
+    relationships: "Loading relationships...",
+    history: "Loading version history...",
+    resources: "Loading resources...",
+  };
   const availableModes: WorkspaceMode[] = world.role === "owner" || world.role === "co_owner"
     ? ["viewer", "editor", "owner"]
     : world.role === "editor"
@@ -876,7 +882,10 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   {([['overview', 'Overview'], ['relationships', 'Relationships'], ['history', 'Version History'], ['resources', 'Resource']] as [EntityDetailTab, string][]).map(([id, label]) => <button key={id} type="button" className={entityDetailTab === id ? "active" : ""} onClick={() => setEntityDetailTab(id)}>{label}{id === "resources" && entityResources.length ? ` (${entityResources.length})` : ""}</button>)}
                 </div>
                 <div className="entity-detail-content">
-                  {entityDetailLoading && <div className="entity-detail-loading">Loading entity information…</div>}
+                  {entityDetailLoading && <section className="entity-detail-loading" role="status">
+                    <h4>{entityDetailLoadingCopy[entityDetailTab]}</h4>
+                    <p>Fetching the latest entity information.</p>
+                  </section>}
                   {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
                   {!entityDetailLoading && entityDetailTab === "overview" && <section>
                     <h4>Summary</h4><p>{selectedEntity.summary || "No summary has been added yet."}</p>
