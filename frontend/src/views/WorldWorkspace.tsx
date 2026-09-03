@@ -2,6 +2,7 @@ import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useSt
 import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphNode, ProposalStatus, Relationship, World, WorldGraph } from "../types";
 
@@ -70,6 +71,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
   const [showRelationshipForm, setShowRelationshipForm] = useState(false);
   const [editingRelationship, setEditingRelationship] = useState<Relationship | null>(null);
+  const [pendingRemoveRelationship, setPendingRemoveRelationship] = useState<Relationship | null>(null);
   const [relationshipMessage, setRelationshipMessage] = useState("");
   const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
@@ -217,6 +219,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setEntityDetailRelationships([]);
     replaceResourceUrls({});
     setSelectedRelationship(null);
+    setPendingRemoveRelationship(null);
     setShowRelationshipForm(false);
     setEditingRelationship(null);
     setSelectedGraphNode(null);
@@ -484,29 +487,37 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }
 
   async function handleRemoveRelationship() {
-    if (!selectedRelationship || !window.confirm("Remove this relationship?")) return;
+    if (!selectedRelationship) return;
+    setPendingRemoveRelationship(selectedRelationship);
+  }
+
+  async function confirmRemoveRelationship() {
+    if (!pendingRemoveRelationship) return;
     setIsRelationshipLoading(true);
     try {
       if (world.role === "editor") {
         await submitRelationshipProposal(api, {
           world_id: world.id,
-          relationship_id: selectedRelationship.id,
-          source_entity_id: selectedRelationship.source_entity_id,
-          target_entity_id: selectedRelationship.target_entity_id,
-          label: selectedRelationship.label,
-          description: selectedRelationship.description,
+          relationship_id: pendingRemoveRelationship.id,
+          source_entity_id: pendingRemoveRelationship.source_entity_id,
+          target_entity_id: pendingRemoveRelationship.target_entity_id,
+          label: pendingRemoveRelationship.label,
+          description: pendingRemoveRelationship.description,
           action_type: "delete",
         });
         setRelationshipMessage("Submitted relationship removal proposal for owner review.");
+        setPendingRemoveRelationship(null);
         setIsRelationshipLoading(false);
         return;
       }
-      await deleteRelationship(api, selectedRelationship.id);
+      await deleteRelationship(api, pendingRemoveRelationship.id);
+      setPendingRemoveRelationship(null);
       setSelectedRelationship(null);
       await refreshWorldGraph();
       await loadRelationships();
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not remove the relationship.");
+      setPendingRemoveRelationship(null);
       setIsRelationshipLoading(false);
     }
   }
@@ -1156,6 +1167,21 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
           </section>
         )}
       </main>
+      {pendingRemoveRelationship && (
+        <ConfirmDialog
+          confirmLabel={world.role === "editor" ? "Submit request" : "Remove relationship"}
+          isSubmitting={isRelationshipLoading}
+          message={
+            world.role === "editor"
+              ? "We will send a relationship removal proposal to the owner for review. The relationship will stay unchanged until the owner approves it."
+              : "This cannot be undone."
+          }
+          title={`Remove "${pendingRemoveRelationship.label}"?`}
+          tone="danger"
+          onCancel={() => setPendingRemoveRelationship(null)}
+          onConfirm={() => void confirmRemoveRelationship()}
+        />
+      )}
     </div>
   );
 }
