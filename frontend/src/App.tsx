@@ -3,6 +3,7 @@ import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
+import { submitEntityProposal } from "./api/proposals";
 import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
@@ -460,6 +461,19 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: selectedWorld.id,
+          entity_id: entity.id,
+          entity_type_id: entityTypeId,
+          name: String(data.get("name")),
+          summary: String(data.get("summary") || ""),
+          body: "",
+          attributes: isCustomType ? {} : attributesFromForm(data),
+        });
+        showWorkspaceMessage(`Submitted proposed changes for "${entity.name}" for owner review.`);
+        return entity;
+      }
       const updatedEntity = await api<Entity>(`/entities/${entity.id}`, {
         method: "PATCH",
         body: JSON.stringify({
