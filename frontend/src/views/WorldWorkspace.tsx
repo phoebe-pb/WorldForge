@@ -773,7 +773,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                       <div className="world-entity-placeholder" aria-hidden="true"><BookOpen size={30}/></div>
                       <dl>
                         <div><dt>Type</dt><dd>{selectedGraphNode.entity_type_name}</dd></div>
-                        <div><dt>Status</dt><dd>Approved</dd></div>
+                        <div><dt>Status</dt><dd>Live</dd></div>
                         <div><dt>Source</dt><dd>World data</dd></div>
                         <div><dt>Connections</dt><dd>{(worldGraph?.edges ?? []).filter(edge => edge.source_entity_id === selectedGraphNode.id || edge.target_entity_id === selectedGraphNode.id).length}</dd></div>
                       </dl>
@@ -862,7 +862,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                       <button className={`entity-table-row${selectedEntityId === entity.id ? " active" : ""}`} key={entity.id} type="button" onClick={() => openEntityDetail(entity)}>
                         <strong>{entity.name}</strong>
                         <span className="entity-type-cell"><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</span>
-                        <span className="entity-status-pill">Approved</span>
+                        <span className="entity-status-pill">Live</span>
                         <time>{formatEntityDate(entity.updated_at)}</time>
                         <MoreHorizontal size={17}/>
                       </button>
@@ -884,7 +884,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   </div>
                   <dl>
                     <div><dt>Type</dt><dd><i style={{ backgroundColor: selectedEntityType?.color }}/>{selectedEntityType?.name ?? "Unknown"}</dd></div>
-                    <div><dt>Status</dt><dd><span className="entity-status-pill">Approved</span></dd></div>
+                    <div><dt>Status</dt><dd><span className="entity-status-pill">Live</span></dd></div>
                     <div><dt>Created by</dt><dd>{selectedEntity.created_by_name || "Unknown"}</dd></div>
                     <div><dt>Updated</dt><dd>{formatEntityDate(selectedEntity.updated_at)}</dd></div>
                   </dl>
