@@ -1,0 +1,2 @@
+ALTER TABLE forum_threads
+    ADD COLUMN IF NOT EXISTS category VARCHAR(100) NOT NULL DEFAULT 'General';

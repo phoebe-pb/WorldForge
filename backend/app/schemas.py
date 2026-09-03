@@ -357,6 +357,59 @@ class GraphRead(BaseModel):
     edges: list[GraphEdgeRead]
 
 
+class ForumThreadCreate(BaseModel):
+    world_id: str
+    title: str = Field(min_length=1, max_length=255)
+    category: str = Field(min_length=1, max_length=100)
+    content: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("title", "category", "content")
+    @classmethod
+    def forum_text_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Forum fields cannot be blank")
+        return value
+
+
+class ForumPostCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("content")
+    @classmethod
+    def content_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Reply cannot be blank")
+        return value
+
+
+class ForumPostRead(BaseModel):
+    id: str
+    thread_id: str
+    content: str
+    author_id: str
+    author_name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ForumThreadSummaryRead(BaseModel):
+    id: str
+    world_id: str
+    title: str
+    category: str
+    author_id: str
+    author_name: str
+    created_at: datetime
+    updated_at: datetime
+    reply_count: int
+
+
+class ForumThreadRead(ForumThreadSummaryRead):
+    posts: list[ForumPostRead]
+
+
 class WorldWorkspaceRead(BaseModel):
     entity_types: list[EntityTypeRead]
     entities: list[EntityRead]
