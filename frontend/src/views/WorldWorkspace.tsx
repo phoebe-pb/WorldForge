@@ -16,6 +16,7 @@ type Props = {
   entities: Entity[];
   entityTypes: EntityType[];
   isLoading: boolean;
+  isSubmitting: boolean;
   onRefresh: () => void;
   onCreateEntity: (event: FormEvent<HTMLFormElement>, image?: File | null) => Promise<Entity | null>;
   onUpdateEntity: (event: FormEvent<HTMLFormElement>, entity: Entity, image?: File | null) => Promise<Entity | null>;
@@ -40,7 +41,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, initialTab, onOpenFullGraph, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, initialTab, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
@@ -55,6 +56,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [resourceUrls, setResourceUrls] = useState<Record<string, string>>({});
   const resourceUrlsRef = useRef<Record<string, string>>({});
   const entityDetailRequestRef = useRef(0);
+  const entitySubmitInFlightRef = useRef(false);
   const [entityDetailLoading, setEntityDetailLoading] = useState(false);
   const [entityDetailMessage, setEntityDetailMessage] = useState("");
   const [previewResourceId, setPreviewResourceId] = useState<string | null>(null);
@@ -298,16 +300,25 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }
 
   async function handleEntitySubmit(event: FormEvent<HTMLFormElement>) {
-    const saved = entityPanelMode === "edit" && selectedEntity
-      ? await onUpdateEntity(event, selectedEntity, pendingImage)
-      : await onCreateEntity(event, pendingImage);
-    if (!saved) return;
-    setSelectedEntityId(saved.id);
-    setSelectedEntityTypeId(saved.entity_type_id);
-    setPendingImage(null);
-    setEntityPanelMode("detail");
-    setEntityDetailTab("overview");
-    await loadEntityDetail(saved.id);
+    if (entitySubmitInFlightRef.current) {
+      event.preventDefault();
+      return;
+    }
+    entitySubmitInFlightRef.current = true;
+    try {
+      const saved = entityPanelMode === "edit" && selectedEntity
+        ? await onUpdateEntity(event, selectedEntity, pendingImage)
+        : await onCreateEntity(event, pendingImage);
+      if (!saved) return;
+      setSelectedEntityId(saved.id);
+      setSelectedEntityTypeId(saved.entity_type_id);
+      setPendingImage(null);
+      setEntityPanelMode("detail");
+      setEntityDetailTab("overview");
+      await loadEntityDetail(saved.id);
+    } finally {
+      entitySubmitInFlightRef.current = false;
+    }
   }
 
   function openEntityDetail(entity: Entity) {
@@ -902,27 +913,27 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     {entityResources.length ? <div className="entity-resource-grid">{entityResources.map(resource => <div key={resource.id} className={previewResourceId === resource.id ? "active" : ""}><button type="button" onClick={() => setPreviewResourceId(resource.id)}>{resourceUrls[resource.id] ? <img src={resourceUrls[resource.id]} alt={resource.title || resource.original_filename || "Entity resource"}/> : <ImageIcon size={23}/>}<span>{resource.title || resource.original_filename || "Image"}</span></button><button type="button" className="resource-download" onClick={() => void downloadResource(resource)} aria-label={`Download ${resource.title || resource.original_filename || "image"}`}><Download size={14}/></button></div>)}</div> : <p>No images have been uploaded for this entity yet. Add one while editing the entity.</p>}
                   </section>}
                 </div>
-                {canEditContent && <div className="entity-detail-actions"><button type="button" onClick={() => openEntityEditor(selectedEntity)}>Edit</button><button type="button" onClick={() => void duplicateSelectedEntity()}><Copy size={15}/>Duplicate</button><button type="button" className="danger" onClick={() => void removeSelectedEntity()}>Remove</button></div>}
+                {canEditContent && <div className="entity-detail-actions"><button type="button" disabled={isSubmitting} onClick={() => openEntityEditor(selectedEntity)}>Edit</button><button type="button" disabled={isSubmitting} onClick={() => void duplicateSelectedEntity()}><Copy size={15}/>Duplicate</button><button type="button" className="danger" disabled={isSubmitting} onClick={() => void removeSelectedEntity()}>Remove</button></div>}
               </aside>}
 
               {(entityPanelMode === "create" || entityPanelMode === "edit") && <aside className="entity-editor-panel">
                 <div className="entity-editor-heading">
                   <div><span>{entityPanelMode === "edit" ? "Edit Entity" : "Create New Entity"}</span><h3>{selectedEntity?.name || "Add to this world"}</h3></div>
-                  <div className="entity-editor-heading-actions">{entityPanelMode === "edit" && canEditContent && <button type="button" className="entity-delete-button" onClick={() => void removeSelectedEntity()} aria-label="Delete entity"><Trash2 size={16}/></button>}<button type="button" onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()} aria-label="Close entity editor"><X size={18}/></button></div>
+                  <div className="entity-editor-heading-actions">{entityPanelMode === "edit" && canEditContent && <button type="button" className="entity-delete-button" disabled={isSubmitting} onClick={() => void removeSelectedEntity()} aria-label="Delete entity"><Trash2 size={16}/></button>}<button type="button" disabled={isSubmitting} onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()} aria-label="Close entity editor"><X size={18}/></button></div>
                 </div>
 
                 <form key={`${entityPanelMode}-${selectedEntity?.id ?? "new"}-${selectedEntityTypeId}`} className="entity-editor-form" onSubmit={handleEntitySubmit}>
                   <section className="entity-type-step">
                     <h4><span>1</span>Select Entity Type</h4>
                     <label>Entity Type
-                      <select name="entity_type_id" value={selectedEntityTypeId} onChange={event => setSelectedEntityTypeId(event.target.value)} disabled={!canEditContent} required>
+                      <select name="entity_type_id" value={selectedEntityTypeId} onChange={event => setSelectedEntityTypeId(event.target.value)} disabled={!canEditContent || isSubmitting} required>
                         {orderedEntityTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
                       </select>
                     </label>
                     <p>Different entity types have different free-text attributes.</p>
                     <div className="entity-type-legend">
                       {orderedEntityTypes.map(type => (
-                        <button key={type.id} type="button" className={selectedEntityTypeId === type.id ? "active" : ""} onClick={() => setSelectedEntityTypeId(type.id)} disabled={!canEditContent}>
+                        <button key={type.id} type="button" className={selectedEntityTypeId === type.id ? "active" : ""} onClick={() => setSelectedEntityTypeId(type.id)} disabled={!canEditContent || isSubmitting}>
                           <i style={{ backgroundColor: type.color }}/><span>{type.name}</span>
                         </button>
                       ))}
@@ -933,28 +944,28 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     <h4><span>2</span>Attributes</h4>
                     <div className="entity-core-fields">
                       <label className="entity-name-field">Name *
-                        <input name="name" defaultValue={selectedEntity?.name ?? ""} placeholder={selectedEntityType?.field_schema.name?.options?.placeholder ?? "Enter name"} disabled={!canEditContent} required />
+                        <input name="name" defaultValue={selectedEntity?.name ?? ""} placeholder={selectedEntityType?.field_schema.name?.options?.placeholder ?? "Enter name"} disabled={!canEditContent || isSubmitting} required />
                       </label>
                       {selectedAttributeFields.map(([key, field]) => (
                         <label key={key}>{field.display_name}{field.required ? " *" : ""}
-                          <input name={`attribute.${key}`} defaultValue={String(selectedEntity?.attributes[key] ?? "")} placeholder={field.options?.placeholder} disabled={!canEditContent} required={field.required} />
+                          <input name={`attribute.${key}`} defaultValue={String(selectedEntity?.attributes[key] ?? "")} placeholder={field.options?.placeholder} disabled={!canEditContent || isSubmitting} required={field.required} />
                         </label>
                       ))}
                       <label className="entity-summary-field">Summary
-                        <textarea name="summary" defaultValue={selectedEntity?.summary ?? ""} placeholder={selectedEntityType?.field_schema.summary?.options?.placeholder ?? "Brief summary"} disabled={!canEditContent} />
+                        <textarea name="summary" defaultValue={selectedEntity?.summary ?? ""} placeholder={selectedEntityType?.field_schema.summary?.options?.placeholder ?? "Brief summary"} disabled={!canEditContent || isSubmitting} />
                       </label>
                     </div>
                     <h4 className="entity-image-heading"><span>3</span>Image</h4>
-                    <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
-                      <input type="file" accept="image/png,image/jpeg" onChange={event => chooseEntityImage(event.target.files?.[0])}/>
+                    <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); if (!isSubmitting) setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
+                      <input type="file" accept="image/png,image/jpeg" disabled={isSubmitting} onChange={event => chooseEntityImage(event.target.files?.[0])}/>
                       {(pendingImageUrl || (profileResource && resourceUrls[profileResource.id])) ? <img src={pendingImageUrl || resourceUrls[profileResource!.id]} alt="Selected entity profile"/> : <Upload size={24}/>}
                       <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG up to 5 MB</small></span>
                     </label>
                     {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
                     {canEditContent && (
                       <div className="entity-editor-actions">
-                        <button type="button" className="world-primary-outline" onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()}>Cancel</button>
-                        <button className="world-primary-button" type="submit">{entityPanelMode === "edit" && world.role === "editor" ? "Submit Proposal" : entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
+                        <button type="button" className="world-primary-outline" disabled={isSubmitting} onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()}>Cancel</button>
+                        <button className="world-primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Working..." : entityPanelMode === "edit" && world.role === "editor" ? "Submit Proposal" : entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
                       </div>
                     )}
                   </section>

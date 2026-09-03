@@ -903,6 +903,7 @@ function App() {
             entities={entities}
             entityTypes={entityTypes}
             isLoading={isWorldLoading}
+            isSubmitting={isSubmitting}
             onCreateEntity={createEntity}
             onCreateEntityType={createEntityType}
             onUpdateEntity={updateEntityInline}
