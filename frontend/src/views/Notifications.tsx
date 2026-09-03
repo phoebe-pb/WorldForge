@@ -88,13 +88,13 @@ export function Notifications({
   const visibleUpdates = useMemo(() => [...invitationUpdates].sort(byDate(sort)), [invitationUpdates, sort]);
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
-  const pendingRequestCount = accessRequests.filter((item) => item.request_status === "pending").length;
+  const pendingRequestCount = accessRequests.filter((item) => !item.is_read && item.request_status === "pending").length;
   const pendingPullRequestCount = pullRequests.filter((item) => {
     const status = item.proposal_status ?? "pending";
-    return status === "pending" || status === "conflict" || status === "resolved";
+    return !item.is_read && (status === "pending" || status === "conflict" || status === "resolved");
   }).length;
   const pendingInvitationCount = invitations.filter(
-    (item) => (item.invitation_status ?? "pending") === "pending",
+    (item) => !item.is_read && (item.invitation_status ?? "pending") === "pending",
   ).length;
 
   const reviewRequest = (item: Notification, decision: EditorAccessRequestStatus) => {
