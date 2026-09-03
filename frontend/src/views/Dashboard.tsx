@@ -120,13 +120,17 @@ export function Dashboard({
             <div className="dashboard-worlds">
               {isWorldLoading && !cards.length ? (
                 <div className="dashboard-worlds-status" role="status">
-                  <div className="dashboard-loading-mark" aria-hidden="true" />
+                  <div className="dashboard-worlds-loading-copy">
+                    <div className="dashboard-loading-mark" aria-hidden="true" />
 
-                  <h3>Loading worlds...</h3>
+                    <h3>Loading My Worlds...</h3>
+                  </div>
 
-                  <p>
-                    Fetching your worlds and collaboration access.
-                  </p>
+                  <div className="dashboard-world-skeletons" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
                 </div>
               ) : cards.length ? cards.map((world, index) => (
                 <button
