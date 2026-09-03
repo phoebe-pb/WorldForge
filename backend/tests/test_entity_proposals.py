@@ -1,0 +1,274 @@
+from app.models import CommitSource, EntityChangeProposal, EntityVersion, Notification, ProposalStatus, WorldMember, WorldRole
+from app.db.session import SessionLocal
+
+
+def add_member(world_id, user_id, role):
+    db = SessionLocal()
+    try:
+        db.add(WorldMember(world_id=world_id, user_id=user_id, role=role))
+        db.commit()
+    finally:
+        db.close()
+
+
+def create_entity(user, world, entity_type, **overrides):
+    payload = {
+        "world_id": world["id"],
+        "entity_type_id": entity_type["id"],
+        "name": "Lyra",
+        "summary": "Original summary",
+        "body": "",
+        "attributes": {"age": "26", "gender": "Female"},
+    }
+    payload.update(overrides)
+    response = user.client.post("/api/entities", headers=user.headers, json=payload)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def proposal_payload(world, entity, **overrides):
+    payload = {
+        "world_id": world["id"],
+        "entity_id": entity["id"],
+        "entity_type_id": entity["entity_type_id"],
+        "name": entity["name"],
+        "summary": entity["summary"],
+        "body": entity["body"],
+        "attributes": dict(entity["attributes"]),
+    }
+    payload.update(overrides)
+    return payload
+
+
+def submit_proposal(user, payload):
+    return user.client.post("/api/proposals/entities", headers=user.headers, json=payload)
+
+
+def review(user, proposal_id, decision="approved"):
+    return user.client.post(
+        f"/api/proposals/entities/{proposal_id}/review",
+        headers=user.headers,
+        json={"decision": decision},
+    )
+
+
+def resolve(user, proposal_id, resolved_snapshot):
+    return user.client.post(
+        f"/api/proposals/entities/{proposal_id}/resolve",
+        headers=user.headers,
+        json={"resolved_snapshot": resolved_snapshot},
+    )
+
+
+def test_editor_update_creates_pending_proposal_without_changing_entity(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+
+    assert response.status_code == 201, response.text
+    proposal = response.json()
+    assert proposal["status"] == "pending"
+    assert proposal["changed_fields"] == ["attributes.age"]
+
+    unchanged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert unchanged["attributes"]["age"] == "26"
+    assert unchanged["current_version"] == 1
+
+
+def test_editor_cannot_bypass_proposals_with_direct_patch(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = bob.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=bob.headers,
+        json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+
+    assert response.status_code == 403
+
+
+def test_owner_approval_applies_proposal_and_records_approved_version(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    ).json()["id"]
+
+    response = review(alice, proposal_id)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "approved"
+    updated = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert updated["attributes"]["age"] == "27"
+    assert updated["current_version"] == 2
+
+    db = SessionLocal()
+    try:
+        latest = (
+            db.query(EntityVersion)
+            .filter(EntityVersion.entity_id == entity["id"])
+            .order_by(EntityVersion.version_no.desc())
+            .first()
+        )
+        assert latest.commit_source == CommitSource.APPROVED_PROPOSAL
+        assert latest.approved_proposal_id == proposal_id
+    finally:
+        db.close()
+
+
+def test_stale_non_overlapping_proposal_auto_merges(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "26", "gender": "Non-binary"}),
+    ).json()["id"]
+
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+
+    response = review(alice, proposal_id)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "approved"
+    merged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert merged["attributes"] == {"age": "27", "gender": "Non-binary"}
+    assert merged["current_version"] == 3
+
+
+def test_stale_overlapping_proposal_becomes_conflict(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "28", "gender": "Non-binary"}),
+    ).json()["id"]
+
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+
+    response = review(alice, proposal_id)
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["status"] == "conflict"
+    assert body["conflicting_fields"] == ["attributes.age"]
+    unchanged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert unchanged["attributes"] == {"age": "27", "gender": "Female"}
+    assert unchanged["current_version"] == 2
+
+
+def test_editor_cannot_review_entity_proposals(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    ).json()["id"]
+
+    assert review(bob, proposal_id).status_code == 403
+
+
+def test_viewer_cannot_submit_entity_proposal(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.VIEWER)
+
+    response = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+
+    assert response.status_code == 403
+
+
+def test_reject_marks_proposal_without_changing_entity(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    ).json()["id"]
+
+    response = review(alice, proposal_id, "rejected")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "rejected"
+    unchanged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert unchanged["attributes"]["age"] == "26"
+    db = SessionLocal()
+    try:
+        proposal = db.get(EntityChangeProposal, proposal_id)
+        assert proposal.status == ProposalStatus.REJECTED
+    finally:
+        db.close()
+
+
+def test_conflicted_entity_proposal_can_be_resolved_and_approved(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "28", "gender": "Non-binary"}),
+    ).json()["id"]
+
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+    conflicted = review(alice, proposal_id).json()
+    assert conflicted["status"] == "conflict"
+
+    resolved_snapshot = dict(conflicted["proposed_snapshot"])
+    resolved_snapshot["attributes"] = dict(resolved_snapshot["attributes"])
+    resolved_snapshot["attributes"]["age"] = "27"
+    response = resolve(alice, proposal_id, resolved_snapshot)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "resolved"
+    approved = review(alice, proposal_id)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    merged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert merged["attributes"] == {"age": "27", "gender": "Non-binary"}
+    assert merged["current_version"] == 3
+
+
+def test_entity_proposal_notifications_link_to_proposal(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    ).json()["id"]
+
+    db = SessionLocal()
+    try:
+        notification = db.query(Notification).filter(Notification.user_id == alice.id).one()
+        assert notification.entity_proposal_id == proposal_id
+        assert notification.relationship_proposal_id is None
+    finally:
+        db.close()

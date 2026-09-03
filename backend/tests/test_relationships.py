@@ -564,11 +564,16 @@ def test_viewers_can_read_but_not_write(alice, bob, cast):
     ).status_code == 403
 
 
-@pytest.mark.parametrize("role", [WorldRole.EDITOR, WorldRole.CO_OWNER])
-def test_editors_and_co_owners_can_write(alice, bob, cast, role):
+def test_co_owners_can_write_relationships_directly(alice, bob, cast):
     world, aragorn, arwen, _ = cast
-    add_member(world["id"], bob.id, role)
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
     assert create(bob, world, aragorn, arwen).status_code == 201
+
+
+def test_editors_cannot_write_relationships_directly(alice, bob, cast):
+    world, aragorn, arwen, _ = cast
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    assert create(bob, world, aragorn, arwen).status_code == 403
 
 
 def test_a_public_viewer_cannot_write(alice, bob, world_with_type):
