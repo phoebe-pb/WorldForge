@@ -84,6 +84,18 @@ def ensure_schema_columns() -> None:
                     text("ALTER TABLE world_entity_types ADD COLUMN display_size INTEGER")
                 )
 
+        if "forum_threads" in table_names:
+            forum_thread_columns = {
+                column["name"] for column in inspector.get_columns("forum_threads")
+            }
+            if "category" not in forum_thread_columns:
+                connection.execute(
+                    text(
+                        "ALTER TABLE forum_threads "
+                        "ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'General'"
+                    )
+                )
+
         if "entity_resources" in table_names:
             resource_columns = {
                 column["name"] for column in inspector.get_columns("entity_resources")

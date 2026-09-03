@@ -123,6 +123,32 @@ export type WorldGraph = {
   edges: GraphEdge[];
 };
 
+export type ForumPost = {
+  id: string;
+  thread_id: string;
+  content: string;
+  author_id: string;
+  author_name: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ForumThreadSummary = {
+  id: string;
+  world_id: string;
+  title: string;
+  category: string;
+  author_id: string;
+  author_name: string;
+  created_at: string;
+  updated_at: string;
+  reply_count: number;
+};
+
+export type ForumThread = ForumThreadSummary & {
+  posts: ForumPost[];
+};
+
 export type NavItem = {
   id: View;
   label: string;

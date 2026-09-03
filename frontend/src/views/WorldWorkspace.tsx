@@ -2,6 +2,7 @@ import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useSt
 import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
+import { ForumPanel } from "../components/ForumPanel";
 import { ApiClient, BinaryApiClient, Entity, EntityResource, EntityType, EntityVersion, GraphNode, Relationship, World, WorldGraph } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
@@ -195,7 +196,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     { id: "settings", label: "Settings", icon: Settings },
   ];
   const visibleTabs = tabs.filter(tab => {
-    if (mode === "viewer") return ["overview", "entities", "relationships"].includes(tab.id);
+    if (mode === "viewer") return ["overview", "entities", "relationships", "forum"].includes(tab.id);
     if (mode === "editor") return !["requests", "settings"].includes(tab.id);
     return true;
   });
@@ -869,16 +870,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
         )}
 
         {activeTab === "forum" && (
-          <section className="forum-page">
-            <aside className="forum-list">
-              <div className="forum-toolbar">
-                <label><Search size={16}/><input type="search" placeholder="Search posts..."/></label>
-                {canEditContent && <button className="world-primary-button" type="button">New post</button>}
-              </div>
-              <div className="world-empty-state small"><MessageCircle size={30}/><h3>No forum posts yet</h3><p>Posts from this world will appear here.</p></div>
-            </aside>
-            <div className="forum-thread"><div className="world-empty-state"><MessageCircle size={38}/><h3>Select a forum post</h3><p>Choose a post on the left to read and reply.</p></div></div>
-          </section>
+          <ForumPanel api={api} worldId={world.id} canCreateThreads={canEditContent}/>
         )}
 
         {activeTab === "requests" && (
