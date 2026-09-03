@@ -7,6 +7,7 @@ import { submitEntityProposal } from "./api/proposals";
 import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
 import {
@@ -63,6 +64,7 @@ function App() {
   const [message, setMessage] = useState("");
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceMessageType, setWorkspaceMessageType] = useState<"success" | "error">("success");
+  const [pendingDeleteEntity, setPendingDeleteEntity] = useState<Entity | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createWorldRequestKey, setCreateWorldRequestKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -81,6 +83,7 @@ function App() {
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
   const inviteSearchRequestRef = useRef(0);
+  const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 
   useEffect(() => {
     if (token) {
@@ -132,6 +135,19 @@ function App() {
   function showWorkspaceMessage(text: string, type: "success" | "error" = "success") {
     setWorkspaceMessageType(type);
     setWorkspaceMessage(text);
+  }
+
+  function requestDeleteEntityConfirmation(entity: Entity) {
+    setPendingDeleteEntity(entity);
+    return new Promise<boolean>((resolve) => {
+      deleteEntityConfirmationRef.current = resolve;
+    });
+  }
+
+  function resolveDeleteEntityConfirmation(confirmed: boolean) {
+    deleteEntityConfirmationRef.current?.(confirmed);
+    deleteEntityConfirmationRef.current = null;
+    setPendingDeleteEntity(null);
   }
 
   function clearSession(reason = "") {
@@ -610,7 +626,7 @@ function App() {
 
   async function deleteEntity(entity: Entity): Promise<boolean> {
     if (!selectedWorld || selectedWorld.role === "viewer") return false;
-    const confirmed = window.confirm(`Delete entity "${entity.name}"? This cannot be undone.`);
+    const confirmed = await requestDeleteEntityConfirmation(entity);
     if (!confirmed) return false;
     try {
       setIsSubmitting(true);
@@ -962,6 +978,21 @@ function App() {
           onClose={() => setEditingEntity(null)}
           onDelete={deleteEntity}
           onSubmit={updateEntity}
+        />
+      )}
+      {pendingDeleteEntity && (
+        <ConfirmDialog
+          confirmLabel={selectedWorld?.role === "editor" ? "Submit request" : "Delete entity"}
+          isSubmitting={isSubmitting}
+          message={
+            selectedWorld?.role === "editor"
+              ? `Submit a delete request for "${pendingDeleteEntity.name}" for owner review?`
+              : "This cannot be undone."
+          }
+          title={`Delete entity "${pendingDeleteEntity.name}"?`}
+          tone="danger"
+          onCancel={() => resolveDeleteEntityConfirmation(false)}
+          onConfirm={() => resolveDeleteEntityConfirmation(true)}
         />
       )}
     </main>

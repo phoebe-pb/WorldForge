@@ -80,6 +80,20 @@ input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:1
 .modal { background:#fff; border-radius:10px; max-width:560px; padding:22px; width:min(90vw,560px); }
 .modal-heading, .detail-heading { display:flex; justify-content:space-between; }
 .modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+.toast { align-items:flex-start; background:#fff; border:1px solid #d9e3dd; border-radius:8px; box-shadow:0 16px 40px rgba(28,49,42,.18); color:#31413b; display:flex; gap:14px; max-width:min(430px,calc(100vw - 32px)); padding:14px 16px; position:fixed; right:24px; top:24px; z-index:60; }
+.toast p { font-size:13px; line-height:1.45; margin:0; }
+.toast.success { border-left:4px solid #17654f; }
+.toast.error { border-left:4px solid #b84a3f; }
+.toast-close { align-items:center; background:transparent; border:0; color:#64716b; display:flex; justify-content:center; min-height:24px; padding:2px; }
+.confirm-dialog-backdrop { z-index:50; }
+.confirm-dialog { box-shadow:0 24px 70px rgba(23,39,32,.24); padding:24px; }
+.confirm-dialog-heading { align-items:flex-start; display:flex; justify-content:space-between; margin-bottom:14px; }
+.confirm-dialog-icon { align-items:center; background:#fff1ed; border:1px solid #f1d0c9; border-radius:8px; color:#b84a3f; display:flex; height:44px; justify-content:center; width:44px; }
+.confirm-dialog h2 { color:#1d2924; font-family:Georgia,"Times New Roman",serif; font-size:23px; line-height:1.2; margin:0 0 10px; }
+.confirm-dialog p { color:#68736d; font-size:13px; line-height:1.5; margin:0 0 22px; }
+.confirm-dialog-actions button { border-radius:7px; padding:9px 16px; }
+.confirm-dialog-actions .danger-button { background:#b84a3f; border:1px solid #b84a3f; color:#fff; }
+.confirm-dialog-actions .danger-button:hover { background:#9f3c33; }
 .entity-edit-attribute-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .entity-edit-attribute-grid label { display:grid; gap:6px; }
 .access-form { display:grid; gap:14px; }
