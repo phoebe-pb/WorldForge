@@ -5,6 +5,7 @@ export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";
 export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
+export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected";
 
 export type World = {
   id: string;
@@ -70,6 +71,30 @@ export type EntityVersion = {
   commit_source: string;
   saved_by_name: string;
   saved_at: string;
+};
+
+export type EntityProposal = {
+  id: string;
+  world_id: string;
+  target_type: "entity" | "relationship";
+  entity_id?: string | null;
+  entity_name: string;
+  relationship_id?: string | null;
+  relationship_label?: string | null;
+  target_name?: string | null;
+  submitted_by_name: string;
+  action_type: string;
+  base_version_no?: number | null;
+  base_snapshot: Record<string, unknown>;
+  current_snapshot?: Record<string, unknown> | null;
+  proposed_snapshot: Record<string, unknown>;
+  resolved_snapshot?: Record<string, unknown> | null;
+  changed_fields: string[];
+  conflicting_fields: string[];
+  status: ProposalStatus;
+  reviewed_by_name?: string | null;
+  submitted_at: string;
+  reviewed_at?: string | null;
 };
 
 export type Relationship = {
@@ -200,7 +225,13 @@ export type Notification = {
   world_id?: string | null;
   invitation_id?: string | null;
   editor_request_id?: string | null;
+  entity_proposal_id?: string | null;
+  relationship_proposal_id?: string | null;
   created_at: string;
+  proposal_status?: ProposalStatus | null;
+  proposal_action?: string | null;
+  proposal_target_type?: "entity" | "relationship" | null;
+  proposal_target_name?: string | null;
   invitation_status?: InvitationStatus | null;
   invitation_role?: WorldRole | null;
   inviter_name?: string | null;

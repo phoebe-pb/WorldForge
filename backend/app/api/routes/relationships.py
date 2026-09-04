@@ -24,7 +24,7 @@ from app.schemas import (
 
 router = APIRouter()
 graph_router = APIRouter()
-DIRECT_WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
+DIRECT_WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
 MAX_RELATIONSHIP_VERSIONS = 3
 
 

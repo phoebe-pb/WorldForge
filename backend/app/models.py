@@ -473,6 +473,8 @@ class EntityChangeProposal(Base):
     base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
     proposed_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
     resolved_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    changed_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    conflicting_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     status: Mapped[ProposalStatus] = mapped_column(proposal_status_enum, default=ProposalStatus.PENDING)
     reviewed_by_id: Mapped[str | None] = mapped_column("reviewed_by", UuidType, ForeignKey("users.id"), nullable=True)
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -499,6 +501,8 @@ class RelationshipChangeProposal(Base):
     base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
     proposed_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
     resolved_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    changed_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
+    conflicting_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     status: Mapped[ProposalStatus] = mapped_column(proposal_status_enum, default=ProposalStatus.PENDING)
     reviewed_by_id: Mapped[str | None] = mapped_column("reviewed_by", UuidType, ForeignKey("users.id"), nullable=True)
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -595,6 +599,16 @@ class Notification(Base):
     editor_request_id: Mapped[str | None] = mapped_column(
         UuidType,
         ForeignKey("editor_access_requests.id"),
+        nullable=True,
+    )
+    entity_proposal_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("entity_change_proposals.id"),
+        nullable=True,
+    )
+    relationship_proposal_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("relationship_change_proposals.id"),
         nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

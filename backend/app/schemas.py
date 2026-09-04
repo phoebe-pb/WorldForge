@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.models import EditorAccessRequestStatus, InvitationStatus, WorldRole, WorldVisibility
+from app.models import EditorAccessRequestStatus, InvitationStatus, ProposalAction, ProposalStatus, WorldRole, WorldVisibility
 
 
 class Token(BaseModel):
@@ -167,7 +167,13 @@ class NotificationRead(BaseModel):
     world_id: str | None = None
     invitation_id: str | None = None
     editor_request_id: str | None = None
+    entity_proposal_id: str | None = None
+    relationship_proposal_id: str | None = None
     created_at: datetime
+    proposal_status: ProposalStatus | None = None
+    proposal_action: str | None = None
+    proposal_target_type: str | None = None
+    proposal_target_name: str | None = None
     invitation_status: InvitationStatus | None = None
     invitation_role: WorldRole | None = None
     inviter_name: str | None = None
@@ -179,6 +185,21 @@ class NotificationRead(BaseModel):
     requester_collaboration_count: int | None = None
     request_message: str | None = None
     world_name: str | None = None
+
+
+class ProposalReview(BaseModel):
+    decision: ProposalStatus
+
+    @field_validator("decision")
+    @classmethod
+    def decision_must_be_final(cls, value: ProposalStatus) -> ProposalStatus:
+        if value not in {ProposalStatus.APPROVED, ProposalStatus.REJECTED}:
+            raise ValueError("Decision must be approved or rejected")
+        return value
+
+
+class ProposalResolve(BaseModel):
+    resolved_snapshot: dict = Field(default_factory=dict)
 
 
 class EntityTypeCreate(BaseModel):
@@ -243,6 +264,56 @@ class EntityUpdate(BaseModel):
         if not value:
             raise ValueError("Entity name is required")
         return value
+
+
+class EntityProposalCreate(BaseModel):
+    world_id: str
+    entity_id: str | None = None
+    entity_type_id: str
+    name: str = Field(min_length=1, max_length=255)
+    summary: str = ""
+    body: str = ""
+    attributes: dict = Field(default_factory=dict)
+    action_type: ProposalAction = ProposalAction.UPDATE
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity name is required")
+        return value
+
+    @field_validator("action_type")
+    @classmethod
+    def action_must_be_entity_change(cls, value: ProposalAction) -> ProposalAction:
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
+            raise ValueError("Action must be create, update, or delete")
+        return value
+
+
+class EntityProposalRead(BaseModel):
+    id: str
+    world_id: str
+    target_type: str = "entity"
+    entity_id: str | None = None
+    entity_name: str
+    relationship_id: str | None = None
+    relationship_label: str | None = None
+    target_name: str | None = None
+    submitted_by_name: str
+    action_type: str
+    base_version_no: int | None = None
+    base_snapshot: dict
+    current_snapshot: dict | None = None
+    proposed_snapshot: dict
+    resolved_snapshot: dict | None = None
+    changed_fields: list[str] = Field(default_factory=list)
+    conflicting_fields: list[str] = Field(default_factory=list)
+    status: str
+    reviewed_by_name: str | None = None
+    submitted_at: datetime
+    reviewed_at: datetime | None = None
 
 
 class EntityRead(BaseModel):
@@ -319,6 +390,28 @@ class RelationshipUpdate(BaseModel):
         if not normalized:
             raise ValueError("Relationship label is required")
         return normalized
+
+
+class RelationshipProposalCreate(BaseModel):
+    world_id: str
+    relationship_id: str | None = None
+    source_entity_id: str
+    target_entity_id: str
+    label: str = Field(min_length=1, max_length=150)
+    description: str = ""
+    action_type: ProposalAction = ProposalAction.UPDATE
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str) -> str:
+        return RelationshipCreate.normalize_label(value)
+
+    @field_validator("action_type")
+    @classmethod
+    def action_must_be_relationship_change(cls, value: ProposalAction) -> ProposalAction:
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
+            raise ValueError("Action must be create, update, or delete")
+        return value
 
 
 class RelationshipRead(BaseModel):

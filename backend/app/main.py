@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import ai, auth, entities, forums, notifications, relationships, worlds
+from app.api.routes import ai, auth, entities, forums, notifications, proposals, relationships, worlds
 from app.core.config import settings
 from app.db.session import init_db
 
@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(entities.router, prefix="/api/entities", tags=["entities"])
     app.include_router(relationships.router, prefix="/api/relationships", tags=["relationships"])
     app.include_router(relationships.graph_router, prefix="/api/worlds", tags=["knowledge-graph"])
+    app.include_router(proposals.router, prefix="/api", tags=["proposals"])
     app.include_router(ai.router, prefix="/api/ai", tags=["ai"])
     app.include_router(notifications.router, prefix="/api/notifications", tags=["notifications"])
     app.include_router(forums.router, prefix="/api/forums", tags=["forums"])

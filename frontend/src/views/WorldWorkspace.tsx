@@ -1,9 +1,11 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
-import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ForumPanel } from "../components/ForumPanel";
-import { ApiClient, BinaryApiClient, Entity, EntityResource, EntityType, EntityVersion, GraphNode, Relationship, World, WorldGraph } from "../types";
+import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
+import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphNode, ProposalStatus, Relationship, World, WorldGraph } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -16,6 +18,7 @@ type Props = {
   entities: Entity[];
   entityTypes: EntityType[];
   isLoading: boolean;
+  isSubmitting: boolean;
   onRefresh: () => void;
   onCreateEntity: (event: FormEvent<HTMLFormElement>, image?: File | null) => Promise<Entity | null>;
   onUpdateEntity: (event: FormEvent<HTMLFormElement>, entity: Entity, image?: File | null) => Promise<Entity | null>;
@@ -23,6 +26,7 @@ type Props = {
   onDeleteEntity: (entity: Entity) => Promise<boolean>;
   onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
   onBackToWorlds: () => void;
+  initialTab?: "requests";
   onOpenFullGraph: (canEdit: boolean) => void;
   onOpenAccessSettings: (world: World) => void;
 };
@@ -31,6 +35,7 @@ type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum
 type WorkspaceMode = "viewer" | "editor" | "owner";
 type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
 type EntityDetailTab = "overview" | "relationships" | "history" | "resources";
+type ProposalFilter = "pending" | "approved" | "rejected" | "all";
 
 function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   if (role === "owner" || role === "co_owner") return "owner";
@@ -38,7 +43,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, onOpenFullGraph, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, initialTab, onOpenFullGraph, onOpenAccessSettings }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
@@ -53,6 +58,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [resourceUrls, setResourceUrls] = useState<Record<string, string>>({});
   const resourceUrlsRef = useRef<Record<string, string>>({});
   const entityDetailRequestRef = useRef(0);
+  const entitySubmitInFlightRef = useRef(false);
   const [entityDetailLoading, setEntityDetailLoading] = useState(false);
   const [entityDetailMessage, setEntityDetailMessage] = useState("");
   const [previewResourceId, setPreviewResourceId] = useState<string | null>(null);
@@ -66,10 +72,18 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
   const [showRelationshipForm, setShowRelationshipForm] = useState(false);
   const [editingRelationship, setEditingRelationship] = useState<Relationship | null>(null);
+  const [pendingRemoveRelationship, setPendingRemoveRelationship] = useState<Relationship | null>(null);
   const [relationshipMessage, setRelationshipMessage] = useState("");
   const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
   const [worldGraph, setWorldGraph] = useState<WorldGraph | null>(null);
+  const [proposals, setProposals] = useState<EntityProposal[]>([]);
+  const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
+  const [editingProposalId, setEditingProposalId] = useState<string | null>(null);
+  const [proposalFilter, setProposalFilter] = useState<ProposalFilter>("pending");
+  const [proposalMessage, setProposalMessage] = useState("");
+  const [isProposalLoading, setIsProposalLoading] = useState(false);
+  const [resolutionValues, setResolutionValues] = useState<Record<string, string>>({});
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -108,6 +122,12 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const canEditContent = mode === "editor" || mode === "owner";
   const canUseOwnerFeatures = mode === "owner";
   const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
+  const entityDetailLoadingCopy: Record<EntityDetailTab, string> = {
+    overview: "Loading overview...",
+    relationships: "Loading relationships...",
+    history: "Loading version history...",
+    resources: "Loading resources...",
+  };
   const availableModes: WorkspaceMode[] = world.role === "owner" || world.role === "co_owner"
     ? ["viewer", "editor", "owner"]
     : world.role === "editor"
@@ -118,15 +138,36 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     .filter((type): type is EntityType => Boolean(type));
 
   const entityNames = useMemo(() => new Map(entities.map(entity => [entity.id, entity.name])), [entities]);
+  const entityTypeNames = useMemo(() => new Map(entityTypes.map(type => [type.id, type.name])), [entityTypes]);
   const filteredRelationships = useMemo(() => {
     const query = relationshipSearch.trim().toLowerCase();
     if (!query) return relationships;
     return relationships.filter(relationship => [entityNames.get(relationship.source_entity_id), relationship.label, entityNames.get(relationship.target_entity_id), relationship.description].some(value => value?.toLowerCase().includes(query)));
   }, [entityNames, relationshipSearch, relationships]);
+  const visibleProposals = useMemo(() => {
+    if (proposalFilter === "all") return proposals;
+    return proposals.filter(proposal => proposal.status === proposalFilter || (proposalFilter === "pending" && proposal.status === "conflict"));
+  }, [proposalFilter, proposals]);
+  const selectedProposal = useMemo(
+    () => proposals.find(proposal => proposal.id === selectedProposalId) ?? visibleProposals[0] ?? null,
+    [proposals, selectedProposalId, visibleProposals],
+  );
+
+  useEffect(() => {
+    if (!selectedProposal || selectedProposal.status !== "conflict") {
+      setResolutionValues({});
+      return;
+    }
+    const sourceSnapshot = selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot;
+    setResolutionValues(Object.fromEntries(
+      selectedProposal.conflicting_fields.map(field => [field, formatProposalValue(readSnapshotPath(sourceSnapshot, field), field)]),
+    ));
+  }, [selectedProposal?.id, selectedProposal?.status]);
 
   useEffect(() => {
     if (activeTab === "entities" || activeTab === "relationships") onRefresh();
     if (activeTab === "relationships") void loadRelationships();
+    if (activeTab === "requests" && canEditContent) void loadProposals();
   }, [activeTab]);
 
   useEffect(() => {
@@ -167,8 +208,9 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }, [api, world.id]);
 
   useEffect(() => {
-    setMode(defaultWorkspaceMode(world.role));
-    setActiveTab("overview");
+    const shouldOpenRequests = initialTab === "requests" && (world.role === "owner" || world.role === "co_owner");
+    setMode(shouldOpenRequests ? "owner" : defaultWorkspaceMode(world.role));
+    setActiveTab(shouldOpenRequests ? "requests" : "overview");
     setOverviewMode("graph");
     setRelationships([]);
     setEntityPanelMode("closed");
@@ -180,11 +222,18 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setEntityDetailRelationships([]);
     replaceResourceUrls({});
     setSelectedRelationship(null);
+    setPendingRemoveRelationship(null);
     setShowRelationshipForm(false);
     setEditingRelationship(null);
     setSelectedGraphNode(null);
     setWorldGraph(null);
-  }, [world.id, world.role]);
+    setProposals([]);
+    setSelectedProposalId(null);
+    setEditingProposalId(null);
+    setProposalFilter("pending");
+    setProposalMessage("");
+    setResolutionValues({});
+  }, [world.id, world.role, initialTab]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
@@ -197,7 +246,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   ];
   const visibleTabs = tabs.filter(tab => {
     if (mode === "viewer") return ["overview", "entities", "relationships", "forum"].includes(tab.id);
-    if (mode === "editor") return !["requests", "settings"].includes(tab.id);
+    if (mode === "editor") return tab.id !== "settings";
     return true;
   });
 
@@ -258,16 +307,25 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }
 
   async function handleEntitySubmit(event: FormEvent<HTMLFormElement>) {
-    const saved = entityPanelMode === "edit" && selectedEntity
-      ? await onUpdateEntity(event, selectedEntity, pendingImage)
-      : await onCreateEntity(event, pendingImage);
-    if (!saved) return;
-    setSelectedEntityId(saved.id);
-    setSelectedEntityTypeId(saved.entity_type_id);
-    setPendingImage(null);
-    setEntityPanelMode("detail");
-    setEntityDetailTab("overview");
-    await loadEntityDetail(saved.id);
+    if (entitySubmitInFlightRef.current) {
+      event.preventDefault();
+      return;
+    }
+    entitySubmitInFlightRef.current = true;
+    try {
+      const saved = entityPanelMode === "edit" && selectedEntity
+        ? await onUpdateEntity(event, selectedEntity, pendingImage)
+        : await onCreateEntity(event, pendingImage);
+      if (!saved) return;
+      setSelectedEntityId(saved.id);
+      setSelectedEntityTypeId(saved.entity_type_id);
+      setPendingImage(null);
+      setEntityPanelMode("detail");
+      setEntityDetailTab("overview");
+      await loadEntityDetail(saved.id);
+    } finally {
+      entitySubmitInFlightRef.current = false;
+    }
   }
 
   function openEntityDetail(entity: Entity) {
@@ -399,6 +457,19 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
     try {
+      if (world.role === "editor") {
+        const proposal = await submitRelationshipProposal(api, {
+          world_id: world.id,
+          relationship_id: editingRelationship?.id ?? null,
+          ...payload,
+          action_type: editingRelationship ? "update" : "create",
+        });
+        setRelationshipMessage(`Submitted relationship proposal ${proposal.id.slice(0, 8)} for owner review.`);
+        setShowRelationshipForm(false);
+        setEditingRelationship(null);
+        setIsRelationshipLoading(false);
+        return;
+      }
       const saved = editingRelationship
         ? await updateRelationship(api, editingRelationship.id, payload)
         : await createRelationship(api, { world_id: world.id, ...payload });
@@ -420,15 +491,37 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   }
 
   async function handleRemoveRelationship() {
-    if (!selectedRelationship || !window.confirm("Remove this relationship?")) return;
+    if (!selectedRelationship) return;
+    setPendingRemoveRelationship(selectedRelationship);
+  }
+
+  async function confirmRemoveRelationship() {
+    if (!pendingRemoveRelationship) return;
     setIsRelationshipLoading(true);
     try {
-      await deleteRelationship(api, selectedRelationship.id);
+      if (world.role === "editor") {
+        await submitRelationshipProposal(api, {
+          world_id: world.id,
+          relationship_id: pendingRemoveRelationship.id,
+          source_entity_id: pendingRemoveRelationship.source_entity_id,
+          target_entity_id: pendingRemoveRelationship.target_entity_id,
+          label: pendingRemoveRelationship.label,
+          description: pendingRemoveRelationship.description,
+          action_type: "delete",
+        });
+        setRelationshipMessage("Submitted relationship removal proposal for owner review.");
+        setPendingRemoveRelationship(null);
+        setIsRelationshipLoading(false);
+        return;
+      }
+      await deleteRelationship(api, pendingRemoveRelationship.id);
+      setPendingRemoveRelationship(null);
       setSelectedRelationship(null);
       await refreshWorldGraph();
       await loadRelationships();
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not remove the relationship.");
+      setPendingRemoveRelationship(null);
       setIsRelationshipLoading(false);
     }
   }
@@ -438,6 +531,19 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
     try {
+      if (world.role === "editor") {
+        await submitRelationshipProposal(api, {
+          world_id: world.id,
+          source_entity_id: selectedRelationship.source_entity_id,
+          target_entity_id: selectedRelationship.target_entity_id,
+          label: `${selectedRelationship.label} copy`,
+          description: selectedRelationship.description,
+          action_type: "create",
+        });
+        setRelationshipMessage("Submitted duplicate relationship proposal for owner review.");
+        setIsRelationshipLoading(false);
+        return;
+      }
       await createRelationship(api, {
         world_id: world.id,
         source_entity_id: selectedRelationship.source_entity_id,
@@ -457,6 +563,207 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   }
 
+  async function loadProposals() {
+    setIsProposalLoading(true);
+    setProposalMessage("");
+    try {
+      const list = await listWorldProposals(api, world.id);
+      setProposals(list);
+      setSelectedProposalId(current => current && list.some(item => item.id === current) ? current : list[0]?.id ?? null);
+    } catch (error) {
+      setProposalMessage(error instanceof Error ? error.message : "Could not load pull requests.");
+    } finally {
+      setIsProposalLoading(false);
+    }
+  }
+
+  async function handleReviewProposal(proposal: EntityProposal, decision: Extract<ProposalStatus, "approved" | "rejected">) {
+    setIsProposalLoading(true);
+    setProposalMessage("");
+    try {
+      const reviewed = await reviewProposal(api, proposal, decision);
+      setProposals(current => current.map(item => item.id === reviewed.id ? reviewed : item));
+      setSelectedProposalId(reviewed.id);
+      if (reviewed.status === "approved") {
+        onRefresh();
+        void refreshWorldGraph();
+        setProposalMessage("Proposal approved and merged.");
+      } else if (reviewed.status === "conflict") {
+        setProposalMessage("Proposal has field conflicts and needs manual resolution.");
+      } else {
+        setProposalMessage("Proposal rejected.");
+      }
+    } catch (error) {
+      setProposalMessage(error instanceof Error ? error.message : "Could not review this proposal.");
+    } finally {
+      setIsProposalLoading(false);
+    }
+  }
+
+  async function handleProposalEditSubmit(event: FormEvent<HTMLFormElement>, proposal: EntityProposal) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setIsProposalLoading(true);
+    setProposalMessage("");
+    try {
+      const updated = proposal.target_type === "relationship"
+        ? await updateRelationshipProposal(api, proposal.id, {
+            world_id: proposal.world_id,
+            relationship_id: proposal.relationship_id ?? null,
+            source_entity_id: String(data.get("source_entity_id")),
+            target_entity_id: String(data.get("target_entity_id")),
+            label: String(data.get("label")).trim(),
+            description: String(data.get("description") || "").trim(),
+            action_type: proposal.action_type as "create" | "update" | "delete",
+          })
+        : await updateEntityProposal(api, proposal.id, {
+            world_id: proposal.world_id,
+            entity_id: proposal.entity_id ?? null,
+            entity_type_id: String(data.get("entity_type_id")),
+            name: String(data.get("name") || "").trim(),
+            summary: String(data.get("summary") || "").trim(),
+            body: "",
+            attributes: proposalEntityAttributesFromForm(data, String(data.get("entity_type_id"))),
+            action_type: proposal.action_type as "create" | "update" | "delete",
+          });
+      setProposals(current => current.map(item => item.id === updated.id ? updated : item));
+      setSelectedProposalId(updated.id);
+      setEditingProposalId(null);
+      setProposalMessage("Pull request updated.");
+    } catch (error) {
+      setProposalMessage(error instanceof Error ? error.message : "Could not update this pull request.");
+    } finally {
+      setIsProposalLoading(false);
+    }
+  }
+
+  async function handleResolveProposal(proposal: EntityProposal) {
+    setIsProposalLoading(true);
+    setProposalMessage("");
+    try {
+      const resolvedSnapshot = JSON.parse(JSON.stringify(proposal.resolved_snapshot ?? proposal.proposed_snapshot)) as Record<string, unknown>;
+      proposal.conflicting_fields.forEach(field => setSnapshotPath(resolvedSnapshot, field, resolutionValues[field] ?? ""));
+      const resolved = await resolveProposal(api, proposal, resolvedSnapshot);
+      setProposals(current => current.map(item => item.id === resolved.id ? resolved : item));
+      setSelectedProposalId(resolved.id);
+      setProposalMessage("Conflict resolution saved. Review the result, then approve to merge.");
+    } catch (error) {
+      setProposalMessage(error instanceof Error ? error.message : "Could not save conflict resolution.");
+    } finally {
+      setIsProposalLoading(false);
+    }
+  }
+
+  function readSnapshotPath(snapshot: Record<string, unknown>, path: string): unknown {
+    return path.split(".").reduce<unknown>((current, key) => {
+      if (current && typeof current === "object" && key in current) {
+        return (current as Record<string, unknown>)[key];
+      }
+      return "";
+    }, snapshot);
+  }
+
+  function setSnapshotPath(snapshot: Record<string, unknown>, path: string, value: unknown) {
+    const keys = path.split(".");
+    let current = snapshot;
+    keys.slice(0, -1).forEach(key => {
+      const next = current[key];
+      if (!next || typeof next !== "object" || Array.isArray(next)) current[key] = {};
+      current = current[key] as Record<string, unknown>;
+    });
+    current[keys[keys.length - 1]] = value;
+  }
+
+  function formatProposalValue(value: unknown, field = "") {
+    if (value === null || value === undefined || value === "") return "empty";
+    if (field === "source_entity_id" || field === "target_entity_id" || field === "entity_id") {
+      return entityNames.get(String(value)) ?? String(value);
+    }
+    if (field === "entity_type_id") {
+      return entityTypeNames.get(String(value)) ?? String(value);
+    }
+    if (field === "is_deleted") return value ? "removed" : "active";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  }
+
+  function proposalFieldLabel(path: string) {
+    const friendlyLabels: Record<string, string> = {
+      entity_id: "Entity",
+      entity_type_id: "Entity type",
+      source_entity_id: "Source entity",
+      target_entity_id: "Target entity",
+      is_deleted: "Deletion status",
+    };
+    if (friendlyLabels[path]) return friendlyLabels[path];
+    const label = path.replace(/^attributes\./, "").replace(/_/g, " ");
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  function proposalEntityAttributesFromForm(data: FormData, entityTypeId: string) {
+    const entityType = entityTypes.find(type => type.id === entityTypeId);
+    const attributes: Record<string, unknown> = {};
+    Object.keys(entityType?.field_schema ?? {}).forEach(key => {
+      if (key !== "name" && key !== "summary") attributes[key] = String(data.get(`attribute.${key}`) || "");
+    });
+    return attributes;
+  }
+
+  function proposalEntityTypeId(proposal: EntityProposal) {
+    return String(readSnapshotPath(proposal.resolved_snapshot ?? proposal.proposed_snapshot, "entity_type_id") || entityTypes[0]?.id || "");
+  }
+
+  function proposalAttributeFields(proposal: EntityProposal) {
+    const entityType = entityTypes.find(type => type.id === proposalEntityTypeId(proposal));
+    return Object.entries(entityType?.field_schema ?? {})
+      .filter(([key]) => key !== "name" && key !== "summary")
+      .sort(([, first], [, second]) => first.display_order - second.display_order);
+  }
+
+  function canEditOwnPendingProposal(proposal: EntityProposal) {
+    return mode === "editor" && proposal.status === "pending";
+  }
+
+  function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
+    const before = readSnapshotPath(proposal.base_snapshot, field);
+    const after = readSnapshotPath(proposal.resolved_snapshot ?? proposal.proposed_snapshot, field);
+    const beforeText = formatProposalValue(before, field);
+    const afterText = formatProposalValue(after, field);
+    const targetName = proposal.target_name ?? proposal.entity_name ?? proposal.relationship_label ?? "this item";
+    if (proposal.action_type === "create") {
+      if (proposal.target_type === "relationship") {
+        const source = formatProposalValue(readSnapshotPath(proposal.proposed_snapshot, "source_entity_id"), "source_entity_id");
+        const target = formatProposalValue(readSnapshotPath(proposal.proposed_snapshot, "target_entity_id"), "target_entity_id");
+        const label = formatProposalValue(readSnapshotPath(proposal.proposed_snapshot, "label"), "label");
+        return field === "label"
+          ? `Create relationship "${label}" from ${source} to ${target}.`
+          : `Set ${proposalFieldLabel(field).toLowerCase()} to ${afterText}.`;
+      }
+      return field === "name"
+        ? `Create entity "${afterText}".`
+        : `Set ${proposalFieldLabel(field).toLowerCase()} to ${afterText}.`;
+    }
+    if (proposal.action_type === "delete") {
+      return `Request to remove ${proposal.target_type} "${targetName}".`;
+    }
+    if (beforeText === "empty") return `Add ${proposalFieldLabel(field).toLowerCase()}: ${afterText}.`;
+    if (afterText === "empty") return `Remove ${proposalFieldLabel(field).toLowerCase()} "${beforeText}".`;
+    return `Change ${proposalFieldLabel(field).toLowerCase()} from ${beforeText} to ${afterText}.`;
+  }
+
+  function visibleProposalFields(proposal: EntityProposal) {
+    if (proposal.action_type === "delete") return ["is_deleted"];
+    if (proposal.action_type === "create" && proposal.target_type === "relationship") {
+      return proposal.changed_fields.filter(field => field !== "is_deleted");
+    }
+    return proposal.changed_fields.filter(field => field !== "is_deleted");
+  }
+
+  function proposalTitle(proposal: EntityProposal) {
+    const targetName = proposal.target_name ?? proposal.entity_name ?? proposal.relationship_label ?? "Change";
+    return `${proposal.action_type} ${targetName}`;
+  }
+
   function formatEntityDate(value?: string) {
     if (!value) return "Recently";
     const date = new Date(value);
@@ -468,7 +775,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setMode(nextMode);
 
     const tabRemainsVisible = nextMode === "owner"
-      || (nextMode === "editor" && !["requests", "settings"].includes(activeTab))
+      || (nextMode === "editor" && activeTab !== "settings")
       || (nextMode === "viewer" && ["overview", "entities", "relationships"].includes(activeTab));
     if (!tabRemainsVisible) setActiveTab("overview");
 
@@ -593,7 +900,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                       <div className="world-entity-placeholder" aria-hidden="true"><BookOpen size={30}/></div>
                       <dl>
                         <div><dt>Type</dt><dd>{selectedGraphNode.entity_type_name}</dd></div>
-                        <div><dt>Status</dt><dd>Approved</dd></div>
+                        <div><dt>Status</dt><dd>Live</dd></div>
                         <div><dt>Source</dt><dd>World data</dd></div>
                         <div><dt>Connections</dt><dd>{(worldGraph?.edges ?? []).filter(edge => edge.source_entity_id === selectedGraphNode.id || edge.target_entity_id === selectedGraphNode.id).length}</dd></div>
                       </dl>
@@ -682,7 +989,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                       <button className={`entity-table-row${selectedEntityId === entity.id ? " active" : ""}`} key={entity.id} type="button" onClick={() => openEntityDetail(entity)}>
                         <strong>{entity.name}</strong>
                         <span className="entity-type-cell"><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</span>
-                        <span className="entity-status-pill">Approved</span>
+                        <span className="entity-status-pill">Live</span>
                         <time>{formatEntityDate(entity.updated_at)}</time>
                         <MoreHorizontal size={17}/>
                       </button>
@@ -704,7 +1011,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   </div>
                   <dl>
                     <div><dt>Type</dt><dd><i style={{ backgroundColor: selectedEntityType?.color }}/>{selectedEntityType?.name ?? "Unknown"}</dd></div>
-                    <div><dt>Status</dt><dd><span className="entity-status-pill">Approved</span></dd></div>
+                    <div><dt>Status</dt><dd><span className="entity-status-pill">Live</span></dd></div>
                     <div><dt>Created by</dt><dd>{selectedEntity.created_by_name || "Unknown"}</dd></div>
                     <div><dt>Updated</dt><dd>{formatEntityDate(selectedEntity.updated_at)}</dd></div>
                   </dl>
@@ -713,7 +1020,10 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   {([['overview', 'Overview'], ['relationships', 'Relationships'], ['history', 'Version History'], ['resources', 'Resource']] as [EntityDetailTab, string][]).map(([id, label]) => <button key={id} type="button" className={entityDetailTab === id ? "active" : ""} onClick={() => setEntityDetailTab(id)}>{label}{id === "resources" && entityResources.length ? ` (${entityResources.length})` : ""}</button>)}
                 </div>
                 <div className="entity-detail-content">
-                  {entityDetailLoading && <div className="entity-detail-loading">Loading entity information…</div>}
+                  {entityDetailLoading && <section className="entity-detail-loading" role="status">
+                    <h4>{entityDetailLoadingCopy[entityDetailTab]}</h4>
+                    <p>Fetching the latest entity information.</p>
+                  </section>}
                   {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
                   {!entityDetailLoading && entityDetailTab === "overview" && <section>
                     <h4>Summary</h4><p>{selectedEntity.summary || "No summary has been added yet."}</p>
@@ -730,27 +1040,27 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     {entityResources.length ? <div className="entity-resource-grid">{entityResources.map(resource => <div key={resource.id} className={previewResourceId === resource.id ? "active" : ""}><button type="button" onClick={() => setPreviewResourceId(resource.id)}>{resourceUrls[resource.id] ? <img src={resourceUrls[resource.id]} alt={resource.title || resource.original_filename || "Entity resource"}/> : <ImageIcon size={23}/>}<span>{resource.title || resource.original_filename || "Image"}</span></button><button type="button" className="resource-download" onClick={() => void downloadResource(resource)} aria-label={`Download ${resource.title || resource.original_filename || "image"}`}><Download size={14}/></button></div>)}</div> : <p>No images have been uploaded for this entity yet. Add one while editing the entity.</p>}
                   </section>}
                 </div>
-                {canEditContent && <div className="entity-detail-actions"><button type="button" onClick={() => openEntityEditor(selectedEntity)}>Edit</button><button type="button" onClick={() => void duplicateSelectedEntity()}><Copy size={15}/>Duplicate</button><button type="button" className="danger" onClick={() => void removeSelectedEntity()}>Remove</button></div>}
+                {canEditContent && <div className="entity-detail-actions"><button type="button" disabled={isSubmitting} onClick={() => openEntityEditor(selectedEntity)}>Edit</button><button type="button" disabled={isSubmitting} onClick={() => void duplicateSelectedEntity()}><Copy size={15}/>Duplicate</button><button type="button" className="danger" disabled={isSubmitting} onClick={() => void removeSelectedEntity()}>Remove</button></div>}
               </aside>}
 
               {(entityPanelMode === "create" || entityPanelMode === "edit") && <aside className="entity-editor-panel">
                 <div className="entity-editor-heading">
                   <div><span>{entityPanelMode === "edit" ? "Edit Entity" : "Create New Entity"}</span><h3>{selectedEntity?.name || "Add to this world"}</h3></div>
-                  <div className="entity-editor-heading-actions">{entityPanelMode === "edit" && canEditContent && <button type="button" className="entity-delete-button" onClick={() => void removeSelectedEntity()} aria-label="Delete entity"><Trash2 size={16}/></button>}<button type="button" onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()} aria-label="Close entity editor"><X size={18}/></button></div>
+                  <div className="entity-editor-heading-actions">{entityPanelMode === "edit" && canEditContent && <button type="button" className="entity-delete-button" disabled={isSubmitting} onClick={() => void removeSelectedEntity()} aria-label="Delete entity"><Trash2 size={16}/></button>}<button type="button" disabled={isSubmitting} onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()} aria-label="Close entity editor"><X size={18}/></button></div>
                 </div>
 
                 <form key={`${entityPanelMode}-${selectedEntity?.id ?? "new"}-${selectedEntityTypeId}`} className="entity-editor-form" onSubmit={handleEntitySubmit}>
                   <section className="entity-type-step">
                     <h4><span>1</span>Select Entity Type</h4>
                     <label>Entity Type
-                      <select name="entity_type_id" value={selectedEntityTypeId} onChange={event => setSelectedEntityTypeId(event.target.value)} disabled={!canEditContent} required>
+                      <select name="entity_type_id" value={selectedEntityTypeId} onChange={event => setSelectedEntityTypeId(event.target.value)} disabled={!canEditContent || isSubmitting} required>
                         {orderedEntityTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
                       </select>
                     </label>
                     <p>Different entity types have different free-text attributes.</p>
                     <div className="entity-type-legend">
                       {orderedEntityTypes.map(type => (
-                        <button key={type.id} type="button" className={selectedEntityTypeId === type.id ? "active" : ""} onClick={() => setSelectedEntityTypeId(type.id)} disabled={!canEditContent}>
+                        <button key={type.id} type="button" className={selectedEntityTypeId === type.id ? "active" : ""} onClick={() => setSelectedEntityTypeId(type.id)} disabled={!canEditContent || isSubmitting}>
                           <i style={{ backgroundColor: type.color }}/><span>{type.name}</span>
                         </button>
                       ))}
@@ -761,28 +1071,28 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     <h4><span>2</span>Attributes</h4>
                     <div className="entity-core-fields">
                       <label className="entity-name-field">Name *
-                        <input name="name" defaultValue={selectedEntity?.name ?? ""} placeholder={selectedEntityType?.field_schema.name?.options?.placeholder ?? "Enter name"} disabled={!canEditContent} required />
+                        <input name="name" defaultValue={selectedEntity?.name ?? ""} placeholder={selectedEntityType?.field_schema.name?.options?.placeholder ?? "Enter name"} disabled={!canEditContent || isSubmitting} required />
                       </label>
                       {selectedAttributeFields.map(([key, field]) => (
                         <label key={key}>{field.display_name}{field.required ? " *" : ""}
-                          <input name={`attribute.${key}`} defaultValue={String(selectedEntity?.attributes[key] ?? "")} placeholder={field.options?.placeholder} disabled={!canEditContent} required={field.required} />
+                          <input name={`attribute.${key}`} defaultValue={String(selectedEntity?.attributes[key] ?? "")} placeholder={field.options?.placeholder} disabled={!canEditContent || isSubmitting} required={field.required} />
                         </label>
                       ))}
                       <label className="entity-summary-field">Summary
-                        <textarea name="summary" defaultValue={selectedEntity?.summary ?? ""} placeholder={selectedEntityType?.field_schema.summary?.options?.placeholder ?? "Brief summary"} disabled={!canEditContent} />
+                        <textarea name="summary" defaultValue={selectedEntity?.summary ?? ""} placeholder={selectedEntityType?.field_schema.summary?.options?.placeholder ?? "Brief summary"} disabled={!canEditContent || isSubmitting} />
                       </label>
                     </div>
                     <h4 className="entity-image-heading"><span>3</span>Image</h4>
-                    <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
-                      <input type="file" accept="image/png,image/jpeg" onChange={event => chooseEntityImage(event.target.files?.[0])}/>
+                    <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); if (!isSubmitting) setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
+                      <input type="file" accept="image/png,image/jpeg" disabled={isSubmitting} onChange={event => chooseEntityImage(event.target.files?.[0])}/>
                       {(pendingImageUrl || (profileResource && resourceUrls[profileResource.id])) ? <img src={pendingImageUrl || resourceUrls[profileResource!.id]} alt="Selected entity profile"/> : <Upload size={24}/>}
                       <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG up to 5 MB</small></span>
                     </label>
                     {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
                     {canEditContent && (
                       <div className="entity-editor-actions">
-                        <button type="button" className="world-primary-outline" onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()}>Cancel</button>
-                        <button className="world-primary-button" type="submit">{entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
+                        <button type="button" className="world-primary-outline" disabled={isSubmitting} onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()}>Cancel</button>
+                        <button className="world-primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Working..." : entityPanelMode === "edit" && world.role === "editor" ? "Submit Proposal" : entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
                       </div>
                     )}
                   </section>
@@ -828,7 +1138,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                     <label><span>Relationship label</span><input name="label" defaultValue={editingRelationship?.label} placeholder="e.g. friend of, rules, located in" required /></label>
                     <label><span>Target entity</span><select name="target_entity_id" defaultValue={editingRelationship?.target_entity_id ?? ""} required><option value="">Select target entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
                     <label className="relationship-description-field"><span>Description</span><textarea name="description" defaultValue={editingRelationship?.description} placeholder="Describe this relationship..." /></label>
-                    <div className="relationship-editor-actions"><button className="world-primary-outline" type="button" onClick={closeRelationshipEditor}>Cancel</button><button className="world-primary-button" type="submit" disabled={isRelationshipLoading}>{editingRelationship ? "Save Changes" : "Create Relationship"}</button></div>
+                    <div className="relationship-editor-actions"><button className="world-primary-outline" type="button" onClick={closeRelationshipEditor}>Cancel</button><button className="world-primary-button" type="submit" disabled={isRelationshipLoading}>{world.role === "editor" ? "Submit Proposal" : editingRelationship ? "Save Changes" : "Create Relationship"}</button></div>
                   </form>
                 </> : selectedRelationship ? <>
                   <div className="relationship-inspector-heading"><div><span>Relationship</span><h2>{entityNames.get(selectedRelationship.source_entity_id)} <ArrowRight size={20}/> {entityNames.get(selectedRelationship.target_entity_id)}</h2></div><button type="button" aria-label="Close relationship details" onClick={() => setSelectedRelationship(null)}><X size={18}/></button></div>
@@ -875,11 +1185,99 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
 
         {activeTab === "requests" && (
           <section>
-            <div className="world-section-heading"><div><h2>Pull Requests</h2><p>Review and manage proposed changes to this world.</p></div></div>
-            <div className="request-tabs"><button className="active" type="button">Requests</button><button type="button">Merged</button><button type="button">Declined</button><button type="button">All Requests</button></div>
-            <div className="request-table">
-              <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Action</span></div>
-              <div className="world-empty-state"><GitPullRequest size={34}/><h3>No pull requests</h3><p>Pull requests will appear here once the collaboration API is connected.</p></div>
+            <div className="world-section-heading"><div><h2>Pull Requests</h2><p>Review proposed entity and relationship changes with field-level conflict checks.</p></div><button type="button" className="world-primary-outline" onClick={() => void loadProposals()}>Refresh</button></div>
+            <div className="request-tabs">
+              {(["pending", "approved", "rejected", "all"] as ProposalFilter[]).map(filter => (
+                <button key={filter} className={proposalFilter === filter ? "active" : ""} type="button" onClick={() => setProposalFilter(filter)}>
+                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "all" ? "All Pull Requests" : "Pending"}
+                </button>
+              ))}
+            </div>
+            {proposalMessage && <p className="relationship-message" role="alert">{proposalMessage}</p>}
+            <div className="requests-review-layout">
+              <div className="request-table">
+                <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Status</span></div>
+                {isProposalLoading && !proposals.length ? <div className="world-empty-state"><GitPullRequest size={34}/><h3>Loading pull requests...</h3></div> : visibleProposals.length ? visibleProposals.map(proposal => (
+                  <button key={proposal.id} type="button" className={`request-table-row${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
+                    <span>{proposal.target_type} · {proposalTitle(proposal)}</span>
+                    <span>{proposal.submitted_by_name}</span>
+                    <time>{formatRelationshipDate(proposal.submitted_at)}</time>
+                    <strong>{proposal.status}</strong>
+                  </button>
+                )) : <div className="world-empty-state"><GitPullRequest size={34}/><h3>No pull requests</h3><p>{proposalFilter === "pending" ? "Pending and conflicted proposals will appear here." : "No proposals match this filter."}</p></div>}
+              </div>
+
+              <aside className="request-detail-panel">
+                {selectedProposal ? <>
+                  <div className="relationship-inspector-heading">
+                    <div><span>{selectedProposal.target_type} · {selectedProposal.status}</span><h2>{proposalTitle(selectedProposal)}</h2></div>
+                    <button type="button" aria-label="Clear selected proposal" onClick={() => { setSelectedProposalId(null); setEditingProposalId(null); }}><X size={18}/></button>
+                  </div>
+                  <dl className="relationship-meta">
+                    <div><dt>Author</dt><dd>{selectedProposal.submitted_by_name}</dd></div>
+                    <div><dt>Base Version</dt><dd>{selectedProposal.base_version_no ?? "New"}</dd></div>
+                    <div><dt>Action</dt><dd>{selectedProposal.action_type}</dd></div>
+                    <div><dt>Changed Fields</dt><dd>{visibleProposalFields(selectedProposal).length}</dd></div>
+                    <div><dt>Status</dt><dd>{selectedProposal.status}</dd></div>
+                  </dl>
+                  {selectedProposal.conflicting_fields.length > 0 && <div className="relationship-message" role="alert">Conflict on {selectedProposal.conflicting_fields.map(proposalFieldLabel).join(", ")}</div>}
+                  <section className="proposal-change-list">
+                    <h4>Field changes</h4>
+                    {visibleProposalFields(selectedProposal).map(field => (
+                      <article key={field} className={selectedProposal.conflicting_fields.includes(field) ? "proposal-conflict-row" : ""}>
+                        <strong>{proposalFieldChangeSummary(selectedProposal, field)}</strong>
+                        <span>{proposalFieldLabel(field)}: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)} → {formatProposalValue(readSnapshotPath(selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot, field), field)}</span>
+                      </article>
+                    ))}
+                  </section>
+                  {editingProposalId === selectedProposal.id && canEditOwnPendingProposal(selectedProposal) && selectedProposal.action_type !== "delete" && (
+                    selectedProposal.target_type === "relationship" ? (
+                      <form className="proposal-edit-form" onSubmit={event => void handleProposalEditSubmit(event, selectedProposal)}>
+                        <label><span>Source entity</span><select name="source_entity_id" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "source_entity_id"))} required><option value="">Select source entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
+                        <label><span>Relationship label</span><input name="label" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "label"))} required /></label>
+                        <label><span>Target entity</span><select name="target_entity_id" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "target_entity_id"))} required><option value="">Select target entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
+                        <label className="proposal-edit-wide"><span>Description</span><textarea name="description" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "description"))} /></label>
+                        <div className="proposal-edit-actions"><button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => setEditingProposalId(null)}>Cancel</button><button type="submit" className="world-primary-button" disabled={isProposalLoading}>Save changes</button></div>
+                      </form>
+                    ) : (
+                      <form className="proposal-edit-form" onSubmit={event => void handleProposalEditSubmit(event, selectedProposal)}>
+                        <label><span>Entity type</span><select name="entity_type_id" defaultValue={proposalEntityTypeId(selectedProposal)} required>{entityTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}</select></label>
+                        <label><span>Name</span><input name="name" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "name"))} required /></label>
+                        {proposalAttributeFields(selectedProposal).map(([key, field]) => (
+                          <label key={key}><span>{field.display_name}</span><input name={`attribute.${key}`} defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, `attributes.${key}`))} required={field.required} /></label>
+                        ))}
+                        <label className="proposal-edit-wide"><span>Summary</span><textarea name="summary" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "summary"))} /></label>
+                        <div className="proposal-edit-actions"><button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => setEditingProposalId(null)}>Cancel</button><button type="submit" className="world-primary-button" disabled={isProposalLoading}>Save changes</button></div>
+                      </form>
+                    )
+                  )}
+                  {mode === "editor" && editingProposalId !== selectedProposal.id && (
+                    <div className="proposal-editor-panel">
+                      <strong>{selectedProposal.status}</strong>
+                      {canEditOwnPendingProposal(selectedProposal) && selectedProposal.action_type !== "delete"
+                        ? <button type="button" className="world-primary-outline" onClick={() => setEditingProposalId(selectedProposal.id)}>Edit request</button>
+                        : <span>{selectedProposal.status === "pending" ? "Delete requests are ready for owner review." : "Reviewed requests are locked."}</span>}
+                    </div>
+                  )}
+                  {canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel">
+                    <h4>Resolve conflicts</h4>
+                    {selectedProposal.conflicting_fields.map(field => (
+                      <label key={field}>
+                        <span>{proposalFieldLabel(field)}</span>
+                        <small>Base: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</small>
+                        <small>Current: {formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)}</small>
+                        <small>Proposed: {formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)}</small>
+                        <input value={resolutionValues[field] ?? ""} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} />
+                      </label>
+                    ))}
+                    <button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => void handleResolveProposal(selectedProposal)}>Save Resolution</button>
+                  </section>}
+                  {canUseOwnerFeatures && (selectedProposal.status === "pending" || selectedProposal.status === "conflict") && <div className="relationship-actions">
+                    <button type="button" className="world-primary-button" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "approved")}>Approve</button>
+                    <button type="button" className="danger" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "rejected")}>Reject</button>
+                  </div>}
+                </> : <div className="world-entity-inspector-empty"><GitPullRequest size={30}/><h2>Select a pull request</h2><p>Choose a proposal from the list to review its field changes.</p></div>}
+              </aside>
             </div>
           </section>
         )}
@@ -905,6 +1303,21 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
           </section>
         )}
       </main>
+      {pendingRemoveRelationship && (
+        <ConfirmDialog
+          confirmLabel={world.role === "editor" ? "Submit request" : "Remove relationship"}
+          isSubmitting={isRelationshipLoading}
+          message={
+            world.role === "editor"
+              ? "We will send a relationship removal proposal to the owner for review. The relationship will stay unchanged until the owner approves it."
+              : "This cannot be undone."
+          }
+          title={`Remove "${pendingRemoveRelationship.label}"?`}
+          tone="danger"
+          onCancel={() => setPendingRemoveRelationship(null)}
+          onConfirm={() => void confirmRemoveRelationship()}
+        />
+      )}
     </div>
   );
 }

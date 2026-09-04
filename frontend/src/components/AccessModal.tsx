@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Clock, Globe2, Lock, Mail, Plus, ShieldCheck, UserCheck, Users, X } from "lucide-react";
 
 import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
 import { formatRole, formatVisibility } from "../utils/format";
@@ -54,10 +54,37 @@ export function AccessModal({
   const candidates = inviteCandidates.filter(
     (user) => !selectedEmails.has(user.email) && !unavailableEmails.has(user.email),
   );
+  const visibilityOptions: { value: WorldVisibility; title: string; description: string; icon: typeof Lock; disabled?: boolean }[] = [
+    {
+      value: "private",
+      title: "Private",
+      description: "Only the original owner can access this world.",
+      icon: Lock,
+      disabled: world.role !== "owner",
+    },
+    {
+      value: "private_group",
+      title: "Private Group",
+      description: "Invite editors and co-owners by registered email.",
+      icon: Users,
+    },
+    {
+      value: "public_view",
+      title: "Public View",
+      description: "Everyone can view. Contributions stay closed.",
+      icon: Globe2,
+    },
+    {
+      value: "public_collaborate",
+      title: "Public Collaborate",
+      description: "Everyone can view. Viewers may request editor access.",
+      icon: UserCheck,
+    },
+  ];
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="modal wide-modal" role="dialog" aria-modal="true" aria-labelledby="access-title" onMouseDown={(event) => event.stopPropagation()}>
+      <section className="modal wide-modal access-modal" role="dialog" aria-modal="true" aria-labelledby="access-title" onMouseDown={(event) => event.stopPropagation()}>
         <div className="modal-heading">
           <div>
             <h2 id="access-title">World access</h2>
@@ -68,28 +95,55 @@ export function AccessModal({
           </button>
         </div>
         <form className="access-form" onSubmit={onSubmit}>
-          <label>
-            Visibility
-            <select value={visibility} onChange={(event) => onSetVisibility(event.target.value as WorldVisibility)}>
-              <option value="private" disabled={world.role !== "owner"}>Private world</option>
-              <option value="private_group">Private Group</option>
-              <option value="public_view">Public View</option>
-              <option value="public_collaborate">Public Collaborate</option>
-            </select>
-          </label>
+          <div className="access-hero">
+            <div className="access-hero-icon"><ShieldCheck size={22} /></div>
+            <div>
+              <strong>{formatVisibility(visibility)}</strong>
+              <span>{members.length} direct member{members.length === 1 ? "" : "s"} · {pendingInvitations.length} pending invitation{pendingInvitations.length === 1 ? "" : "s"}</span>
+            </div>
+          </div>
+
+          <section className="access-panel access-visibility-panel">
+            <div className="access-panel-heading">
+              <h3>Visibility</h3>
+              <span>{formatVisibility(visibility)}</span>
+            </div>
+            <div className="access-visibility-grid">
+              {visibilityOptions.map((option) => {
+                const Icon = option.icon;
+                const isActive = visibility === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`access-visibility-option${isActive ? " active" : ""}`}
+                    disabled={option.disabled}
+                    onClick={() => onSetVisibility(option.value)}
+                  >
+                    <Icon size={18} />
+                    <strong>{option.title}</strong>
+                    <span>{option.description}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
           <section className="access-panel">
-            <h3>Current access</h3>
+            <div className="access-panel-heading">
+              <h3>Current access</h3>
+              <span>{visibility === "public_view" || visibility === "public_collaborate" ? "Public viewers included" : "Direct members"}</span>
+            </div>
             <div className="member-list">
               {(visibility === "public_view" || visibility === "public_collaborate") && (
                 <div className="member-row">
-                  <span>Everyone</span>
+                  <span><Globe2 size={15} />Everyone</span>
                   <small>viewer</small>
                 </div>
               )}
               {members.map((member) => (
                 <div key={`${member.email}-${member.role}`} className="member-row">
-                  <span>{member.email}</span>
+                  <span><Users size={15} />{member.email}</span>
                   <small>{formatRole(member.role)}</small>
                 </div>
               ))}
@@ -98,11 +152,14 @@ export function AccessModal({
 
           {!!pendingInvitations.length && (
             <section className="access-panel">
-              <h3>Pending invitations</h3>
+              <div className="access-panel-heading">
+                <h3>Pending invitations</h3>
+                <span>{pendingInvitations.length}</span>
+              </div>
               <div className="member-list">
                 {pendingInvitations.map((invitation) => (
                   <div key={invitation.id} className="member-row">
-                    <span>{invitation.email}</span>
+                    <span><Clock size={15} />{invitation.email}</span>
                     <small>{formatRole(invitation.role)}</small>
                   </div>
                 ))}
@@ -112,8 +169,14 @@ export function AccessModal({
 
           {visibility === "private_group" ? (
             <section className="access-panel">
-              <h3>Invite private-group collaborators</h3>
-              <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
+              <div className="access-panel-heading">
+                <h3>Invite collaborators</h3>
+                <span>Editors and co-owners</span>
+              </div>
+              <label className="access-search-field">
+                <Mail size={16} />
+                <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
+              </label>
               <div className="invite-grid">
                 <InvitePicker
                   candidates={candidates}
@@ -135,7 +198,10 @@ export function AccessModal({
             </section>
           ) : (
             <section className="access-panel">
-              <h3>{formatVisibility(visibility)}</h3>
+              <div className="access-panel-heading">
+                <h3>{formatVisibility(visibility)}</h3>
+                <span>Access rule</span>
+              </div>
               <p className="access-note">
                 {visibility === "private"
                   ? "Only the original owner can access this world."

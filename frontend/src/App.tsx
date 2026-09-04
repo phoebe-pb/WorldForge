@@ -3,9 +3,11 @@ import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
+import { submitEntityProposal } from "./api/proposals";
 import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
+import { ConfirmDialog } from "./components/ConfirmDialog";
 import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
 import {
@@ -53,6 +55,7 @@ function App() {
   const [worlds, setWorlds] = useState<World[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
+  const [worldInitialTab, setWorldInitialTab] = useState<"requests" | undefined>();
   const [canCreateGraphRelationships, setCanCreateGraphRelationships] = useState(false);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
@@ -61,6 +64,8 @@ function App() {
   const [message, setMessage] = useState("");
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceMessageType, setWorkspaceMessageType] = useState<"success" | "error">("success");
+  const [pendingDeleteEntity, setPendingDeleteEntity] = useState<Entity | null>(null);
+  const [pendingDeleteWorld, setPendingDeleteWorld] = useState<World | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createWorldRequestKey, setCreateWorldRequestKey] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -79,6 +84,8 @@ function App() {
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
   const inviteSearchRequestRef = useRef(0);
+  const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
+  const deleteWorldConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 
   useEffect(() => {
     if (token) {
@@ -132,6 +139,32 @@ function App() {
     setWorkspaceMessage(text);
   }
 
+  function requestDeleteEntityConfirmation(entity: Entity) {
+    setPendingDeleteEntity(entity);
+    return new Promise<boolean>((resolve) => {
+      deleteEntityConfirmationRef.current = resolve;
+    });
+  }
+
+  function requestDeleteWorldConfirmation(world: World) {
+    setPendingDeleteWorld(world);
+    return new Promise<boolean>((resolve) => {
+      deleteWorldConfirmationRef.current = resolve;
+    });
+  }
+
+  function resolveDeleteEntityConfirmation(confirmed: boolean) {
+    deleteEntityConfirmationRef.current?.(confirmed);
+    deleteEntityConfirmationRef.current = null;
+    setPendingDeleteEntity(null);
+  }
+
+  function resolveDeleteWorldConfirmation(confirmed: boolean) {
+    deleteWorldConfirmationRef.current?.(confirmed);
+    deleteWorldConfirmationRef.current = null;
+    setPendingDeleteWorld(null);
+  }
+
   function clearSession(reason = "") {
     localStorage.removeItem("access_token");
     setToken("");
@@ -141,9 +174,12 @@ function App() {
     setOwnedWorldCount(0);
     setCollaboratorCount(0);
     setSelectedWorld(null);
+    setWorldInitialTab(undefined);
     setEntityTypes([]);
     setEntities([]);
     setEditingEntity(null);
+    setPendingDeleteEntity(null);
+    setPendingDeleteWorld(null);
     setIsWorldLoading(false);
     worldWorkspaceCacheRef.current = {};
     setActiveView("home");
@@ -292,8 +328,32 @@ function App() {
   }
 
   async function openWorld(world: World) {
+    setWorldInitialTab(undefined);
     setActiveView("world");
     void loadWorldDetails(world);
+  }
+
+  async function openWorldPullRequests(notification: AppNotification) {
+    if (!notification.world_id) return;
+    const world = worlds.find((item) => item.id === notification.world_id) ?? selectedWorld;
+    if (!world || world.id !== notification.world_id) {
+      showWorkspaceMessage("Could not find the world for this pull request notification.", "error");
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      setWorldInitialTab("requests");
+      setActiveView("world");
+      await loadWorldDetails(world);
+      if (!notification.is_read) {
+        await api(`/notifications/${notification.id}/read`, { method: "POST" });
+        await loadNotifications();
+      }
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not open this pull request.", "error");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   async function openKnowledgeGraph(world: World) {
@@ -376,7 +436,7 @@ function App() {
       showWorkspaceMessage("Only owners can delete a world.", "error");
       return;
     }
-    const confirmed = window.confirm(`Delete "${world.name}" and all of its entities?`);
+    const confirmed = await requestDeleteWorldConfirmation(world);
     if (!confirmed) return;
     try {
       setIsSubmitting(true);
@@ -422,16 +482,27 @@ function App() {
       setWorkspaceMessage("");
       const entityTypeId = String(data.get("entity_type_id"));
       const selectedType = entityTypes.find((type) => type.id === entityTypeId);
+      const payload = {
+        world_id: selectedWorld.id,
+        entity_type_id: entityTypeId,
+        name: String(data.get("name")),
+        summary: String(data.get("summary") || ""),
+        body: "",
+        attributes: selectedType?.type_kind === "custom" ? {} : attributesFromForm(data),
+      };
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          ...payload,
+          entity_id: null,
+          action_type: "create",
+        });
+        form.reset();
+        showWorkspaceMessage(`Submitted new entity "${payload.name}" for owner review.`);
+        return null;
+      }
       const entity = await api<Entity>("/entities", {
         method: "POST",
-        body: JSON.stringify({
-          world_id: selectedWorld.id,
-          entity_type_id: entityTypeId,
-          name: String(data.get("name")),
-          summary: String(data.get("summary") || ""),
-          body: "",
-          attributes: selectedType?.type_kind === "custom" ? {} : attributesFromForm(data),
-        }),
+        body: JSON.stringify(payload),
       });
       const imageError = await uploadEntityImage(entity.id, image);
       form.reset();
@@ -460,6 +531,20 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: selectedWorld.id,
+          entity_id: entity.id,
+          entity_type_id: entityTypeId,
+          name: String(data.get("name")),
+          summary: String(data.get("summary") || ""),
+          body: "",
+          attributes: isCustomType ? {} : attributesFromForm(data),
+          action_type: "update",
+        });
+        showWorkspaceMessage(`Submitted proposed changes for "${entity.name}" for owner review.`);
+        return entity;
+      }
       const updatedEntity = await api<Entity>(`/entities/${entity.id}`, {
         method: "PATCH",
         body: JSON.stringify({
@@ -519,6 +604,20 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: entity.world_id,
+          entity_id: null,
+          entity_type_id: entity.entity_type_id,
+          name: `${entity.name} copy`,
+          summary: entity.summary,
+          body: entity.body,
+          attributes: entity.attributes,
+          action_type: "create",
+        });
+        showWorkspaceMessage(`Submitted duplicate entity "${entity.name}" for owner review.`);
+        return null;
+      }
       const duplicate = await api<Entity>("/entities", {
         method: "POST",
         body: JSON.stringify({
@@ -544,11 +643,25 @@ function App() {
 
   async function deleteEntity(entity: Entity): Promise<boolean> {
     if (!selectedWorld || selectedWorld.role === "viewer") return false;
-    const confirmed = window.confirm(`Delete entity "${entity.name}"? This cannot be undone.`);
+    const confirmed = await requestDeleteEntityConfirmation(entity);
     if (!confirmed) return false;
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      if (selectedWorld.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: entity.world_id,
+          entity_id: entity.id,
+          entity_type_id: entity.entity_type_id,
+          name: entity.name,
+          summary: entity.summary,
+          body: entity.body,
+          attributes: entity.attributes,
+          action_type: "delete",
+        });
+        showWorkspaceMessage(`Submitted delete request for "${entity.name}" for owner review.`);
+        return true;
+      }
       await api(`/entities/${entity.id}`, { method: "DELETE" });
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
       setEntities((current) => current.filter((item) => item.id !== entity.id));
@@ -756,6 +869,7 @@ function App() {
             totalWorldCount={totalWorldCount}
             unreadNotificationCount={unreadNotificationCount}
             viewOnlyWorldCount={viewOnlyWorlds.length}
+            isWorldLoading={isWorldLoading}
             worlds={worlds}
             onSelectWorld={openWorld}
             onSetActiveView={setActiveView}
@@ -801,6 +915,7 @@ function App() {
             isSubmitting={isSubmitting}
             notifications={notifications}
             onMarkRead={markNotificationRead}
+            onOpenPullRequests={openWorldPullRequests}
             onRespondInvitation={respondInvitation}
             onReviewEditorRequest={reviewEditorRequest}
             onSetActiveView={setActiveView}
@@ -821,6 +936,7 @@ function App() {
             entities={entities}
             entityTypes={entityTypes}
             isLoading={isWorldLoading}
+            isSubmitting={isSubmitting}
             onCreateEntity={createEntity}
             onCreateEntityType={createEntityType}
             onUpdateEntity={updateEntityInline}
@@ -830,6 +946,7 @@ function App() {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
             onBackToWorlds={() => setActiveView("worlds")}
+            initialTab={worldInitialTab}
             onOpenFullGraph={(canEdit) => {
               setCanCreateGraphRelationships(canEdit);
               setActiveView("graph");
@@ -878,6 +995,32 @@ function App() {
           onClose={() => setEditingEntity(null)}
           onDelete={deleteEntity}
           onSubmit={updateEntity}
+        />
+      )}
+      {pendingDeleteEntity && (
+        <ConfirmDialog
+          confirmLabel={selectedWorld?.role === "editor" ? "Submit request" : "Delete entity"}
+          isSubmitting={isSubmitting}
+          message={
+            selectedWorld?.role === "editor"
+              ? `We will send a delete proposal for "${pendingDeleteEntity.name}" to the owner for review. The entity will stay unchanged until the owner approves it.`
+              : "This cannot be undone."
+          }
+          title={`Delete entity "${pendingDeleteEntity.name}"?`}
+          tone="danger"
+          onCancel={() => resolveDeleteEntityConfirmation(false)}
+          onConfirm={() => resolveDeleteEntityConfirmation(true)}
+        />
+      )}
+      {pendingDeleteWorld && (
+        <ConfirmDialog
+          confirmLabel="Delete world"
+          isSubmitting={isSubmitting}
+          message="This will delete the world and all of its entities. This cannot be undone."
+          title={`Delete "${pendingDeleteWorld.name}"?`}
+          tone="danger"
+          onCancel={() => resolveDeleteWorldConfirmation(false)}
+          onConfirm={() => resolveDeleteWorldConfirmation(true)}
         />
       )}
     </main>

@@ -133,6 +133,8 @@ def notify_user(
     world_id: str | None = None,
     invitation_id: str | None = None,
     editor_request_id: str | None = None,
+    entity_proposal_id: str | None = None,
+    relationship_proposal_id: str | None = None,
 ) -> None:
     db.add(
         Notification(
@@ -143,6 +145,8 @@ def notify_user(
             body=body,
             invitation_id=invitation_id,
             editor_request_id=editor_request_id,
+            entity_proposal_id=entity_proposal_id,
+            relationship_proposal_id=relationship_proposal_id,
         )
     )
 
