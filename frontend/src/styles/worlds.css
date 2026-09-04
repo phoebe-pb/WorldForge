@@ -1,10 +1,13 @@
 /* Worlds page */
-.worlds-page {
+.worlds-page-shell {
   background: #fff;
+  min-height: 100vh;
+}
+
+.worlds-page {
   display: grid;
   gap: 26px;
   grid-template-columns: 1fr;
-  min-height: 100vh;
   padding: 26px 24px 34px 30px;
 }
 
@@ -22,21 +25,21 @@
 
 .worlds-heading p{
     color:#7a837f;
-    font-size:11px;
+    font-size:14px;
     margin:0
 }
 
 .world-tabs{border-bottom:1px solid #e8ece8;display:flex;gap:34px;margin-top:25px}
-.world-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;color:#66716c;font-size:11px;font-weight:600;min-height:38px;padding:0 4px 10px}
+.world-tabs button{background:transparent;border:0;border-bottom:2px solid transparent;color:#66716c;font-size:14px;font-weight:600;min-height:38px;padding:0 4px 10px}
 .world-tabs button:hover,.world-tabs button.active{color:var(--green)}
 .world-tabs button.active{border-bottom-color:var(--green)}
 .worlds-toolbar{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 180px;margin:14px 0 16px}
 .worlds-search{align-items:center;background:#fff;border:1px solid #dfe5e0;border-radius:7px;display:flex;gap:8px;height:39px;padding:0 11px}
 .worlds-search svg{color:#89928e}
-.worlds-search input{border:0;font-size:11px;outline:0;padding:0}
+.worlds-search input{border:0;font-size:14px;outline:0;padding:0}
 .worlds-sort{align-items:center;border:1px solid #dfe5e0;border-radius:7px;display:flex;height:39px;padding:0 8px 0 12px}
-.worlds-sort span{color:#7b847f;font-size:10px;white-space:nowrap}
-.worlds-sort select{border:0;color:#4d5954;font-size:10px;outline:0;padding:0 4px}
+.worlds-sort span{color:#7b847f;font-size:15px;white-space:nowrap}
+.worlds-sort select{border:0;color:#4d5954;font-size:15px;outline:0;padding:0 4px}
 .worlds-card-grid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .worlds-card{background:#fff;border:1px solid #e1e6e2;border-radius:9px;color:#23302a;display:block;min-height:0;overflow:hidden;padding:0;text-align:left;transition:.12s}
 .worlds-card:hover{background:#fff;border-color:#b9cec4;box-shadow:0 8px 18px rgba(33,74,58,.07);transform:translateY(-1px)}
@@ -47,46 +50,46 @@
 .worlds-cover-three{background:radial-gradient(circle at 65% 18%,rgba(250,218,145,.9),transparent 10%),linear-gradient(145deg,#c9d0a9,#8d9a72 48%,#4f6b55 78%)}
 .worlds-cover-four{background:radial-gradient(circle at 35% 20%,rgba(218,230,222,.75),transparent 11%),linear-gradient(145deg,#759aa2,#46666d 48%,#243f46 76%)}
 .worlds-cover-five{background:radial-gradient(circle at 60% 25%,rgba(255,225,173,.9),transparent 12%),linear-gradient(145deg,#d7cfaa,#9fa879 47%,#668068 76%)}
-.worlds-visibility-badge{align-items:center;backdrop-filter:blur(4px);border-radius:999px;bottom:8px;display:inline-flex;font-size:8px;font-weight:700;gap:4px;left:8px;padding:4px 7px;position:absolute;text-transform:capitalize}
+.worlds-visibility-badge{align-items:center;backdrop-filter:blur(4px);border-radius:999px;bottom:8px;display:inline-flex;font-size:13px;font-weight:700;gap:4px;left:8px;padding:4px 7px;position:absolute;text-transform:capitalize}
 .worlds-visibility-badge.public{background:rgba(232,246,237,.92);color:#397955}
 .worlds-visibility-badge.private{background:rgba(255,242,229,.94);color:#98643f}
 .worlds-card-menu{align-items:center;background:rgba(255,255,255,.88);border-radius:6px;color:#66716c;display:flex;height:25px;justify-content:center;position:absolute;right:8px;top:8px;width:25px}
 .worlds-card-content{padding:10px 10px 9px}
-.worlds-card-content h2{font-family:Georgia,"Times New Roman",serif;font-size:12px;margin:0 0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.worlds-card-content p{color:#6f7974;display:-webkit-box;font-size:9px;line-height:1.45;margin:0;min-height:27px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.worlds-card-footer{align-items:center;color:#8b948f;display:flex;font-size:8px;justify-content:space-between;margin-top:10px}
+.worlds-card-content h2{font-family:Georgia,"Times New Roman",serif;font-size:15px;margin:0 0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.worlds-card-content p{color:#6f7974;display:-webkit-box;font-size:14px;line-height:1.45;margin:0;min-height:27px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.worlds-card-footer{align-items:center;color:#8b948f;display:flex;font-size:13px;justify-content:space-between;margin-top:10px}
 .worlds-create-placeholder{align-items:center;background:#fff;border:1px dashed #d9dfda;border-radius:9px;color:#557064;display:flex;flex-direction:column;justify-content:center;min-height:195px;padding:20px;text-align:center;width:100%}.worlds-create-placeholder:hover{background:#f5f9f6;border-color:#91ac9d}
 .worlds-create-placeholder>span{color:var(--green);font-size:36px;font-weight:300;line-height:1}
-.worlds-create-placeholder strong{font-size:11px;margin-top:8px}
-.worlds-create-placeholder small{color:#8a948f;font-size:8.5px;line-height:1.4;margin-top:5px;max-width:120px}
+.worlds-create-placeholder strong{font-size:14px;margin-top:8px}
+.worlds-create-placeholder small{color:#8a948f;font-size:13px;line-height:1.4;margin-top:5px;max-width:120px}
 .worlds-empty{align-items:center;border:1px dashed #dfe4e0;border-radius:10px;color:#78827d;display:flex;flex-direction:column;justify-content:center;min-height:300px;text-align:center}
 .worlds-empty svg{color:var(--green)}
-.worlds-empty h2{color:#35433d;font-size:15px;margin:10px 0 5px}
-.worlds-empty p{font-size:10px}
+.worlds-empty h2{color:#35433d;font-size:17px;margin:10px 0 5px}
+.worlds-empty p{font-size:15px}
 .worlds-pagination{display:flex;gap:6px;justify-content:center;margin-top:20px}
 .worlds-pagination button{align-items:center;background:#fff;border:1px solid #dde3de;border-radius:6px;color:#65706a;display:flex;height:30px;justify-content:center;min-height:30px;min-width:30px;padding:0 8px}
 .worlds-pagination button.active{background:var(--green);border-color:var(--green);color:#fff}
 .worlds-detail-panel{background:#fff;border:1px solid #e4e8e4;border-radius:10px;min-height:610px;padding:16px}
 .worlds-detail-header{align-items:center;display:flex;justify-content:space-between;margin-bottom:12px}
-.worlds-detail-header h2{font-family:Georgia,"Times New Roman",serif;font-size:15px;margin:0}
+.worlds-detail-header h2{font-family:Georgia,"Times New Roman",serif;font-size:17px;margin:0}
 .worlds-detail-image{border-radius:8px;height:145px;margin-bottom:12px}
 .worlds-detail-actions{display:grid;gap:8px;grid-template-columns:1fr auto}
-.worlds-open-button{background:#edf4ef;border:1px solid #d8e5dc;border-radius:6px;color:#2b604d;font-size:10px;font-weight:700;min-height:34px}
+.worlds-open-button{background:#edf4ef;border:1px solid #d8e5dc;border-radius:6px;color:#2b604d;font-size:15px;font-weight:700;min-height:34px}
 .worlds-icon-action{align-items:center;background:transparent;border:1px solid #e1e6e2;border-radius:6px;color:#67726c;display:flex;height:34px;justify-content:center;min-height:34px;padding:0;width:34px}
 .worlds-detail-section{border-bottom:1px solid #eef1ee;padding:17px 0 15px}
-.worlds-detail-section h3,.worlds-collaboration-summary h3{color:#33413a;font-size:10px;margin:0 0 6px}
-.worlds-detail-section p{color:#78827d;font-size:9px;line-height:1.5;margin:0}
+.worlds-detail-section h3,.worlds-collaboration-summary h3{color:#33413a;font-size:15px;margin:0 0 6px}
+.worlds-detail-section p{color:#78827d;font-size:14px;line-height:1.5;margin:0}
 .worlds-detail-list{display:grid;margin:7px 0 0}
 .worlds-detail-list>div{align-items:center;display:flex;justify-content:space-between;min-height:32px}
-.worlds-detail-list dt{color:#7b8580;font-size:9px}
-.worlds-detail-list dd{color:#3e4b45;font-size:9px;font-weight:600;margin:0;text-transform:capitalize}
+.worlds-detail-list dt{color:#7b8580;font-size:14px}
+.worlds-detail-list dd{color:#3e4b45;font-size:14px;font-weight:600;margin:0;text-transform:capitalize}
 .worlds-collaboration-summary{border-top:1px solid #eef1ee;margin-top:12px;padding-top:14px}
 .worlds-collaboration-summary>div{align-items:center;display:flex;gap:6px}
 .worlds-collaboration-summary>div svg{color:var(--green)}
-.worlds-collaboration-summary p{color:#7a847f;font-size:9px;line-height:1.45}
-.worlds-collaboration-summary button{background:transparent;border:0;color:var(--green);font-size:9px;font-weight:700;min-height:auto;padding:0}
+.worlds-collaboration-summary p{color:#7a847f;font-size:14px;line-height:1.45}
+.worlds-collaboration-summary button{background:transparent;border:0;color:var(--green);font-size:14px;font-weight:700;min-height:auto;padding:0}
 .worlds-danger-zone{border-top:1px solid #eef1ee;margin-top:12px;padding-top:12px}
-.worlds-danger-zone button{background:transparent;border:1px solid #eed5d0;border-radius:6px;color:#9a4a3c;font-size:9px;min-height:32px;width:100%}
+.worlds-danger-zone button{background:transparent;border:1px solid #eed5d0;border-radius:6px;color:#9a4a3c;font-size:14px;min-height:32px;width:100%}
 
 .worlds-detail-close {
   align-items: center;

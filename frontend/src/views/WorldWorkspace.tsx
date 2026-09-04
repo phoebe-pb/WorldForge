@@ -1,11 +1,12 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
+import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ForumPanel } from "../components/ForumPanel";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
-import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphNode, ProposalStatus, Relationship, World, WorldGraph } from "../types";
+import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -26,8 +27,11 @@ type Props = {
   onDeleteEntity: (entity: Entity) => Promise<boolean>;
   onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
   onBackToWorlds: () => void;
+  backLabel?: string;
   initialTab?: "requests";
   onOpenFullGraph: (canEdit: boolean) => void;
+  unreadNotificationCount: number;
+  onSetActiveView: (view: View) => void;
   onOpenAccessSettings: (world: World) => void;
 };
 
@@ -43,7 +47,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, initialTab, onOpenFullGraph, onOpenAccessSettings }: Props) {
+export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
@@ -788,15 +792,14 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
 
   return (
     <div className="world-workspace">
+      <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
       <header className="world-workspace-header">
         <div className="world-heading">
-          <button className="world-workspace-mountain-button" type="button" onClick={onBackToWorlds} title="Back to World Management">
-            <img className="world-workspace-mountain" src="/assets/mountain.png" alt="Back to World Management" />
+          <button className="world-back-button" type="button" onClick={onBackToWorlds}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            {backLabel}
           </button>
           <div className="world-heading-copy">
-            <button className="world-back-button" type="button" onClick={onBackToWorlds}>
-              ← Back to World Board
-            </button>
             <div className="world-title-row">
             <h1>{world.name}</h1>
             <span className={`world-header-visibility ${world.visibility}`}>
@@ -976,7 +979,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                 <div className="entity-type-builder-actions"><button type="button" className="world-primary-outline" onClick={closeEntityPanel}>Cancel</button><button type="submit" className="world-primary-button">Create Type</button></div>
               </form>
             ) : (
-            <div className={`entity-management-layout${entityPanelMode === "closed" ? " list-only" : ""}`}>
+            <div className="entity-management-layout">
               <section className="entity-list-panel" aria-label="Entity list">
                 <label className="entity-search-box"><Search size={17}/><input type="search" value={entitySearch} onChange={e => setEntitySearch(e.target.value)} placeholder="Search names, types, summaries, and attributes..."/></label>
                 <div className="entity-table">
@@ -999,6 +1002,14 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   )}
                 </div>
               </section>
+
+              {(entityPanelMode === "closed" || (entityPanelMode === "detail" && !selectedEntity)) && (
+                <aside className="entity-detail-panel entity-detail-placeholder">
+                  <Users size={34} aria-hidden="true" />
+                  <h3>No entity selected</h3>
+                  <p>Pick an entity from the list to see its profile, attributes, and relationships here.</p>
+                </aside>
+              )}
 
               {entityPanelMode === "detail" && selectedEntity && <aside className="entity-detail-panel">
                 <div className="entity-detail-heading">

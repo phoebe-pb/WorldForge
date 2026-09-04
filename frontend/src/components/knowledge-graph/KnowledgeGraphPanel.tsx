@@ -195,7 +195,7 @@ export function KnowledgeGraphPanel({
   }
 
   const showCreateFlow =
-    variant === "full" && canCreateRelationships && Boolean(api) && !data && !isUsingFallback;
+    variant === "full" && canCreateRelationships && Boolean(api) && !isUsingFallback;
 
   return (
     <section

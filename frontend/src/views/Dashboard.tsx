@@ -4,13 +4,13 @@ import {
   Bot,
   CheckCircle2,
   ChevronRight,
-  Search,
   UserRoundPlus,
   Users,
   WandSparkles,
 } from "lucide-react";
 
 import { View, World } from "../types";
+import { AppTopBar } from "../components/AppTopBar";
 
 type DashboardProps = {
   editableWorldCount: number;
@@ -43,58 +43,14 @@ export function Dashboard({
   onSelectWorld,
   onSetActiveView,
 }: DashboardProps) {
-  const cards = worlds.slice(0, 3);
+  // "My Worlds" 只列自己拥有的;worlds 里还混着所有公开世界
+  const cards = worlds
+    .filter((world) => world.role === "owner" || world.role === "co_owner")
+    .slice(0, 3);
 
   return (
     <div className="dashboard-page">
-      {/* Top bar */}
-      <header className="dashboard-topbar">
-        <div className="dashboard-search">
-          <Search size={18} />
-
-          <input
-            type="search"
-            placeholder="Search worlds, users..."
-            aria-label="Search worlds and users"
-          />
-        </div>
-
-        <div className="dashboard-user">
-          <button
-            className="dashboard-bell"
-            type="button"
-            aria-label={
-              unreadNotificationCount
-                ? `Notifications, ${unreadNotificationCount} unread`
-                : "Notifications"
-            }
-            onClick={() => onSetActiveView("notifications")}
-          >
-            <Bell size={19} />
-            {unreadNotificationCount > 0 && <span />}
-          </button>
-
-          <div className="dashboard-account">
-            <button
-              className="dashboard-avatar"
-              type="button"
-              aria-label="Open user profile"
-              onClick={() => onSetActiveView("profile")}
-            >
-              C
-            </button>
-
-            <strong>Creator</strong>
-
-            <ChevronRight
-              size={15}
-              className="dashboard-user-arrow"
-              aria-hidden="true"
-            />
-
-          </div>
-        </div>
-      </header>
+      <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
 
       <div className="dashboard-body">
         {/* Main dashboard content */}

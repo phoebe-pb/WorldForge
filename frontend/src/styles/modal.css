@@ -50,7 +50,7 @@
   margin: 0;
 
   color: #77817c;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .create-world-close {
@@ -87,7 +87,7 @@
 
   color: #35433d;
 
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -104,7 +104,7 @@
   padding: 11px 12px;
 
   color: #28352f;
-  font-size: 12px;
+  font-size: 15px;
 }
 
 .create-world-form input:focus,
