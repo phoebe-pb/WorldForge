@@ -44,6 +44,14 @@ function attributesFromForm(data: FormData): Record<string, string> {
 }
 import "./styles.css";
 
+const BACK_LABELS: Partial<Record<View, string>> = {
+  home: "Back to Dashboard",
+  world: "Back to World",
+  worlds: "Back to World Board",
+  profile: "Back to Profile",
+  notifications: "Back to Notifications",
+};
+
 const KnowledgeGraph = lazy(() =>
   import("./views/KnowledgeGraph").then((module) => ({ default: module.KnowledgeGraph })),
 );
@@ -52,11 +60,12 @@ function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
+  const [worldOriginView, setWorldOriginView] = useState<View>("worlds");
+  const [graphOriginView, setGraphOriginView] = useState<View>("worlds");
   const [worlds, setWorlds] = useState<World[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
   const [worldInitialTab, setWorldInitialTab] = useState<"requests" | undefined>();
-  const [canCreateGraphRelationships, setCanCreateGraphRelationships] = useState(false);
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
@@ -329,6 +338,7 @@ function App() {
 
   async function openWorld(world: World) {
     setWorldInitialTab(undefined);
+    if (activeView !== "world") setWorldOriginView(activeView);
     setActiveView("world");
     void loadWorldDetails(world);
   }
@@ -343,6 +353,7 @@ function App() {
     try {
       setIsSubmitting(true);
       setWorldInitialTab("requests");
+      if (activeView !== "world") setWorldOriginView(activeView);
       setActiveView("world");
       await loadWorldDetails(world);
       if (!notification.is_read) {
@@ -358,7 +369,7 @@ function App() {
 
   async function openKnowledgeGraph(world: World) {
     await loadWorldDetails(world);
-    setCanCreateGraphRelationships(world.role === "owner" || world.role === "co_owner" || world.role === "editor");
+    if (activeView !== "graph") setGraphOriginView(activeView);
     setActiveView("graph");
   }
 
@@ -840,18 +851,16 @@ function App() {
   }
 
   return (
-    <main className={`app-shell ${activeView === "world" ? "world-app-shell" : ""}`}>
-      {activeView !== "world" && (
-        <Sidebar
-          activeView={activeView}
-          createWorldRequestKey={createWorldRequestKey}
-          isSubmitting={isSubmitting}
-          unreadNotificationCount={unreadNotificationCount}
-          onCreateWorld={createWorld}
-          onLogout={logout}
-          onSetActiveView={setActiveView}
-        />
-      )}
+    <main className="app-shell">
+      <Sidebar
+        activeView={activeView}
+        createWorldRequestKey={createWorldRequestKey}
+        isSubmitting={isSubmitting}
+        unreadNotificationCount={unreadNotificationCount}
+        onCreateWorld={createWorld}
+        onLogout={logout}
+        onSetActiveView={setActiveView}
+      />
       {workspaceMessage && (
         <div className={`toast ${workspaceMessageType}`} role="status" aria-live="polite">
           <p>{workspaceMessage}</p>
@@ -908,6 +917,8 @@ function App() {
             onSelectWorld={selectWorld}
             onSetRoleFilter={setRoleFilter}
             onSetSearchQuery={setSearchQuery}
+            unreadNotificationCount={unreadNotificationCount}
+            onSetActiveView={setActiveView}
           />
         )}
         {activeView === "notifications" && (
@@ -945,13 +956,16 @@ function App() {
             onRefresh={() => {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
-            onBackToWorlds={() => setActiveView("worlds")}
+            onBackToWorlds={() => setActiveView(worldOriginView)}
+            backLabel={BACK_LABELS[worldOriginView] ?? "Back"}
             initialTab={worldInitialTab}
-            onOpenFullGraph={(canEdit) => {
-              setCanCreateGraphRelationships(canEdit);
+            onOpenFullGraph={() => {
+              setGraphOriginView("world");
               setActiveView("graph");
             }}
             onOpenAccessSettings={openAccessSettings}
+            unreadNotificationCount={unreadNotificationCount}
+            onSetActiveView={setActiveView}
           />
         )}
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
@@ -959,9 +973,17 @@ function App() {
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
             <KnowledgeGraph
               api={api}
-              canCreateRelationships={canCreateGraphRelationships}
+              canCreateRelationships={
+                selectedWorld?.role === "owner" ||
+                selectedWorld?.role === "co_owner" ||
+                selectedWorld?.role === "editor"
+              }
               worldId={selectedWorld?.id}
               worldName={selectedWorld?.name}
+              onBack={() => setActiveView(graphOriginView)}
+              backLabel={BACK_LABELS[graphOriginView] ?? "Back"}
+              unreadNotificationCount={unreadNotificationCount}
+              onSetActiveView={setActiveView}
             />
           </Suspense>
         )}

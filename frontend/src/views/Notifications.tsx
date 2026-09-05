@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Bell, Check, ChevronDown, ChevronRight, Mail, Search, X } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronRight, Mail, X } from "lucide-react";
 import { EditorAccessRequestStatus, InvitationStatus, Notification, View, WorldRole } from "../types";
+import { AppTopBar } from "../components/AppTopBar";
 
 type Props = {
   isSubmitting: boolean;
@@ -146,35 +147,7 @@ export function Notifications({
 
   return (
     <div className="notifications-page">
-      <header className="dashboard-topbar">
-        <div className="dashboard-search">
-          <Search size={18} />
-          <input type="search" placeholder="Search worlds, users..." aria-label="Search worlds and users" />
-        </div>
-        <div className="dashboard-user">
-          <button
-            className="dashboard-bell"
-            type="button"
-            aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"}
-            onClick={() => onSetActiveView("notifications")}
-          >
-            <Bell size={19} />
-            {unreadCount > 0 && <span />}
-          </button>
-          <div className="dashboard-account">
-            <button
-              className="dashboard-avatar"
-              type="button"
-              aria-label="Open user profile"
-              onClick={() => onSetActiveView("profile")}
-            >
-              C
-            </button>
-            <strong>Creator</strong>
-            <ChevronRight size={15} className="dashboard-user-arrow" aria-hidden="true" />
-          </div>
-        </div>
-      </header>
+      <AppTopBar unreadNotificationCount={unreadCount} onSetActiveView={onSetActiveView} />
 
       <div className="notifications-content">
         <main className="notifications-main">

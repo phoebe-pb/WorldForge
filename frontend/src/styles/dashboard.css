@@ -8,40 +8,17 @@
   align-items: center;
   border-bottom: 1px solid #edf0ed;
   display: flex;
-  height: 77px;
-  justify-content: space-between;
+  height: 56px;
+  justify-content: flex-end;
   padding: 0 25px 0 28px;
 }
-
-.dashboard-search {
-  align-items: center;
-  border: 1px solid #dde2de;
-  border-radius: 999px;
-  display: flex;
-  gap: 9px;
-  height: 40px;
-  padding: 0 14px;
-  width: 330px;
-}
-
-.dashboard-search svg { color: #8b938f; }
-
-.dashboard-search input {
-  border: 0;
-  color: #37423e;
-  font-size: 12px;
-  outline: 0;
-  width: 100%;
-}
-
-.dashboard-search input::placeholder { color: #979f9b; }
 
 .dashboard-user {
   align-items: center;
   display: flex;
   gap: 10px;
   color: #2d3834;
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .dashboard-account {
@@ -77,7 +54,7 @@
   border-radius: 50%;
   color: #fff;
   display: flex;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
   height: 34px;
   justify-content: center;
@@ -103,7 +80,7 @@
   border-radius: 5px;
   color: #35423d;
   display: block;
-  font-size: 12px;
+  font-size: 15px;
   min-height: 34px;
   padding: 7px 10px;
   text-align: left;
@@ -150,7 +127,7 @@
 .dashboard-panel h2 {
   color: #202a26;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 17px;
+  font-size: 19px;
   margin: 0;
 }
 
@@ -161,7 +138,7 @@
   border: 0;
   color: var(--green);
   display: flex;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   gap: 1px;
   padding: 2px;
@@ -188,12 +165,12 @@
 .dashboard-worlds-status h3 {
   color: #25342d;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-size: 18px;
   margin: 0;
 }
 
 .dashboard-worlds-status p {
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
   margin: 0;
   max-width: 280px;
@@ -310,7 +287,7 @@
 
 .dashboard-world-copy h3 {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 12px;
+  font-size: 15px;
   margin: 0 0 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,7 +297,7 @@
 .dashboard-world-copy p {
   color: #6f7874;
   display: -webkit-box;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
   margin: 0;
   min-height: 27px;
@@ -338,12 +315,12 @@
 
 .dashboard-world-footer > span:last-child {
   color: #8b938f;
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 .visibility {
   border-radius: 5px;
-  font-size: 8.5px;
+  font-size: 11px;
   padding: 3px 6px;
   text-transform: capitalize;
 }
@@ -408,14 +385,14 @@
 
 .dashboard-action h3 {
   align-self: end;
-  font-size: 12px;
+  font-size: 15px;
   margin: 4px 0 1px;
 }
 
 .dashboard-action p {
   align-self: start;
   color: #68736d;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.45;
   margin: 0;
 }
@@ -469,12 +446,12 @@
 
 .dashboard-stat span {
   color: #4d5954;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .dashboard-stat strong {
   color: #27332e;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .dashboard-panel-heading {
@@ -515,12 +492,12 @@
 
 .dashboard-notification p {
   color: #4f5b55;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.55;
   margin: 0 0 5px;
 }
 
 .dashboard-notification small {
   color: #8b938f;
-  font-size: 9px;
+  font-size: 12px;
 }
