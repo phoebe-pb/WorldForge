@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bell,
   BookOpen,
   Bot,
@@ -46,7 +47,7 @@ export function Dashboard({
   // "My Worlds" 只列自己拥有的;worlds 里还混着所有公开世界
   const cards = worlds
     .filter((world) => world.role === "owner" || world.role === "co_owner")
-    .slice(0, 3);
+    .slice(0, 2);
 
   return (
     <div className="dashboard-page">
@@ -83,7 +84,6 @@ export function Dashboard({
                   </div>
 
                   <div className="dashboard-world-skeletons" aria-hidden="true">
-                    <span />
                     <span />
                     <span />
                   </div>
@@ -221,9 +221,9 @@ export function Dashboard({
         <aside className="dashboard-right">
           {/* Statistics */}
           <section className="dashboard-panel">
-            <h2>
-              Statistics Overview
-            </h2>
+            <div className="dashboard-panel-heading">
+              <h2><BarChart3 size={18} aria-hidden="true" /><span>Statistics Overview</span></h2>
+            </div>
 
             <div className="dashboard-stat">
               <BookOpen size={18} />
@@ -259,7 +259,7 @@ export function Dashboard({
           {/* Notifications */}
           <section className="dashboard-panel notifications-panel">
             <div className="dashboard-panel-heading">
-              <h2>Notifications</h2>
+              <h2><Bell size={18} aria-hidden="true" /><span>Notifications</span></h2>
 
               <button
                 type="button"
@@ -273,8 +273,6 @@ export function Dashboard({
             </div>
 
             <div className="dashboard-empty-notification">
-              <Bell size={20} />
-
               <p>
                 {unreadNotificationCount
                   ? `${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "notification" : "notifications"}.`

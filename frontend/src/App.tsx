@@ -888,6 +888,7 @@ function App() {
           <UserProfile
             collaboratorCount={collaboratorCount}
             ownedWorldCount={ownedWorldCount}
+            unreadNotificationCount={unreadNotificationCount}
             worlds={worlds}
             onCreateWorld={() => setCreateWorldRequestKey((key) => key + 1)}
             onOpenWorld={openWorld}
@@ -937,6 +938,8 @@ function App() {
             icon={<Settings />}
             title="Settings"
             text="Account and application preferences will be available here."
+            unreadNotificationCount={unreadNotificationCount}
+            onSetActiveView={setActiveView}
           />
         )}
         {activeView === "world" && selectedWorld && (
@@ -968,7 +971,7 @@ function App() {
             onSetActiveView={setActiveView}
           />
         )}
-        {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." />}
+        {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." unreadNotificationCount={unreadNotificationCount} onSetActiveView={setActiveView} />}
         {activeView === "graph" && (
           <Suspense fallback={<div className="world-loading">Loading Knowledge Graph…</div>}>
             <KnowledgeGraph
@@ -987,7 +990,7 @@ function App() {
             />
           </Suspense>
         )}
-        {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." />}
+        {activeView === "collaboration" && <ComingSoon icon={<Users />} title="Collaboration Center" text="This area will show editor proposals, approvals, version history, and permission management." unreadNotificationCount={unreadNotificationCount} onSetActiveView={setActiveView} />}
       </section>
       {accessWorld && (
         <AccessModal

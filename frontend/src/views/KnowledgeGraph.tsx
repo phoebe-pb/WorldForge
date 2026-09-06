@@ -16,7 +16,7 @@ type KnowledgeGraphProps = {
 
 export function KnowledgeGraph({ api, canCreateRelationships, worldId, worldName, onBack, backLabel = "Back", unreadNotificationCount, onSetActiveView }: KnowledgeGraphProps) {
   return (
-    <>
+    <div className="knowledge-graph-page">
       <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
       <header className="workspace-header compact-header">
         <div>
@@ -42,6 +42,6 @@ export function KnowledgeGraph({ api, canCreateRelationships, worldId, worldName
           variant="full"
         />
       )}
-    </>
+    </div>
   );
 }
