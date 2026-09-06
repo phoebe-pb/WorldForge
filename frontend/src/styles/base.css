@@ -8,6 +8,12 @@
   --sidebar-bg: #f4f6f2;
   --panel-border: #e6e9e5;
   --muted: #727c77;
+  --app-topbar-height: 56px;
+  --app-page-gutter-x: 28px;
+  --app-page-gutter-top: 24px;
+  --app-page-gutter-bottom: 40px;
+  --app-page-title-size: 28px;
+  --world-inspector-column: minmax(360px, 38%);
 }
 
 * { box-sizing: border-box; }
@@ -140,5 +146,7 @@ input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:1
 .world-card { background:#fff; border:1px solid #e1e5e1; border-radius:8px; display:grid; padding:14px; }
 .world-card.active { background:#edf5f0; }
 .world-detail { background:#fff; border:1px solid #e1e5e1; border-radius:8px; padding:22px; }
-.workspace-header { padding:28px; }
-.coming-soon { align-items:center; display:flex; flex-direction:column; justify-content:center; min-height:70vh; text-align:center; }
+.workspace-header { padding:var(--app-page-gutter-top) var(--app-page-gutter-x); }
+.workspace-header h1 { font-size:var(--app-page-title-size); }
+.coming-soon-page { background:#fff; min-height:100vh; }
+.coming-soon { align-items:center; display:flex; flex-direction:column; justify-content:center; min-height:calc(100vh - var(--app-topbar-height)); padding:var(--app-page-gutter-top) var(--app-page-gutter-x) var(--app-page-gutter-bottom); text-align:center; }

@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Maximize2, Minus, Plus, SlidersHorizontal } from "lucide-react";
 
 import { createRelationship, getWorldGraph, invalidateWorldGraphCache } from "../../api/relationships";
-import { ApiClient, GraphNode, WorldGraph } from "../../types";
+import { ApiClient, GraphEdge, GraphNode, WorldGraph } from "../../types";
 import { getEntityTypeColor } from "./entityTypeColors";
 import { GraphCanvas, GraphCanvasHandle, GraphSizeMode } from "./GraphCanvas";
 
@@ -14,9 +14,11 @@ export type KnowledgeGraphPanelProps = {
   data?: WorldGraph;
   entityId?: string;
   fallbackData?: WorldGraph;
+  onEdgeSelect?: (edge: GraphEdge | null) => void;
   onNodeSelect?: (node: GraphNode | null) => void;
   onOpenFullGraph?: () => void;
   variant?: KnowledgeGraphVariant;
+  relationshipId?: string;
   worldId: string;
 };
 
@@ -26,9 +28,11 @@ export function KnowledgeGraphPanel({
   data,
   entityId,
   fallbackData,
+  onEdgeSelect,
   onNodeSelect,
   onOpenFullGraph,
   variant = "full",
+  relationshipId,
   worldId,
 }: KnowledgeGraphPanelProps) {
   const graphRef = useRef<GraphCanvasHandle | null>(null);
@@ -41,6 +45,7 @@ export function KnowledgeGraphPanel({
   const [isUsingFallback, setIsUsingFallback] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(entityId ?? null);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(relationshipId ?? null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [sizeMode, setSizeMode] = useState<GraphSizeMode>("connections");
   const [alwaysShowRelationshipLabels, setAlwaysShowRelationshipLabels] = useState(false);
@@ -125,9 +130,15 @@ export function KnowledgeGraphPanel({
   }, [graphData, entityId, variant]);
 
   useEffect(() => {
-    const nextSelectedId = entityId && scopedData.nodes.some((node) => node.id === entityId) ? entityId : null;
-    setSelectedNodeId(nextSelectedId);
-  }, [entityId, scopedData.nodes, variant, worldId]);
+    const nextSelectedEdgeId = relationshipId && scopedData.edges.some((edge) => edge.id === relationshipId)
+      ? relationshipId
+      : null;
+    const nextSelectedNodeId = !nextSelectedEdgeId && entityId && scopedData.nodes.some((node) => node.id === entityId)
+      ? entityId
+      : null;
+    setSelectedEdgeId(nextSelectedEdgeId);
+    setSelectedNodeId(nextSelectedNodeId);
+  }, [entityId, relationshipId, scopedData.edges, scopedData.nodes, variant, worldId]);
 
   useEffect(() => {
     setSourceEntityId("");
@@ -142,6 +153,13 @@ export function KnowledgeGraphPanel({
       setSelectedNodeId(null);
     }
   }, [scopedData.nodes, selectedNodeId]);
+
+  useEffect(() => {
+    if (selectedEdgeId && !scopedData.edges.some((edge) => edge.id === selectedEdgeId)) {
+      setSelectedEdgeId(null);
+      onEdgeSelect?.(null);
+    }
+  }, [onEdgeSelect, scopedData.edges, selectedEdgeId]);
 
   const selectedNode = scopedData.nodes.find((node) => node.id === selectedNodeId) ?? null;
   const connectionCount = selectedNode
@@ -158,7 +176,16 @@ export function KnowledgeGraphPanel({
 
   function selectNode(nodeId: string | null) {
     setSelectedNodeId(nodeId);
+    setSelectedEdgeId(null);
     onNodeSelect?.(scopedData.nodes.find((node) => node.id === nodeId) ?? null);
+    onEdgeSelect?.(null);
+  }
+
+  function selectEdge(edgeId: string | null) {
+    setSelectedEdgeId(edgeId);
+    setSelectedNodeId(null);
+    onEdgeSelect?.(scopedData.edges.find((edge) => edge.id === edgeId) ?? null);
+    onNodeSelect?.(null);
   }
 
   async function submitRelationship(event: FormEvent<HTMLFormElement>) {
@@ -229,8 +256,10 @@ export function KnowledgeGraphPanel({
           edges={scopedData.edges}
           selectedNodeId={selectedNodeId}
           hoveredNodeId={hoveredNodeId}
+          onEdgeSelect={selectEdge}
           onHoveredNodeChange={setHoveredNodeId}
           onNodeSelect={selectNode}
+          selectedEdgeId={selectedEdgeId}
           sizeMode={sizeMode}
           alwaysShowRelationshipLabels={alwaysShowRelationshipLabels}
           fadeUnrelated={fadeUnrelated}
