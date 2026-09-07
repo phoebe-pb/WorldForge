@@ -19,13 +19,13 @@ The API enforces these MVP rules:
 - An entity cannot connect to itself.
 - An active edge with the same source, target, and case-insensitive label cannot be created twice.
 - Direction matters: `A → friend of → B` does not automatically create `B → friend of → A`.
-- Owners can directly create, edit, and remove canonical relationships. Editor and collaborative co-owner changes must use the proposal workflow; until that workflow is implemented, direct mutation is denied.
+- Owners and co-owners can directly create, edit, and remove canonical relationships. Editor changes must use the proposal workflow.
 - Removing an edge soft-deletes it and records a relationship version, leaving both entities untouched.
 
 ### Directed-edge behaviour
 
 - `A → B` and `B → A` remain two directed relationship records, even when both use the same label.
-- Matching opposite relationships with the same label must render as one bidirectional visual edge without merging or changing the two underlying records. This visual merge is not implemented yet.
+- Matching opposite relationships with the same label render as two separate curved edges, each showing its own direction and retaining its underlying record.
 
 ### Visual encoding
 
@@ -33,13 +33,14 @@ The API enforces these MVP rules:
 - Node shape remains consistent across entity types unless later usability testing supports another encoding.
 - Edge text displays the user-defined relationship label.
 - Arrowheads display relationship direction.
-- The current graph implements type-based colours, consistent shapes, edge labels, and arrowheads. Custom colour selection is outside this slice.
+- The current graph implements type-based colours, consistent shapes, edge labels, and arrowheads. Custom colour selection and persistence are also implemented.
 
 ---
 
 ## US-E4-01 — Link one entity to another
 
 **Priority:** Must | **Iteration:** 1 | **Source:** final scope 23/08 — user-defined relationship label
+**Status:** Done
 
 **As a** world contributor
 
@@ -50,7 +51,7 @@ The API enforces these MVP rules:
 ### Acceptance criteria
 
 - [x] Given I own the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved and the graph refetches.
-- [ ] Given I am an editor or collaborative co-owner, when I submit a relationship change, then it creates a proposal instead of directly changing canonical data.
+- [x] Given I am an editor, when I submit a relationship change, then it creates a proposal instead of directly changing canonical data.
 - [x] Given the source or target belongs to another world, when I submit, then the relationship is rejected.
 - [x] Given source and target are the same entity, when I submit, then the relationship is rejected.
 - [x] Given an active relationship has the same source, target, and label, when I submit it again, then it is rejected as a duplicate.
@@ -61,6 +62,7 @@ The API enforces these MVP rules:
 ## US-E4-02 — See an entity's relationships
 
 **Priority:** Must | **Iteration:** 1 | **Source:** inferred
+**Status:** Partial — graph selection shows a count; full connections are available in the Entities tab and API.
 
 **As a** world contributor
 
@@ -70,7 +72,7 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [ ] Given an entity has relationships, when I select its graph node, then its connections show the label, direction, and entity at the other end. The prototype currently shows entity details and a connection count.
+- [ ] Given an entity has relationships, when I select its graph node, then its connections show the label, direction, and entity at the other end.
 - [x] Given an entity has no relationships, when I select it, then the details panel shows a zero connection count.
 - [x] Given an API client requests `/api/relationships/entity/{entity_id}`, then all active incoming and outgoing edges are returned.
 
@@ -79,6 +81,7 @@ The API enforces these MVP rules:
 ## US-E4-03 — Edit or remove a relationship
 
 **Priority:** Should | **Iteration:** 1 | **Source:** inferred
+**Status:** Done — editor changes reach the graph after E7 approval; owners/co-owners change edges directly.
 
 **As a** world contributor
 
@@ -88,9 +91,9 @@ The API enforces these MVP rules:
 
 ### Acceptance criteria
 
-- [ ] Given I can edit the world, when I change an edge label or description, then the graph reloads with the updated relationship.
+- [x] Given I can edit the world, when I change an edge label or description, then the graph reloads with the updated relationship.
 - [x] Given my update would duplicate another active edge, when I save it, then it is rejected.
-- [ ] Given I remove an edge in the frontend, when the graph reloads, then the edge is absent and both endpoint entities remain. Backend soft-delete is implemented.
+- [x] Given I remove an edge in the frontend, when the graph reloads, then the edge is absent and both endpoint entities remain.
 - [x] Given a relationship is created, updated, or removed, then a `RelationshipVersion` snapshot is recorded.
 
 ---
@@ -98,6 +101,7 @@ The API enforces these MVP rules:
 ## US-E4-04 — View the world as a graph
 
 **Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — demo: open the relationship graph
+**Status:** Partial — directed and reciprocal edges render; labels require hover, selection or the display setting.
 
 **As a** world contributor
 
@@ -109,9 +113,9 @@ The API enforces these MVP rules:
 
 - [x] Given I run the repeatable fixture and select Wizarding World, then its database entities and directed relationships are rendered.
 - [x] Given a real world has entities and relationships, when I open Knowledge Graph in API mode, then its API data is the rendered source and request errors are shown rather than replaced with mock data.
-- [x] Given an edge is visible, then its user-defined label is visible.
+- [ ] Given an edge is visible, then its user-defined label is visible.
 - [x] Given a directed relationship is visible, then an arrowhead identifies its target.
-- [ ] Given matching opposite relationships have the same label, then they render as one visual edge with arrowheads at both ends while remaining two stored records.
+- [x] Given matching opposite relationships have the same label, then they render as two separate curved edges with their own arrowheads, while remaining two stored records.
 - [x] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
 - [x] Given nodes belong to different entity types, then their shape remains consistent in the current visual grammar.
 - [x] Given an editable world has at least two entities but no relationships, then the integrated UI explains how to create the first edge.
@@ -122,6 +126,7 @@ The API enforces these MVP rules:
 ## US-E4-05 — Explore the graph
 
 **Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — explore by following connections
+**Status:** Partial — navigation works; graph selection lacks connection lists and edge-detail inspection.
 
 **As a** world contributor
 
@@ -132,7 +137,7 @@ The API enforces these MVP rules:
 ### Acceptance criteria
 
 - [x] Given the graph is open, when I pan, zoom, drag nodes, or fit the layout, then the graph responds interactively.
-- [x] Given I select a node, then I see its name, entity type, summary, and connections.
+- [ ] Given I select a node, then I see its name, entity type, summary, and connections.
 - [ ] Given I select an edge, then I see its source, target, label, and description.
 
 ---
@@ -140,6 +145,7 @@ The API enforces these MVP rules:
 ## US-E4-06 — Filter the graph
 
 **Priority:** Should | **Iteration:** 1 | **Source:** inferred
+**Status:** Not started — the type legend and display controls do not filter nodes or relationship labels.
 
 **As a** world contributor
 
@@ -158,6 +164,7 @@ The API enforces these MVP rules:
 ## US-E4-07 — Save a graph arrangement
 
 **Priority:** Could | **Iteration:** Later | **Source:** inferred
+**Status:** Not started — node positions are not persisted.
 
 **As a** world contributor
 
