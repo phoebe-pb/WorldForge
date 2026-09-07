@@ -1,77 +1,398 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from pathlib import Path
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from sqlalchemy import String, cast, func, or_
+from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_world_role
-from app.models import WorldRole
-from app.schemas import EntityCreate, EntityRead, EntityUpdate
-from app.store.json_store import store
+from app.db.session import get_db
+from app.models import (
+    AiGeneration,
+    CommitSource,
+    Entity,
+    EntityChangeProposal,
+    EntityRelationship,
+    EntityResource,
+    EntityType,
+    EntityTypeKind,
+    EntityVersion,
+    ProposalAction,
+    RelationshipChangeProposal,
+    RelationshipVersion,
+    User,
+    WorldRole,
+)
+from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpdate, EntityVersionRead
 
 
 router = APIRouter()
-WRITE_ROLES = {WorldRole.owner, WorldRole.co_owner, WorldRole.editor}
+DIRECT_COMMIT_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
+MAX_ENTITY_VERSIONS = 3
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+IMAGE_SIGNATURES = {
+    "image/png": lambda content: content.startswith(b"\x89PNG\r\n\x1a\n"),
+    "image/jpeg": lambda content: content.startswith(b"\xff\xd8\xff"),
+}
+
+
+def entity_snapshot(entity: Entity) -> dict:
+    return {
+        "name": entity.name,
+        "summary": entity.summary,
+        "body": entity.body,
+        "attributes": entity.attributes,
+        "entity_type_id": entity.entity_type_id,
+    }
+
+
+def prune_entity_versions(db: Session, entity_id: str) -> None:
+    stale_version_ids = [
+        version_id
+        for (version_id,) in (
+            db.query(EntityVersion.id)
+            .filter(EntityVersion.entity_id == entity_id)
+            .order_by(
+                EntityVersion.version_no.desc(),
+                EntityVersion.saved_at.desc(),
+                EntityVersion.id.desc(),
+            )
+            .offset(MAX_ENTITY_VERSIONS)
+            .all()
+        )
+    ]
+    if stale_version_ids:
+        db.query(EntityVersion).filter(EntityVersion.id.in_(stale_version_ids)).delete(
+            synchronize_session=False
+        )
+
+
+def entity_read(entity: Entity) -> dict:
+    return {
+        "id": entity.id,
+        "world_id": entity.world_id,
+        "entity_type_id": entity.entity_type_id,
+        "name": entity.name,
+        "summary": entity.summary,
+        "body": entity.body,
+        "attributes": entity.attributes,
+        "current_version": entity.current_version,
+        "created_by_name": entity.created_by_name,
+        "created_at": entity.created_at,
+        "updated_at": entity.updated_at,
+    }
+
+
+def validate_entity_fields(entity_type: EntityType, attributes: dict) -> dict:
+    """Keep entity attributes aligned with the selected type's free-text schema."""
+    if entity_type.type_kind == EntityTypeKind.CUSTOM:
+        if attributes:
+            raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
+        return {}
+
+    allowed_keys = set(entity_type.field_schema) - {"name", "summary"}
+    unknown_keys = set(attributes) - allowed_keys
+    if unknown_keys:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported fields for {entity_type.name}: {', '.join(sorted(unknown_keys))}",
+        )
+    if any(not isinstance(value, str) for value in attributes.values()):
+        raise HTTPException(status_code=400, detail="All entity fields must use free-text values")
+    return {key: value.strip() for key, value in attributes.items() if value.strip()}
+
+
+def escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 @router.get("", response_model=list[EntityRead])
 def list_entities(
     world_id: str,
     q: str | None = None,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user["id"], set(WorldRole))
-    return store.list_entities(world_id, q)
+    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    query = db.query(Entity).join(EntityType).filter(
+        Entity.world_id == world_id,
+        Entity.is_deleted.is_(False),
+    )
+    if q and q.strip():
+        needle = f"%{escape_like(q.strip())}%"
+        query = query.filter(
+            or_(
+                Entity.name.ilike(needle, escape="\\"),
+                Entity.summary.ilike(needle, escape="\\"),
+                cast(Entity.attributes_json, String).ilike(needle, escape="\\"),
+                EntityType.name.ilike(needle, escape="\\"),
+            )
+        )
+    return [entity_read(entity) for entity in query.order_by(Entity.updated_at.desc()).all()]
 
 
 @router.post("", response_model=EntityRead, status_code=status.HTTP_201_CREATED)
 def create_entity(
     payload: EntityCreate,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    require_world_role(payload.world_id, current_user["id"], WRITE_ROLES)
-    if not store.entity_type_belongs_to_world(payload.entity_type_id, payload.world_id):
+    require_world_role(payload.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
+    entity_type = db.get(EntityType, payload.entity_type_id)
+    if not entity_type or entity_type.world_id != payload.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
-    return store.create_entity(payload.model_dump(), current_user["id"])
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and payload.body:
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
+    attributes = validate_entity_fields(entity_type, dict(payload.attributes or {}))
+    if payload.body:
+        attributes["_body"] = payload.body
+    entity = Entity(
+        world_id=payload.world_id,
+        entity_type_id=payload.entity_type_id,
+        name=payload.name,
+        summary=payload.summary,
+        attributes_json=attributes,
+        created_by_id=current_user.id,
+        updated_by_id=current_user.id,
+    )
+    db.add(entity)
+    db.flush()
+    db.add(
+        EntityVersion(
+            entity_id=entity.id,
+            version_no=1,
+            snapshot_json=entity_snapshot(entity),
+            action_type=ProposalAction.CREATE,
+            commit_source=CommitSource.DIRECT,
+            saved_by_id=current_user.id,
+        )
+    )
+    db.flush()
+    prune_entity_versions(db, entity.id)
+    db.commit()
+    db.refresh(entity)
+    return entity_read(entity)
 
 
 @router.get("/{entity_id}", response_model=EntityRead)
 def get_entity(
     entity_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    entity = store.get_entity(entity_id)
-    if not entity:
+    entity = db.get(Entity, entity_id)
+    if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity["world_id"], current_user["id"], set(WorldRole))
-    return entity
+    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    return entity_read(entity)
+
+
+@router.get("/{entity_id}/versions", response_model=list[EntityVersionRead])
+def list_entity_versions(
+    entity_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    entity = db.get(Entity, entity_id)
+    if not entity or entity.is_deleted:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    versions = (
+        db.query(EntityVersion)
+        .filter(EntityVersion.entity_id == entity_id)
+        .order_by(EntityVersion.version_no.desc())
+        .all()
+    )
+    return [
+        {
+            "id": version.id,
+            "entity_id": version.entity_id,
+            "version_no": version.version_no,
+            "snapshot": version.snapshot_json,
+            "action_type": version.action_type.value,
+            "commit_source": version.commit_source.value,
+            "saved_by_name": version.saved_by.display_name,
+            "saved_at": version.saved_at,
+        }
+        for version in versions
+    ]
+
+
+@router.get("/{entity_id}/resources", response_model=list[EntityResourceRead])
+def list_entity_resources(
+    entity_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    entity = db.get(Entity, entity_id)
+    if not entity or entity.is_deleted:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    return (
+        db.query(EntityResource)
+        .filter(EntityResource.entity_id == entity_id)
+        .order_by(EntityResource.display_order, EntityResource.created_at)
+        .all()
+    )
+
+
+@router.post(
+    "/{entity_id}/resources",
+    response_model=EntityResourceRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_entity_resource(
+    entity_id: str,
+    file: UploadFile = File(...),
+    title: str | None = Form(default=None),
+    caption: str | None = Form(default=None),
+    is_profile_image: bool = Form(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    entity = db.get(Entity, entity_id)
+    if not entity or entity.is_deleted:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
+
+    content = await file.read(MAX_IMAGE_BYTES + 1)
+    if not content:
+        raise HTTPException(status_code=400, detail="The selected image is empty")
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Images must be 5 MB or smaller")
+    mime_type = file.content_type or ""
+    matches_signature = IMAGE_SIGNATURES.get(mime_type)
+    if not matches_signature or not matches_signature(content):
+        raise HTTPException(status_code=400, detail="Only valid PNG and JPG images are supported")
+
+    if is_profile_image:
+        db.query(EntityResource).filter(
+            EntityResource.entity_id == entity_id,
+            EntityResource.is_profile_image.is_(True),
+        ).update({EntityResource.is_profile_image: False}, synchronize_session=False)
+
+    next_order = (
+        db.query(func.coalesce(func.max(EntityResource.display_order), -1) + 1)
+        .filter(EntityResource.entity_id == entity_id)
+        .scalar()
+    )
+    original_filename = Path(file.filename or "entity-image").name[:255]
+    resource = EntityResource(
+        entity_id=entity_id,
+        resource_url="",
+        title=(title or original_filename).strip()[:255],
+        caption=(caption or "").strip() or None,
+        original_filename=original_filename,
+        mime_type=mime_type,
+        file_size=len(content),
+        content_bytes=content,
+        is_profile_image=is_profile_image,
+        display_order=int(next_order or 0),
+        uploaded_by_id=current_user.id,
+    )
+    db.add(resource)
+    db.flush()
+    resource.resource_url = f"/entities/{entity_id}/resources/{resource.id}/content"
+    db.commit()
+    db.refresh(resource)
+    return resource
+
+
+@router.get("/{entity_id}/resources/{resource_id}/content")
+def get_entity_resource_content(
+    entity_id: str,
+    resource_id: str,
+    download: bool = Query(default=False),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    entity = db.get(Entity, entity_id)
+    if not entity or entity.is_deleted:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    resource = db.get(EntityResource, resource_id)
+    if not resource or resource.entity_id != entity_id or resource.content_bytes is None:
+        raise HTTPException(status_code=404, detail="Image resource not found")
+    filename = resource.original_filename or "entity-image"
+    disposition = "attachment" if download else "inline"
+    return Response(
+        content=resource.content_bytes,
+        media_type=resource.mime_type or "application/octet-stream",
+        headers={"Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(filename)}"},
+    )
 
 
 @router.patch("/{entity_id}", response_model=EntityRead)
 def update_entity(
     entity_id: str,
     payload: EntityUpdate,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    entity = store.get_entity(entity_id)
+    entity = db.get(Entity, entity_id)
     if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity["world_id"], current_user["id"], WRITE_ROLES)
-    if not store.entity_type_belongs_to_world(payload.entity_type_id, entity["world_id"]):
+    require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
+    entity_type = db.get(EntityType, payload.entity_type_id)
+    if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and payload.body:
+        raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
 
-    updated = store.update_entity(entity_id, payload.model_dump(), current_user["id"])
-    if not updated:
-        raise HTTPException(status_code=404, detail="Entity not found")
-    return updated
+    attributes = validate_entity_fields(entity_type, dict(payload.attributes or {}))
+    if payload.body:
+        attributes["_body"] = payload.body
+    entity.entity_type_id = payload.entity_type_id
+    entity.name = payload.name
+    entity.summary = payload.summary
+    entity.attributes_json = attributes
+    entity.updated_by_id = current_user.id
+    entity.current_version_no += 1
+    db.add(
+        EntityVersion(
+            entity_id=entity.id,
+            version_no=entity.current_version_no,
+            snapshot_json=entity_snapshot(entity),
+            action_type=ProposalAction.UPDATE,
+            commit_source=CommitSource.DIRECT,
+            saved_by_id=current_user.id,
+        )
+    )
+    db.flush()
+    prune_entity_versions(db, entity.id)
+    db.commit()
+    db.refresh(entity)
+    return entity_read(entity)
 
 
 @router.delete("/{entity_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_entity(
     entity_id: str,
-    current_user: dict = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    entity = store.get_entity(entity_id)
+    entity = db.get(Entity, entity_id)
     if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity["world_id"], current_user["id"], WRITE_ROLES)
-    deleted = store.delete_entity(entity_id)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
+    db.query(AiGeneration).filter(AiGeneration.entity_id == entity_id).delete(synchronize_session=False)
+    relationship_query = db.query(EntityRelationship).filter(
+        or_(
+            EntityRelationship.source_entity_id == entity_id,
+            EntityRelationship.target_entity_id == entity_id,
+        )
+    )
+    relationship_ids = [item.id for item in relationship_query.all()]
+    if relationship_ids:
+        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(RelationshipChangeProposal).filter(
+            RelationshipChangeProposal.relationship_id.in_(relationship_ids)
+        ).delete(synchronize_session=False)
+    relationship_query.delete(synchronize_session=False)
+    db.query(EntityChangeProposal).filter(EntityChangeProposal.entity_id == entity_id).delete(synchronize_session=False)
+    db.query(EntityVersion).filter(EntityVersion.entity_id == entity_id).delete(synchronize_session=False)
+    db.delete(entity)
+    db.commit()
     return None

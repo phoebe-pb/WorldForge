@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.models import WorldRole
+from app.models import EditorAccessRequestStatus, InvitationStatus, ProposalAction, ProposalStatus, WorldRole, WorldVisibility
 
 
 class Token(BaseModel):
@@ -37,6 +37,12 @@ class UserRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class UserSearchRead(BaseModel):
+    id: str
+    email: EmailStr
+    display_name: str
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
@@ -53,34 +59,176 @@ class LocalPasswordResetRequest(BaseModel):
 
 
 class WorldCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     description: str = ""
+    cover_page_image_url: str | None = None
+    visibility: WorldVisibility = WorldVisibility.PRIVATE
+    viewer_emails: list[EmailStr] = Field(default_factory=list)
+    editor_emails: list[EmailStr] = Field(default_factory=list)
+    co_owner_emails: list[EmailStr] = Field(default_factory=list)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("World name is required")
+        return value
+
+
+class WorldAccessUpdate(BaseModel):
+    visibility: WorldVisibility
+    viewer_emails: list[EmailStr] = Field(default_factory=list)
+    editor_emails: list[EmailStr] = Field(default_factory=list)
+    co_owner_emails: list[EmailStr] = Field(default_factory=list)
 
 
 class WorldRead(BaseModel):
     id: str
     name: str
     description: str
+    cover_page_image_url: str | None = None
+    visibility: WorldVisibility = WorldVisibility.PRIVATE
     created_at: datetime
+    updated_at: datetime
     role: WorldRole | None = None
 
     model_config = {"from_attributes": True}
 
 
+class WorldListResponse(BaseModel):
+    worlds: list[WorldRead]
+    total_world_count: int
+    owned_world_count: int
+    collaborator_count: int
+
+
+class PendingInvitationRead(BaseModel):
+    id: str
+    email: EmailStr
+    role: WorldRole
+    status: InvitationStatus
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class WorldMemberRead(BaseModel):
+    email: EmailStr
+    role: WorldRole
+
+
+class WorldAccessRead(BaseModel):
+    visibility: WorldVisibility
+    members: list[WorldMemberRead] = Field(default_factory=list)
+    viewer_emails: list[EmailStr]
+    editor_emails: list[EmailStr]
+    co_owner_emails: list[EmailStr]
+    pending_invitations: list[PendingInvitationRead] = Field(default_factory=list)
+
+
+class EditorAccessRequestRead(BaseModel):
+    id: str
+    world_id: str
+    world_name: str
+    requested_by_email: EmailStr
+    status: EditorAccessRequestStatus
+    created_at: datetime
+
+
+class EditorAccessRequestReview(BaseModel):
+    decision: EditorAccessRequestStatus
+
+    @field_validator("decision")
+    @classmethod
+    def decision_must_be_final(cls, value: EditorAccessRequestStatus) -> EditorAccessRequestStatus:
+        if value not in {EditorAccessRequestStatus.APPROVED, EditorAccessRequestStatus.REJECTED}:
+            raise ValueError("Decision must be approved or rejected")
+        return value
+
+
+class InvitationResponse(BaseModel):
+    decision: InvitationStatus
+
+    @field_validator("decision")
+    @classmethod
+    def decision_must_be_final(cls, value: InvitationStatus) -> InvitationStatus:
+        if value not in {InvitationStatus.ACCEPTED, InvitationStatus.REJECTED}:
+            raise ValueError("Decision must be accepted or rejected")
+        return value
+
+
+class NotificationRead(BaseModel):
+    id: str
+    type: str
+    title: str
+    body: str
+    is_read: bool
+    world_id: str | None = None
+    invitation_id: str | None = None
+    editor_request_id: str | None = None
+    entity_proposal_id: str | None = None
+    relationship_proposal_id: str | None = None
+    created_at: datetime
+    proposal_status: ProposalStatus | None = None
+    proposal_action: str | None = None
+    proposal_target_type: str | None = None
+    proposal_target_name: str | None = None
+    invitation_status: InvitationStatus | None = None
+    invitation_role: WorldRole | None = None
+    inviter_name: str | None = None
+    request_status: EditorAccessRequestStatus | None = None
+    requester_name: str | None = None
+    requester_email: EmailStr | None = None
+    requester_joined_at: datetime | None = None
+    requester_world_count: int | None = None
+    requester_collaboration_count: int | None = None
+    request_message: str | None = None
+    world_name: str | None = None
+
+
+class ProposalReview(BaseModel):
+    decision: ProposalStatus
+
+    @field_validator("decision")
+    @classmethod
+    def decision_must_be_final(cls, value: ProposalStatus) -> ProposalStatus:
+        if value not in {ProposalStatus.APPROVED, ProposalStatus.REJECTED}:
+            raise ValueError("Decision must be approved or rejected")
+        return value
+
+
+class ProposalResolve(BaseModel):
+    resolved_snapshot: dict = Field(default_factory=dict)
+
+
 class EntityTypeCreate(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=100)
     description: str = ""
     layer_order: int = 0
     field_schema: dict = Field(default_factory=dict)
+    color: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
+    display_size: int = Field(default=24, ge=16, le=48)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity type name is required")
+        return value
 
 
 class EntityTypeRead(BaseModel):
     id: str
     world_id: str
     name: str
+    type_kind: str
     description: str
     layer_order: int
     field_schema: dict
+    color: str
+    display_size: int
 
     model_config = {"from_attributes": True}
 
@@ -88,18 +236,84 @@ class EntityTypeRead(BaseModel):
 class EntityCreate(BaseModel):
     world_id: str
     entity_type_id: str
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     summary: str = ""
     body: str = ""
     attributes: dict = Field(default_factory=dict)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity name is required")
+        return value
 
 
 class EntityUpdate(BaseModel):
     entity_type_id: str
-    name: str
+    name: str = Field(min_length=1, max_length=255)
     summary: str = ""
     body: str = ""
     attributes: dict = Field(default_factory=dict)
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity name is required")
+        return value
+
+
+class EntityProposalCreate(BaseModel):
+    world_id: str
+    entity_id: str | None = None
+    entity_type_id: str
+    name: str = Field(min_length=1, max_length=255)
+    summary: str = ""
+    body: str = ""
+    attributes: dict = Field(default_factory=dict)
+    action_type: ProposalAction = ProposalAction.UPDATE
+
+    @field_validator("name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Entity name is required")
+        return value
+
+    @field_validator("action_type")
+    @classmethod
+    def action_must_be_entity_change(cls, value: ProposalAction) -> ProposalAction:
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
+            raise ValueError("Action must be create, update, or delete")
+        return value
+
+
+class EntityProposalRead(BaseModel):
+    id: str
+    world_id: str
+    target_type: str = "entity"
+    entity_id: str | None = None
+    entity_name: str
+    relationship_id: str | None = None
+    relationship_label: str | None = None
+    target_name: str | None = None
+    submitted_by_name: str
+    action_type: str
+    base_version_no: int | None = None
+    base_snapshot: dict
+    current_snapshot: dict | None = None
+    proposed_snapshot: dict
+    resolved_snapshot: dict | None = None
+    changed_fields: list[str] = Field(default_factory=list)
+    conflicting_fields: list[str] = Field(default_factory=list)
+    status: str
+    reviewed_by_name: str | None = None
+    submitted_at: datetime
+    reviewed_at: datetime | None = None
 
 
 class EntityRead(BaseModel):
@@ -111,8 +325,187 @@ class EntityRead(BaseModel):
     body: str
     attributes: dict
     current_version: int
+    created_by_name: str
+    created_at: datetime
+    updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class EntityResourceRead(BaseModel):
+    id: str
+    entity_id: str
+    resource_url: str
+    title: str | None = None
+    caption: str | None = None
+    original_filename: str | None = None
+    mime_type: str | None = None
+    file_size: int | None = None
+    is_profile_image: bool
+    display_order: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class EntityVersionRead(BaseModel):
+    id: str
+    entity_id: str
+    version_no: int
+    snapshot: dict
+    action_type: str
+    commit_source: str
+    saved_by_name: str
+    saved_at: datetime
+
+
+class RelationshipCreate(BaseModel):
+    world_id: str
+    source_entity_id: str
+    target_entity_id: str
+    label: str = Field(min_length=1, max_length=150)
+    description: str = ""
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("Relationship label is required")
+        return normalized
+
+
+class RelationshipUpdate(BaseModel):
+    source_entity_id: str | None = None
+    target_entity_id: str | None = None
+    label: str | None = Field(default=None, min_length=1, max_length=150)
+    description: str | None = None
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("Relationship label is required")
+        return normalized
+
+
+class RelationshipProposalCreate(BaseModel):
+    world_id: str
+    relationship_id: str | None = None
+    source_entity_id: str
+    target_entity_id: str
+    label: str = Field(min_length=1, max_length=150)
+    description: str = ""
+    action_type: ProposalAction = ProposalAction.UPDATE
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str) -> str:
+        return RelationshipCreate.normalize_label(value)
+
+    @field_validator("action_type")
+    @classmethod
+    def action_must_be_relationship_change(cls, value: ProposalAction) -> ProposalAction:
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
+            raise ValueError("Action must be create, update, or delete")
+        return value
+
+
+class RelationshipRead(BaseModel):
+    id: str
+    world_id: str
+    source_entity_id: str
+    target_entity_id: str
+    label: str
+    description: str
+    current_version: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class GraphNodeRead(BaseModel):
+    id: str
+    name: str
+    summary: str
+    entity_type_id: str
+    entity_type_name: str
+    color: str
+    display_size: int
+
+
+class GraphEdgeRead(BaseModel):
+    id: str
+    source_entity_id: str
+    target_entity_id: str
+    label: str
+    description: str
+
+
+class GraphRead(BaseModel):
+    world_id: str
+    nodes: list[GraphNodeRead]
+    edges: list[GraphEdgeRead]
+
+
+class ForumThreadCreate(BaseModel):
+    world_id: str
+    title: str = Field(min_length=1, max_length=255)
+    category: str = Field(min_length=1, max_length=100)
+    content: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("title", "category", "content")
+    @classmethod
+    def forum_text_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Forum fields cannot be blank")
+        return value
+
+
+class ForumPostCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("content")
+    @classmethod
+    def content_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Reply cannot be blank")
+        return value
+
+
+class ForumPostRead(BaseModel):
+    id: str
+    thread_id: str
+    content: str
+    author_id: str
+    author_name: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ForumThreadSummaryRead(BaseModel):
+    id: str
+    world_id: str
+    title: str
+    category: str
+    author_id: str
+    author_name: str
+    created_at: datetime
+    updated_at: datetime
+    reply_count: int
+
+
+class ForumThreadRead(ForumThreadSummaryRead):
+    posts: list[ForumPostRead]
+
+
+class WorldWorkspaceRead(BaseModel):
+    entity_types: list[EntityTypeRead]
+    entities: list[EntityRead]
 
 
 class MembershipRead(BaseModel):

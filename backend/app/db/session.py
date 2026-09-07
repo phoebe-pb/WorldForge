@@ -1,5 +1,6 @@
 from collections.abc import Generator
 
+from sqlalchemy import inspect, text
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -13,6 +14,125 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 class Base(DeclarativeBase):
     pass
+
+
+def init_db() -> None:
+    from app.models import seed_entity_type_templates
+
+    Base.metadata.create_all(bind=engine)
+    ensure_schema_columns()
+    db = SessionLocal()
+    try:
+        seed_entity_type_templates(db)
+    finally:
+        db.close()
+
+
+def ensure_schema_columns() -> None:
+    inspector = inspect(engine)
+    table_names = set(inspector.get_table_names())
+    if "worlds" not in table_names:
+        return
+    world_columns = {column["name"] for column in inspector.get_columns("worlds")}
+    with engine.begin() as connection:
+        if "visibility" in world_columns:
+            connection.execute(
+                text("UPDATE worlds SET visibility = 'public_collaborate' WHERE visibility = 'public'")
+            )
+        else:
+            connection.execute(
+                text("ALTER TABLE worlds ADD COLUMN visibility VARCHAR(20) NOT NULL DEFAULT 'private'")
+            )
+
+        if "cover_page_image_url" not in world_columns:
+            connection.execute(text("ALTER TABLE worlds ADD COLUMN cover_page_image_url TEXT"))
+
+        optional_text_columns = (
+            ("world_invitations", "message"),
+            ("editor_access_requests", "message"),
+        )
+        for table_name, column_name in optional_text_columns:
+            if table_name not in table_names:
+                continue
+            columns = {column["name"] for column in inspector.get_columns(table_name)}
+            if column_name not in columns:
+                connection.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} TEXT"))
+
+        if "entity_type_templates" in table_names:
+            template_columns = {
+                column["name"] for column in inspector.get_columns("entity_type_templates")
+            }
+            if "color" not in template_columns:
+                connection.execute(
+                    text("ALTER TABLE entity_type_templates ADD COLUMN color VARCHAR(32)")
+                )
+            if "display_size" not in template_columns:
+                connection.execute(
+                    text("ALTER TABLE entity_type_templates ADD COLUMN display_size INTEGER DEFAULT 24")
+                )
+
+        if "world_entity_types" in table_names:
+            entity_type_columns = {
+                column["name"] for column in inspector.get_columns("world_entity_types")
+            }
+            if "color" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN color VARCHAR(32)")
+                )
+            if "display_size" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN display_size INTEGER")
+                )
+
+        if "forum_threads" in table_names:
+            forum_thread_columns = {
+                column["name"] for column in inspector.get_columns("forum_threads")
+            }
+            if "category" not in forum_thread_columns:
+                connection.execute(
+                    text(
+                        "ALTER TABLE forum_threads "
+                        "ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'General'"
+                    )
+                )
+
+        if "entity_resources" in table_names:
+            resource_columns = {
+                column["name"] for column in inspector.get_columns("entity_resources")
+            }
+            resource_definitions = {
+                "original_filename": "VARCHAR(255)",
+                "mime_type": "VARCHAR(100)",
+                "file_size": "INTEGER",
+                "content_bytes": "BYTEA" if engine.dialect.name == "postgresql" else "BLOB",
+                "is_profile_image": "BOOLEAN NOT NULL DEFAULT FALSE",
+            }
+            for column_name, column_type in resource_definitions.items():
+                if column_name not in resource_columns:
+                    connection.execute(
+                        text(f"ALTER TABLE entity_resources ADD COLUMN {column_name} {column_type}")
+                    )
+
+        for proposal_table in ("entity_change_proposals", "relationship_change_proposals"):
+            if proposal_table not in table_names:
+                continue
+            proposal_columns = {
+                column["name"] for column in inspector.get_columns(proposal_table)
+            }
+            json_type = "JSONB" if engine.dialect.name == "postgresql" else "JSON"
+            for column_name in ("changed_fields_json", "conflicting_fields_json"):
+                if column_name not in proposal_columns:
+                    connection.execute(
+                        text(f"ALTER TABLE {proposal_table} ADD COLUMN {column_name} {json_type}")
+                    )
+
+        if "notifications" in table_names:
+            notification_columns = {
+                column["name"] for column in inspector.get_columns("notifications")
+            }
+            for column_name in ("entity_proposal_id", "relationship_proposal_id"):
+                if column_name not in notification_columns:
+                    connection.execute(text(f"ALTER TABLE notifications ADD COLUMN {column_name} VARCHAR(36)"))
 
 
 def get_db() -> Generator:

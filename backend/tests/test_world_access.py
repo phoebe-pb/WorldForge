@@ -1,0 +1,450 @@
+"""World access management: invitations, membership, and visibility modes.
+
+Covers the worlds.py surface added in "Add personnel invitation notifications
+flow", "Separate current access from invitations", and "Split public world
+access modes".
+"""
+
+import pytest
+
+from app.models import WorldRole
+
+
+def get_access(user, world):
+    return user.client.get(f"/api/worlds/{world['id']}/access", headers=user.headers)
+
+
+def put_access(user, world, visibility="private", **emails):
+    payload = {
+        "visibility": visibility,
+        "viewer_emails": [],
+        "editor_emails": [],
+        "co_owner_emails": [],
+    }
+    payload.update(emails)
+    return user.client.put(
+        f"/api/worlds/{world['id']}/access", headers=user.headers, json=payload
+    )
+
+
+def pending_emails(access_body):
+    return sorted(item["email"] for item in access_body["pending_invitations"])
+
+
+def member_emails(access_body):
+    return sorted(item["email"] for item in access_body["members"])
+
+
+# --- inviting on world creation ---------------------------------------------
+
+
+def test_creator_is_the_only_member_of_a_new_world(alice):
+    world = alice.create_world()
+    body = get_access(alice, world).json()
+
+    assert member_emails(body) == [alice.email]
+    assert body["members"][0]["role"] == WorldRole.OWNER.value
+    assert body["pending_invitations"] == []
+
+
+def test_invited_users_start_as_pending_not_members(alice, bob):
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
+    body = get_access(alice, world).json()
+
+    assert member_emails(body) == [alice.email], "an invite must not grant access on its own"
+    assert pending_emails(body) == [bob.email]
+    assert body["pending_invitations"][0]["role"] == WorldRole.EDITOR.value
+    assert body["pending_invitations"][0]["status"] == "pending"
+
+
+def test_invited_user_cannot_see_the_world_before_accepting(alice, bob):
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
+    assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 403
+
+
+def test_inviting_viewers_is_rejected(alice):
+    response = alice.client.post(
+        "/api/worlds",
+        headers=alice.headers,
+        json={
+            "name": "World",
+            "description": "",
+            "visibility": "private_group",
+            "viewer_emails": ["nobody@test.com"],
+            "editor_emails": [],
+            "co_owner_emails": [],
+        },
+    )
+    assert response.status_code == 400
+    assert "Viewer access is derived from public visibility" in response.json()["detail"]
+
+
+def test_invite_email_matching_is_case_insensitive(alice, bob):
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email.upper()])
+    assert pending_emails(get_access(alice, world).json()) == [bob.email]
+
+
+def test_editor_and_co_owner_roles_can_be_invited_at_once(alice, make_user):
+    editor, co_owner = make_user(), make_user()
+    world = alice.create_world(
+        visibility="private_group",
+        editor_emails=[editor.email],
+        co_owner_emails=[co_owner.email],
+    )
+    body = get_access(alice, world).json()
+
+    by_email = {item["email"]: item["role"] for item in body["pending_invitations"]}
+    assert by_email == {
+        editor.email: WorldRole.EDITOR.value,
+        co_owner.email: WorldRole.CO_OWNER.value,
+    }
+
+
+# --- GET /access separates members from invitations -------------------------
+
+
+def test_access_lists_members_and_invitations_separately(alice, bob, make_user):
+    invited = make_user()
+    world = alice.create_world(visibility="private_group", editor_emails=[invited.email])
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    body = get_access(alice, world).json()
+    assert member_emails(body) == sorted([alice.email, bob.email])
+    assert pending_emails(body) == [invited.email]
+    assert invited.email not in member_emails(body)
+
+
+def test_role_email_lists_reflect_members_not_invitations(alice, bob, make_user):
+    invited = make_user()
+    world = alice.create_world(visibility="private_group", editor_emails=[invited.email])
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    body = get_access(alice, world).json()
+    assert body["editor_emails"] == [bob.email], "pending invitees must not appear as editors"
+
+
+def test_only_owners_and_co_owners_can_read_access(alice, bob):
+    world = alice.create_world()
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    assert get_access(bob, world).status_code == 403
+
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER, replace=True)
+    assert get_access(bob, world).status_code == 200
+
+
+def test_access_requires_authentication(alice):
+    world = alice.create_world()
+    assert alice.client.get(f"/api/worlds/{world['id']}/access").status_code == 401
+
+
+# --- PUT /access -------------------------------------------------------------
+
+
+def test_put_access_changes_visibility(alice, bob):
+    world = alice.create_world(visibility="private")
+    assert put_access(alice, world, visibility="public_view").status_code == 200
+
+    assert get_access(alice, world).json()["visibility"] == "public_view"
+    assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 200
+
+
+def test_put_access_adds_new_invitations(alice, bob):
+    world = alice.create_world(visibility="private_group")
+    assert put_access(alice, world, visibility="private_group", editor_emails=[bob.email]).status_code == 200
+    assert pending_emails(get_access(alice, world).json()) == [bob.email]
+
+
+def test_put_access_does_not_duplicate_a_pending_invitation(alice, bob):
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
+    put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
+
+    body = get_access(alice, world).json()
+    assert len(body["pending_invitations"]) == 1
+
+
+def test_reinviting_at_a_higher_role_upgrades_the_pending_invitation(alice, bob):
+    world = alice.create_world(visibility="private_group", editor_emails=[bob.email])
+    put_access(alice, world, visibility="private_group", co_owner_emails=[bob.email])
+
+    body = get_access(alice, world).json()
+    assert len(body["pending_invitations"]) == 1
+    assert body["pending_invitations"][0]["role"] == WorldRole.CO_OWNER.value
+
+
+def test_inviting_an_existing_member_at_a_lower_role_is_a_no_op(alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+
+    put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
+    body = get_access(alice, world).json()
+    assert body["pending_invitations"] == [], "no invitation for an already-higher role"
+    assert body["co_owner_emails"] == [bob.email]
+
+
+def test_editors_cannot_change_access(alice, bob):
+    world = alice.create_world()
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    assert put_access(bob, world, visibility="public_view").status_code == 403
+
+
+def test_outsiders_cannot_change_access(alice, bob):
+    world = alice.create_world(visibility="public_view")
+    assert put_access(bob, world, visibility="private").status_code == 403
+
+
+def test_omitting_an_email_removes_that_member(alice, bob):
+    """A UI that loads /access, drops an email and PUTs it back expects removal."""
+    world = alice.create_world()
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    put_access(alice, world, editor_emails=[])
+    assert member_emails(get_access(alice, world).json()) == [alice.email]
+
+
+@pytest.mark.xfail(
+    reason="apply_membership only upgrades roles (ROLE_PRIORITY guard), so demotion is impossible",
+    strict=True,
+)
+def test_a_co_owner_can_be_demoted_to_viewer(alice, bob):
+    world = alice.create_world()
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+
+    put_access(alice, world, viewer_emails=[bob.email])
+    body = get_access(alice, world).json()
+    assert body["viewer_emails"] == [bob.email]
+    assert body["co_owner_emails"] == []
+
+
+# --- visibility modes --------------------------------------------------------
+
+
+def test_private_world_is_invisible_to_outsiders(alice, bob):
+    world = alice.create_world(visibility="private")
+    assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 403
+
+
+@pytest.mark.parametrize("visibility", ["public_view", "public_collaborate"])
+def test_public_modes_are_readable_by_outsiders(alice, bob, visibility):
+    world = alice.create_world(visibility=visibility)
+    response = bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers)
+    assert response.status_code == 200
+    assert response.json()["role"] == WorldRole.VIEWER.value
+
+
+@pytest.mark.parametrize("visibility", ["public_view", "public_collaborate"])
+def test_neither_public_mode_grants_write_access(alice, bob, visibility):
+    """public_collaborate still requires an approved editor request to write."""
+    world = alice.create_world(visibility=visibility)
+    response = bob.client.post(
+        f"/api/worlds/{world['id']}/entity-types",
+        headers=bob.headers,
+        json={"name": "Sneaky", "description": "", "layer_order": 0, "field_schema": {}},
+    )
+    assert response.status_code == 403
+
+
+def test_legacy_public_visibility_is_still_readable(alice, bob):
+    """Rows written before the public_view/public_collaborate split say "public".
+
+    init_db() rewrites those rows at startup, which normally hides this, but the
+    "public" branch in PUBLIC_VISIBILITIES is still live and unreachable safely.
+    """
+    from app.db.session import SessionLocal
+    from app.models import World
+
+    world = alice.create_world(visibility="public_view")
+    db = SessionLocal()
+    try:
+        legacy_world = db.get(World, world["id"])
+        legacy_world.visibility = "public"
+        db.commit()
+        legacy_world.visibility = "public_view"
+        db.commit()
+    finally:
+        db.close()
+
+    assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 200
+
+
+def test_invalid_visibility_is_rejected(alice):
+    world = alice.create_world()
+    response = alice.client.put(
+        f"/api/worlds/{world['id']}/access",
+        headers=alice.headers,
+        json={
+            "visibility": "semi_public",
+            "viewer_emails": [],
+            "editor_emails": [],
+            "co_owner_emails": [],
+        },
+    )
+    assert response.status_code == 422
+
+
+# --- helpers -----------------------------------------------------------------
+
+
+def add_member(world_id, user_id, role, replace=False):
+    from app.db.session import SessionLocal
+    from app.models import WorldMember
+
+    db = SessionLocal()
+    try:
+        existing = (
+            db.query(WorldMember)
+            .filter(WorldMember.world_id == world_id, WorldMember.user_id == user_id)
+            .first()
+        )
+        if existing and replace:
+            existing.role = role
+        elif not existing:
+            db.add(WorldMember(world_id=world_id, user_id=user_id, role=role))
+        db.commit()
+    finally:
+        db.close()
+
+
+# --- membership upgrades and world deletion ---------------------------------
+
+
+def test_accepting_a_higher_invitation_upgrades_an_existing_member(alice, bob):
+    """apply_membership promotes an existing member when the new role outranks."""
+    from app.db.session import SessionLocal
+    from app.models import WorldInvitation, WorldMember
+
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.VIEWER)
+
+    db = SessionLocal()
+    try:
+        invitation = WorldInvitation(
+            world_id=world["id"],
+            invited_user_id=bob.id,
+            invited_by_id=alice.id,
+            role=WorldRole.CO_OWNER,
+        )
+        db.add(invitation)
+        db.commit()
+        invitation_id = invitation.id
+    finally:
+        db.close()
+
+    assert bob.client.post(
+        f"/api/notifications/invitations/{invitation_id}/respond",
+        headers=bob.headers,
+        json={"decision": "accepted"},
+    ).status_code == 204
+
+    db = SessionLocal()
+    try:
+        membership = (
+            db.query(WorldMember)
+            .filter(WorldMember.world_id == world["id"], WorldMember.user_id == bob.id)
+            .one()
+        )
+        assert membership.role == WorldRole.CO_OWNER
+    finally:
+        db.close()
+
+
+def test_deleting_a_world_clears_every_dependent_row(alice, bob, world_with_type):
+    """delete_world hand-rolls the cascade, so each branch needs a real row."""
+    from app.db.session import SessionLocal
+    from app.models import (
+        CommitSource,
+        EntityChangeProposal,
+        EntityRelationship,
+        EntityVersion,
+        ForumPost,
+        ForumThread,
+        ProposalAction,
+        RelationshipChangeProposal,
+        RelationshipVersion,
+        WorldInvitation,
+    )
+
+    world, entity_type = world_with_type
+    world_id = world["id"]
+
+    def make_entity(name):
+        return alice.client.post(
+            "/api/entities",
+            headers=alice.headers,
+            json={
+                "world_id": world_id,
+                "entity_type_id": entity_type["id"],
+                "name": name,
+                "summary": "",
+                "body": "",
+                "attributes": {},
+            },
+        ).json()
+
+    source = make_entity("Aragorn")
+    target = make_entity("Arwen")
+    put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
+
+    db = SessionLocal()
+    try:
+        link = EntityRelationship(
+            world_id=world_id,
+            source_entity_id=source["id"],
+            target_entity_id=target["id"],
+            label="married to",
+            created_by_id=alice.id,
+            updated_by_id=alice.id,
+        )
+        db.add(link)
+        db.flush()
+        db.add(
+            RelationshipVersion(
+                relationship_id=link.id,
+                version_no=1,
+                snapshot_json={},
+                action_type=ProposalAction.CREATE,
+                commit_source=CommitSource.DIRECT,
+                saved_by_id=alice.id,
+            )
+        )
+        db.add(
+            RelationshipChangeProposal(
+                world_id=world_id,
+                relationship_id=link.id,
+                submitted_by_id=alice.id,
+                action_type=ProposalAction.UPDATE,
+                proposed_snapshot_json={},
+            )
+        )
+        db.add(
+            EntityChangeProposal(
+                world_id=world_id,
+                entity_id=source["id"],
+                submitted_by_id=alice.id,
+                action_type=ProposalAction.UPDATE,
+                proposed_snapshot_json={},
+            )
+        )
+        thread = ForumThread(world_id=world_id, title="Lore talk", created_by_id=alice.id)
+        db.add(thread)
+        db.flush()
+        db.add(ForumPost(thread_id=thread.id, author_id=alice.id, content="First post"))
+        db.commit()
+    finally:
+        db.close()
+
+    assert alice.client.delete(
+        f"/api/worlds/{world_id}", headers=alice.headers
+    ).status_code == 204
+
+    db = SessionLocal()
+    try:
+        assert db.query(EntityRelationship).filter_by(world_id=world_id).count() == 0
+        assert db.query(RelationshipVersion).count() == 0
+        assert db.query(RelationshipChangeProposal).count() == 0
+        assert db.query(EntityChangeProposal).count() == 0
+        assert db.query(EntityVersion).count() == 0
+        assert db.query(ForumThread).count() == 0
+        assert db.query(ForumPost).count() == 0
+        assert db.query(WorldInvitation).count() == 0
+    finally:
+        db.close()

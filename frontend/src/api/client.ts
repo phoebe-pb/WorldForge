@@ -1,32 +1,6 @@
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
+export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api";
 
-export async function apiRequest<T>(
-  path: string,
-  token: string,
-  options: RequestInit = {},
-): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-
-  if (!response.ok) {
-    const detail = await response.json().catch(() => ({}));
-    throw new Error(formatApiError(detail.detail, response.statusText));
-  }
-
-  if (response.status === 204) {
-    return null as T;
-  }
-
-  return response.json();
-}
-
-function formatApiError(detail: unknown, fallback: string) {
+export function formatApiError(detail: unknown, fallback: string) {
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
     return detail
@@ -35,4 +9,84 @@ function formatApiError(detail: unknown, fallback: string) {
       .join(". ");
   }
   return fallback;
+}
+
+export async function requestApi<T = unknown>(
+  path: string,
+  token: string,
+  options: RequestInit = {},
+  onUnauthorized?: (message: string) => void,
+) {
+  const controller = new AbortController();
+  const timeoutMs = path.endsWith("/workspace") ? 30000 : 10000;
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: options.signal ?? controller.signal,
+      headers: {
+        ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(`The backend did not respond while requesting ${path}. Please start the backend and try again.`);
+    }
+    throw new Error(`Could not connect to the backend while requesting ${path}. Please start the backend and try again.`);
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/auth/")) {
+      const sessionMessage = "Your session has expired. Please log in again.";
+      onUnauthorized?.(sessionMessage);
+      throw new Error(sessionMessage);
+    }
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(formatApiError(detail.detail, response.statusText));
+  }
+  if (response.status === 204) return null as T;
+  return response.json() as Promise<T>;
+}
+
+export async function requestApiBlob(
+  path: string,
+  token: string,
+  options: RequestInit = {},
+  onUnauthorized?: (message: string) => void,
+) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: options.signal ?? controller.signal,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error(`The image request for ${path} timed out.`);
+    }
+    throw new Error(`Could not load the requested image resource.`);
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+  if (!response.ok) {
+    if (response.status === 401) {
+      const sessionMessage = "Your session has expired. Please log in again.";
+      onUnauthorized?.(sessionMessage);
+      throw new Error(sessionMessage);
+    }
+    const detail = await response.json().catch(() => ({}));
+    throw new Error(formatApiError(detail.detail, response.statusText));
+  }
+  return response.blob();
 }

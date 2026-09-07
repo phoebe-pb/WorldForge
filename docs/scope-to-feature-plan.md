@@ -10,7 +10,7 @@ Priority 1:
 - Main dashboard with navigation to major feature areas.
 - Create, search, filter, open, and delete worlds.
 - Separate worlds by user role: owner/co-owner, editor, viewer.
-- Manage predefined entity layers for each world.
+- Manage predefined and limited custom entity types as a flat list for each world.
 - Create and list entities inside a selected world.
 
 Priority 2:
@@ -26,11 +26,13 @@ Priority 3:
 - AI lore generation using existing world/entity context.
 - User review before accepting AI output.
 
-Priority 4:
+Knowledge Graph delivery:
 
-- Knowledge graph relationship management.
-- Graph visualization of entity relationships.
-- Search improvements beyond basic keyword filtering.
+- Completed: reusable Cytoscape graph component with API and injected-data modes.
+- Completed: relationship CRUD and graph retrieval APIs.
+- Completed: real world graph loading, entity-type colours, a public-view repeatable database fixture, explicit frontend demo mode, and owner-only relationship creation with refetch.
+- Next: add relationship editing outside the low-level graph canvas if prioritised.
+- Later: saved graph layouts, large-graph scaling, and search beyond basic keyword filtering.
 
 ## Current Scaffold Status
 
@@ -38,24 +40,30 @@ Implemented now:
 
 - Dashboard shell.
 - World Management page.
-- Local JSON storage.
+- Neon/PostgreSQL persistence through SQLAlchemy.
 - Login/register/local password reset.
 - Strong password and confirm password checks.
 - Create world.
 - Delete world for owner/co-owner roles.
 - Search and role filter for worlds.
 - Entity setup display.
-- Create, list, edit, and delete entities.
+- Create and list entities in the frontend; edit and delete endpoints exist in the backend.
+- Owner-only direct relationship CRUD with free-form labels, optional descriptions, validation, and version snapshots. Editor and collaborative co-owner changes remain pending proposal workflow implementation.
+- World graph and entity-relationship read APIs.
+- Reusable data/API-backed Cytoscape graph with pan, zoom, node dragging, fit, selection, type colours, and full/preview/entity variants.
+- Public-view repeatable Wizarding World database fixture with initial entity/relationship versions, explicit frontend demo mode, and minimal owner relationship creation UI with graph refresh.
 - Frontend split into app shell, reusable components, views, API client, and shared types.
-- Placeholder entry points for AI Agent, Knowledge Graph, and Collaboration Center.
+- Placeholder entry points for AI Agent and Collaboration Center.
 
-Reserved for later:
+Next and later work:
 
-- Real database migration.
 - Member invitation and role editing UI.
 - Approval workflow.
 - Entity rollback and version history UI.
-- Relationship graph CRUD and visualization.
+- Persistent per-user or per-world graph layouts.
+- Large-graph clustering or progressive expansion.
+- Relationship editing and graph filters in the final frontend integration.
+- Persist custom entity-type display colours only if that later metadata decision is approved; the current frontend uses a system palette.
 - AI chatbot conversation history.
 
 ## Implementation Placement Guide
@@ -76,7 +84,7 @@ Backend:
 - API endpoints go in `backend/app/api/routes/`, split by feature area.
 - Request and response models go in `backend/app/schemas.py`.
 - Authentication and role checks go in `backend/app/api/deps.py`.
-- Temporary JSON persistence changes go in `backend/app/store/json_store.py`.
+- Database models go in `backend/app/models.py`; larger persistence workflows can move into repository modules.
 - LLM and other external service boundaries go in `backend/app/services/`.
 - App config and security helpers go in `backend/app/core/`.
 - `backend/app/main.py` should only register app middleware and routers.

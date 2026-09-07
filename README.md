@@ -6,18 +6,36 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 
 - User registration and login
 - World workspaces with role-based membership
-- Predefined entity types, entities, entity versions, and relationships
+- Predefined entity types, entities, and entity versions
+- Directed relationship CRUD with user-defined labels and version history
+- Reusable Cytoscape knowledge graph backed by PostgreSQL data, with a demo-only mock fallback and full/preview/entity variants
+- Minimal directed relationship creation flow with graph refresh
 - Approval workflow placeholders for editor contributions
 - AI lore generation endpoint with user review before persistence
-- React frontend shell for login, world browsing, and entity creation
-- Temporary local JSON persistence while the final database choice is still open
-- PostgreSQL-ready architecture notes for the later database migration
+- React frontend for login, world browsing, entity creation, and a temporary knowledge graph demo
+- Neon-hosted PostgreSQL persistence through SQLAlchemy
 
 ## Architecture
 
 See `docs/architecture.md` for the initial system design, database model, and comparison with the existing `ai-marking` project.
 
 ## Run Locally
+
+### 1. Create the environment file
+
+The backend now connects to the shared Neon PostgreSQL database. Before running the app, create a local `.env` file from `.env.example`:
+
+```bash
+copy .env.example .env
+```
+
+Ask a teammate with Neon access for the real `DATABASE_URL` value and paste it into `.env`. This file is intentionally not committed to GitHub because it contains the database connection string and password.
+
+If you need to work directly in the Neon console, send your email to the project owner so they can add you to the Neon project.
+
+The backend reads `.env` from the repository root or from `backend/.env`, so either location works. Keeping it in the repository root is recommended.
+
+### 2. Start the backend
 
 Backend:
 
@@ -29,15 +47,49 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-During early prototyping, backend data is stored in ignored local file `backend/data/dev_store.json`. Use `backend/data/dev_store.example.json` as the empty template.
+On macOS/Linux, activate the virtual environment with:
+
+```bash
+source .venv/bin/activate
+```
+Non-virtual environment start:
+```bash
+py -3.12 -m uvicorn app.main:app --reload
+```
+
+On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup.
+
+The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
+
+### 3. Seed the Knowledge Graph demo (optional)
+
+Register an account first, then run this command from `backend/` with the same `DATABASE_URL` configuration used by the app:
+
+```bash
+python -m app.db.seed_wizarding_world --owner-email you@example.com
+```
+
+The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 14 directed relationships, including a reciprocal `friend of` pair between Harry and Ron. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
+
+### 4. Start the frontend
 
 Frontend:
 
 ```bash
 cd frontend
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
+
+or npx
+```bash
+npx --yes pnpm@11.24.0 install --frozen-lockfile
+npx --yes pnpm@11.24.0 run dev
+```
+
+The frontend runs at `http://localhost:5173`.
+
+The frontend uses pnpm because `frontend/pnpm-lock.yaml` is committed for reproducible installs.
 
 Docker:
 
@@ -47,4 +99,14 @@ docker compose up --build
 
 ## Environment
 
-Copy `.env.example` to `.env` and update the values.
+Copy `.env.example` to `.env` and update the values. At minimum, local development needs:
+
+- `DATABASE_URL`: the Neon PostgreSQL connection string
+- `SECRET_KEY`: any local development secret string
+- `FRONTEND_ORIGIN`: usually `http://localhost:5173`
+
+Do not commit `.env`.
+
+## Account
+Email: Siyu.chen56@gmail.com
+Password: Tc12345678

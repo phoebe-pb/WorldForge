@@ -1,56 +1,287 @@
-import { BookOpen, Bot, GitBranch, Network } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  BookOpen,
+  Bot,
+  CheckCircle2,
+  ChevronRight,
+  UserRoundPlus,
+  Users,
+  WandSparkles,
+} from "lucide-react";
 
 import { View, World } from "../types";
+import { AppTopBar } from "../components/AppTopBar";
 
 type DashboardProps = {
+  editableWorldCount: number;
+  ownedWorldCount: number;
+  collaboratorCount: number;
+  totalWorldCount: number;
+  unreadNotificationCount: number;
+  viewOnlyWorldCount: number;
+  isWorldLoading: boolean;
   worlds: World[];
-  ownedCount: number;
-  editableCount: number;
-  viewOnlyCount: number;
-  onViewChange: (view: View) => void;
+  onSelectWorld: (world: World) => void;
+  onSetActiveView: (view: View) => void;
 };
 
+const coverClasses = [
+  "world-cover-one",
+  "world-cover-two",
+  "world-cover-three",
+];
+
 export function Dashboard({
+  editableWorldCount,
+  ownedWorldCount,
+  collaboratorCount,
+  totalWorldCount,
+  unreadNotificationCount,
+  viewOnlyWorldCount,
+  isWorldLoading,
   worlds,
-  ownedCount,
-  editableCount,
-  viewOnlyCount,
-  onViewChange,
+  onSelectWorld,
+  onSetActiveView,
 }: DashboardProps) {
+  // "My Worlds" 只列自己拥有的;worlds 里还混着所有公开世界
+  const cards = worlds
+    .filter((world) => world.role === "owner" || world.role === "co_owner")
+    .slice(0, 2);
+
   return (
-    <>
-      <header>
-        <h1>Project Dashboard</h1>
-        <p>Start from world management, AI agent discussion, knowledge graph, or collaboration workflows.</p>
-      </header>
-      <section className="feature-grid">
-        <button className="feature-tile" onClick={() => onViewChange("worlds")}>
-          <BookOpen />
-          <span>World Management</span>
-          <small>Create worlds, search them, manage roles, and define entities.</small>
-        </button>
-        <button className="feature-tile" onClick={() => onViewChange("agent")}>
-          <Bot />
-          <span>Ask AI Agent</span>
-          <small>Reserved for context-aware lore generation and chatbot support.</small>
-        </button>
-        <button className="feature-tile" onClick={() => onViewChange("graph")}>
-          <Network />
-          <span>Knowledge Graph</span>
-          <small>Reserved for visualizing entity relationships and tree layers.</small>
-        </button>
-        <button className="feature-tile" onClick={() => onViewChange("collaboration")}>
-          <GitBranch />
-          <span>Review Contributions</span>
-          <small>Reserved for approvals, locks, version rollback, and editor workflow.</small>
-        </button>
-      </section>
-      <section className="summary-strip">
-        <div><strong>{worlds.length}</strong><span>Total worlds</span></div>
-        <div><strong>{ownedCount}</strong><span>Owned</span></div>
-        <div><strong>{editableCount}</strong><span>Editable</span></div>
-        <div><strong>{viewOnlyCount}</strong><span>View only</span></div>
-      </section>
-    </>
+    <div className="dashboard-page">
+      <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
+
+      <div className="dashboard-body">
+        {/* Main dashboard content */}
+        <main className="dashboard-main">
+          <h1>
+            Welcome back, Creator
+          </h1>
+
+          {/* My Worlds */}
+          <section className="dashboard-section">
+            <div className="dashboard-section-header">
+              <h2>My Worlds</h2>
+
+              <button
+                type="button"
+                onClick={() => onSetActiveView("worlds")}
+              >
+                View all worlds
+                <ChevronRight size={14} />
+              </button>
+            </div>
+
+            <div className="dashboard-worlds">
+              {isWorldLoading && !cards.length ? (
+                <div className="dashboard-worlds-status" role="status">
+                  <div className="dashboard-worlds-loading-copy">
+                    <div className="dashboard-loading-mark" aria-hidden="true" />
+
+                    <h3>Loading My Worlds...</h3>
+                  </div>
+
+                  <div className="dashboard-world-skeletons" aria-hidden="true">
+                    <span />
+                    <span />
+                  </div>
+                </div>
+              ) : cards.length ? cards.map((world, index) => (
+                <button
+                  key={world.id}
+                  type="button"
+                  className="dashboard-world-card"
+                  onClick={() => onSelectWorld(world)}
+                >
+                  <div
+                    className={`dashboard-world-image ${
+                      coverClasses[
+                        index % coverClasses.length
+                      ]
+                    }`}
+                  />
+
+                  <div className="dashboard-world-copy">
+                    <h3>{world.name}</h3>
+
+                    <p>
+                      {world.description}
+                    </p>
+
+                    <div className="dashboard-world-footer">
+                      <span
+                        className={`visibility ${world.visibility}`}
+                      >
+                        {world.visibility}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              )) : (
+                <div className="dashboard-worlds-status dashboard-worlds-status-empty">
+                  <h3>No worlds yet</h3>
+
+                  <p>
+                    Create a world to start adding entities,
+                    relationships and collaborators.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Get Started */}
+          <section className="dashboard-section get-started-section">
+            <h2>Get Started</h2>
+
+            <div className="dashboard-actions">
+              {/* AI Assistant */}
+              <button
+                type="button"
+                className="dashboard-action"
+                onClick={() =>
+                  onSetActiveView("agent")
+                }
+              >
+                <span className="dashboard-action-icon">
+                  <WandSparkles size={29} />
+                </span>
+
+                <h3>Try AI Assistant</h3>
+
+                <p>
+                  Generate lore, images
+                  <br />
+                  and more
+                </p>
+
+                <span className="dashboard-action-cta">
+                  Open AI Assistant
+                </span>
+              </button>
+
+              {/* Collaborators */}
+              <button
+                type="button"
+                className="dashboard-action"
+                onClick={() =>
+                  onSetActiveView("collaboration")
+                }
+              >
+                <span className="dashboard-action-icon">
+                  <UserRoundPlus size={29} />
+                </span>
+
+                <h3>
+                  Invite Collaborators
+                </h3>
+
+                <p>
+                  Bring your friends and
+                  <br />
+                  build together
+                </p>
+
+                <span className="dashboard-action-cta">
+                  Invite People
+                </span>
+              </button>
+
+              {/* Help */}
+              <button
+                type="button"
+                className="dashboard-action"
+                onClick={() =>
+                  onSetActiveView("worlds")
+                }
+              >
+                <span className="dashboard-action-icon">
+                  <BookOpen size={29} />
+                </span>
+
+                <h3>View Help Center</h3>
+
+                <p>
+                  Learn how to build
+                  <br />
+                  amazing worlds
+                </p>
+
+                <span className="dashboard-action-cta">
+                  Go to Help Center
+                </span>
+              </button>
+            </div>
+          </section>
+        </main>
+
+        {/* Right sidebar */}
+        <aside className="dashboard-right">
+          {/* Statistics */}
+          <section className="dashboard-panel">
+            <div className="dashboard-panel-heading">
+              <h2><BarChart3 size={18} aria-hidden="true" /><span>Statistics Overview</span></h2>
+            </div>
+
+            <div className="dashboard-stat">
+              <BookOpen size={18} />
+
+              <span>Worlds</span>
+
+              <strong>
+                {worlds.length}
+              </strong>
+            </div>
+
+            <div className="dashboard-stat">
+              <Users size={18} />
+
+              <span>Collaborators</span>
+
+              <strong>
+                {collaboratorCount}
+              </strong>
+            </div>
+
+            <div className="dashboard-stat">
+              <Bot size={18} />
+
+              <span>Owned Worlds</span>
+
+              <strong>
+                {ownedWorldCount}
+              </strong>
+            </div>
+          </section>
+
+          {/* Notifications */}
+          <section className="dashboard-panel notifications-panel">
+            <div className="dashboard-panel-heading">
+              <h2><Bell size={18} aria-hidden="true" /><span>Notifications</span></h2>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onSetActiveView("notifications")
+                }
+              >
+                View all
+                <ChevronRight size={13} />
+              </button>
+            </div>
+
+            <div className="dashboard-empty-notification">
+              <p>
+                {unreadNotificationCount
+                  ? `${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "notification" : "notifications"}.`
+                  : "No unread notifications."}
+              </p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
   );
 }

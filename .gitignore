@@ -1,5 +1,6 @@
 .env
 .venv/
+.venv-*/
 __pycache__/
 *.pyc
 *.db
@@ -9,3 +10,6 @@ node_modules/
 dist/
 .pytest_cache/
 .DS_Store
+backend/tests/test.db
+.coverage
+htmlcov/

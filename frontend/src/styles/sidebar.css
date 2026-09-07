@@ -1,0 +1,143 @@
+/* Sidebar */
+.worldforge-sidebar {
+  background: var(--sidebar-bg) url("/assets/Side_bar.png") center bottom / cover no-repeat;
+  border-right: 1px solid #e4e8e2;
+  color: #27322e;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+  padding: 22px 12px 14px;
+  position: relative;
+  width: 240px;
+}
+
+.worldforge-brand {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  display: flex;
+  height: 58px;
+  justify-content: flex-start;
+  margin: 0 8px 24px;
+  overflow: hidden;
+  padding: 0;
+  width: 100%;
+}
+
+.worldforge-logo {
+  display: block;
+  height: 52px;
+  object-fit: contain;
+  object-position: left center;
+  width: 165px;
+}
+
+
+.worldforge-nav {
+  display: grid;
+  gap: 8px;
+}
+
+.worldforge-nav button {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  color: #414d48;
+  display: flex;
+  font-size: 16px;
+  font-weight: 600;
+  gap: 11px;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 10px 13px;
+  width: 100%;
+}
+
+.worldforge-nav button svg {
+  height: 17px;
+  width: 17px;
+}
+
+.worldforge-nav button:hover {
+  background: #e9efea;
+}
+
+.worldforge-nav button.active {
+  background: var(--green);
+  box-shadow: 0 6px 13px rgba(23, 101, 79, 0.16);
+  color: #fff;
+}
+
+.nav-badge {
+  align-items: center;
+  background: #b43b32;
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 800;
+  justify-content: center;
+  margin-left: auto;
+  min-height: 19px;
+  min-width: 19px;
+  padding: 2px 6px;
+}
+
+.worldforge-sidebar-bottom {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  position: relative;
+  width: 100%;
+  z-index: 3;
+}
+
+.sidebar-logout {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #d6dfd9;
+  border-radius: 7px;
+  color: #415049;
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  min-height: 40px;
+  width: 100%;
+}
+
+.create-world-button {
+  align-items: center;
+  background: var(--green);
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  display: flex;
+  font-size: 15px;
+  font-weight: 700;
+  gap: 7px;
+  justify-content: center;
+  min-height: 43px;
+  padding: 9px 10px;
+  width: 100%;
+}
+
+.create-world-button:hover {
+  background: var(--green-dark);
+}
+
+
+.sidebar-message {
+  background: rgba(255,255,255,.75);
+  border: 1px solid #dfe7e1;
+  border-radius: 7px;
+  color: #60706a;
+  font-size: 14px;
+  margin: 16px 0 8px;
+  padding: 8px;
+  position: relative;
+  z-index: 4;
+}

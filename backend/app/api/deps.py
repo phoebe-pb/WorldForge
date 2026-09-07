@@ -1,17 +1,18 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
+from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.security import ALGORITHM
-from app.models import WorldRole
-from app.store.json_store import store
+from app.db.session import get_db
+from app.models import User, World, WorldMember, WorldRole, WorldVisibility
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 
 
-def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
     credentials_error = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -25,7 +26,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     except JWTError as exc:
         raise credentials_error from exc
 
-    user = store.find_user_by_id(user_id)
+    user = db.get(User, user_id)
     if not user:
         raise credentials_error
     return user
@@ -35,9 +36,26 @@ def require_world_role(
     world_id: str,
     user_id: str,
     allowed_roles: set[WorldRole],
-) -> dict:
-    membership = store.get_membership(world_id, user_id)
-    allowed_values = {role.value for role in allowed_roles}
-    if not membership or membership["role"] not in allowed_values:
+    db: Session,
+) -> WorldMember:
+    world = db.get(World, world_id)
+    if not world:
+        raise HTTPException(status_code=404, detail="World not found")
+    membership = (
+        db.query(WorldMember)
+        .filter(WorldMember.world_id == world_id, WorldMember.user_id == user_id)
+        .first()
+    )
+    if world.visibility == WorldVisibility.PRIVATE.value and not membership:
+        raise HTTPException(status_code=403, detail="Insufficient world permissions")
+    if not membership and WorldRole.VIEWER in allowed_roles:
+        public_visibilities = {
+            WorldVisibility.PUBLIC_VIEW.value,
+            WorldVisibility.PUBLIC_COLLABORATE.value,
+            "public",
+        }
+        if world.visibility in public_visibilities:
+            return WorldMember(world_id=world_id, user_id=user_id, role=WorldRole.VIEWER)
+    if not membership or membership.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Insufficient world permissions")
     return membership
