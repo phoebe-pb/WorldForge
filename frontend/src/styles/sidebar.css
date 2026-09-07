@@ -9,7 +9,7 @@
   overflow: hidden;
   padding: 22px 12px 14px;
   position: relative;
-  width: 205px;
+  width: 240px;
 }
 
 .worldforge-brand {
@@ -46,7 +46,7 @@
   border-radius: 7px;
   color: #414d48;
   display: flex;
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
   gap: 11px;
   justify-content: flex-start;
@@ -76,7 +76,7 @@
   border-radius: 999px;
   color: #fff;
   display: inline-flex;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 800;
   justify-content: center;
   margin-left: auto;
@@ -116,7 +116,7 @@
   border-radius: 7px;
   color: #fff;
   display: flex;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
   gap: 7px;
   justify-content: center;
@@ -135,7 +135,7 @@
   border: 1px solid #dfe7e1;
   border-radius: 7px;
   color: #60706a;
-  font-size: 11px;
+  font-size: 14px;
   margin: 16px 0 8px;
   padding: 8px;
   position: relative;

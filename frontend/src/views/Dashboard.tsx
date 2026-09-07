@@ -1,16 +1,17 @@
 import {
+  BarChart3,
   Bell,
   BookOpen,
   Bot,
   CheckCircle2,
   ChevronRight,
-  Search,
   UserRoundPlus,
   Users,
   WandSparkles,
 } from "lucide-react";
 
 import { View, World } from "../types";
+import { AppTopBar } from "../components/AppTopBar";
 
 type DashboardProps = {
   editableWorldCount: number;
@@ -43,58 +44,14 @@ export function Dashboard({
   onSelectWorld,
   onSetActiveView,
 }: DashboardProps) {
-  const cards = worlds.slice(0, 3);
+  // "My Worlds" 只列自己拥有的;worlds 里还混着所有公开世界
+  const cards = worlds
+    .filter((world) => world.role === "owner" || world.role === "co_owner")
+    .slice(0, 2);
 
   return (
     <div className="dashboard-page">
-      {/* Top bar */}
-      <header className="dashboard-topbar">
-        <div className="dashboard-search">
-          <Search size={18} />
-
-          <input
-            type="search"
-            placeholder="Search worlds, users..."
-            aria-label="Search worlds and users"
-          />
-        </div>
-
-        <div className="dashboard-user">
-          <button
-            className="dashboard-bell"
-            type="button"
-            aria-label={
-              unreadNotificationCount
-                ? `Notifications, ${unreadNotificationCount} unread`
-                : "Notifications"
-            }
-            onClick={() => onSetActiveView("notifications")}
-          >
-            <Bell size={19} />
-            {unreadNotificationCount > 0 && <span />}
-          </button>
-
-          <div className="dashboard-account">
-            <button
-              className="dashboard-avatar"
-              type="button"
-              aria-label="Open user profile"
-              onClick={() => onSetActiveView("profile")}
-            >
-              C
-            </button>
-
-            <strong>Creator</strong>
-
-            <ChevronRight
-              size={15}
-              className="dashboard-user-arrow"
-              aria-hidden="true"
-            />
-
-          </div>
-        </div>
-      </header>
+      <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
 
       <div className="dashboard-body">
         {/* Main dashboard content */}
@@ -127,7 +84,6 @@ export function Dashboard({
                   </div>
 
                   <div className="dashboard-world-skeletons" aria-hidden="true">
-                    <span />
                     <span />
                     <span />
                   </div>
@@ -265,9 +221,9 @@ export function Dashboard({
         <aside className="dashboard-right">
           {/* Statistics */}
           <section className="dashboard-panel">
-            <h2>
-              Statistics Overview
-            </h2>
+            <div className="dashboard-panel-heading">
+              <h2><BarChart3 size={18} aria-hidden="true" /><span>Statistics Overview</span></h2>
+            </div>
 
             <div className="dashboard-stat">
               <BookOpen size={18} />
@@ -303,7 +259,7 @@ export function Dashboard({
           {/* Notifications */}
           <section className="dashboard-panel notifications-panel">
             <div className="dashboard-panel-heading">
-              <h2>Notifications</h2>
+              <h2><Bell size={18} aria-hidden="true" /><span>Notifications</span></h2>
 
               <button
                 type="button"
@@ -317,8 +273,6 @@ export function Dashboard({
             </div>
 
             <div className="dashboard-empty-notification">
-              <Bell size={20} />
-
               <p>
                 {unreadNotificationCount
                   ? `${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "notification" : "notifications"}.`

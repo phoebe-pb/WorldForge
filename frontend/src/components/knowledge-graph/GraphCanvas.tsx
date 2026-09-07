@@ -3,6 +3,7 @@ import cytoscape, { Core } from "cytoscape";
 
 import { GraphEdge, GraphNode } from "../../types";
 import { getEntityTypeColor } from "./entityTypeColors";
+import { getEdgeVisualCurve } from "./relationshipVisuals";
 
 const FIT_PADDING = 34;
 const DEFAULT_FIT_ZOOM = 1.25;
@@ -31,8 +32,10 @@ export type GraphCanvasProps = {
   fadeUnrelated?: boolean;
   hoveredNodeId?: string | null;
   nodes: GraphNode[];
+  onEdgeSelect?: (edgeId: string | null) => void;
   onHoveredNodeChange?: (nodeId: string | null) => void;
   onNodeSelect?: (nodeId: string | null) => void;
+  selectedEdgeId?: string | null;
   selectedNodeId?: string | null;
   sizeMode?: GraphSizeMode;
 };
@@ -52,35 +55,13 @@ function getNodeSize(nodeId: string, edges: GraphEdge[], sizeMode: GraphSizeMode
   return 68;
 }
 
-function getEdgePairKey(sourceEntityId: string, targetEntityId: string) {
-  return [sourceEntityId, targetEntityId].sort().join("::");
-}
-
-function getEdgeVisualCurve(edge: GraphEdge, edges: GraphEdge[]) {
-  const pairKey = getEdgePairKey(edge.source_entity_id, edge.target_entity_id);
-  const pairEdges = edges.filter(
-    (candidate) => getEdgePairKey(candidate.source_entity_id, candidate.target_entity_id) === pairKey,
-  );
-
-  if (pairEdges.length <= 1) {
-    return { isReciprocal: false, controlPointDistance: 0, labelOffset: 0 };
-  }
-
-  const pairIndex = pairEdges.findIndex((candidate) => candidate.id === edge.id);
-  const directionOffset = pairIndex % 2 === 0 ? 1 : -1;
-  return {
-    isReciprocal: true,
-    controlPointDistance: 18 + (pairIndex + 1) * 12 * directionOffset,
-    labelOffset: directionOffset * 8,
-  };
-}
-
 function applyGraphVisualState(
   graph: Core,
   {
     edges,
     nodes,
     sizeMode,
+    selectedEdgeId,
     selectedNodeId,
     hoveredNodeId,
     fadeUnrelated,
@@ -89,12 +70,19 @@ function applyGraphVisualState(
     edges: GraphEdge[];
     nodes: GraphNode[];
     sizeMode: GraphSizeMode;
+    selectedEdgeId: string | null;
     selectedNodeId: string | null;
     hoveredNodeId: string | null;
     fadeUnrelated: boolean;
     alwaysShowRelationshipLabels: boolean;
   },
 ) {
+  const selectedEdge = selectedEdgeId
+    ? edges.find((edge) => edge.id === selectedEdgeId) ?? null
+    : null;
+  const selectedEdgeEndpoints = selectedEdge
+    ? new Set([selectedEdge.source_entity_id, selectedEdge.target_entity_id])
+    : new Set<string>();
   const selectedNeighbors = selectedNodeId
     ? new Set(
         edges
@@ -118,6 +106,7 @@ function applyGraphVisualState(
   graph.nodes().forEach((node) => {
     const nodeId = node.id();
     const isSelected = selectedNodeId === nodeId;
+    const isSelectedEdgeEndpoint = selectedEdgeEndpoints.has(nodeId);
     const isConnectedToSelection = selectedNodeId !== null && selectedNeighbors.has(nodeId);
     const isConnectedToHover = hoveredNodeId !== null && hoveredNeighbors.has(nodeId);
     const nodeSize = getNodeSize(nodeId, edges, sizeMode);
@@ -126,7 +115,10 @@ function applyGraphVisualState(
     if (selectedNodeId && !isSelected && !isConnectedToSelection && fadeUnrelated) {
       opacity = 0.18;
     }
-    if (hoveredNodeId && hoveredNodeId !== nodeId && !isConnectedToHover && !isSelected && fadeUnrelated) {
+    if (selectedEdgeId && !isSelectedEdgeEndpoint && fadeUnrelated) {
+      opacity = 0.18;
+    }
+    if (hoveredNodeId && hoveredNodeId !== nodeId && !isConnectedToHover && !isSelected && !isSelectedEdgeEndpoint && fadeUnrelated) {
       opacity = Math.min(opacity, 0.55);
     }
 
@@ -137,11 +129,11 @@ function applyGraphVisualState(
       width: nodeSize,
       height: nodeSize,
       opacity,
-      "border-width": isSelected ? 3 : 2,
-      "border-color": isSelected ? "#1f2d2a" : "rgba(255,255,255,0.9)",
+      "border-width": isSelected || isSelectedEdgeEndpoint ? 3 : 2,
+      "border-color": isSelected || isSelectedEdgeEndpoint ? "#1f2d2a" : "rgba(255,255,255,0.9)",
       "text-opacity": isFaded ? 0.5 : 1,
       "font-size": 10,
-      "font-weight": isSelected ? 700 : 600,
+      "font-weight": isSelected || isSelectedEdgeEndpoint ? 700 : 600,
       "text-max-width": "110px",
       "text-margin-y": 8,
       "text-background-color": "#ffffff",
@@ -155,13 +147,14 @@ function applyGraphVisualState(
   graph.edges().forEach((edge) => {
     const edgeSource = edge.source().id();
     const edgeTarget = edge.target().id();
+    const isSelectedEdge = selectedEdgeId === edge.id();
     const isConnectedToSelection =
       selectedNodeId !== null &&
       (edgeSource === selectedNodeId || edgeTarget === selectedNodeId);
     const isConnectedToHover =
       hoveredNodeId !== null && (edgeSource === hoveredNodeId || edgeTarget === hoveredNodeId);
     const showLabel =
-      alwaysShowRelationshipLabels || isConnectedToSelection || isConnectedToHover;
+      alwaysShowRelationshipLabels || isSelectedEdge || isConnectedToSelection || isConnectedToHover;
     const curve = getEdgeVisualCurve(
       {
         id: edge.id(),
@@ -177,15 +170,18 @@ function applyGraphVisualState(
     if (selectedNodeId && !isConnectedToSelection && fadeUnrelated) {
       opacity = 0.08;
     }
-    if (hoveredNodeId && !isConnectedToHover && !isConnectedToSelection && fadeUnrelated) {
+    if (selectedEdgeId && !isSelectedEdge && fadeUnrelated) {
+      opacity = 0.08;
+    }
+    if (hoveredNodeId && !isSelectedEdge && !isConnectedToHover && !isConnectedToSelection && fadeUnrelated) {
       opacity = Math.min(opacity, 0.35);
     }
 
     edge.style({
       opacity,
-      width: isConnectedToSelection || isConnectedToHover ? 1.6 : 1.2,
-      "line-color": isConnectedToSelection || isConnectedToHover ? "#7a8a91" : "#c9d0d4",
-      "target-arrow-color": isConnectedToSelection || isConnectedToHover ? "#7a8a91" : "#c9d0d4",
+      width: isSelectedEdge ? 2.8 : isConnectedToSelection || isConnectedToHover ? 1.6 : 1.2,
+      "line-color": isSelectedEdge ? "#17654f" : isConnectedToSelection || isConnectedToHover ? "#7a8a91" : "#c9d0d4",
+      "target-arrow-color": isSelectedEdge ? "#17654f" : isConnectedToSelection || isConnectedToHover ? "#7a8a91" : "#c9d0d4",
       "font-size": showLabel ? 8 : 0,
       "text-opacity": showLabel ? 1 : 0,
       color: "#3c4a42",
@@ -198,10 +194,9 @@ function applyGraphVisualState(
       "text-border-opacity": showLabel ? 1 : 0,
       "text-margin-y": curve.labelOffset,
       label: showLabel ? edge.data("label") : "",
-      "curve-style": curve.isReciprocal ? "bezier" : "straight",
-      "control-point-distance": curve.isReciprocal ? Math.abs(curve.controlPointDistance) : 0,
-      "control-point-weight": curve.isReciprocal ? 0.5 : 0,
-      "control-point-weights": curve.isReciprocal ? [0.5, 0.5] : [0.5],
+      "curve-style": curve.isParallel ? "unbundled-bezier" : "straight",
+      "control-point-distances": curve.isParallel ? [curve.controlPointDistance] : [0],
+      "control-point-weights": [0.5],
       "target-arrow-shape": "triangle",
       "arrow-scale": 0.55,
       "text-rotation": "autorotate",
@@ -244,8 +239,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     fadeUnrelated = true,
     hoveredNodeId = null,
     nodes,
+    onEdgeSelect,
     onHoveredNodeChange,
     onNodeSelect,
+    selectedEdgeId = null,
     selectedNodeId = null,
     sizeMode = "connections",
   },
@@ -255,6 +252,8 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   const cytoscapeRef = useRef<Core | null>(null);
   const onNodeSelectRef = useRef(onNodeSelect);
   onNodeSelectRef.current = onNodeSelect;
+  const onEdgeSelectRef = useRef(onEdgeSelect);
+  onEdgeSelectRef.current = onEdgeSelect;
 
   useImperativeHandle(ref, () => ({
     fit: () => {
@@ -365,8 +364,14 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     graph.on("tap", "node", (event) => {
       onNodeSelectRef.current?.(event.target.id());
     });
+    graph.on("tap", "edge", (event) => {
+      onEdgeSelectRef.current?.(event.target.id());
+    });
     graph.on("tap", (event) => {
-      if (event.target === graph) onNodeSelectRef.current?.(null);
+      if (event.target === graph) {
+        onNodeSelectRef.current?.(null);
+        onEdgeSelectRef.current?.(null);
+      }
     });
     graph.on("mouseover", "node", (event) => {
       onHoveredNodeChange?.(event.target.id());
@@ -395,17 +400,22 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       edges,
       nodes,
       sizeMode,
+      selectedEdgeId,
       selectedNodeId,
       hoveredNodeId,
       fadeUnrelated,
       alwaysShowRelationshipLabels,
     });
-    graph.nodes().unselect();
+    graph.elements().unselect();
     if (selectedNodeId) {
       const selectedElement = graph.getElementById(selectedNodeId);
       if (selectedElement.nonempty()) selectedElement.select();
     }
-  }, [alwaysShowRelationshipLabels, edges, fadeUnrelated, hoveredNodeId, nodes, selectedNodeId, sizeMode]);
+    if (selectedEdgeId) {
+      const selectedElement = graph.getElementById(selectedEdgeId);
+      if (selectedElement.nonempty()) selectedElement.select();
+    }
+  }, [alwaysShowRelationshipLabels, edges, fadeUnrelated, hoveredNodeId, nodes, selectedEdgeId, selectedNodeId, sizeMode]);
 
   return (
     <div

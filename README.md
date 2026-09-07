@@ -69,7 +69,7 @@ Register an account first, then run this command from `backend/` with the same `
 python -m app.db.seed_wizarding_world --owner-email you@example.com
 ```
 
-The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 13 directed relationships. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
+The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 14 directed relationships, including a reciprocal `friend of` pair between Harry and Ron. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
 
 ### 4. Start the frontend
 

@@ -2,46 +2,33 @@
 .dashboard-page {
   background: #fff;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .dashboard-topbar {
   align-items: center;
+  background: #fff;
   border-bottom: 1px solid #edf0ed;
   display: flex;
-  height: 77px;
-  justify-content: space-between;
-  padding: 0 25px 0 28px;
-}
-
-.dashboard-search {
-  align-items: center;
-  border: 1px solid #dde2de;
-  border-radius: 999px;
-  display: flex;
-  gap: 9px;
-  height: 40px;
-  padding: 0 14px;
-  width: 330px;
-}
-
-.dashboard-search svg { color: #8b938f; }
-
-.dashboard-search input {
-  border: 0;
-  color: #37423e;
-  font-size: 12px;
-  outline: 0;
+  grid-column: 1 / -1;
+  height: var(--app-topbar-height);
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 var(--app-page-gutter-x);
+  position: sticky;
+  top: 0;
   width: 100%;
+  z-index: 15;
 }
-
-.dashboard-search input::placeholder { color: #979f9b; }
 
 .dashboard-user {
   align-items: center;
   display: flex;
   gap: 10px;
   color: #2d3834;
-  font-size: 13px;
+  font-size: 16px;
+  margin-left: auto;
 }
 
 .dashboard-account {
@@ -77,7 +64,7 @@
   border-radius: 50%;
   color: #fff;
   display: flex;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
   height: 34px;
   justify-content: center;
@@ -103,7 +90,7 @@
   border-radius: 5px;
   color: #35423d;
   display: block;
-  font-size: 12px;
+  font-size: 15px;
   min-height: 34px;
   padding: 7px 10px;
   text-align: left;
@@ -123,14 +110,19 @@
 .dashboard-body {
   display: grid;
   gap: 36px;
-  grid-template-columns: minmax(0, 1fr) 244px;
-  padding: 28px 23px 32px 27px;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  padding: var(--app-page-gutter-top) var(--app-page-gutter-x) var(--app-page-gutter-bottom);
+}
+
+.dashboard-main {
+  --dashboard-card-grid: repeat(3, minmax(0, 1fr));
+  min-width: 0;
 }
 
 .dashboard-main h1 {
   color: #19231f;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 25px;
+  font-size: var(--app-page-title-size);
   font-weight: 700;
   margin: 0 0 28px;
 }
@@ -150,7 +142,7 @@
 .dashboard-panel h2 {
   color: #202a26;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 17px;
+  font-size: 19px;
   margin: 0;
 }
 
@@ -161,16 +153,18 @@
   border: 0;
   color: var(--green);
   display: flex;
-  font-size: 11px;
+  flex: 0 0 auto;
+  font-size: 14px;
   font-weight: 700;
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
+  white-space: nowrap;
 }
 
 .dashboard-worlds {
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  grid-template-columns: var(--dashboard-card-grid);
 }
 
 .dashboard-worlds-status {
@@ -188,12 +182,12 @@
 .dashboard-worlds-status h3 {
   color: #25342d;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-size: 18px;
   margin: 0;
 }
 
 .dashboard-worlds-status p {
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1.5;
   margin: 0;
   max-width: 280px;
@@ -215,8 +209,8 @@
 
 .dashboard-world-skeletons {
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .dashboard-world-skeletons span {
@@ -310,7 +304,7 @@
 
 .dashboard-world-copy h3 {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 12px;
+  font-size: 15px;
   margin: 0 0 6px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -320,7 +314,7 @@
 .dashboard-world-copy p {
   color: #6f7874;
   display: -webkit-box;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
   margin: 0;
   min-height: 27px;
@@ -338,12 +332,12 @@
 
 .dashboard-world-footer > span:last-child {
   color: #8b938f;
-  font-size: 8.5px;
+  font-size: 11px;
 }
 
 .visibility {
   border-radius: 5px;
-  font-size: 8.5px;
+  font-size: 11px;
   padding: 3px 6px;
   text-transform: capitalize;
 }
@@ -365,7 +359,7 @@
 .dashboard-actions {
   display: grid;
   gap: 18px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: var(--dashboard-card-grid);
 }
 
 .dashboard-action {
@@ -408,14 +402,14 @@
 
 .dashboard-action h3 {
   align-self: end;
-  font-size: 12px;
+  font-size: 15px;
   margin: 4px 0 1px;
 }
 
 .dashboard-action p {
   align-self: start;
   color: #68736d;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.45;
   margin: 0;
 }
@@ -441,7 +435,12 @@
   color: inherit;
   display: grid;
   gap: 18px;
+  min-width: 0;
   padding: 42px 0 0;
+}
+
+.dashboard-right .dashboard-panel {
+  min-width: 0;
 }
 
 .dashboard-panel {
@@ -469,19 +468,51 @@
 
 .dashboard-stat span {
   color: #4d5954;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .dashboard-stat strong {
   color: #27332e;
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .dashboard-panel-heading {
   align-items: center;
   display: flex;
+  gap: 10px;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.dashboard-panel-heading h2 {
+  align-items: center;
+  display: flex;
+  font-size: 17px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashboard-panel-heading h2 svg {
+  color: #65716c;
+  flex: 0 0 auto;
+}
+
+.dashboard-panel-heading h2 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-empty-notification {
+  border-top: 1px solid #edf0ed;
+  padding-top: 14px;
+}
+
+.dashboard-empty-notification p {
+  color: #4f5b55;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
 }
 
 .dashboard-notification {
@@ -515,12 +546,29 @@
 
 .dashboard-notification p {
   color: #4f5b55;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.55;
   margin: 0 0 5px;
 }
 
 .dashboard-notification small {
   color: #8b938f;
-  font-size: 9px;
+  font-size: 12px;
+}
+
+@media (min-width: 1001px) {
+  .dashboard-body {
+    min-height: calc(100vh - var(--app-topbar-height));
+  }
+
+  .dashboard-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .get-started-section {
+    margin-bottom: 0;
+    margin-top: auto;
+  }
 }

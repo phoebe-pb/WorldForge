@@ -1,5 +1,6 @@
 import { BookOpen, ChevronRight, FileText, Link2, LockKeyhole, MessageCircle, Pencil, Users } from "lucide-react";
 
+import { AppTopBar } from "../components/AppTopBar";
 import { View, World } from "../types";
 
 const profileCoverClasses = ["world-cover-one", "world-cover-two", "world-cover-three"];
@@ -7,6 +8,7 @@ const profileCoverClasses = ["world-cover-one", "world-cover-two", "world-cover-
 type Props = {
   collaboratorCount: number;
   ownedWorldCount: number;
+  unreadNotificationCount: number;
   worlds: World[];
   onCreateWorld: () => void;
   onOpenWorld: (world: World) => void;
@@ -20,12 +22,14 @@ const activity = [
   { icon: Pencil, text: "You updated an entity", time: "2 days ago" },
 ];
 
-export function UserProfile({ collaboratorCount, ownedWorldCount, worlds, onCreateWorld, onOpenWorld, onSetActiveView }: Props) {
+export function UserProfile({ collaboratorCount, ownedWorldCount, unreadNotificationCount, worlds, onCreateWorld, onOpenWorld, onSetActiveView }: Props) {
   const contributions = Math.max(worlds.length * 8, worlds.length);
   const initial = "C";
 
   return (
-    <div className="profile-page">
+    <div className="profile-page-shell">
+      <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
+      <div className="profile-page">
       <aside className="profile-card">
         <div className="profile-cover" />
         <div className="profile-avatar">{initial}</div>
@@ -60,6 +64,7 @@ export function UserProfile({ collaboratorCount, ownedWorldCount, worlds, onCrea
           </div>
         </section>
       </main>
+      </div>
     </div>
   );
 }

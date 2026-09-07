@@ -24,6 +24,10 @@ from app.models import (
 
 
 DEFAULT_WORLD_NAME = "Wizarding World"
+DEFAULT_WORLD_SUMMARY = (
+    "Explore the characters, places, factions, artefacts, spells, and events "
+    "that shape the Wizarding World."
+)
 
 ENTITY_FIXTURES = [
     ("Harry Potter", "Character", "A Gryffindor student central to the conflict with Voldemort."),
@@ -40,6 +44,7 @@ ENTITY_FIXTURES = [
 
 RELATIONSHIP_FIXTURES = [
     ("Harry Potter", "Ron Weasley", "friend of", "Close friends since their first journey to Hogwarts."),
+    ("Ron Weasley", "Harry Potter", "friend of", "Ron and Harry share a mutual friendship."),
     ("Harry Potter", "Hermione Granger", "friend of", "Close friends and frequent collaborators."),
     ("Harry Potter", "Voldemort", "enemy of", "Their conflict drives the central story."),
     ("Harry Potter", "Gryffindor", "member of", "Sorted into Gryffindor house."),
@@ -142,14 +147,14 @@ def seed_wizarding_world(db: Session, owner_email: str, world_name: str = DEFAUL
     if not world:
         world = World(
             name=world_name,
-            summary="A repeatable Knowledge Graph demo world backed by database records.",
+            summary=DEFAULT_WORLD_SUMMARY,
             visibility=WorldVisibility.PUBLIC_VIEW.value,
             created_by_id=owner.id,
         )
         db.add(world)
         db.flush()
     else:
-        world.summary = "A repeatable Knowledge Graph demo world backed by database records."
+        world.summary = DEFAULT_WORLD_SUMMARY
         world.visibility = WorldVisibility.PUBLIC_VIEW.value
 
     membership = (
