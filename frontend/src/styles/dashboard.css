@@ -2,15 +2,24 @@
 .dashboard-page {
   background: #fff;
   min-height: 100vh;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .dashboard-topbar {
   align-items: center;
+  background: #fff;
   border-bottom: 1px solid #edf0ed;
   display: flex;
-  height: 56px;
+  grid-column: 1 / -1;
+  height: var(--app-topbar-height);
   justify-content: flex-end;
-  padding: 0 25px 0 28px;
+  min-width: 0;
+  padding: 0 var(--app-page-gutter-x);
+  position: sticky;
+  top: 0;
+  width: 100%;
+  z-index: 15;
 }
 
 .dashboard-user {
@@ -19,6 +28,7 @@
   gap: 10px;
   color: #2d3834;
   font-size: 16px;
+  margin-left: auto;
 }
 
 .dashboard-account {
@@ -100,14 +110,19 @@
 .dashboard-body {
   display: grid;
   gap: 36px;
-  grid-template-columns: minmax(0, 1fr) 244px;
-  padding: 28px 23px 32px 27px;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  padding: var(--app-page-gutter-top) var(--app-page-gutter-x) var(--app-page-gutter-bottom);
+}
+
+.dashboard-main {
+  --dashboard-card-grid: repeat(3, minmax(0, 1fr));
+  min-width: 0;
 }
 
 .dashboard-main h1 {
   color: #19231f;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 25px;
+  font-size: var(--app-page-title-size);
   font-weight: 700;
   margin: 0 0 28px;
 }
@@ -138,16 +153,18 @@
   border: 0;
   color: var(--green);
   display: flex;
+  flex: 0 0 auto;
   font-size: 14px;
   font-weight: 700;
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
+  white-space: nowrap;
 }
 
 .dashboard-worlds {
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  grid-template-columns: var(--dashboard-card-grid);
 }
 
 .dashboard-worlds-status {
@@ -192,8 +209,8 @@
 
 .dashboard-world-skeletons {
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .dashboard-world-skeletons span {
@@ -342,7 +359,7 @@
 .dashboard-actions {
   display: grid;
   gap: 18px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: var(--dashboard-card-grid);
 }
 
 .dashboard-action {
@@ -418,7 +435,12 @@
   color: inherit;
   display: grid;
   gap: 18px;
+  min-width: 0;
   padding: 42px 0 0;
+}
+
+.dashboard-right .dashboard-panel {
+  min-width: 0;
 }
 
 .dashboard-panel {
@@ -457,8 +479,40 @@
 .dashboard-panel-heading {
   align-items: center;
   display: flex;
+  gap: 10px;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 12px;
+}
+
+.dashboard-panel-heading h2 {
+  align-items: center;
+  display: flex;
+  font-size: 17px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashboard-panel-heading h2 svg {
+  color: #65716c;
+  flex: 0 0 auto;
+}
+
+.dashboard-panel-heading h2 span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-empty-notification {
+  border-top: 1px solid #edf0ed;
+  padding-top: 14px;
+}
+
+.dashboard-empty-notification p {
+  color: #4f5b55;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
 }
 
 .dashboard-notification {
@@ -500,4 +554,21 @@
 .dashboard-notification small {
   color: #8b938f;
   font-size: 12px;
+}
+
+@media (min-width: 1001px) {
+  .dashboard-body {
+    min-height: calc(100vh - var(--app-topbar-height));
+  }
+
+  .dashboard-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .get-started-section {
+    margin-bottom: 0;
+    margin-top: auto;
+  }
 }

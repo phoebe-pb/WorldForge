@@ -1,12 +1,15 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, Copy, Download, GitPullRequest, Globe2, Image as ImageIcon, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
 import { ForumPanel } from "../components/ForumPanel";
+import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
-import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph } from "../types";
+import { findReciprocalEdge } from "../components/knowledge-graph/relationshipVisuals";
+import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -38,7 +41,6 @@ type Props = {
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "settings";
 type WorkspaceMode = "viewer" | "editor" | "owner";
 type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
-type EntityDetailTab = "overview" | "relationships" | "history" | "resources";
 type ProposalFilter = "pending" | "approved" | "rejected" | "all";
 
 function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
@@ -80,6 +82,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const [relationshipMessage, setRelationshipMessage] = useState("");
   const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
+  const [selectedGraphEdge, setSelectedGraphEdge] = useState<GraphEdge | null>(null);
   const [worldGraph, setWorldGraph] = useState<WorldGraph | null>(null);
   const [proposals, setProposals] = useState<EntityProposal[]>([]);
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
@@ -111,6 +114,14 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     () => entities.find(entity => entity.id === selectedEntityId) ?? null,
     [entities, selectedEntityId],
   );
+  const selectedGraphEntity = useMemo(
+    () => selectedGraphNode ? entities.find(entity => entity.id === selectedGraphNode.id) ?? null : null,
+    [entities, selectedGraphNode],
+  );
+  const selectedGraphEntityType = useMemo(
+    () => selectedGraphEntity ? entityTypes.find(type => type.id === selectedGraphEntity.entity_type_id) : undefined,
+    [entityTypes, selectedGraphEntity],
+  );
   const selectedEntityType = useMemo(
     () => entityTypes.find(type => type.id === selectedEntityTypeId),
     [entityTypes, selectedEntityTypeId],
@@ -126,12 +137,6 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
   const canEditContent = mode === "editor" || mode === "owner";
   const canUseOwnerFeatures = mode === "owner";
   const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
-  const entityDetailLoadingCopy: Record<EntityDetailTab, string> = {
-    overview: "Loading overview...",
-    relationships: "Loading relationships...",
-    history: "Loading version history...",
-    resources: "Loading resources...",
-  };
   const availableModes: WorkspaceMode[] = world.role === "owner" || world.role === "co_owner"
     ? ["viewer", "editor", "owner"]
     : world.role === "editor"
@@ -141,8 +146,15 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     .map(name => entityTypes.find(type => type.type_kind === "predefined" && type.name === name))
     .filter((type): type is EntityType => Boolean(type));
 
-  const entityNames = useMemo(() => new Map(entities.map(entity => [entity.id, entity.name])), [entities]);
+  const entityNames = useMemo(() => new Map([
+    ...(worldGraph?.nodes ?? []).map(node => [node.id, node.name] as const),
+    ...entities.map(entity => [entity.id, entity.name] as const),
+  ]), [entities, worldGraph]);
   const entityTypeNames = useMemo(() => new Map(entityTypes.map(type => [type.id, type.name])), [entityTypes]);
+  const entityColors = useMemo(() => new Map(entities.map(entity => {
+    const entityType = entityTypes.find(type => type.id === entity.entity_type_id);
+    return [entity.id, getEntityTypeColor(entityType?.name ?? "", entityType?.color)];
+  })), [entities, entityTypes]);
   const filteredRelationships = useMemo(() => {
     const query = relationshipSearch.trim().toLowerCase();
     if (!query) return relationships;
@@ -187,9 +199,14 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
         if (!current) return null;
         return graph.nodes.find(node => node.id === current.id) ?? null;
       });
+      setSelectedGraphEdge(current => {
+        if (!current) return null;
+        return graph.edges.find(edge => edge.id === current.id) ?? null;
+      });
     } catch {
       setWorldGraph({ world_id: world.id, nodes: [], edges: [] });
       setSelectedGraphNode(null);
+      setSelectedGraphEdge(null);
     }
   }
 
@@ -230,6 +247,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     setShowRelationshipForm(false);
     setEditingRelationship(null);
     setSelectedGraphNode(null);
+    setSelectedGraphEdge(null);
     setWorldGraph(null);
     setProposals([]);
     setSelectedProposalId(null);
@@ -278,6 +296,11 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     entityDetailRequestRef.current = requestId;
     setEntityDetailLoading(true);
     setEntityDetailMessage("");
+    setEntityDetailRelationships([]);
+    setEntityVersions([]);
+    setEntityResources([]);
+    setPreviewResourceId(null);
+    replaceResourceUrls({});
     try {
       const [related, versions, resources] = await Promise.all([
         listEntityRelationships(api, entityId),
@@ -332,13 +355,48 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
     }
   }
 
-  function openEntityDetail(entity: Entity) {
+  function openEntityDetail(entity: Entity, detailTab: EntityDetailTab = "overview") {
     setSelectedEntityId(entity.id);
     setSelectedEntityTypeId(entity.entity_type_id);
     setEntityPanelMode("detail");
+    setEntityDetailTab(detailTab);
+    setPendingImage(null);
+    void loadEntityDetail(entity.id);
+  }
+
+  function selectGraphNode(node: GraphNode | null) {
+    setSelectedGraphNode(node);
+    if (!node) return;
+    const entity = entities.find(candidate => candidate.id === node.id);
+    if (!entity) return;
+    setSelectedEntityId(entity.id);
+    setSelectedEntityTypeId(entity.entity_type_id);
     setEntityDetailTab("overview");
     setPendingImage(null);
     void loadEntityDetail(entity.id);
+  }
+
+  function openSelectedGraphEntityEditor() {
+    if (!selectedGraphEntity) return;
+    setActiveTab("entities");
+    openEntityEditor(selectedGraphEntity);
+  }
+
+  async function duplicateSelectedGraphEntity() {
+    if (!selectedGraphEntity) return;
+    const duplicate = await onDuplicateEntity(selectedGraphEntity);
+    if (!duplicate) return;
+    await refreshWorldGraph();
+    setActiveTab("entities");
+    openEntityDetail(duplicate);
+  }
+
+  async function removeSelectedGraphEntity() {
+    if (!selectedGraphEntity) return;
+    const deleted = await onDeleteEntity(selectedGraphEntity);
+    if (!deleted) return;
+    setSelectedGraphNode(null);
+    await refreshWorldGraph();
   }
 
   function openEntityEditor(entity: Entity) {
@@ -834,7 +892,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
 
       <main className="world-tab-content">
         {activeTab === "overview" && (
-          <section>
+          <section className="world-overview-page">
             <div className="world-overview-heading">
               <div className="world-overview-heading-main">
                 <p className="world-overview-description">{world.description || "No world description has been added yet."}</p>
@@ -853,7 +911,9 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                       api={api}
                       data={worldGraph ?? undefined}
                       entityId={selectedGraphNode?.id}
-                      onNodeSelect={node => setSelectedGraphNode(node)}
+                      relationshipId={selectedGraphEdge?.id}
+                      onEdgeSelect={edge => setSelectedGraphEdge(edge)}
+                      onNodeSelect={selectGraphNode}
                       worldId={world.id}
                       variant="preview"
                     />
@@ -865,7 +925,7 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                         key={node.id}
                         type="button"
                         className={selectedGraphNode?.id === node.id ? "active" : ""}
-                        onClick={() => setSelectedGraphNode(node)}
+                        onClick={() => { selectGraphNode(node); setSelectedGraphEdge(null); }}
                       >
                         <span
                           className="world-graph-list-dot"
@@ -889,46 +949,62 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                 </div>
               </section>
 
-              <aside className={`world-entity-inspector${selectedGraphNode ? " open" : ""}`}>
-                {selectedGraphNode ? (
+              <aside className={`world-entity-inspector${selectedGraphNode || selectedGraphEdge ? " open" : ""}`}>
+                {selectedGraphEdge ? (
                   <>
                     <div className="world-entity-inspector-heading">
                       <div>
-                        <span>{selectedGraphNode.entity_type_name}</span>
-                        <h2>{selectedGraphNode.name}</h2>
+                        <span>Relationship</span>
+                        <h2>{selectedGraphEdge.label}</h2>
                       </div>
-                      <button type="button" onClick={() => setSelectedGraphNode(null)} aria-label="Close entity details"><X size={18}/></button>
+                      <button type="button" onClick={() => setSelectedGraphEdge(null)} aria-label="Close relationship details"><X size={18}/></button>
                     </div>
-                    <div className="world-entity-inspector-meta">
-                      <div className="world-entity-placeholder" aria-hidden="true"><BookOpen size={30}/></div>
-                      <dl>
-                        <div><dt>Type</dt><dd>{selectedGraphNode.entity_type_name}</dd></div>
-                        <div><dt>Status</dt><dd>Live</dd></div>
-                        <div><dt>Source</dt><dd>World data</dd></div>
-                        <div><dt>Connections</dt><dd>{(worldGraph?.edges ?? []).filter(edge => edge.source_entity_id === selectedGraphNode.id || edge.target_entity_id === selectedGraphNode.id).length}</dd></div>
-                      </dl>
-                    </div>
-                    <div className="world-entity-inspector-tabs" aria-label="Entity detail sections">
-                      <button className="active" type="button">Overview</button>
-                      <button type="button">Relationships</button>
-                      <button type="button">Version History</button>
-                      <button type="button">Notes</button>
-                    </div>
+                    <RelationshipThumbnail
+                      sourceName={entityNames.get(selectedGraphEdge.source_entity_id) ?? "Unknown source"}
+                      sourceColor={entityColors.get(selectedGraphEdge.source_entity_id) ?? "#64748b"}
+                      targetName={entityNames.get(selectedGraphEdge.target_entity_id) ?? "Unknown target"}
+                      targetColor={entityColors.get(selectedGraphEdge.target_entity_id) ?? "#64748b"}
+                      label={selectedGraphEdge.label}
+                      isReciprocal={Boolean(findReciprocalEdge(selectedGraphEdge, worldGraph?.edges ?? []))}
+                    />
+                    <dl className="relationship-meta world-graph-relationship-meta">
+                      <div><dt>Source</dt><dd>{entityNames.get(selectedGraphEdge.source_entity_id) ?? "Unknown source"}</dd></div>
+                      <div><dt>Target</dt><dd>{entityNames.get(selectedGraphEdge.target_entity_id) ?? "Unknown target"}</dd></div>
+                      <div><dt>Reciprocal</dt><dd>{findReciprocalEdge(selectedGraphEdge, worldGraph?.edges ?? []) ? "Yes · reverse edge detected" : "No"}</dd></div>
+                      <div><dt>Status</dt><dd>Live</dd></div>
+                    </dl>
                     <section className="world-entity-description">
                       <h3>Description</h3>
-                      <p>{selectedGraphNode.summary || "No description has been added yet."}</p>
+                      <p>{selectedGraphEdge.description || "No description has been added yet."}</p>
                     </section>
-                    {canEditContent && (
-                      <div className="world-entity-inspector-actions">
-                        <button type="button" disabled title="Available when entity editing is connected">Edit</button>
-                        <button type="button" disabled title="Available when entity editing is connected">Duplicate</button>
-                        <button type="button" disabled title="Available when entity editing is connected">Remove</button>
-                      </div>
-                    )}
                   </>
+                ) : selectedGraphNode && selectedGraphEntity ? (
+                  <EntityDetailCard
+                    activeTab={entityDetailTab}
+                    canEdit={canEditContent}
+                    entity={selectedGraphEntity}
+                    entityNames={entityNames}
+                    entityType={selectedGraphEntityType}
+                    isLoading={entityDetailLoading}
+                    isSubmitting={isSubmitting}
+                    message={entityDetailMessage}
+                    onClose={() => selectGraphNode(null)}
+                    onDownloadResource={resource => void downloadResource(resource)}
+                    onDuplicate={() => void duplicateSelectedGraphEntity()}
+                    onEdit={openSelectedGraphEntityEditor}
+                    onPreviewResource={setPreviewResourceId}
+                    onRemove={() => void removeSelectedGraphEntity()}
+                    onTabSelect={setEntityDetailTab}
+                    previewResource={previewResource}
+                    previewResourceId={previewResourceId}
+                    relationships={entityDetailRelationships}
+                    resources={entityResources}
+                    resourceUrls={resourceUrls}
+                    versions={entityVersions}
+                  />
                 ) : (
                   <div className="world-entity-inspector-empty">
-                    <Network size={30}/><h2>Select an entity</h2><p>Choose a graph node or list item to inspect its details.</p>
+                    <Network size={30}/><h2>Select an entity or relationship</h2><p>Choose a graph node, connection, or list item to inspect its details.</p>
                   </div>
                 )}
               </aside>
@@ -1012,46 +1088,29 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
               )}
 
               {entityPanelMode === "detail" && selectedEntity && <aside className="entity-detail-panel">
-                <div className="entity-detail-heading">
-                  <div><span>{selectedEntityType?.name ?? "Entity"}</span><h3>{selectedEntity.name}</h3></div>
-                  <button type="button" onClick={closeEntityPanel} aria-label="Close entity details"><X size={18}/></button>
-                </div>
-                <div className="entity-detail-profile">
-                  <div className="entity-profile-image">
-                    {profileResource && resourceUrls[profileResource.id] ? <img src={resourceUrls[profileResource.id]} alt={`${selectedEntity.name} profile`} /> : <ImageIcon size={30}/>}
-                  </div>
-                  <dl>
-                    <div><dt>Type</dt><dd><i style={{ backgroundColor: selectedEntityType?.color }}/>{selectedEntityType?.name ?? "Unknown"}</dd></div>
-                    <div><dt>Status</dt><dd><span className="entity-status-pill">Live</span></dd></div>
-                    <div><dt>Created by</dt><dd>{selectedEntity.created_by_name || "Unknown"}</dd></div>
-                    <div><dt>Updated</dt><dd>{formatEntityDate(selectedEntity.updated_at)}</dd></div>
-                  </dl>
-                </div>
-                <div className="entity-detail-tabs" role="tablist" aria-label="Entity information sections">
-                  {([['overview', 'Overview'], ['relationships', 'Relationships'], ['history', 'Version History'], ['resources', 'Resource']] as [EntityDetailTab, string][]).map(([id, label]) => <button key={id} type="button" className={entityDetailTab === id ? "active" : ""} onClick={() => setEntityDetailTab(id)}>{label}{id === "resources" && entityResources.length ? ` (${entityResources.length})` : ""}</button>)}
-                </div>
-                <div className="entity-detail-content">
-                  {entityDetailLoading && <section className="entity-detail-loading" role="status">
-                    <h4>{entityDetailLoadingCopy[entityDetailTab]}</h4>
-                    <p>Fetching the latest entity information.</p>
-                  </section>}
-                  {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
-                  {!entityDetailLoading && entityDetailTab === "overview" && <section>
-                    <h4>Summary</h4><p>{selectedEntity.summary || "No summary has been added yet."}</p>
-                    {Object.keys(selectedEntity.attributes).length > 0 && <dl className="entity-attribute-list">{Object.entries(selectedEntity.attributes).map(([key, value]) => <div key={key}><dt>{selectedEntityType?.field_schema[key]?.display_name ?? key.replace(/_/g, " ")}</dt><dd>{String(value)}</dd></div>)}</dl>}
-                  </section>}
-                  {!entityDetailLoading && entityDetailTab === "relationships" && <section className="entity-detail-list"><h4>Existing relationships</h4>{entityDetailRelationships.length ? entityDetailRelationships.map(relationship => {
-                    const isSource = relationship.source_entity_id === selectedEntity.id;
-                    return <article key={relationship.id}><strong>{relationship.label}</strong><span>{isSource ? "to" : "from"} {entityNames.get(isSource ? relationship.target_entity_id : relationship.source_entity_id) ?? "Unknown entity"}</span>{relationship.description && <p>{relationship.description}</p>}</article>;
-                  }) : <p>No relationships connect to this entity yet.</p>}</section>}
-                  {!entityDetailLoading && entityDetailTab === "history" && <section className="entity-detail-list"><h4>Version history</h4>{entityVersions.length ? entityVersions.map(version => <article key={version.id}><strong>Version {version.version_no} · {version.action_type}</strong><span>{formatRelationshipDate(version.saved_at)} by {version.saved_by_name}</span><p>{String(version.snapshot.summary || "No summary in this version.")}</p></article>) : <p>No saved versions are available.</p>}</section>}
-                  {!entityDetailLoading && entityDetailTab === "resources" && <section className="entity-resource-bank">
-                    <h4>Image resources</h4>
-                    {previewResource && resourceUrls[previewResource.id] && <div className="entity-resource-preview"><img src={resourceUrls[previewResource.id]} alt={previewResource.title || previewResource.original_filename || "Entity resource"}/><div><strong>{previewResource.title || previewResource.original_filename}</strong><button type="button" onClick={() => void downloadResource(previewResource)}><Download size={15}/>Download</button></div></div>}
-                    {entityResources.length ? <div className="entity-resource-grid">{entityResources.map(resource => <div key={resource.id} className={previewResourceId === resource.id ? "active" : ""}><button type="button" onClick={() => setPreviewResourceId(resource.id)}>{resourceUrls[resource.id] ? <img src={resourceUrls[resource.id]} alt={resource.title || resource.original_filename || "Entity resource"}/> : <ImageIcon size={23}/>}<span>{resource.title || resource.original_filename || "Image"}</span></button><button type="button" className="resource-download" onClick={() => void downloadResource(resource)} aria-label={`Download ${resource.title || resource.original_filename || "image"}`}><Download size={14}/></button></div>)}</div> : <p>No images have been uploaded for this entity yet. Add one while editing the entity.</p>}
-                  </section>}
-                </div>
-                {canEditContent && <div className="entity-detail-actions"><button type="button" disabled={isSubmitting} onClick={() => openEntityEditor(selectedEntity)}>Edit</button><button type="button" disabled={isSubmitting} onClick={() => void duplicateSelectedEntity()}><Copy size={15}/>Duplicate</button><button type="button" className="danger" disabled={isSubmitting} onClick={() => void removeSelectedEntity()}>Remove</button></div>}
+                <EntityDetailCard
+                  activeTab={entityDetailTab}
+                  canEdit={canEditContent}
+                  entity={selectedEntity}
+                  entityNames={entityNames}
+                  entityType={selectedEntityType}
+                  isLoading={entityDetailLoading}
+                  isSubmitting={isSubmitting}
+                  message={entityDetailMessage}
+                  onClose={closeEntityPanel}
+                  onDownloadResource={resource => void downloadResource(resource)}
+                  onDuplicate={() => void duplicateSelectedEntity()}
+                  onEdit={() => openEntityEditor(selectedEntity)}
+                  onPreviewResource={setPreviewResourceId}
+                  onRemove={() => void removeSelectedEntity()}
+                  onTabSelect={setEntityDetailTab}
+                  previewResource={previewResource}
+                  previewResourceId={previewResourceId}
+                  relationships={entityDetailRelationships}
+                  resources={entityResources}
+                  resourceUrls={resourceUrls}
+                  versions={entityVersions}
+                />
               </aside>}
 
               {(entityPanelMode === "create" || entityPanelMode === "edit") && <aside className="entity-editor-panel">
@@ -1131,13 +1190,13 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   <div className="relationship-table-head"><span>Source Entity</span><span>Relationship Label</span><span>Target Entity</span><span>Updated</span></div>
                   {isRelationshipLoading && !relationships.length ? <div className="world-empty-state"><Network size={30}/><h3>Loading relationships...</h3></div> : filteredRelationships.length ? filteredRelationships.map(relationship => (
                     <button key={relationship.id} type="button" className={`relationship-table-row${selectedRelationship?.id === relationship.id ? " active" : ""}`} onClick={() => setSelectedRelationship(relationship)}>
-                      <span>{entityNames.get(relationship.source_entity_id) ?? "Unknown entity"}</span><strong>{relationship.label}</strong><span>{entityNames.get(relationship.target_entity_id) ?? "Unknown entity"}</span><time>{formatRelationshipDate(relationship.updated_at)}</time>
+                      <span>{entityNames.get(relationship.source_entity_id) ?? "Unknown entity"}</span><strong>{relationship.label}</strong><span>{entityNames.get(relationship.target_entity_id) ?? "Unknown entity"}</span><time>{formatEntityDate(relationship.updated_at)}</time>
                     </button>
                   )) : <div className="world-empty-state"><Network size={30}/><h3>No relationships found</h3><p>{relationshipSearch ? "Try a different search." : "Create the first relationship between two entities."}</p></div>}
                 </div>
               </div>
 
-              <aside className={`relationship-inspector${showRelationshipForm ? " relationship-editor-panel" : ""}`}>
+              <aside className={`relationship-inspector${selectedRelationship && !showRelationshipForm ? " relationship-inspector--content" : ""}${showRelationshipForm ? " relationship-editor-panel" : ""}`}>
                 {showRelationshipForm && canEditContent ? <>
                   <div className="relationship-inspector-heading">
                     <div><span>{editingRelationship ? "Edit relationship" : "Create relationship"}</span><h2>{editingRelationship ? "Update this connection" : "Connect two entities"}</h2></div>
@@ -1153,20 +1212,26 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
                   </form>
                 </> : selectedRelationship ? <>
                   <div className="relationship-inspector-heading"><div><span>Relationship</span><h2>{entityNames.get(selectedRelationship.source_entity_id)} <ArrowRight size={20}/> {entityNames.get(selectedRelationship.target_entity_id)}</h2></div><button type="button" aria-label="Close relationship details" onClick={() => setSelectedRelationship(null)}><X size={18}/></button></div>
-                  <div className="relationship-edge-summary" aria-label={`${entityNames.get(selectedRelationship.source_entity_id)} ${selectedRelationship.label} ${entityNames.get(selectedRelationship.target_entity_id)}`}>
-                    <strong>{entityNames.get(selectedRelationship.source_entity_id) ?? "Unknown source"}</strong>
-                    <div><span>{selectedRelationship.label}</span><i><ArrowRight size={28}/></i></div>
-                    <strong>{entityNames.get(selectedRelationship.target_entity_id) ?? "Unknown target"}</strong>
+                  <div className="relationship-inspector-body">
+                    <RelationshipThumbnail
+                      sourceName={entityNames.get(selectedRelationship.source_entity_id) ?? "Unknown source"}
+                      sourceColor={entityColors.get(selectedRelationship.source_entity_id) ?? "#64748b"}
+                      targetName={entityNames.get(selectedRelationship.target_entity_id) ?? "Unknown target"}
+                      targetColor={entityColors.get(selectedRelationship.target_entity_id) ?? "#64748b"}
+                      label={selectedRelationship.label}
+                      isReciprocal={Boolean(findReciprocalEdge(selectedRelationship, relationships))}
+                    />
+                    <dl className="relationship-meta">
+                      <div><dt>Direction</dt><dd>Source → Target</dd></div>
+                      <div><dt>Label</dt><dd>{selectedRelationship.label}</dd></div>
+                      <div><dt>Reciprocal</dt><dd>{findReciprocalEdge(selectedRelationship, relationships) ? "Yes · reverse edge detected" : "No"}</dd></div>
+                      <div><dt>Created</dt><dd>{formatRelationshipDate(selectedRelationship.created_at)}</dd></div>
+                      <div><dt>Updated</dt><dd>{formatRelationshipDate(selectedRelationship.updated_at)}</dd></div>
+                      <div><dt>Version</dt><dd>{selectedRelationship.current_version}</dd></div>
+                    </dl>
+                    <div className="relationship-inspector-tabs"><button type="button" className="active">Overview</button><button type="button">Version History</button></div>
+                    <section className="relationship-description"><h3>Description</h3><p>{selectedRelationship.description || "No description has been added yet."}</p></section>
                   </div>
-                  <dl className="relationship-meta">
-                    <div><dt>Direction</dt><dd>Source → Target</dd></div>
-                    <div><dt>Relationship Label</dt><dd>{selectedRelationship.label}</dd></div>
-                    <div><dt>Created</dt><dd>{formatRelationshipDate(selectedRelationship.created_at)}</dd></div>
-                    <div><dt>Updated</dt><dd>{formatRelationshipDate(selectedRelationship.updated_at)}</dd></div>
-                    <div><dt>Version</dt><dd>{selectedRelationship.current_version}</dd></div>
-                  </dl>
-                  <div className="relationship-inspector-tabs"><button type="button" className="active">Overview</button><button type="button">Version History</button></div>
-                  <section className="relationship-description"><h3>Description</h3><p>{selectedRelationship.description || "No description has been added yet."}</p></section>
                   {canEditContent && <div className="relationship-actions"><button type="button" onClick={() => { setEditingRelationship(selectedRelationship); setShowRelationshipForm(true); setRelationshipMessage(""); }}>Edit</button><button type="button" onClick={() => void handleDuplicateRelationship()}>Duplicate</button><button type="button" className="danger" onClick={() => void handleRemoveRelationship()}>Remove</button></div>}
                 </> : <div className="world-entity-inspector-empty"><Network size={30}/><h2>Select a relationship</h2><p>Choose a relationship from the list to inspect its details.</p></div>}
               </aside>

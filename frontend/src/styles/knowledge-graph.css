@@ -19,7 +19,12 @@
   padding: 5px 9px;
 }
 
-.workspace > .knowledge-graph-panel {
+.knowledge-graph-page {
+  background: #fff;
+  min-height: 100vh;
+}
+
+.knowledge-graph-page > .knowledge-graph-panel {
   margin: 0 28px 28px;
 }
 

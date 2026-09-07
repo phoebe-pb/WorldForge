@@ -25,7 +25,7 @@ The API enforces these MVP rules:
 ### Directed-edge behaviour
 
 - `A → B` and `B → A` remain two directed relationship records, even when both use the same label.
-- Matching opposite relationships with the same label must render as one bidirectional visual edge without merging or changing the two underlying records. This visual merge is not implemented yet.
+- Matching opposite relationships with the same label render as two independently selectable curved edges without merging or changing the two underlying records.
 
 ### Visual encoding
 
@@ -111,7 +111,7 @@ The API enforces these MVP rules:
 - [x] Given a real world has entities and relationships, when I open Knowledge Graph in API mode, then its API data is the rendered source and request errors are shown rather than replaced with mock data.
 - [x] Given an edge is visible, then its user-defined label is visible.
 - [x] Given a directed relationship is visible, then an arrowhead identifies its target.
-- [ ] Given matching opposite relationships have the same label, then they render as one visual edge with arrowheads at both ends while remaining two stored records.
+- [x] Given matching opposite relationships have the same label, then they render as two independently selectable curved edges with their own arrowheads while remaining two stored records.
 - [x] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
 - [x] Given nodes belong to different entity types, then their shape remains consistent in the current visual grammar.
 - [x] Given an editable world has at least two entities but no relationships, then the integrated UI explains how to create the first edge.
