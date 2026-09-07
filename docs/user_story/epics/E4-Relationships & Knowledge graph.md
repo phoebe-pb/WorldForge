@@ -1,129 +1,182 @@
 # E4 — Relationships & Knowledge Graph
- 
-Entities on their own are a list. What makes a world a world is how its entities
-connect: who rules where, which faction opposes which, where an event took place.
-This epic covers recording those connections and exploring them as a graph.
- 
+
+Entities become a world when their connections can be recorded and explored. This epic covers directed relationships between entities and an interactive world-level graph.
+
+## Confirmed scope decision (23/08)
+
+A relationship is a directed edge with this shape:
+
+```text
+source entity → user-defined label → target entity
+                              └── optional description
+```
+
+Relationship labels are entered when the edge is created. A world does **not** maintain a predefined list of relationship types, and the MVP does not need a `RelationshipType` table. This decision replaces the earlier 12/08 interpretation that owners would define relationship types before contributors could use them.
+
+The API enforces these MVP rules:
+
+- Source, target, and relationship must belong to the same world.
+- An entity cannot connect to itself.
+- An active edge with the same source, target, and case-insensitive label cannot be created twice.
+- Direction matters: `A → friend of → B` does not automatically create `B → friend of → A`.
+- Owners and co-owners can directly create, edit, and remove canonical relationships. Editor changes must use the proposal workflow.
+- Removing an edge soft-deletes it and records a relationship version, leaving both entities untouched.
+
+### Directed-edge behaviour
+
+- `A → B` and `B → A` remain two directed relationship records, even when both use the same label.
+- Matching opposite relationships with the same label render as two separate curved edges, each showing its own direction and retaining its underlying record.
+
+### Visual encoding
+
+- Node colour represents entity type. Predefined types use system colours; custom-type colour remains provisional visual metadata.
+- Node shape remains consistent across entity types unless later usability testing supports another encoding.
+- Edge text displays the user-defined relationship label.
+- Arrowheads display relationship direction.
+- The current graph implements type-based colours, consistent shapes, edge labels, and arrowheads. Custom colour selection and persistence are also implemented.
+
 ---
- 
-## US-E4-01 — Define the relationship types a world uses
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — "Pre-defined is easier to manage"
- 
-**As a** world owner
-**I want** to set which kinds of relationship exist in my world, such as rules, belongs to, or allied with
-**so that** contributors connect entities consistently.
- 
-### Acceptance criteria
-- [ ] Given I own the world, when I open its relationship types, then I see the ones the world already has.
-- [ ] Given I own the world, when I add a relationship type with a name, then contributors can use it when linking entities.
-- [ ] Given a relationship type name is already used in this world, when I add it, then it is rejected and I am told the name is taken.
-- [ ] Given I rename a relationship type, when I save, then existing links using it show the new name.
-### Requires clarification
-- Whether a new world arrives with a default set of relationship types, and what they are.
-- How far "pre-defined" goes. The client said relationships are pre-defined and follow the entity type hierarchy, which could mean the allowed relationships are derived from that hierarchy rather than listed separately. The team's current position going into the 21/08 meeting is that a relationship is a source, a target and a relationship name chosen from the world's list.
----
- 
-## US-E4-02 — Link one entity to another
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — knowledge graph manages connections between world entities
- 
+
+## US-E4-01 — Link one entity to another
+
+**Priority:** Must | **Iteration:** 1 | **Source:** final scope 23/08 — user-defined relationship label
+**Status:** Done
+
 **As a** world contributor
-**I want** to link an entity to another one using one of the world's relationship types
-**so that** the connections in the setting are recorded.
- 
+
+**I want** to connect two entities with my own relationship label
+
+**so that** the connection uses language appropriate to this world.
+
 ### Acceptance criteria
-- [ ] Given I open an entity, when I add a relationship, then I choose the other entity and one of the world's relationship types, and the link is saved.
-- [ ] Given I am choosing the other entity, when I search for it by name, then I can pick it from the results without leaving the form.
-- [ ] Given I add a relationship without choosing a type or a target, when I confirm, then it is not created and I am told what is missing.
-- [ ] Given a link already exists between the same two entities with the same type, when I add it again, then it is rejected and I am told the link already exists.
-### Requires clarification
-- Whether a relationship carries its own description as well as a type, for cases where the label alone does not capture the connection.
+
+- [x] Given I own the world, when I choose a source, target, label, and optional description in the frontend, then the relationship is saved and the graph refetches.
+- [x] Given I am an editor, when I submit a relationship change, then it creates a proposal instead of directly changing canonical data.
+- [x] Given the source or target belongs to another world, when I submit, then the relationship is rejected.
+- [x] Given source and target are the same entity, when I submit, then the relationship is rejected.
+- [x] Given an active relationship has the same source, target, and label, when I submit it again, then it is rejected as a duplicate.
+- [x] Given I omit a source, target, or label in the UI, when I submit, then browser/API validation identifies the missing value.
+
 ---
- 
-## US-E4-03 — See an entity's relationships
- 
+
+## US-E4-02 — See an entity's relationships
+
 **Priority:** Must | **Iteration:** 1 | **Source:** inferred
- 
+**Status:** Partial — graph selection shows a count; full connections are available in the Entities tab and API.
+
 **As a** world contributor
-**I want** to see all the connections an entity has when I open it
-**so that** I understand its place in the world without opening the graph.
- 
+
+**I want** to see an entity's incoming and outgoing connections
+
+**so that** I understand its place in the world.
+
 ### Acceptance criteria
-- [ ] Given an entity has relationships, when I open it, then they are listed with the relationship type and the entity at the other end.
-- [ ] Given an entity has no relationships, when I open it, then I am told so and shown how to add one.
-- [ ] Given I select the entity at the other end of a relationship, when it opens, then I am on that entity's page.
-### Requires clarification
-- Whether relationships read the same from both ends. If A rules B, B's page shows the same link from the other direction, and it may need different wording to make sense.
+
+- [ ] Given an entity has relationships, when I select its graph node, then its connections show the label, direction, and entity at the other end.
+- [x] Given an entity has no relationships, when I select it, then the details panel shows a zero connection count.
+- [x] Given an API client requests `/api/relationships/entity/{entity_id}`, then all active incoming and outgoing edges are returned.
+
 ---
- 
-## US-E4-04 — Edit or remove a relationship
- 
+
+## US-E4-03 — Edit or remove a relationship
+
 **Priority:** Should | **Iteration:** 1 | **Source:** inferred
- 
+**Status:** Done — editor changes reach the graph after E7 approval; owners/co-owners change edges directly.
+
 **As a** world contributor
-**I want** to change or remove a relationship
-**so that** the connections stay accurate as the setting changes.
- 
+
+**I want** to correct or remove a relationship
+
+**so that** the graph stays accurate as the world changes.
+
 ### Acceptance criteria
-- [ ] Given a relationship exists, when I change its type, then the change is shown on both entities involved.
-- [ ] Given a relationship exists, when I remove it, then it no longer appears on either entity or in the graph, and both entities themselves are unaffected.
+
+- [x] Given I can edit the world, when I change an edge label or description, then the graph reloads with the updated relationship.
+- [x] Given my update would duplicate another active edge, when I save it, then it is rejected.
+- [x] Given I remove an edge in the frontend, when the graph reloads, then the edge is absent and both endpoint entities remain.
+- [x] Given a relationship is created, updated, or removed, then a `RelationshipVersion` snapshot is recorded.
+
 ---
- 
-## US-E4-05 — View the world as a graph
- 
+
+## US-E4-04 — View the world as a graph
+
 **Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — demo: open the relationship graph
- 
+**Status:** Partial — directed and reciprocal edges render; labels require hover, selection or the display setting.
+
 **As a** world contributor
-**I want** to see my world's entities and their relationships drawn as a graph
-**so that** I can take in the shape of the setting at a glance.
- 
+
+**I want** to see my world's entities and relationships drawn as a graph
+
+**so that** I can understand the setting at a glance.
+
 ### Acceptance criteria
-- [ ] Given a world has entities and relationships, when I open the graph, then each entity is shown as a node and each relationship as a link between nodes.
-- [ ] Given the graph is open, when I look at a link, then I can tell which relationship type it represents.
-- [ ] Given a world has no relationships yet, when I open the graph, then I am told so and shown how to add one.
-### Requires clarification
-- How the graph should behave once a world holds hundreds of entities. Showing everything at once stops being readable, so it may need to open on a chosen entity and expand outward instead.
+
+- [x] Given I run the repeatable fixture and select Wizarding World, then its database entities and directed relationships are rendered.
+- [x] Given a real world has entities and relationships, when I open Knowledge Graph in API mode, then its API data is the rendered source and request errors are shown rather than replaced with mock data.
+- [ ] Given an edge is visible, then its user-defined label is visible.
+- [x] Given a directed relationship is visible, then an arrowhead identifies its target.
+- [x] Given matching opposite relationships have the same label, then they render as two separate curved edges with their own arrowheads, while remaining two stored records.
+- [x] Given nodes belong to different entity types, then entity-type colours visually distinguish them.
+- [x] Given nodes belong to different entity types, then their shape remains consistent in the current visual grammar.
+- [x] Given an editable world has at least two entities but no relationships, then the integrated UI explains how to create the first edge.
+- [x] Given the supplied graph data has no entities, then the reusable panel shows an empty state.
+
 ---
- 
-## US-E4-06 — Explore the graph by following connections
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — demo: explore by following the connections
- 
+
+## US-E4-05 — Explore the graph
+
+**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — explore by following connections
+**Status:** Partial — navigation works; graph selection lacks connection lists and edge-detail inspection.
+
 **As a** world contributor
-**I want** to move around the graph and open the entities I find
-**so that** I can discover how parts of the world connect.
- 
+
+**I want** to move around the graph and inspect what I find
+
+**so that** I can follow connections without reading a flat list.
+
 ### Acceptance criteria
-- [ ] Given the graph is open, when I pan and zoom, then I can reach any part of it.
-- [ ] Given I select a node, when it responds, then I can see that entity's name and type without leaving the graph.
-- [ ] Given I have selected a node, when I choose to open it, then I am taken to that entity's page.
+
+- [x] Given the graph is open, when I pan, zoom, drag nodes, or fit the layout, then the graph responds interactively.
+- [ ] Given I select a node, then I see its name, entity type, summary, and connections.
+- [ ] Given I select an edge, then I see its source, target, label, and description.
+
 ---
- 
-## US-E4-07 — Filter the graph
- 
+
+## US-E4-06 — Filter the graph
+
 **Priority:** Should | **Iteration:** 1 | **Source:** inferred
- 
+**Status:** Not started — the type legend and display controls do not filter nodes or relationship labels.
+
 **As a** world contributor
-**I want** to narrow the graph to certain entity types or relationship types
-**so that** I can look at one layer of the world at a time.
- 
+
+**I want** to narrow the graph by entity type or relationship label
+
+**so that** I can focus on one part of the world.
+
 ### Acceptance criteria
-- [ ] Given the graph is open, when I filter to one or more entity types, then only entities of those types are shown.
-- [ ] Given a filter is applied, when relationships connect to a hidden entity, then those relationships are hidden too.
-- [ ] Given a filter is applied, when I clear it, then the full graph returns.
+
+- [ ] Given I choose an entity type, then only nodes of that type and edges between visible nodes are shown.
+- [ ] Given I choose a relationship label, then only edges with that label are shown.
+- [ ] Given I select the all option, then the full graph returns.
+
 ---
- 
-## US-E4-08 — Arrange the graph
- 
-**Priority:** Could | **Iteration:** 1 | **Source:** inferred
- 
+
+## US-E4-07 — Save a graph arrangement
+
+**Priority:** Could | **Iteration:** Later | **Source:** inferred
+**Status:** Not started — node positions are not persisted.
+
 **As a** world contributor
-**I want** to move nodes around and keep the arrangement
-**so that** the graph reflects how I think about the world.
- 
-### Acceptance criteria *(provisional)*
-- [ ] Given the graph is open, when I move a node, then it stays where I put it.
-- [ ] Given I have arranged the graph, when I return to it later, then the arrangement is as I left it.
+
+**I want** node positions to persist
+
+**so that** the arrangement reflects how I think about the world.
+
+### Acceptance criteria *(not implemented)*
+
+- [ ] Given I move a node, when I return later, then its position is restored.
+
 ### Requires clarification
-- Whether a saved arrangement belongs to the person who made it or to the world. If it belongs to the world, one contributor rearranging the graph changes it for everyone.
+
+- Whether positions belong to each user or are shared by everyone in the world.
+- How the graph should progressively load or cluster once a world contains hundreds of entities.

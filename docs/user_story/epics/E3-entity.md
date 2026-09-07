@@ -1,173 +1,253 @@
 # E3 — Entities
- 
-Everything a world contains is an entity: a character, a location, a faction, an
-event. Every entity belongs to a type, and a world's types are what decide which
-kinds of thing that world can hold.
- 
+
+Everything a world contains is an entity: a character, location, faction, item, event, or a setting-specific category. Every entity belongs to one flat entity type.
+
+## Confirmed scope decisions (21/08)
+
+- Entity types are flat. There is no required parent-child hierarchy or nested type tree.
+- Predefined entity types can provide richer, system-defined fields appropriate to that type.
+- A custom entity type remains deliberately limited: entities of that type use the core name and description fields only.
+- Owners/co-owners can permanently delete an entity after confirmation. Editor deletion requests require approval, then hide the entity and its relationships while retaining history. No restore action is currently implemented.
+
+## Provisional visual metadata interpretation
+
+The team discussed using colour, rather than different node shapes, to distinguish entity types in the Knowledge Graph. The working interpretation is that colour is display metadata, not part of a custom entity's content schema. This preserves the client decision that custom entities have name and description only.
+
+- Predefined entity types use system-defined display colours.
+- A custom entity type now allows its owner to choose a display colour.
+- Colour changes graph presentation only; it does not create fields, hierarchy, or semantic rules.
+- Colour persistence and graph rendering are implemented; this does not establish client approval of the provisional scope.
+
 ---
- 
+
 ## US-E3-01 — A new world comes with default entity types
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — types are predefined, and the owner can manage them
- 
+
+**Priority:** Must | **Iteration:** 1 | **Source:** latest client demo — default types confirmed by the team
+**Status:** Done
+
 **As a** world owner
-**I want** my new world to already have a sensible set of entity types, each with the attributes that kind of thing usually needs
-**so that** I can start writing content immediately.
- 
+
+**I want** a new world to include sensible predefined entity types
+
+**so that** I can start creating structured world content immediately.
+
 ### Acceptance criteria
-- [ ] Given I have just created a world, when I open it, then it already contains a default set of entity types.
-- [ ] Given I create an entity under a default type, when the form opens, then it already offers the attributes that type comes with.
-- [ ] Given a world has its default types, when I open one, then I can rename it and change its attributes as if I had added it myself.
-### Requires clarification
-- Which types make up the default set, and which attributes each one carries. Proposed: Character (summary, status, species, age, role), Location (summary, type, region), Faction (summary, leader, headquarters), Event (summary, date), Item (summary, owner). Flat, with no parent-child nesting between them.
+
+- [x] Given I create a world, when its workspace is initialised, then it includes Character, Location, Faction, and Organisation types.
+- [x] Given I create an entity under a predefined type, when the form opens, then it offers the richer system-defined fields for that type.
+- [x] Given I view the world's entity types, then they are presented as a flat list with no parent-child nesting.
+
 ---
- 
-## US-E3-02 — Add an entity type
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — "owner of repo decides layers of entities"
- 
+
+## US-E3-02 — Add a custom entity type
+
+**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 and clarification 21/08
+**Status:** Done — custom colour is persisted; its scope remains provisional above.
+
 **As a** world owner
-**I want** to add a new entity type to my world, optionally under an existing one
-**so that** the world's categories fit the setting I am building.
- 
+
+**I want** to add a flat custom entity type
+
+**so that** the world's categories fit the setting without introducing custom schema complexity.
+
 ### Acceptance criteria
-- [ ] Given I own the world, when I add a type with a name, then it appears in that world's list of types and entities can be created under it.
-- [ ] Given I add a type without a name, when I confirm, then it is not created and I am told a name is required.
-- [ ] Given I give the type a name already used in this world, when I confirm, then it is rejected and I am told the name is taken.
-- [ ] Given I choose an existing type as the parent, when I add the new type, then it is shown nested under that parent.
+
+- [x] Given I own the world, when I add a type with a unique name, then it appears in the world's flat type list.
+- [x] Given I add a custom type, when contributors create entities under it, then those entities use name and description only.
+- [x] Given I add a type without a name, when I confirm, then it is rejected and I am told a name is required.
+- [x] Given the name is already used in the world, when I confirm, then the type is rejected with a clear duplicate-name message.
+- [x] Given custom type colour is approved as visual metadata, when I choose a colour, then it is used for that type's graph nodes without changing its content fields.
+
+### Out of scope
+
+- Parent entity types or nested type trees.
+- User-authored fields or arbitrary attribute schemas for custom entity types.
+
 ---
- 
+
 ## US-E3-03 — Rename an entity type
- 
-**Priority:** Should | **Iteration:** 1 | **Source:** client 12/08 — the owner can manage the predefined types
- 
+
+**Priority:** Should | **Iteration:** 1 | **Source:** client 12/08 — the owner can manage entity types
+**Status:** Not started — no type-renaming endpoint or UI.
+
 **As a** world owner
+
 **I want** to rename an entity type
+
 **so that** the categories match the language of my setting.
- 
+
 ### Acceptance criteria
-- [ ] Given a type exists, when I rename it, then the new name is shown everywhere that type appears, and its entities are unaffected.
-- [ ] Given I rename it to a name already used in this world, when I confirm, then it is rejected and I am told the name is taken.
+
+- [ ] Given a type exists, when I rename it, then its new name is shown everywhere and its entities are unaffected.
+- [ ] Given the new name is already used in the world, when I confirm, then the rename is rejected.
+
 ### Out of scope
-- Deleting an entity type. A type may hold a large amount of work, so for this semester types can be added and renamed but not removed.
+
+- Deleting an entity type. A type may contain substantial work, so types can be added and renamed but not removed in the current scope.
+
 ---
- 
-## US-E3-04 — Add attributes to an entity type
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** inferred
- 
-**As a** world owner
-**I want** to add attributes to an entity type, such as allegiance for a character
-**so that** every entity of that type captures the same kinds of detail.
- 
+
+## US-E3-04 — Use fields supplied by a predefined entity type
+
+**Priority:** Must | **Iteration:** 1 | **Source:** client clarification 21/08
+**Status:** Done
+
+**As a** world contributor
+
+**I want** predefined entity types to provide relevant structured fields
+
+**so that** common worldbuilding details can be recorded consistently.
+
 ### Acceptance criteria
-- [ ] Given I own the world, when I add an attribute to a type with a name, then that attribute appears on every entity of that type as an empty field.
-- [ ] Given I add an attribute without a name, when I confirm, then it is not created and I am told a name is required.
-- [ ] Given the type already has an attribute with that name, when I confirm, then it is rejected and I am told the name is taken.
+
+- [x] Given I create or edit an entity under a predefined type, then I see that type's system-defined fields.
+- [x] Given a predefined field is optional, when I leave it blank, then the entity can still be saved.
+- [x] Given the predefined field schema changes, then existing entity values are preserved wherever the field still exists.
+
 ### Out of scope
-- Attribute data types and validation. Every attribute accepts free text this semester.
-- Predefined value sets, where an attribute is chosen from a fixed list rather than typed freely.
-- Filtering or sorting entities by attribute value.
+
+- Owners adding, renaming, or removing arbitrary fields.
+- Custom entity types defining their own attribute schemas.
+
 ---
- 
-## US-E3-05 — Rename or remove an attribute
- 
-**Priority:** Should | **Iteration:** 1 | **Source:** inferred
- 
-**As a** world owner
-**I want** to rename or remove an attribute on a type
-**so that** I can fix the structure as the setting develops.
- 
-### Acceptance criteria *(provisional)*
-- [ ] Given a type has an attribute, when I rename it, then the new name is shown on every entity of that type and the values already recorded are unaffected.
-- [ ] Given entities hold values against an attribute, when I remove it, then I am told how many entities are affected before anything is removed.
-- [ ] Given I confirm the removal, when it completes, then the attribute no longer appears on any entity of that type.
-### Requires clarification
-- What happens to values already recorded against a removed attribute. The criteria above warn first and then discard them. The alternative is to keep the values hidden so the attribute can be restored, which is safer but leaves orphaned data.
+
+## US-E3-05 — Describe a custom entity
+
+**Priority:** Must | **Iteration:** 1 | **Source:** client clarification 21/08 — custom type uses name and description only
+**Status:** Done
+
+**As a** world contributor
+
+**I want** to give a custom entity a name and description
+
+**so that** setting-specific concepts can be recorded without building a custom schema.
+
+### Acceptance criteria
+
+- [x] Given I create an entity under a custom type, then the form contains name and description without user-defined attribute fields.
+- [x] Given I omit the name, when I save, then the entity is rejected and I am told a name is required.
+- [x] Given I save a description, when I reopen the entity, then the description is unchanged.
+
 ---
- 
+
 ## US-E3-06 — Create an entity
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — workflow includes "Entity Design"
- 
+
+**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — workflow includes Entity Design
+**Status:** Done — editors submit through E7; owners/co-owners save directly.
+
 **As a** world contributor
-**I want** to create an entity under one of my world's types, with a name, a short summary and its attributes
-**so that** the world starts to have content in it.
- 
+
+**I want** to create an entity under one of the world's flat entity types
+
+**so that** the world starts to contain useful content.
+
 ### Acceptance criteria
-- [ ] Given a world has entity types, when I create an entity under a type with a name, then it is saved and I am taken to it.
-- [ ] Given the type has attributes, when I create the entity, then I can fill in a value for each of them, and leave any of them blank.
-- [ ] Given I create the entity without a name, when I confirm, then it is not created and I am told a name is required.
+
+- [x] Given a world has entity types, when I create an entity with a type and name, then it is saved.
+- [x] Given I choose a predefined type, then I can complete its system-defined fields.
+- [x] Given I choose a custom type, then I can complete only the core name and description fields.
+- [x] Given I omit the entity name, when I confirm, then it is rejected and I am told a name is required.
+
 ---
- 
+
 ## US-E3-07 — Browse and open entities
- 
+
 **Priority:** Must | **Iteration:** 1 | **Source:** inferred
- 
+**Status:** Partial — details work; the list omits summaries and has no dedicated type filter/grouping.
+
 **As a** world contributor
-**I want** to see a world's entities grouped by type
-**so that** I can find the one I want to read or work on.
- 
+
+**I want** to browse a world's entities by type
+
+**so that** I can find the entity I want to read or edit.
+
 ### Acceptance criteria
-- [ ] Given a world has entities, when I open a type, then its entities are listed, each showing enough to tell them apart without opening them.
-- [ ] Given a type has no entities yet, when I open it, then I am told it is empty and shown how to add one.
-- [ ] Given I select an entity from the list, when it opens, then I see its name, summary, description and attribute values.
+
+- [ ] Given a world has entities, when I open it, then its entities are listed with their names and summaries.
+- [ ] Given I filter or group by type, then entities of that flat type are shown without a hierarchy tree.
+- [x] Given a world has no entities, then I am shown an empty state and a way to add one.
+- [x] Given I select an entity, then I see its name, description, type, and applicable predefined fields.
+
 ---
- 
+
 ## US-E3-08 — Write an entity's description
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — "Details manually needs effort"; the description is the material AI generation later builds on
- 
+
+**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — details entered manually
+**Status:** Partial — plain-text descriptions are saved; rich-text editing is absent.
+
 **As a** world contributor
-**I want** to write a longer description on an entity, with formatting and images
-**so that** the entity carries the real detail of the setting.
- 
+
+**I want** to write a detailed description for an entity
+
+**so that** the entity contains useful lore and context.
+
 ### Acceptance criteria
-- [ ] Given I open an entity, when I write its description, then I can use basic formatting such as headings, bold and lists.
-- [ ] Given I am writing a description, when I add an image, then it is stored with the entity and shown in the description.
-- [ ] Given I have written a description, when I save and reopen the entity, then the content and its formatting are unchanged.
+
+- [x] Given I edit an entity description, when I save and reopen it, then the content is unchanged.
+- [ ] Given rich-text formatting is included in scope, when I use headings, bold text, or lists, then the formatting is preserved.
+- [x] Given I am an owner/co-owner editing an entity, when I upload a valid PNG or JPG image up to 5 MB and save, then I can view it in the entity's resources.
+
 ### Requires clarification
-- Whether images are needed this semester. They matter for the world's presentation, but AI image generation is already planned for iteration 2, so manual uploads may be redundant.
+
+- Whether rich text is required this semester. Manual PNG/JPG upload is implemented for owners/co-owners.
+
 ---
- 
+
 ## US-E3-09 — Edit an entity
- 
+
 **Priority:** Must | **Iteration:** 1 | **Source:** inferred
- 
+**Status:** Done — editors submit through E7; owners/co-owners save directly.
+
 **As a** world contributor
-**I want** to edit an entity's name, summary and attribute values
-**so that** the setting can be corrected and expanded as it develops.
- 
+
+**I want** to edit an entity's permitted fields
+
+**so that** the setting can be corrected and expanded.
+
 ### Acceptance criteria
-- [ ] Given I open an entity, when I change its summary or an attribute value and save, then the change is stored and shown when the entity is next opened.
-- [ ] Given I clear the entity's name and save, when I confirm, then the change is rejected and I am told a name is required.
+
+- [x] Given I update an entity through the API, then the change is stored as a new entity version.
+- [x] Given I edit an entity in the frontend, then predefined entities expose their supplied fields and custom entities remain limited to core fields.
+- [x] Given I clear the entity name, when I save, then the change is rejected.
+
 ---
- 
+
 ## US-E3-10 — Delete an entity
- 
-**Priority:** Should | **Iteration:** 1 | **Source:** inferred
- 
+
+**Priority:** Should | **Iteration:** 1 | **Source:** latest confirmed workflow — direct deletion and approved editor requests
+**Status:** Done
+
 **As a** world contributor
+
 **I want** to delete an entity that no longer belongs in the world
+
 **so that** mistakes and abandoned ideas do not clutter the setting.
- 
-### Acceptance criteria *(provisional)*
-- [ ] Given I open an entity, when I delete it, then I am asked to confirm before anything is removed.
-- [ ] Given I confirm, when the deletion completes, then the entity no longer appears in its type's list.
-### Requires clarification
-- Whether entities can be deleted at all. Entity types cannot be, and the client thinks of a world as a repository where history is kept, so deletion may belong with version history in E7 rather than as a plain removal here.
+
+### Acceptance criteria
+
+- [x] Given I am an owner/co-owner and choose delete in the frontend, then I am asked to confirm that the action cannot be undone.
+- [x] Given an owner/co-owner confirms deletion through the API, then the entity is permanently removed and cannot be restored.
+- [x] Given the entity participates in relationships, when an owner/co-owner permanently deletes it, then those relationships and their dependent records are removed.
+- [x] Given I am an editor, when I confirm a deletion request, then it awaits owner review; approval hides the entity and its relationships while retaining their history.
+
 ---
- 
+
 ## US-E3-11 — Keep private notes on an entity
- 
-**Priority:** Could | **Iteration:** 1 | **Source:** inferred
- 
+
+**Priority:** Could | **Iteration:** Later | **Source:** inferred
+**Status:** Not started — no separate private-note storage or UI.
+
 **As a** world contributor
-**I want** to keep notes and unrevealed details on an entity, separate from its description
-**so that** unrevealed details are not published with the rest of the world.
- 
+
+**I want** private notes to remain separate from an entity's shared description
+
+**so that** unrevealed details are not published with the world.
+
 ### Acceptance criteria *(provisional)*
-- [ ] Given I open an entity, when I write in its notes, then they are saved and shown in a section distinct from the description.
-- [ ] Given an entity has notes, when the entity is shown to anyone outside the world's contributors, then the notes are not included.
+
+- [ ] Given I add a private note, then it is stored separately from the shared description.
+- [ ] Given a viewer opens the entity, then contributor-only notes are not returned or displayed.
+
 ### Requires clarification
-- Whether this is wanted at all.
+
+- Whether private notes are required in the semester scope.
