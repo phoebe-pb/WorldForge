@@ -97,6 +97,22 @@ Docker:
 docker compose up --build
 ```
 
+### 5. Set up AI Assistant (required for AI generation)
+
+Install [Ollama](https://ollama.com/download) on the machine running the backend, and choose "No thanks, I'll use Ollama locally". Download the default local models:
+
+```bash
+ollama pull embeddinggemma
+ollama pull qwen3:1.7b
+ollama list
+```
+
+Keep Ollama running at `http://127.0.0.1:11434`; if it is not running, use `ollama serve` in another terminal. The default setup uses local embeddings and text generation, with no API key or cloud API fees.
+
+With the frontend and backend running, sign in and open **World Management > select a world > AI Assistant** as an owner, co-owner or editor.
+
+For the backend running in Docker Desktop with Ollama on the host, set `AI_OLLAMA_URL=http://host.docker.internal:11434` in the backend container environment. See [AI provider configuration](docs/ai-assistant/embedding-and-providers.md) for other settings.
+
 ## Environment
 
 Copy `.env.example` to `.env` and update the values. At minimum, local development needs:

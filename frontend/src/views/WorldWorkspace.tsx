@@ -6,6 +6,7 @@ import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
 import { ForumPanel } from "../components/ForumPanel";
+import { AssistantPanel } from "../ai-assistant/AssistantPanel";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { findReciprocalEdge } from "../components/knowledge-graph/relationshipVisuals";
@@ -17,6 +18,7 @@ const KnowledgeGraphPanel = lazy(() =>
 
 type Props = {
   api: ApiClient;
+  token: string;
   binaryApi: BinaryApiClient;
   world: World;
   entities: Entity[];
@@ -49,7 +51,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
@@ -1240,19 +1242,17 @@ export function WorldWorkspace({ api, binaryApi, world, entities, entityTypes, i
         )}
 
         {activeTab === "assistant" && (
-          <section className="assistant-page">
-            <aside className="assistant-sidebar">
-              <button type="button" className="world-primary-button"><Plus size={16}/>New Chat</button>
-              <h3>Recent</h3><div className="world-empty-compact">No AI conversations yet.</div>
-            </aside>
-            <div className="assistant-chat">
-              <div className="world-empty-state"><Bot size={38}/><h3>AI Assistant</h3><p>Start a conversation about {world.name}. Chat history will appear here once the AI chat API is connected.</p></div>
-              <form className="assistant-composer" onSubmit={e => e.preventDefault()}>
-                <textarea placeholder="Ask the AI Assistant anything about your world..."/>
-                <button className="world-primary-button" type="submit">Send</button>
-              </form>
-            </div>
-          </section>
+          <AssistantPanel
+            key={`${world.id}:${mode}`}
+            token={token}
+            world={world}
+            readOnly={!canEditContent}
+            onSaved={() => {
+              invalidateWorldGraphCache(world.id);
+              onRefresh();
+            }}
+            onOpenRequests={() => setActiveTab("requests")}
+          />
         )}
 
         {activeTab === "forum" && (

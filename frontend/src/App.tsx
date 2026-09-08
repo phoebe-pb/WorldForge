@@ -945,6 +945,7 @@ function App() {
         {activeView === "world" && selectedWorld && (
           <WorldWorkspaceView
             api={api}
+            token={token}
             binaryApi={binaryApi}
             world={selectedWorld}
             entities={entities}
