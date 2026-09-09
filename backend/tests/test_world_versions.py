@@ -1,5 +1,5 @@
 from app.db.session import SessionLocal
-from app.models import WorldMember, WorldRole
+from app.models import WorldMember, WorldRole, WorldVersion
 
 
 def create_entity(user, world, entity_type, **overrides):
@@ -95,3 +95,19 @@ def test_owner_can_rollback_the_whole_world(alice, world_with_type):
     versions = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
     assert versions[0]["change_level"] == "rollback"
     assert versions[0]["rollback_target_version_id"] == target_version["id"]
+
+
+def test_existing_object_versions_are_backfilled_into_world_versions(alice, world_with_type):
+    world, entity_type = world_with_type
+    create_entity(alice, world, entity_type, name="Backfilled", summary="Old row")
+    with SessionLocal() as db:
+        db.query(WorldVersion).filter(WorldVersion.world_id == world["id"]).delete(synchronize_session=False)
+        db.commit()
+
+    versions = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers)
+
+    assert versions.status_code == 200, versions.text
+    body = versions.json()
+    assert len(body) >= 2
+    assert body[-1]["version_label"] == "1.0.0"
+    assert any(version["changes"] and version["changes"][0]["target_name"] == "Backfilled" for version in body)

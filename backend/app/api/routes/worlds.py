@@ -53,6 +53,7 @@ from app.schemas import (
 from app.services.world_versions import (
     apply_world_snapshot,
     create_world_version,
+    ensure_world_versions_backfilled,
     stale_pending_proposals,
     world_snapshot,
 )
@@ -453,6 +454,7 @@ def list_world_versions(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    ensure_world_versions_backfilled(db, world_id)
     versions = (
         db.query(WorldVersion)
         .filter(WorldVersion.world_id == world_id)

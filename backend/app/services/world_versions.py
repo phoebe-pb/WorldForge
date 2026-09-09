@@ -7,10 +7,14 @@ from sqlalchemy.orm import Session
 from app.models import (
     CommitSource,
     Entity,
+    EntityVersion,
     EntityRelationship,
     ProposalAction,
+    ProposalStatus,
+    RelationshipVersion,
     RelationshipChangeProposal,
     EntityChangeProposal,
+    World,
     WorldVersion,
     WorldVersionChange,
     WorldVersionChangeLevel,
@@ -154,6 +158,125 @@ def create_world_version(
     return version
 
 
+def ensure_world_versions_backfilled(db: Session, world_id: str) -> None:
+    if db.query(WorldVersion.id).filter(WorldVersion.world_id == world_id).first():
+        return
+    world = db.get(World, world_id)
+    if not world:
+        return
+    baseline = WorldVersion(
+        world_id=world_id,
+        version_major=1,
+        version_minor=0,
+        version_patch=0,
+        title="Imported current world",
+        description="Baseline imported from existing world data.",
+        change_level=WorldVersionChangeLevel.STRUCTURE,
+        commit_source=CommitSource.DIRECT,
+        snapshot_json=world_snapshot(db, world_id),
+        submitted_by_id=world.created_by_id,
+        approved_by_id=world.created_by_id,
+        committed_by_id=world.created_by_id,
+        committed_at=world.created_at,
+    )
+    db.add(baseline)
+    db.flush()
+
+    events = []
+    entity_versions = (
+        db.query(EntityVersion, Entity)
+        .join(Entity, Entity.id == EntityVersion.entity_id)
+        .filter(Entity.world_id == world_id)
+        .all()
+    )
+    for version, entity in entity_versions:
+        proposal = db.get(EntityChangeProposal, version.approved_proposal_id) if version.approved_proposal_id else None
+        submitted_by_id = proposal.submitted_by_id if proposal else version.saved_by_id
+        approved_by_id = proposal.reviewed_by_id if proposal and proposal.reviewed_by_id else version.saved_by_id
+        committed_at = proposal.reviewed_at if proposal and proposal.reviewed_at else version.saved_at
+        snapshot = {
+            "id": entity.id,
+            "world_id": entity.world_id,
+            "is_deleted": version.action_type == ProposalAction.DELETE,
+            **(version.snapshot_json or {}),
+        }
+        events.append(
+            {
+                "committed_at": committed_at,
+                "title": f"Imported {version.action_type.value} for {snapshot.get('name') or entity.name}",
+                "commit_source": version.commit_source,
+                "submitted_by_id": submitted_by_id,
+                "approved_by_id": approved_by_id,
+                "committed_by_id": version.saved_by_id,
+                "changes": [
+                    build_entity_change(
+                        action_type=version.action_type,
+                        entity_id=entity.id,
+                        target_name=snapshot.get("name") or entity.name,
+                        before_snapshot=None,
+                        after_snapshot=snapshot,
+                        entity_version_id=version.id,
+                    )
+                ],
+            }
+        )
+
+    relationship_versions = (
+        db.query(RelationshipVersion, EntityRelationship)
+        .join(EntityRelationship, EntityRelationship.id == RelationshipVersion.relationship_id)
+        .filter(EntityRelationship.world_id == world_id)
+        .all()
+    )
+    for version, relationship in relationship_versions:
+        proposal = (
+            db.get(RelationshipChangeProposal, version.approved_proposal_id)
+            if version.approved_proposal_id
+            else None
+        )
+        submitted_by_id = proposal.submitted_by_id if proposal else version.saved_by_id
+        approved_by_id = proposal.reviewed_by_id if proposal and proposal.reviewed_by_id else version.saved_by_id
+        committed_at = proposal.reviewed_at if proposal and proposal.reviewed_at else version.saved_at
+        snapshot = {
+            "id": relationship.id,
+            "world_id": relationship.world_id,
+            **(version.snapshot_json or {}),
+        }
+        events.append(
+            {
+                "committed_at": committed_at,
+                "title": f"Imported {version.action_type.value} for relationship {snapshot.get('label') or relationship.label}",
+                "commit_source": version.commit_source,
+                "submitted_by_id": submitted_by_id,
+                "approved_by_id": approved_by_id,
+                "committed_by_id": version.saved_by_id,
+                "changes": [
+                    build_relationship_change(
+                        action_type=version.action_type,
+                        relationship_id=relationship.id,
+                        target_name=snapshot.get("label") or relationship.label,
+                        before_snapshot=None,
+                        after_snapshot=snapshot,
+                        relationship_version_id=version.id,
+                    )
+                ],
+            }
+        )
+
+    for event in sorted(events, key=lambda item: item["committed_at"]):
+        create_world_version(
+            db,
+            world_id=world_id,
+            title=event["title"],
+            commit_source=event["commit_source"],
+            submitted_by_id=event["submitted_by_id"],
+            approved_by_id=event["approved_by_id"],
+            committed_by_id=event["committed_by_id"],
+            committed_at=event["committed_at"],
+            changes=event["changes"],
+        )
+    db.commit()
+
+
 def build_entity_change(
     *,
     action_type: ProposalAction,
@@ -275,7 +398,11 @@ def apply_world_snapshot(db: Session, world_id: str, snapshot: dict, actor_id: s
 
 def stale_pending_proposals(db: Session, world_id: str) -> None:
     for model in (EntityChangeProposal, RelationshipChangeProposal):
-        db.query(model).filter(model.world_id == world_id, model.status.in_(["pending", "conflict", "resolved"])).update(
-            {model.status: "rejected", model.reviewed_at: datetime.utcnow()},
+        db.query(model).filter(model.world_id == world_id, model.status.in_([
+            ProposalStatus.PENDING,
+            ProposalStatus.CONFLICT,
+            ProposalStatus.RESOLVED,
+        ])).update(
+            {model.status: ProposalStatus.REJECTED, model.reviewed_at: datetime.utcnow()},
             synchronize_session=False,
         )

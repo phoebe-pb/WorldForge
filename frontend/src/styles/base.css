@@ -13,7 +13,7 @@
   --app-page-gutter-top: 24px;
   --app-page-gutter-bottom: 40px;
   --app-page-title-size: 28px;
-  --world-inspector-column: minmax(360px, 38%);
+  --world-inspector-column: minmax(460px, 48%);
 }
 
 * { box-sizing: border-box; }
