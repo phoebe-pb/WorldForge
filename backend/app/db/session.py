@@ -8,7 +8,7 @@ from app.core.config import settings
 
 
 connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args)
+engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -35,6 +35,10 @@ def ensure_schema_columns() -> None:
         return
     world_columns = {column["name"] for column in inspector.get_columns("worlds")}
     with engine.begin() as connection:
+        if engine.dialect.name == "postgresql":
+            connection.execute(text("ALTER TYPE proposal_status ADD VALUE IF NOT EXISTS 'STALE'"))
+            connection.execute(text("ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK'"))
+
         if "visibility" in world_columns:
             connection.execute(
                 text("UPDATE worlds SET visibility = 'public_collaborate' WHERE visibility = 'public'")

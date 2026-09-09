@@ -2,7 +2,15 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.models import EditorAccessRequestStatus, InvitationStatus, ProposalAction, ProposalStatus, WorldRole, WorldVisibility
+from app.models import (
+    EditorAccessRequestStatus,
+    InvitationStatus,
+    ProposalAction,
+    ProposalStatus,
+    WorldRole,
+    WorldVersionChangeLevel,
+    WorldVisibility,
+)
 
 
 class Token(BaseModel):
@@ -101,6 +109,41 @@ class WorldListResponse(BaseModel):
     total_world_count: int
     owned_world_count: int
     collaborator_count: int
+
+
+class WorldVersionChangeRead(BaseModel):
+    id: str
+    target_type: str
+    target_id: str
+    target_name: str
+    action_type: str
+    change_level: WorldVersionChangeLevel
+    field_path: str | None = None
+    before_snapshot: dict | None = None
+    after_snapshot: dict | None = None
+
+
+class WorldVersionRead(BaseModel):
+    id: str
+    world_id: str
+    version_label: str
+    version_major: int
+    version_minor: int
+    version_patch: int
+    title: str
+    description: str
+    change_level: WorldVersionChangeLevel
+    commit_source: str
+    submitted_by_name: str
+    approved_by_name: str
+    committed_by_name: str
+    committed_at: datetime
+    rollback_target_version_id: str | None = None
+    changes: list[WorldVersionChangeRead] = Field(default_factory=list)
+
+
+class WorldRollbackRead(BaseModel):
+    restored_version: WorldVersionRead
 
 
 class PendingInvitationRead(BaseModel):

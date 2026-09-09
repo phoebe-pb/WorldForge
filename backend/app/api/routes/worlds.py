@@ -8,6 +8,7 @@ from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
 from app.models import (
     AiGeneration,
+    CommitSource,
     DEFAULT_WORLD_ENTITY_TYPE_KEYS,
     Entity,
     EntityChangeProposal,
@@ -22,6 +23,7 @@ from app.models import (
     ForumThread,
     InvitationStatus,
     Notification,
+    ProposalAction,
     RelationshipChangeProposal,
     RelationshipVersion,
     User,
@@ -29,6 +31,8 @@ from app.models import (
     WorldInvitation,
     WorldMember,
     WorldRole,
+    WorldVersion,
+    WorldVersionChangeLevel,
     WorldVisibility,
 )
 from app.schemas import (
@@ -41,8 +45,18 @@ from app.schemas import (
     WorldAccessUpdate,
     WorldCreate,
     WorldListResponse,
+    WorldRollbackRead,
     WorldRead,
+    WorldVersionRead,
     WorldWorkspaceRead,
+)
+from app.services.world_versions import (
+    apply_world_snapshot,
+    create_world_version,
+    ensure_world_versions_backfilled,
+    normalize_world_version_numbers,
+    stale_pending_proposals,
+    world_snapshot,
 )
 
 
@@ -93,6 +107,42 @@ def serialize_entity(entity: Entity) -> dict:
         "created_by_name": entity.created_by_name,
         "created_at": entity.created_at,
         "updated_at": entity.updated_at,
+    }
+
+
+def serialize_world_version(version: WorldVersion, include_changes: bool = True) -> dict:
+    return {
+        "id": version.id,
+        "world_id": version.world_id,
+        "version_label": version.version_label,
+        "version_major": version.version_major,
+        "version_minor": version.version_minor,
+        "version_patch": version.version_patch,
+        "title": version.title,
+        "description": version.description,
+        "change_level": version.change_level,
+        "commit_source": version.commit_source.value,
+        "submitted_by_name": version.submitted_by.display_name,
+        "approved_by_name": version.approved_by.display_name,
+        "committed_by_name": version.committed_by.display_name,
+        "committed_at": version.committed_at,
+        "rollback_target_version_id": version.rollback_target_version_id,
+        "changes": [
+            {
+                "id": change.id,
+                "target_type": change.target_type,
+                "target_id": change.target_id,
+                "target_name": change.target_name,
+                "action_type": change.action_type.value,
+                "change_level": change.change_level,
+                "field_path": change.field_path,
+                "before_snapshot": change.before_snapshot_json,
+                "after_snapshot": change.after_snapshot_json,
+            }
+            for change in version.changes
+        ]
+        if include_changes
+        else [],
     }
 
 
@@ -320,6 +370,23 @@ def create_world(
                 created_by_id=current_user.id,
             )
         )
+    db.flush()
+    db.add(
+        WorldVersion(
+            world_id=world.id,
+            version_major=1,
+            version_minor=0,
+            version_patch=0,
+            title="Initial world",
+            description="World created.",
+            change_level=WorldVersionChangeLevel.STRUCTURE,
+            commit_source=CommitSource.DIRECT,
+            snapshot_json=world_snapshot(db, world.id),
+            submitted_by_id=current_user.id,
+            approved_by_id=current_user.id,
+            committed_by_id=current_user.id,
+        )
+    )
     db.commit()
     db.refresh(world)
     return serialize_world(world, WorldRole.OWNER)
@@ -379,6 +446,99 @@ def get_world_access(
             for invitation, email in pending_rows
         ],
     }
+
+
+@router.get("/{world_id}/versions", response_model=list[WorldVersionRead])
+def list_world_versions(
+    world_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    ensure_world_versions_backfilled(db, world_id)
+    normalize_world_version_numbers(db, world_id)
+    db.commit()
+    versions = (
+        db.query(WorldVersion)
+        .filter(WorldVersion.world_id == world_id)
+        .order_by(
+            WorldVersion.version_major.desc(),
+            WorldVersion.version_minor.desc(),
+            WorldVersion.version_patch.desc(),
+        )
+        .all()
+    )
+    return [serialize_world_version(version) for version in versions]
+
+
+@router.get("/{world_id}/versions/{version_id}", response_model=WorldVersionRead)
+def get_world_version(
+    world_id: str,
+    version_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    version = db.get(WorldVersion, version_id)
+    if not version or version.world_id != world_id:
+        raise HTTPException(status_code=404, detail="World version not found")
+    return serialize_world_version(version)
+
+
+@router.post("/{world_id}/versions/{version_id}/rollback", response_model=WorldRollbackRead)
+def rollback_world_version(
+    world_id: str,
+    version_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    normalize_world_version_numbers(db, world_id)
+    target_version = db.get(WorldVersion, version_id)
+    if not target_version or target_version.world_id != world_id:
+        raise HTTPException(status_code=404, detail="World version not found")
+    latest_version = (
+        db.query(WorldVersion)
+        .filter(WorldVersion.world_id == world_id)
+        .order_by(
+            WorldVersion.version_major.desc(),
+            WorldVersion.version_minor.desc(),
+            WorldVersion.version_patch.desc(),
+        )
+        .first()
+    )
+    if latest_version and latest_version.id == target_version.id:
+        raise HTTPException(status_code=400, detail="The latest world version cannot be rolled back")
+    before_snapshot = world_snapshot(db, world_id)
+    apply_world_snapshot(db, world_id, target_version.snapshot_json or {}, current_user.id)
+    stale_pending_proposals(db, world_id, current_user.id)
+    db.flush()
+    restored = create_world_version(
+        db,
+        world_id=world_id,
+        title=f"Rollback to {target_version.version_label}",
+        description=f"Restored the world to version {target_version.version_label}.",
+        commit_source=CommitSource.ROLLBACK,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            {
+                "target_type": "world",
+                "target_id": world_id,
+                "target_name": "World rollback",
+                "action_type": ProposalAction.ROLLBACK,
+                "change_level": WorldVersionChangeLevel.ROLLBACK,
+                "field_path": None,
+                "before_snapshot_json": before_snapshot,
+                "after_snapshot_json": target_version.snapshot_json,
+            }
+        ],
+        rollback_target_version_id=target_version.id,
+    )
+    db.commit()
+    db.refresh(restored)
+    return {"restored_version": serialize_world_version(restored)}
 
 
 @router.put("/{world_id}/access", response_model=WorldRead)

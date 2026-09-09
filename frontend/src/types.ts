@@ -5,7 +5,7 @@ export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";
 export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
-export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected";
+export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected" | "stale";
 
 export type World = {
   id: string;
@@ -71,6 +71,37 @@ export type EntityVersion = {
   commit_source: string;
   saved_by_name: string;
   saved_at: string;
+};
+
+export type WorldVersionChange = {
+  id: string;
+  target_type: "world" | "entity" | "relationship" | string;
+  target_id: string;
+  target_name: string;
+  action_type: string;
+  change_level: "structure" | "object" | "field" | "rollback";
+  field_path?: string | null;
+  before_snapshot?: Record<string, unknown> | null;
+  after_snapshot?: Record<string, unknown> | null;
+};
+
+export type WorldVersion = {
+  id: string;
+  world_id: string;
+  version_label: string;
+  version_major: number;
+  version_minor: number;
+  version_patch: number;
+  title: string;
+  description: string;
+  change_level: "structure" | "object" | "field" | "rollback";
+  commit_source: string;
+  submitted_by_name: string;
+  approved_by_name: string;
+  committed_by_name: string;
+  committed_at: string;
+  rollback_target_version_id?: string | null;
+  changes: WorldVersionChange[];
 };
 
 export type EntityProposal = {

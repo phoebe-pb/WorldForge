@@ -30,6 +30,13 @@ from app.models import (
 )
 from app.schemas import EntityProposalCreate, EntityProposalRead, ProposalResolve, ProposalReview, RelationshipProposalCreate
 from app.services.proposal_merge import changed_field_paths, conflicting_field_paths, merge_changed_fields
+from app.services.world_versions import (
+    build_entity_change,
+    build_relationship_change,
+    create_world_version,
+    entity_snapshot as world_entity_snapshot,
+    relationship_snapshot as world_relationship_snapshot,
+)
 
 
 router = APIRouter()
@@ -521,6 +528,11 @@ def review_change_proposal(
     db: Session,
 ) -> dict:
     require_world_role(proposal.world_id, current_user.id, OWNER_ROLES, db)
+    if proposal.status == ProposalStatus.STALE:
+        raise HTTPException(
+            status_code=400,
+            detail="This pull request is stale after rollback and cannot be approved or rejected",
+        )
     if proposal.status not in {ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED}:
         raise HTTPException(status_code=400, detail="Proposal has already been reviewed")
     if payload.decision == ProposalStatus.REJECTED:
@@ -534,10 +546,11 @@ def review_change_proposal(
     if payload.decision != ProposalStatus.APPROVED:
         raise HTTPException(status_code=422, detail="Decision must be approved or rejected")
 
+    committed_at = datetime.utcnow()
     applied = (
-        apply_entity_proposal(proposal, current_user, db)
+        apply_entity_proposal(proposal, current_user, db, committed_at)
         if isinstance(proposal, EntityChangeProposal)
-        else apply_relationship_proposal(proposal, current_user, db)
+        else apply_relationship_proposal(proposal, current_user, db, committed_at)
     )
     if not applied:
         db.commit()
@@ -545,7 +558,7 @@ def review_change_proposal(
         return proposal_read(proposal, db)
     proposal.status = ProposalStatus.APPROVED
     proposal.reviewed_by_id = current_user.id
-    proposal.reviewed_at = datetime.utcnow()
+    proposal.reviewed_at = committed_at
     proposal.conflicting_fields_json = []
     notify_submitter(db, proposal, "Proposal approved", "Your proposed change was approved and merged.")
     db.commit()
@@ -553,7 +566,12 @@ def review_change_proposal(
     return proposal_read(proposal, db)
 
 
-def apply_entity_proposal(proposal: EntityChangeProposal, current_user: User, db: Session) -> bool:
+def apply_entity_proposal(
+    proposal: EntityChangeProposal,
+    current_user: User,
+    db: Session,
+    committed_at: datetime,
+) -> bool:
     proposed_snapshot = proposal.resolved_snapshot_json or proposal.proposed_snapshot_json or {}
     if proposal.action_type == ProposalAction.CREATE:
         entity_type = db.get(EntityType, proposed_snapshot.get("entity_type_id"))
@@ -571,25 +589,45 @@ def apply_entity_proposal(proposal: EntityChangeProposal, current_user: User, db
         db.add(entity)
         db.flush()
         proposal.entity_id = entity.id
-        db.add(
-            EntityVersion(
-                entity_id=entity.id,
-                version_no=entity.current_version_no,
-                snapshot_json=entity_snapshot(entity),
-                action_type=ProposalAction.CREATE,
-                commit_source=CommitSource.APPROVED_PROPOSAL,
-                approved_proposal_id=proposal.id,
-                saved_by_id=current_user.id,
-            )
+        version = EntityVersion(
+            entity_id=entity.id,
+            version_no=entity.current_version_no,
+            snapshot_json=entity_snapshot(entity),
+            action_type=ProposalAction.CREATE,
+            commit_source=CommitSource.APPROVED_PROPOSAL,
+            approved_proposal_id=proposal.id,
+            saved_by_id=current_user.id,
         )
+        db.add(version)
         db.flush()
         prune_entity_versions(db, entity.id)
+        create_world_version(
+            db,
+            world_id=proposal.world_id,
+            title=f"Approved creation of {entity.name}",
+            commit_source=CommitSource.APPROVED_PROPOSAL,
+            submitted_by_id=proposal.submitted_by_id,
+            approved_by_id=current_user.id,
+            committed_by_id=current_user.id,
+            committed_at=committed_at,
+            changes=[
+                build_entity_change(
+                    action_type=ProposalAction.CREATE,
+                    entity_id=entity.id,
+                    target_name=entity.name,
+                    before_snapshot=None,
+                    after_snapshot=world_entity_snapshot(entity),
+                    entity_version_id=version.id,
+                )
+            ],
+        )
         return True
 
     entity = db.get(Entity, proposal.entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
     current_snapshot = entity_snapshot(entity)
+    current_world_snapshot = world_entity_snapshot(entity)
     conflicts = conflicting_field_paths(proposal.base_snapshot_json or {}, current_snapshot, proposed_snapshot)
     if conflicts:
         proposal.status = ProposalStatus.CONFLICT
@@ -615,42 +653,85 @@ def apply_entity_proposal(proposal: EntityChangeProposal, current_user: User, db
         for relationship in connected_relationships:
             relationship.is_deleted = True
             relationship.updated_by_id = current_user.id
-        db.add(
-            EntityVersion(
-                entity_id=entity.id,
-                version_no=entity.current_version_no,
-                snapshot_json={**entity_snapshot(entity), "is_deleted": True},
-                action_type=ProposalAction.DELETE,
-                commit_source=CommitSource.APPROVED_PROPOSAL,
-                approved_proposal_id=proposal.id,
-                saved_by_id=current_user.id,
-            )
+        version = EntityVersion(
+            entity_id=entity.id,
+            version_no=entity.current_version_no,
+            snapshot_json={**entity_snapshot(entity), "is_deleted": True},
+            action_type=ProposalAction.DELETE,
+            commit_source=CommitSource.APPROVED_PROPOSAL,
+            approved_proposal_id=proposal.id,
+            saved_by_id=current_user.id,
         )
+        db.add(version)
         db.flush()
         prune_entity_versions(db, entity.id)
+        create_world_version(
+            db,
+            world_id=proposal.world_id,
+            title=f"Approved deletion of {entity.name}",
+            commit_source=CommitSource.APPROVED_PROPOSAL,
+            submitted_by_id=proposal.submitted_by_id,
+            approved_by_id=current_user.id,
+            committed_by_id=current_user.id,
+            committed_at=committed_at,
+            changes=[
+                build_entity_change(
+                    action_type=ProposalAction.DELETE,
+                    entity_id=entity.id,
+                    target_name=entity.name,
+                    before_snapshot=current_world_snapshot,
+                    after_snapshot=world_entity_snapshot(entity),
+                    entity_version_id=version.id,
+                )
+            ],
+        )
         return True
 
     entity_type = db.get(EntityType, final_snapshot.get("entity_type_id"))
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
     apply_entity_snapshot(entity, final_snapshot, current_user.id)
-    db.add(
-        EntityVersion(
-            entity_id=entity.id,
-            version_no=entity.current_version_no,
-            snapshot_json=entity_snapshot(entity),
-            action_type=ProposalAction.UPDATE,
-            commit_source=CommitSource.APPROVED_PROPOSAL,
-            approved_proposal_id=proposal.id,
-            saved_by_id=current_user.id,
-        )
+    version = EntityVersion(
+        entity_id=entity.id,
+        version_no=entity.current_version_no,
+        snapshot_json=entity_snapshot(entity),
+        action_type=ProposalAction.UPDATE,
+        commit_source=CommitSource.APPROVED_PROPOSAL,
+        approved_proposal_id=proposal.id,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_entity_versions(db, entity.id)
+    create_world_version(
+        db,
+        world_id=proposal.world_id,
+        title=f"Approved update to {entity.name}",
+        commit_source=CommitSource.APPROVED_PROPOSAL,
+        submitted_by_id=proposal.submitted_by_id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        committed_at=committed_at,
+        changes=[
+            build_entity_change(
+                action_type=ProposalAction.UPDATE,
+                entity_id=entity.id,
+                target_name=entity.name,
+                before_snapshot=current_world_snapshot,
+                after_snapshot=world_entity_snapshot(entity),
+                entity_version_id=version.id,
+            )
+        ],
+    )
     return True
 
 
-def apply_relationship_proposal(proposal: RelationshipChangeProposal, current_user: User, db: Session) -> bool:
+def apply_relationship_proposal(
+    proposal: RelationshipChangeProposal,
+    current_user: User,
+    db: Session,
+    committed_at: datetime,
+) -> bool:
     proposed_snapshot = proposal.resolved_snapshot_json or proposal.proposed_snapshot_json or {}
     if proposal.action_type == ProposalAction.CREATE:
         validate_relationship_snapshot(proposal.world_id, proposed_snapshot, db)
@@ -667,11 +748,13 @@ def apply_relationship_proposal(proposal: RelationshipChangeProposal, current_us
         db.flush()
         proposal.relationship_id = relationship.id
         version_action = ProposalAction.CREATE
+        before_world_snapshot = None
     else:
         relationship = db.get(EntityRelationship, proposal.relationship_id)
         if not relationship:
             raise HTTPException(status_code=404, detail="Relationship not found")
         current_snapshot = relationship_snapshot(relationship)
+        before_world_snapshot = world_relationship_snapshot(relationship)
         conflicts = conflicting_field_paths(proposal.base_snapshot_json or {}, current_snapshot, proposed_snapshot)
         if conflicts:
             proposal.status = ProposalStatus.CONFLICT
@@ -684,19 +767,38 @@ def apply_relationship_proposal(proposal: RelationshipChangeProposal, current_us
         apply_relationship_snapshot(relationship, final_snapshot, current_user.id)
         version_action = proposal.action_type
 
-    db.add(
-        RelationshipVersion(
-            relationship_id=relationship.id,
-            version_no=relationship.current_version_no,
-            snapshot_json=relationship_snapshot(relationship),
-            action_type=version_action,
-            commit_source=CommitSource.APPROVED_PROPOSAL,
-            approved_proposal_id=proposal.id,
-            saved_by_id=current_user.id,
-        )
+    version = RelationshipVersion(
+        relationship_id=relationship.id,
+        version_no=relationship.current_version_no,
+        snapshot_json=relationship_snapshot(relationship),
+        action_type=version_action,
+        commit_source=CommitSource.APPROVED_PROPOSAL,
+        approved_proposal_id=proposal.id,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_relationship_versions(db, relationship.id)
+    create_world_version(
+        db,
+        world_id=proposal.world_id,
+        title=f"Approved {version_action.value} of relationship {relationship.label}",
+        commit_source=CommitSource.APPROVED_PROPOSAL,
+        submitted_by_id=proposal.submitted_by_id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        committed_at=committed_at,
+        changes=[
+            build_relationship_change(
+                action_type=version_action,
+                relationship_id=relationship.id,
+                target_name=relationship.label,
+                before_snapshot=before_world_snapshot,
+                after_snapshot=world_relationship_snapshot(relationship),
+                relationship_version_id=version.id,
+            )
+        ],
+    )
     return True
 
 
