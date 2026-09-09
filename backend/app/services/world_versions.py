@@ -396,13 +396,17 @@ def apply_world_snapshot(db: Session, world_id: str, snapshot: dict, actor_id: s
         relationship.updated_by_id = actor_id
 
 
-def stale_pending_proposals(db: Session, world_id: str) -> None:
+def stale_pending_proposals(db: Session, world_id: str, reviewed_by_id: str) -> None:
     for model in (EntityChangeProposal, RelationshipChangeProposal):
         db.query(model).filter(model.world_id == world_id, model.status.in_([
             ProposalStatus.PENDING,
             ProposalStatus.CONFLICT,
             ProposalStatus.RESOLVED,
         ])).update(
-            {model.status: ProposalStatus.REJECTED, model.reviewed_at: datetime.utcnow()},
+            {
+                model.status: ProposalStatus.STALE,
+                model.reviewed_by_id: reviewed_by_id,
+                model.reviewed_at: datetime.utcnow(),
+            },
             synchronize_session=False,
         )

@@ -44,7 +44,7 @@ type Props = {
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "versions" | "settings";
 type WorkspaceMode = "viewer" | "editor" | "owner";
 type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
-type ProposalFilter = "pending" | "approved" | "rejected" | "all";
+type ProposalFilter = "pending" | "approved" | "rejected" | "stale" | "all";
 
 function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   if (role === "owner" || role === "co_owner") return "owner";
@@ -1345,9 +1345,9 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           <section>
             <div className="world-section-heading"><div><h2>Pull Requests</h2><p>Review proposed entity and relationship changes with field-level conflict checks.</p></div><button type="button" className="world-primary-outline" onClick={() => void loadProposals()}>Refresh</button></div>
             <div className="request-tabs">
-              {(["pending", "approved", "rejected", "all"] as ProposalFilter[]).map(filter => (
+              {(["pending", "approved", "rejected", "stale", "all"] as ProposalFilter[]).map(filter => (
                 <button key={filter} className={proposalFilter === filter ? "active" : ""} type="button" onClick={() => setProposalFilter(filter)}>
-                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "all" ? "All Pull Requests" : "Pending"}
+                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "stale" ? "Stale" : filter === "all" ? "All Pull Requests" : "Pending"}
                 </button>
               ))}
             </div>

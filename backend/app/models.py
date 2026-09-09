@@ -39,6 +39,7 @@ class ProposalStatus(str, enum.Enum):
     RESOLVED = "resolved"
     APPROVED = "approved"
     REJECTED = "rejected"
+    STALE = "stale"
 
 
 class EntityTypeKind(str, enum.Enum):

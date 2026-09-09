@@ -2,12 +2,13 @@
 -- object-level snapshots; world_versions records the owner/co-owner timeline
 -- and stores whole-world snapshots for rollback.
 
-ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'rollback';
+ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK';
+ALTER TYPE proposal_status ADD VALUE IF NOT EXISTS 'STALE';
 
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'world_version_change_level') THEN
-        CREATE TYPE world_version_change_level AS ENUM ('structure', 'object', 'field', 'rollback');
+        CREATE TYPE world_version_change_level AS ENUM ('STRUCTURE', 'OBJECT', 'FIELD', 'ROLLBACK');
     END IF;
 END $$;
 

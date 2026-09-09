@@ -495,7 +495,7 @@ def rollback_world_version(
         raise HTTPException(status_code=404, detail="World version not found")
     before_snapshot = world_snapshot(db, world_id)
     apply_world_snapshot(db, world_id, target_version.snapshot_json or {}, current_user.id)
-    stale_pending_proposals(db, world_id)
+    stale_pending_proposals(db, world_id, current_user.id)
     db.flush()
     restored = create_world_version(
         db,

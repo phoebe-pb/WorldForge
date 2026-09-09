@@ -111,3 +111,46 @@ def test_existing_object_versions_are_backfilled_into_world_versions(alice, worl
     assert len(body) >= 2
     assert body[-1]["version_label"] == "1.0.0"
     assert any(version["changes"] and version["changes"][0]["target_name"] == "Backfilled" for version in body)
+
+
+def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    entity = create_entity(alice, world, entity_type, name="Harry", summary="Version A")
+    version_a = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()[0]
+    update_entity(alice, entity, entity_type, summary="Version B")
+
+    proposal = bob.client.post(
+        "/api/proposals/entities",
+        headers=bob.headers,
+        json={
+            "world_id": world["id"],
+            "entity_id": entity["id"],
+            "entity_type_id": entity_type["id"],
+            "name": "Harry",
+            "summary": "Proposal based on B",
+            "body": "",
+            "attributes": {},
+            "action_type": "update",
+        },
+    )
+    assert proposal.status_code == 201, proposal.text
+    proposal_id = proposal.json()["id"]
+
+    rollback = alice.client.post(
+        f"/api/worlds/{world['id']}/versions/{version_a['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert rollback.status_code == 200, rollback.text
+
+    stale_proposal = alice.client.get(f"/api/proposals/entities/{proposal_id}", headers=alice.headers)
+    assert stale_proposal.status_code == 200
+    assert stale_proposal.json()["status"] == "stale"
+
+    approve = alice.client.post(
+        f"/api/proposals/entities/{proposal_id}/review",
+        headers=alice.headers,
+        json={"decision": "approved"},
+    )
+    assert approve.status_code == 400
+    assert alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()["summary"] == "Version A"
