@@ -1,7 +1,8 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
+import { listWorldVersions, rollbackWorldVersion } from "../api/worldVersions";
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
@@ -10,7 +11,7 @@ import { AssistantPanel } from "../ai-assistant/AssistantPanel";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { findReciprocalEdge } from "../components/knowledge-graph/relationshipVisuals";
-import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph } from "../types";
+import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph, WorldVersion, WorldVersionChange } from "../types";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -40,7 +41,7 @@ type Props = {
   onOpenAccessSettings: (world: World) => void;
 };
 
-type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "settings";
+type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "versions" | "settings";
 type WorkspaceMode = "viewer" | "editor" | "owner";
 type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
 type ProposalFilter = "pending" | "approved" | "rejected" | "all";
@@ -93,6 +94,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [proposalMessage, setProposalMessage] = useState("");
   const [isProposalLoading, setIsProposalLoading] = useState(false);
   const [resolutionValues, setResolutionValues] = useState<Record<string, string>>({});
+  const [worldVersions, setWorldVersions] = useState<WorldVersion[]>([]);
+  const [selectedWorldVersionId, setSelectedWorldVersionId] = useState<string | null>(null);
+  const [isWorldVersionLoading, setIsWorldVersionLoading] = useState(false);
+  const [worldVersionMessage, setWorldVersionMessage] = useState("");
+  const [rollbackTarget, setRollbackTarget] = useState<WorldVersion | null>(null);
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -170,6 +176,10 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     () => proposals.find(proposal => proposal.id === selectedProposalId) ?? visibleProposals[0] ?? null,
     [proposals, selectedProposalId, visibleProposals],
   );
+  const selectedWorldVersion = useMemo(
+    () => worldVersions.find(version => version.id === selectedWorldVersionId) ?? worldVersions[0] ?? null,
+    [selectedWorldVersionId, worldVersions],
+  );
 
   useEffect(() => {
     if (!selectedProposal || selectedProposal.status !== "conflict") {
@@ -186,6 +196,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     if (activeTab === "entities" || activeTab === "relationships") onRefresh();
     if (activeTab === "relationships") void loadRelationships();
     if (activeTab === "requests" && canEditContent) void loadProposals();
+    if (activeTab === "versions" && canUseOwnerFeatures) void loadWorldVersions();
   }, [activeTab]);
 
   useEffect(() => {
@@ -257,6 +268,10 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setProposalFilter("pending");
     setProposalMessage("");
     setResolutionValues({});
+    setWorldVersions([]);
+    setSelectedWorldVersionId(null);
+    setWorldVersionMessage("");
+    setRollbackTarget(null);
   }, [world.id, world.role, initialTab]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
@@ -266,10 +281,12 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     { id: "assistant", label: "AI Assistant", icon: Bot },
     { id: "forum", label: "Forum", icon: MessageCircle },
     { id: "requests", label: "Pull Request", icon: GitPullRequest },
+    { id: "versions", label: "Version Control", icon: GitBranch },
     { id: "settings", label: "Settings", icon: Settings },
   ];
   const visibleTabs = tabs.filter(tab => {
     if (mode === "viewer") return ["overview", "entities", "relationships", "forum"].includes(tab.id);
+    if (tab.id === "versions") return canUseOwnerFeatures;
     if (mode === "editor") return tab.id !== "settings";
     return true;
   });
@@ -627,6 +644,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   }
 
+  function formatVersionDate(value: string) {
+    return new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "medium",
+    }).format(new Date(value));
+  }
+
   async function loadProposals() {
     setIsProposalLoading(true);
     setProposalMessage("");
@@ -641,6 +665,39 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     }
   }
 
+  async function loadWorldVersions() {
+    setIsWorldVersionLoading(true);
+    setWorldVersionMessage("");
+    try {
+      const list = await listWorldVersions(api, world.id);
+      setWorldVersions(list);
+      setSelectedWorldVersionId(current => current && list.some(item => item.id === current) ? current : list[0]?.id ?? null);
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not load world versions.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
+  async function confirmRollbackWorldVersion() {
+    if (!rollbackTarget) return;
+    setIsWorldVersionLoading(true);
+    setWorldVersionMessage("");
+    try {
+      const result = await rollbackWorldVersion(api, world.id, rollbackTarget.id);
+      setRollbackTarget(null);
+      setSelectedWorldVersionId(result.restored_version.id);
+      await loadWorldVersions();
+      await refreshWorldGraph();
+      onRefresh();
+      setWorldVersionMessage(`Rolled back to ${rollbackTarget.version_label}.`);
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not roll back this world.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
   async function handleReviewProposal(proposal: EntityProposal, decision: Extract<ProposalStatus, "approved" | "rejected">) {
     setIsProposalLoading(true);
     setProposalMessage("");
@@ -651,6 +708,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       if (reviewed.status === "approved") {
         onRefresh();
         void refreshWorldGraph();
+        if (activeTab === "versions") void loadWorldVersions();
         setProposalMessage("Proposal approved and merged.");
       } else if (reviewed.status === "conflict") {
         setProposalMessage("Proposal has field conflicts and needs manual resolution.");
@@ -821,6 +879,30 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       return proposal.changed_fields.filter(field => field !== "is_deleted");
     }
     return proposal.changed_fields.filter(field => field !== "is_deleted");
+  }
+
+  function formatWorldVersionValue(value: unknown) {
+    if (value === undefined || value === null || value === "") return "empty";
+    if (typeof value === "object") return JSON.stringify(value);
+    return String(value);
+  }
+
+  function worldVersionFieldLabel(path?: string | null) {
+    if (!path) return "Object";
+    if (path.startsWith("attributes.")) return path.replace("attributes.", "");
+    return path.replace(/_/g, " ");
+  }
+
+  function worldVersionChangeSummary(change: WorldVersionChange) {
+    if (change.action_type === "rollback") return "Restored the whole world to an earlier version.";
+    if (change.action_type === "create") return `Created ${change.target_type} "${change.target_name}".`;
+    if (change.action_type === "delete") return `Deleted ${change.target_type} "${change.target_name}".`;
+    if (change.field_path) {
+      const before = formatWorldVersionValue(readSnapshotPath(change.before_snapshot ?? {}, change.field_path));
+      const after = formatWorldVersionValue(readSnapshotPath(change.after_snapshot ?? {}, change.field_path));
+      return `Changed ${worldVersionFieldLabel(change.field_path)} from ${before} to ${after}.`;
+    }
+    return `Updated ${change.target_type} "${change.target_name}".`;
   }
 
   function proposalTitle(proposal: EntityProposal) {
@@ -1358,6 +1440,81 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           </section>
         )}
 
+        {activeTab === "versions" && (
+          <section className="world-versions-page">
+            <div className="world-section-heading">
+              <div><h2>Version Control</h2><p>Review whole-world commits, approval metadata, and rollback points.</p></div>
+              <button type="button" className="world-primary-outline" onClick={() => void loadWorldVersions()}><GitBranch size={16}/>Refresh</button>
+            </div>
+            {worldVersionMessage && <p className="relationship-message" role="alert">{worldVersionMessage}</p>}
+            <div className="world-versions-layout">
+              <div className="world-version-timeline">
+                {isWorldVersionLoading && !worldVersions.length ? (
+                  <div className="world-empty-state"><GitBranch size={34}/><h3>Loading versions...</h3></div>
+                ) : worldVersions.length ? worldVersions.map(version => (
+                  <button
+                    key={version.id}
+                    type="button"
+                    className={`world-version-row${selectedWorldVersion?.id === version.id ? " active" : ""}`}
+                    onClick={() => setSelectedWorldVersionId(version.id)}
+                  >
+                    <strong>{version.version_label}</strong>
+                    <span>{version.title}</span>
+                    <small>{version.submitted_by_name} · {formatVersionDate(version.committed_at)}</small>
+                    <em>{version.change_level}</em>
+                  </button>
+                )) : (
+                  <div className="world-empty-state"><GitBranch size={34}/><h3>No versions yet</h3><p>World commits will appear here after approved or direct changes.</p></div>
+                )}
+              </div>
+
+              <aside className="world-version-detail">
+                {selectedWorldVersion ? (
+                  <>
+                    <div className="relationship-inspector-heading">
+                      <div><span>{selectedWorldVersion.change_level} · {selectedWorldVersion.commit_source}</span><h2>Version {selectedWorldVersion.version_label}</h2></div>
+                    </div>
+                    <dl className="relationship-meta">
+                      <div><dt>Submitted by</dt><dd>{selectedWorldVersion.submitted_by_name}</dd></div>
+                      <div><dt>Approved by</dt><dd>{selectedWorldVersion.approved_by_name}</dd></div>
+                      <div><dt>Committed</dt><dd>{formatVersionDate(selectedWorldVersion.committed_at)}</dd></div>
+                      <div><dt>Changes</dt><dd>{selectedWorldVersion.changes.length}</dd></div>
+                    </dl>
+                    <section className="world-version-change-list">
+                      {selectedWorldVersion.changes.map(change => (
+                        <article key={change.id}>
+                          <header><strong>{change.target_name}</strong><span>{change.target_type} · {change.action_type}</span></header>
+                          <p>{worldVersionChangeSummary(change)}</p>
+                          {change.field_path && (
+                            <div>
+                              <span>{worldVersionFieldLabel(change.field_path)}</span>
+                              <code>{formatWorldVersionValue(readSnapshotPath(change.before_snapshot ?? {}, change.field_path))}</code>
+                              <ArrowRight size={15}/>
+                              <code>{formatWorldVersionValue(readSnapshotPath(change.after_snapshot ?? {}, change.field_path))}</code>
+                            </div>
+                          )}
+                        </article>
+                      ))}
+                    </section>
+                    <div className="relationship-actions">
+                      <button
+                        type="button"
+                        className="world-primary-outline"
+                        disabled={isWorldVersionLoading || selectedWorldVersion.change_level === "rollback"}
+                        onClick={() => setRollbackTarget(selectedWorldVersion)}
+                      >
+                        <RotateCcw size={16}/>Rollback
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="world-entity-inspector-empty"><GitBranch size={30}/><h2>Select a version</h2><p>Choose a world version to inspect its author, approval time, and changes.</p></div>
+                )}
+              </aside>
+            </div>
+          </section>
+        )}
+
         {activeTab === "settings" && (
           <section>
             <div className="world-section-heading"><div><h2>World Settings</h2><p>Review the current world information and access settings.</p></div></div>
@@ -1392,6 +1549,17 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           tone="danger"
           onCancel={() => setPendingRemoveRelationship(null)}
           onConfirm={() => void confirmRemoveRelationship()}
+        />
+      )}
+      {rollbackTarget && (
+        <ConfirmDialog
+          confirmLabel="Rollback world"
+          isSubmitting={isWorldVersionLoading}
+          message={`This will restore the whole world to version ${rollbackTarget.version_label} and record the rollback as a new world version.`}
+          title={`Rollback to ${rollbackTarget.version_label}?`}
+          tone="danger"
+          onCancel={() => setRollbackTarget(null)}
+          onConfirm={() => void confirmRollbackWorldVersion()}
         />
       )}
     </div>
