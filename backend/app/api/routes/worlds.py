@@ -54,6 +54,7 @@ from app.services.world_versions import (
     apply_world_snapshot,
     create_world_version,
     ensure_world_versions_backfilled,
+    normalize_world_version_numbers,
     stale_pending_proposals,
     world_snapshot,
 )
@@ -455,6 +456,8 @@ def list_world_versions(
 ):
     require_world_role(world_id, current_user.id, OWNER_ROLES, db)
     ensure_world_versions_backfilled(db, world_id)
+    normalize_world_version_numbers(db, world_id)
+    db.commit()
     versions = (
         db.query(WorldVersion)
         .filter(WorldVersion.world_id == world_id)
@@ -490,6 +493,7 @@ def rollback_world_version(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    normalize_world_version_numbers(db, world_id)
     target_version = db.get(WorldVersion, version_id)
     if not target_version or target_version.world_id != world_id:
         raise HTTPException(status_code=404, detail="World version not found")

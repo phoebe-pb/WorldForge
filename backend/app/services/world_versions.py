@@ -22,7 +22,7 @@ from app.models import (
 from app.services.proposal_merge import changed_field_paths
 
 
-STRUCTURE_ACTIONS = {ProposalAction.CREATE, ProposalAction.DELETE}
+OBJECT_ACTIONS = {ProposalAction.CREATE, ProposalAction.DELETE}
 
 
 def entity_snapshot(entity: Entity) -> dict:
@@ -70,13 +70,123 @@ def world_snapshot(db: Session, world_id: str) -> dict:
 
 
 def classify_change(action_type: ProposalAction, before_snapshot: dict | None, after_snapshot: dict | None) -> WorldVersionChangeLevel:
-    if action_type in STRUCTURE_ACTIONS:
-        return WorldVersionChangeLevel.STRUCTURE
-    changed_fields = changed_field_paths(before_snapshot or {}, after_snapshot or {})
-    return WorldVersionChangeLevel.FIELD if len(changed_fields) == 1 else WorldVersionChangeLevel.OBJECT
+    if action_type in OBJECT_ACTIONS:
+        return WorldVersionChangeLevel.OBJECT
+    return WorldVersionChangeLevel.FIELD
+
+
+def levels_for_version(version: WorldVersion) -> set[WorldVersionChangeLevel]:
+    if version.rollback_target_version_id:
+        return {WorldVersionChangeLevel.ROLLBACK}
+    if not version.changes:
+        return {WorldVersionChangeLevel.STRUCTURE}
+    levels: set[WorldVersionChangeLevel] = set()
+    for change in version.changes:
+        if change.action_type == ProposalAction.ROLLBACK:
+            levels.add(WorldVersionChangeLevel.ROLLBACK)
+        elif change.target_type == "world" and change.change_level == WorldVersionChangeLevel.STRUCTURE:
+            levels.add(WorldVersionChangeLevel.STRUCTURE)
+        elif change.action_type in OBJECT_ACTIONS:
+            levels.add(WorldVersionChangeLevel.OBJECT)
+        else:
+            levels.add(WorldVersionChangeLevel.FIELD)
+    return levels or {WorldVersionChangeLevel.FIELD}
+
+
+def bump_version_numbers(
+    major: int,
+    minor: int,
+    patch: int,
+    levels: set[WorldVersionChangeLevel],
+) -> tuple[int, int, int]:
+    if WorldVersionChangeLevel.ROLLBACK in levels or WorldVersionChangeLevel.STRUCTURE in levels:
+        return major + 1, 0, 0
+    if WorldVersionChangeLevel.OBJECT in levels:
+        minor += 1
+        patch = 0
+    if WorldVersionChangeLevel.FIELD in levels:
+        patch += 1
+    return major, minor, patch
+
+
+def normalize_world_version_numbers(db: Session, world_id: str) -> None:
+    rows = (
+        db.query(WorldVersion)
+        .filter(WorldVersion.world_id == world_id)
+        .all()
+    )
+    if not rows:
+        return
+    baseline = min(
+        rows,
+        key=lambda version: (
+            version.title not in {"Initial world", "Imported current world"},
+            bool(version.changes),
+            version.committed_at,
+            version.version_major,
+            version.version_minor,
+            version.version_patch,
+            version.id,
+        ),
+    )
+    versions = [baseline, *sorted(
+        (version for version in rows if version.id != baseline.id),
+        key=lambda version: (
+            version.committed_at,
+            version.version_major,
+            version.version_minor,
+            version.version_patch,
+            version.id,
+        ),
+    )]
+
+    major, minor, patch = 1, 0, 0
+    expected: list[tuple[WorldVersion, int, int, int, WorldVersionChangeLevel]] = []
+    for index, version in enumerate(versions):
+        levels = {WorldVersionChangeLevel.STRUCTURE} if index == 0 else levels_for_version(version)
+        if index > 0:
+            major, minor, patch = bump_version_numbers(major, minor, patch, levels)
+        expected.append((version, major, minor, patch, highest_level(levels)))
+
+    if all(
+        version.version_major == expected_major
+        and version.version_minor == expected_minor
+        and version.version_patch == expected_patch
+        and version.change_level == expected_level
+        for version, expected_major, expected_minor, expected_patch, expected_level in expected
+    ):
+        return
+
+    for index, (version, *_rest) in enumerate(expected):
+        version.version_major = 100000 + index
+        version.version_minor = 0
+        version.version_patch = 0
+    db.flush()
+
+    for version, expected_major, expected_minor, expected_patch, expected_level in expected:
+        version.version_major = expected_major
+        version.version_minor = expected_minor
+        version.version_patch = expected_patch
+        version.change_level = expected_level
+        for change in version.changes:
+            change_fields = changed_field_paths(change.before_snapshot_json or {}, change.after_snapshot_json or {})
+            if change.action_type == ProposalAction.ROLLBACK:
+                change.change_level = WorldVersionChangeLevel.ROLLBACK
+                change.field_path = None
+            elif change.target_type == "world" and expected_level == WorldVersionChangeLevel.STRUCTURE:
+                change.change_level = WorldVersionChangeLevel.STRUCTURE
+                change.field_path = None
+            elif change.action_type in OBJECT_ACTIONS:
+                change.change_level = WorldVersionChangeLevel.OBJECT
+                change.field_path = None
+            else:
+                change.change_level = WorldVersionChangeLevel.FIELD
+                change.field_path = change_fields[0] if len(change_fields) == 1 else None
+    db.flush()
 
 
 def next_version_numbers(db: Session, world_id: str, levels: set[WorldVersionChangeLevel]) -> tuple[int, int, int]:
+    normalize_world_version_numbers(db, world_id)
     latest = (
         db.query(WorldVersion)
         .filter(WorldVersion.world_id == world_id)
@@ -92,18 +202,7 @@ def next_version_numbers(db: Session, world_id: str, levels: set[WorldVersionCha
         if latest
         else (1, 0, 0)
     )
-    if WorldVersionChangeLevel.ROLLBACK in levels:
-        return major + 1, 0, 0
-    if WorldVersionChangeLevel.STRUCTURE in levels:
-        major += 1
-        minor = 0
-        patch = 0
-    if WorldVersionChangeLevel.OBJECT in levels:
-        minor += 1
-        patch = 0
-    if WorldVersionChangeLevel.FIELD in levels:
-        patch += 1
-    return major, minor, patch
+    return bump_version_numbers(major, minor, patch, levels)
 
 
 def highest_level(levels: set[WorldVersionChangeLevel]) -> WorldVersionChangeLevel:
@@ -294,7 +393,7 @@ def build_entity_change(
         "target_name": target_name,
         "action_type": action_type,
         "change_level": level,
-        "field_path": changed_fields[0] if level == WorldVersionChangeLevel.FIELD and changed_fields else None,
+        "field_path": changed_fields[0] if level == WorldVersionChangeLevel.FIELD and len(changed_fields) == 1 else None,
         "before_snapshot_json": before_snapshot,
         "after_snapshot_json": after_snapshot,
         "entity_version_id": entity_version_id,
@@ -318,7 +417,7 @@ def build_relationship_change(
         "target_name": target_name,
         "action_type": action_type,
         "change_level": level,
-        "field_path": changed_fields[0] if level == WorldVersionChangeLevel.FIELD and changed_fields else None,
+        "field_path": changed_fields[0] if level == WorldVersionChangeLevel.FIELD and len(changed_fields) == 1 else None,
         "before_snapshot_json": before_snapshot,
         "after_snapshot_json": after_snapshot,
         "relationship_version_id": relationship_version_id,

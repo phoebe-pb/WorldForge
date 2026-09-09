@@ -899,9 +899,9 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
 
   function worldVersionLevelLabel(level: WorldVersion["change_level"]) {
     const labels: Record<WorldVersion["change_level"], string> = {
-      structure: "Major structure",
-      object: "Object update",
-      field: "Field edit",
+      structure: "World baseline",
+      object: "Object added/removed",
+      field: "Object edit",
       rollback: "Rollback",
     };
     return labels[level];
@@ -909,9 +909,9 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
 
   function worldVersionLevelDescription(level: WorldVersion["change_level"]) {
     const labels: Record<WorldVersion["change_level"], string> = {
-      structure: "Entity or relationship added/removed. Version major number changes.",
-      object: "Multiple fields changed on one entity or relationship. Version middle number changes.",
-      field: "One field changed on one entity or relationship. Version patch number changes.",
+      structure: "World-level baseline or schema change. Version major number changes.",
+      object: "Entity or relationship added/removed. Version middle number changes.",
+      field: "Entity or relationship content edited. Version patch number changes.",
       rollback: "Whole world restored to an earlier snapshot and recorded as a new version.",
     };
     return labels[level];
@@ -1473,7 +1473,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         {activeTab === "versions" && (
           <section className="world-versions-page">
             <div className="world-section-heading">
-              <div><h2>Version Control</h2><p>Major adds/removes structure, middle records multi-field object updates, patch records single-field edits.</p></div>
+              <div><h2>Version Control</h2><p>Major records world baselines, middle adds/removes entities or relationships, patch records content edits.</p></div>
               <button type="button" className="world-primary-outline" onClick={() => void loadWorldVersions()}><GitBranch size={16}/>Refresh</button>
             </div>
             {worldVersionMessage && <p className="relationship-message" role="alert">{worldVersionMessage}</p>}

@@ -48,12 +48,12 @@ def test_world_versions_start_at_initial_and_bump_by_change_level(alice, world_w
 
     entity = create_entity(alice, world, entity_type, name="Harry", summary="Wizard")
     after_create = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
-    assert after_create[0]["version_label"] == "2.0.0"
-    assert after_create[0]["changes"][0]["change_level"] == "structure"
+    assert after_create[0]["version_label"] == "1.1.0"
+    assert after_create[0]["changes"][0]["change_level"] == "object"
 
     update_entity(alice, entity, entity_type, summary="Famous wizard")
     after_field_update = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
-    assert after_field_update[0]["version_label"] == "2.0.1"
+    assert after_field_update[0]["version_label"] == "1.1.1"
     assert after_field_update[0]["changes"][0]["field_path"] == "summary"
     assert after_field_update[0]["submitted_by_name"] == "Alice"
     assert after_field_update[0]["approved_by_name"] == "Alice"
@@ -61,8 +61,8 @@ def test_world_versions_start_at_initial_and_bump_by_change_level(alice, world_w
 
     update_entity(alice, entity, entity_type, name="Harry Potter", summary="Chosen wizard")
     after_object_update = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
-    assert after_object_update[0]["version_label"] == "2.1.0"
-    assert after_object_update[0]["change_level"] == "object"
+    assert after_object_update[0]["version_label"] == "1.1.2"
+    assert after_object_update[0]["change_level"] == "field"
     assert after_object_update[0]["changes"][0]["field_path"] is None
 
 
@@ -73,7 +73,7 @@ def test_co_owner_can_view_versions_and_editor_cannot_rollback(alice, bob, world
 
     co_owner_versions = bob.client.get(f"/api/worlds/{world['id']}/versions", headers=bob.headers)
     assert co_owner_versions.status_code == 200
-    assert co_owner_versions.json()[0]["version_label"] == "2.0.0"
+    assert co_owner_versions.json()[0]["version_label"] == "1.1.0"
 
     add_member(world["id"], bob.id, WorldRole.EDITOR)
     version_id = co_owner_versions.json()[0]["id"]
@@ -131,6 +131,32 @@ def test_existing_object_versions_are_backfilled_into_world_versions(alice, worl
     assert len(body) >= 2
     assert body[-1]["version_label"] == "1.0.0"
     assert any(version["changes"] and version["changes"][0]["target_name"] == "Backfilled" for version in body)
+
+
+def test_existing_world_versions_are_renumbered_to_current_policy(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, name="Legacy major", summary="Original")
+    update_entity(alice, entity, entity_type, summary="Edited")
+    with SessionLocal() as db:
+        versions = (
+            db.query(WorldVersion)
+            .filter(WorldVersion.world_id == world["id"])
+            .all()
+        )
+        created = next(version for version in versions if version.title.startswith("Created entity"))
+        updated = next(version for version in versions if version.title.startswith("Updated entity"))
+        created.version_major = 10
+        created.version_minor = 0
+        created.version_patch = 0
+        updated.version_major = 10
+        updated.version_minor = 0
+        updated.version_patch = 1
+        db.commit()
+
+    body = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
+
+    assert [version["version_label"] for version in reversed(body)] == ["1.0.0", "1.1.0", "1.1.1"]
+    assert [version["change_level"] for version in reversed(body)] == ["structure", "object", "field"]
 
 
 def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, world_with_type):
