@@ -20,6 +20,11 @@ from app.schemas import (
     RelationshipRead,
     RelationshipUpdate,
 )
+from app.services.world_versions import (
+    build_relationship_change,
+    create_world_version,
+    relationship_snapshot as world_relationship_snapshot,
+)
 
 
 router = APIRouter()
@@ -179,18 +184,36 @@ def create_relationship(
     )
     db.add(relationship)
     db.flush()
-    db.add(
-        RelationshipVersion(
-            relationship_id=relationship.id,
-            version_no=1,
-            snapshot_json=relationship_snapshot(relationship),
-            action_type=ProposalAction.CREATE,
-            commit_source=CommitSource.DIRECT,
-            saved_by_id=current_user.id,
-        )
+    version = RelationshipVersion(
+        relationship_id=relationship.id,
+        version_no=1,
+        snapshot_json=relationship_snapshot(relationship),
+        action_type=ProposalAction.CREATE,
+        commit_source=CommitSource.DIRECT,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_relationship_versions(db, relationship.id)
+    create_world_version(
+        db,
+        world_id=relationship.world_id,
+        title=f"Created relationship {relationship.label}",
+        commit_source=CommitSource.DIRECT,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_relationship_change(
+                action_type=ProposalAction.CREATE,
+                relationship_id=relationship.id,
+                target_name=relationship.label,
+                before_snapshot=None,
+                after_snapshot=world_relationship_snapshot(relationship),
+                relationship_version_id=version.id,
+            )
+        ],
+    )
     db.commit()
     db.refresh(relationship)
     return relationship_read(relationship)
@@ -256,6 +279,7 @@ def update_relationship(
         excluding_id=relationship.id,
     )
 
+    before_snapshot = world_relationship_snapshot(relationship)
     relationship.source_entity_id = source_entity_id
     relationship.target_entity_id = target_entity_id
     relationship.label = label
@@ -263,18 +287,36 @@ def update_relationship(
         relationship.description = payload.description.strip()
     relationship.updated_by_id = current_user.id
     relationship.current_version_no += 1
-    db.add(
-        RelationshipVersion(
-            relationship_id=relationship.id,
-            version_no=relationship.current_version_no,
-            snapshot_json=relationship_snapshot(relationship),
-            action_type=ProposalAction.UPDATE,
-            commit_source=CommitSource.DIRECT,
-            saved_by_id=current_user.id,
-        )
+    version = RelationshipVersion(
+        relationship_id=relationship.id,
+        version_no=relationship.current_version_no,
+        snapshot_json=relationship_snapshot(relationship),
+        action_type=ProposalAction.UPDATE,
+        commit_source=CommitSource.DIRECT,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_relationship_versions(db, relationship.id)
+    create_world_version(
+        db,
+        world_id=relationship.world_id,
+        title=f"Updated relationship {relationship.label}",
+        commit_source=CommitSource.DIRECT,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_relationship_change(
+                action_type=ProposalAction.UPDATE,
+                relationship_id=relationship.id,
+                target_name=relationship.label,
+                before_snapshot=before_snapshot,
+                after_snapshot=world_relationship_snapshot(relationship),
+                relationship_version_id=version.id,
+            )
+        ],
+    )
     db.commit()
     db.refresh(relationship)
     return relationship_read(relationship)
@@ -288,21 +330,40 @@ def delete_relationship(
 ):
     relationship = get_relationship_or_404(relationship_id, db)
     require_world_role(relationship.world_id, current_user.id, DIRECT_WRITE_ROLES, db)
+    before_snapshot = world_relationship_snapshot(relationship)
     relationship.is_deleted = True
     relationship.updated_by_id = current_user.id
     relationship.current_version_no += 1
-    db.add(
-        RelationshipVersion(
-            relationship_id=relationship.id,
-            version_no=relationship.current_version_no,
-            snapshot_json=relationship_snapshot(relationship),
-            action_type=ProposalAction.DELETE,
-            commit_source=CommitSource.DIRECT,
-            saved_by_id=current_user.id,
-        )
+    version = RelationshipVersion(
+        relationship_id=relationship.id,
+        version_no=relationship.current_version_no,
+        snapshot_json=relationship_snapshot(relationship),
+        action_type=ProposalAction.DELETE,
+        commit_source=CommitSource.DIRECT,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_relationship_versions(db, relationship.id)
+    create_world_version(
+        db,
+        world_id=relationship.world_id,
+        title=f"Deleted relationship {relationship.label}",
+        commit_source=CommitSource.DIRECT,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_relationship_change(
+                action_type=ProposalAction.DELETE,
+                relationship_id=relationship.id,
+                target_name=relationship.label,
+                before_snapshot=before_snapshot,
+                after_snapshot=world_relationship_snapshot(relationship),
+                relationship_version_id=version.id,
+            )
+        ],
+    )
     db.commit()
     return None
 

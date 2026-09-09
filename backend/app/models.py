@@ -65,6 +65,14 @@ class ProposalAction(str, enum.Enum):
 class CommitSource(str, enum.Enum):
     DIRECT = "direct"
     APPROVED_PROPOSAL = "approved_proposal"
+    ROLLBACK = "rollback"
+
+
+class WorldVersionChangeLevel(str, enum.Enum):
+    STRUCTURE = "structure"
+    OBJECT = "object"
+    FIELD = "field"
+    ROLLBACK = "rollback"
 
 
 class AiGenerationType(str, enum.Enum):
@@ -96,6 +104,7 @@ entity_type_kind_enum = Enum(EntityTypeKind, name="entity_type_kind")
 entity_field_data_type_enum = Enum(EntityFieldDataType, name="entity_field_data_type")
 proposal_action_enum = Enum(ProposalAction, name="proposal_action")
 commit_source_enum = Enum(CommitSource, name="commit_source")
+world_version_change_level_enum = Enum(WorldVersionChangeLevel, name="world_version_change_level")
 ai_generation_type_enum = Enum(AiGenerationType, name="ai_generation_type")
 ai_generation_status_enum = Enum(AiGenerationStatus, name="ai_generation_status")
 invitation_status_enum = Enum(InvitationStatus, name="invitation_status")
@@ -142,6 +151,7 @@ class World(Base):
     members: Mapped[list["WorldMember"]] = relationship(back_populates="world", cascade="all, delete-orphan")
     entity_types: Mapped[list["EntityType"]] = relationship(back_populates="world", cascade="all, delete-orphan")
     entities: Mapped[list["Entity"]] = relationship(back_populates="world", cascade="all, delete-orphan")
+    versions: Mapped[list["WorldVersion"]] = relationship(back_populates="world", cascade="all, delete-orphan")
 
     @property
     def description(self) -> str:
@@ -370,6 +380,82 @@ class EntityResource(Base):
     )
 
     entity: Mapped["Entity"] = relationship(back_populates="resources")
+
+
+class WorldVersion(Base):
+    __tablename__ = "world_versions"
+    __table_args__ = (
+        UniqueConstraint(
+            "world_id",
+            "version_major",
+            "version_minor",
+            "version_patch",
+            name="uq_world_versions_world_semver",
+        ),
+        Index("ix_world_versions_world_id_committed_at", "world_id", "committed_at"),
+        Index("ix_world_versions_committed_by", "committed_by"),
+        Index("ix_world_versions_approved_by", "approved_by"),
+    )
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
+    version_major: Mapped[int] = mapped_column(Integer, default=1)
+    version_minor: Mapped[int] = mapped_column(Integer, default=0)
+    version_patch: Mapped[int] = mapped_column(Integer, default=0)
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    change_level: Mapped[WorldVersionChangeLevel] = mapped_column(world_version_change_level_enum)
+    commit_source: Mapped[CommitSource] = mapped_column(commit_source_enum)
+    snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
+    submitted_by_id: Mapped[str] = mapped_column("submitted_by", UuidType, ForeignKey("users.id"))
+    approved_by_id: Mapped[str] = mapped_column("approved_by", UuidType, ForeignKey("users.id"))
+    committed_by_id: Mapped[str] = mapped_column("committed_by", UuidType, ForeignKey("users.id"))
+    committed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    rollback_target_version_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("world_versions.id"),
+        nullable=True,
+    )
+
+    world: Mapped["World"] = relationship(back_populates="versions")
+    changes: Mapped[list["WorldVersionChange"]] = relationship(back_populates="world_version", cascade="all, delete-orphan")
+    submitted_by: Mapped["User"] = relationship(foreign_keys=[submitted_by_id])
+    approved_by: Mapped["User"] = relationship(foreign_keys=[approved_by_id])
+    committed_by: Mapped["User"] = relationship(foreign_keys=[committed_by_id])
+    rollback_target_version: Mapped["WorldVersion | None"] = relationship(remote_side=[id])
+
+    @property
+    def version_label(self) -> str:
+        return f"{self.version_major}.{self.version_minor}.{self.version_patch}"
+
+
+class WorldVersionChange(Base):
+    __tablename__ = "world_version_changes"
+    __table_args__ = (
+        Index("ix_world_version_changes_world_version_id", "world_version_id"),
+        Index("ix_world_version_changes_target", "target_type", "target_id"),
+        Index("ix_world_version_changes_entity_version_id", "entity_version_id"),
+        Index("ix_world_version_changes_relationship_version_id", "relationship_version_id"),
+    )
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_version_id: Mapped[str] = mapped_column(UuidType, ForeignKey("world_versions.id"))
+    target_type: Mapped[str] = mapped_column(String(50))
+    target_id: Mapped[str] = mapped_column(UuidType)
+    target_name: Mapped[str] = mapped_column(String(255), default="")
+    action_type: Mapped[ProposalAction] = mapped_column(proposal_action_enum)
+    change_level: Mapped[WorldVersionChangeLevel] = mapped_column(world_version_change_level_enum)
+    field_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    before_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    after_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    entity_version_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entity_versions.id"), nullable=True)
+    relationship_version_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("relationship_versions.id"),
+        nullable=True,
+    )
+
+    world_version: Mapped["WorldVersion"] = relationship(back_populates="changes")
 
 
 class EntityVersion(Base):

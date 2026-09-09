@@ -24,6 +24,11 @@ from app.models import (
     WorldRole,
 )
 from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpdate, EntityVersionRead
+from app.services.world_versions import (
+    build_entity_change,
+    create_world_version,
+    entity_snapshot as world_entity_snapshot,
+)
 
 
 router = APIRouter()
@@ -157,18 +162,36 @@ def create_entity(
     )
     db.add(entity)
     db.flush()
-    db.add(
-        EntityVersion(
-            entity_id=entity.id,
-            version_no=1,
-            snapshot_json=entity_snapshot(entity),
-            action_type=ProposalAction.CREATE,
-            commit_source=CommitSource.DIRECT,
-            saved_by_id=current_user.id,
-        )
+    version = EntityVersion(
+        entity_id=entity.id,
+        version_no=1,
+        snapshot_json=entity_snapshot(entity),
+        action_type=ProposalAction.CREATE,
+        commit_source=CommitSource.DIRECT,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_entity_versions(db, entity.id)
+    create_world_version(
+        db,
+        world_id=entity.world_id,
+        title=f"Created entity {entity.name}",
+        commit_source=CommitSource.DIRECT,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_entity_change(
+                action_type=ProposalAction.CREATE,
+                entity_id=entity.id,
+                target_name=entity.name,
+                before_snapshot=None,
+                after_snapshot=world_entity_snapshot(entity),
+                entity_version_id=version.id,
+            )
+        ],
+    )
     db.commit()
     db.refresh(entity)
     return entity_read(entity)
@@ -339,6 +362,7 @@ def update_entity(
     if entity_type.type_kind == EntityTypeKind.CUSTOM and payload.body:
         raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
 
+    before_snapshot = world_entity_snapshot(entity)
     attributes = validate_entity_fields(entity_type, dict(payload.attributes or {}))
     if payload.body:
         attributes["_body"] = payload.body
@@ -348,18 +372,36 @@ def update_entity(
     entity.attributes_json = attributes
     entity.updated_by_id = current_user.id
     entity.current_version_no += 1
-    db.add(
-        EntityVersion(
-            entity_id=entity.id,
-            version_no=entity.current_version_no,
-            snapshot_json=entity_snapshot(entity),
-            action_type=ProposalAction.UPDATE,
-            commit_source=CommitSource.DIRECT,
-            saved_by_id=current_user.id,
-        )
+    version = EntityVersion(
+        entity_id=entity.id,
+        version_no=entity.current_version_no,
+        snapshot_json=entity_snapshot(entity),
+        action_type=ProposalAction.UPDATE,
+        commit_source=CommitSource.DIRECT,
+        saved_by_id=current_user.id,
     )
+    db.add(version)
     db.flush()
     prune_entity_versions(db, entity.id)
+    create_world_version(
+        db,
+        world_id=entity.world_id,
+        title=f"Updated entity {entity.name}",
+        commit_source=CommitSource.DIRECT,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_entity_change(
+                action_type=ProposalAction.UPDATE,
+                entity_id=entity.id,
+                target_name=entity.name,
+                before_snapshot=before_snapshot,
+                after_snapshot=world_entity_snapshot(entity),
+                entity_version_id=version.id,
+            )
+        ],
+    )
     db.commit()
     db.refresh(entity)
     return entity_read(entity)
@@ -375,6 +417,9 @@ def delete_entity(
     if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
     require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
+    before_snapshot = world_entity_snapshot(entity)
+    world_id = entity.world_id
+    target_name = entity.name
     db.query(AiGeneration).filter(AiGeneration.entity_id == entity_id).delete(synchronize_session=False)
     relationship_query = db.query(EntityRelationship).filter(
         or_(
@@ -394,5 +439,24 @@ def delete_entity(
     db.query(EntityChangeProposal).filter(EntityChangeProposal.entity_id == entity_id).delete(synchronize_session=False)
     db.query(EntityVersion).filter(EntityVersion.entity_id == entity_id).delete(synchronize_session=False)
     db.delete(entity)
+    db.flush()
+    create_world_version(
+        db,
+        world_id=world_id,
+        title=f"Deleted entity {target_name}",
+        commit_source=CommitSource.DIRECT,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_entity_change(
+                action_type=ProposalAction.DELETE,
+                entity_id=entity_id,
+                target_name=target_name,
+                before_snapshot=before_snapshot,
+                after_snapshot=None,
+            )
+        ],
+    )
     db.commit()
     return None
