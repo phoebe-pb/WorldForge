@@ -59,6 +59,12 @@ def test_world_versions_start_at_initial_and_bump_by_change_level(alice, world_w
     assert after_field_update[0]["approved_by_name"] == "Alice"
     assert after_field_update[0]["committed_at"]
 
+    update_entity(alice, entity, entity_type, name="Harry Potter", summary="Chosen wizard")
+    after_object_update = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
+    assert after_object_update[0]["version_label"] == "2.1.0"
+    assert after_object_update[0]["change_level"] == "object"
+    assert after_object_update[0]["changes"][0]["field_path"] is None
+
 
 def test_co_owner_can_view_versions_and_editor_cannot_rollback(alice, bob, world_with_type):
     world, entity_type = world_with_type
@@ -95,6 +101,20 @@ def test_owner_can_rollback_the_whole_world(alice, world_with_type):
     versions = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
     assert versions[0]["change_level"] == "rollback"
     assert versions[0]["rollback_target_version_id"] == target_version["id"]
+
+
+def test_owner_cannot_rollback_latest_world_version(alice, world_with_type):
+    world, entity_type = world_with_type
+    create_entity(alice, world, entity_type, name="Current")
+    latest_version = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()[0]
+
+    rollback = alice.client.post(
+        f"/api/worlds/{world['id']}/versions/{latest_version['id']}/rollback",
+        headers=alice.headers,
+    )
+
+    assert rollback.status_code == 400
+    assert rollback.json()["detail"] == "The latest world version cannot be rolled back"
 
 
 def test_existing_object_versions_are_backfilled_into_world_versions(alice, world_with_type):
@@ -153,4 +173,5 @@ def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, 
         json={"decision": "approved"},
     )
     assert approve.status_code == 400
+    assert approve.json()["detail"] == "This pull request is stale after rollback and cannot be approved or rejected"
     assert alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()["summary"] == "Version A"

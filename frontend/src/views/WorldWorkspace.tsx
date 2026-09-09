@@ -170,16 +170,20 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }, [entityNames, relationshipSearch, relationships]);
   const visibleProposals = useMemo(() => {
     if (proposalFilter === "all") return proposals;
-    return proposals.filter(proposal => proposal.status === proposalFilter || (proposalFilter === "pending" && proposal.status === "conflict"));
+    return proposals.filter(proposal => (
+      proposal.status === proposalFilter ||
+      (proposalFilter === "pending" && (proposal.status === "conflict" || proposal.status === "resolved"))
+    ));
   }, [proposalFilter, proposals]);
   const selectedProposal = useMemo(
-    () => proposals.find(proposal => proposal.id === selectedProposalId) ?? visibleProposals[0] ?? null,
-    [proposals, selectedProposalId, visibleProposals],
+    () => visibleProposals.find(proposal => proposal.id === selectedProposalId) ?? visibleProposals[0] ?? null,
+    [selectedProposalId, visibleProposals],
   );
   const selectedWorldVersion = useMemo(
     () => worldVersions.find(version => version.id === selectedWorldVersionId) ?? worldVersions[0] ?? null,
     [selectedWorldVersionId, worldVersions],
   );
+  const latestWorldVersionId = worldVersions[0]?.id ?? null;
 
   useEffect(() => {
     if (!selectedProposal || selectedProposal.status !== "conflict") {
@@ -657,7 +661,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     try {
       const list = await listWorldProposals(api, world.id);
       setProposals(list);
-      setSelectedProposalId(current => current && list.some(item => item.id === current) ? current : list[0]?.id ?? null);
+      setSelectedProposalId(current => current && list.some(item => item.id === current) ? current : null);
     } catch (error) {
       setProposalMessage(error instanceof Error ? error.message : "Could not load pull requests.");
     } finally {
@@ -891,6 +895,26 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     if (!path) return "Object";
     if (path.startsWith("attributes.")) return path.replace("attributes.", "");
     return path.replace(/_/g, " ");
+  }
+
+  function worldVersionLevelLabel(level: WorldVersion["change_level"]) {
+    const labels: Record<WorldVersion["change_level"], string> = {
+      structure: "Major structure",
+      object: "Object update",
+      field: "Field edit",
+      rollback: "Rollback",
+    };
+    return labels[level];
+  }
+
+  function worldVersionLevelDescription(level: WorldVersion["change_level"]) {
+    const labels: Record<WorldVersion["change_level"], string> = {
+      structure: "Entity or relationship added/removed. Version major number changes.",
+      object: "Multiple fields changed on one entity or relationship. Version middle number changes.",
+      field: "One field changed on one entity or relationship. Version patch number changes.",
+      rollback: "Whole world restored to an earlier snapshot and recorded as a new version.",
+    };
+    return labels[level];
   }
 
   function worldVersionChangeSummary(change: WorldVersionChange) {
@@ -1409,7 +1433,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       </form>
                     )
                   )}
-                  {mode === "editor" && editingProposalId !== selectedProposal.id && (
+                  {selectedProposal.status === "stale" && (
+                    <div className="proposal-editor-panel proposal-editor-panel--stale">
+                      <strong>Stale</strong>
+                      <span>This pull request was based on a world version that has been replaced by rollback. It can no longer be approved or edited.</span>
+                    </div>
+                  )}
+                  {mode === "editor" && editingProposalId !== selectedProposal.id && selectedProposal.status !== "stale" && (
                     <div className="proposal-editor-panel">
                       <strong>{selectedProposal.status}</strong>
                       {canEditOwnPendingProposal(selectedProposal) && selectedProposal.action_type !== "delete"
@@ -1430,7 +1460,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     ))}
                     <button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => void handleResolveProposal(selectedProposal)}>Save Resolution</button>
                   </section>}
-                  {canUseOwnerFeatures && (selectedProposal.status === "pending" || selectedProposal.status === "conflict") && <div className="relationship-actions">
+                  {canUseOwnerFeatures && (selectedProposal.status === "pending" || selectedProposal.status === "conflict" || selectedProposal.status === "resolved") && <div className="relationship-actions">
                     <button type="button" className="world-primary-button" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "approved")}>Approve</button>
                     <button type="button" className="danger" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "rejected")}>Reject</button>
                   </div>}
@@ -1443,7 +1473,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         {activeTab === "versions" && (
           <section className="world-versions-page">
             <div className="world-section-heading">
-              <div><h2>Version Control</h2><p>Review whole-world commits, approval metadata, and rollback points.</p></div>
+              <div><h2>Version Control</h2><p>Major adds/removes structure, middle records multi-field object updates, patch records single-field edits.</p></div>
               <button type="button" className="world-primary-outline" onClick={() => void loadWorldVersions()}><GitBranch size={16}/>Refresh</button>
             </div>
             {worldVersionMessage && <p className="relationship-message" role="alert">{worldVersionMessage}</p>}
@@ -1461,7 +1491,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     <strong>{version.version_label}</strong>
                     <span>{version.title}</span>
                     <small>{version.submitted_by_name} · {formatVersionDate(version.committed_at)}</small>
-                    <em>{version.change_level}</em>
+                    <em title={worldVersionLevelDescription(version.change_level)}>{worldVersionLevelLabel(version.change_level)}</em>
                   </button>
                 )) : (
                   <div className="world-empty-state"><GitBranch size={34}/><h3>No versions yet</h3><p>World commits will appear here after approved or direct changes.</p></div>
@@ -1472,12 +1502,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 {selectedWorldVersion ? (
                   <>
                     <div className="relationship-inspector-heading">
-                      <div><span>{selectedWorldVersion.change_level} · {selectedWorldVersion.commit_source}</span><h2>Version {selectedWorldVersion.version_label}</h2></div>
+                      <div><span>{worldVersionLevelLabel(selectedWorldVersion.change_level)} · {selectedWorldVersion.commit_source}</span><h2>Version {selectedWorldVersion.version_label}</h2></div>
                     </div>
                     <dl className="relationship-meta">
                       <div><dt>Submitted by</dt><dd>{selectedWorldVersion.submitted_by_name}</dd></div>
                       <div><dt>Approved by</dt><dd>{selectedWorldVersion.approved_by_name}</dd></div>
                       <div><dt>Committed</dt><dd>{formatVersionDate(selectedWorldVersion.committed_at)}</dd></div>
+                      <div><dt>Version rule</dt><dd>{worldVersionLevelDescription(selectedWorldVersion.change_level)}</dd></div>
                       <div><dt>Changes</dt><dd>{selectedWorldVersion.changes.length}</dd></div>
                     </dl>
                     <section className="world-version-change-list">
@@ -1496,16 +1527,16 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         </article>
                       ))}
                     </section>
-                    <div className="relationship-actions">
+                    {selectedWorldVersion.id !== latestWorldVersionId && selectedWorldVersion.change_level !== "rollback" && <div className="relationship-actions">
                       <button
                         type="button"
                         className="world-primary-outline"
-                        disabled={isWorldVersionLoading || selectedWorldVersion.change_level === "rollback"}
+                        disabled={isWorldVersionLoading}
                         onClick={() => setRollbackTarget(selectedWorldVersion)}
                       >
                         <RotateCcw size={16}/>Rollback
                       </button>
-                    </div>
+                    </div>}
                   </>
                 ) : (
                   <div className="world-entity-inspector-empty"><GitBranch size={30}/><h2>Select a version</h2><p>Choose a world version to inspect its author, approval time, and changes.</p></div>

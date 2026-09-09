@@ -493,6 +493,18 @@ def rollback_world_version(
     target_version = db.get(WorldVersion, version_id)
     if not target_version or target_version.world_id != world_id:
         raise HTTPException(status_code=404, detail="World version not found")
+    latest_version = (
+        db.query(WorldVersion)
+        .filter(WorldVersion.world_id == world_id)
+        .order_by(
+            WorldVersion.version_major.desc(),
+            WorldVersion.version_minor.desc(),
+            WorldVersion.version_patch.desc(),
+        )
+        .first()
+    )
+    if latest_version and latest_version.id == target_version.id:
+        raise HTTPException(status_code=400, detail="The latest world version cannot be rolled back")
     before_snapshot = world_snapshot(db, world_id)
     apply_world_snapshot(db, world_id, target_version.snapshot_json or {}, current_user.id)
     stale_pending_proposals(db, world_id, current_user.id)
