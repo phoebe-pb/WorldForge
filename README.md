@@ -44,7 +44,7 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 On macOS/Linux, activate the virtual environment with:
@@ -54,10 +54,10 @@ source .venv/bin/activate
 ```
 Non-virtual environment start:
 ```bash
-py -3.12 -m uvicorn app.main:app --reload
+py -3.12 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup.
+On startup, the backend connects to the configured Neon database and creates any missing SQLAlchemy tables. It does not reset existing data during normal startup. On Windows, prefer the non-reload command above when using the shared Neon database so the server process keeps the same network permissions.
 
 The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
 
