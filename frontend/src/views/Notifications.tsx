@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Bell, Check, ChevronDown, ChevronRight, Mail, X } from "lucide-react";
 import { EditorAccessRequestStatus, InvitationStatus, Notification, View, WorldRole } from "../types";
 import { AppTopBar } from "../components/AppTopBar";
@@ -52,6 +52,11 @@ export function Notifications({
   const [tab, setTab] = useState<RequestTab>("pending");
   const [sort, setSort] = useState<SortOrder>("newest");
   const [selected, setSelected] = useState<Notification | null>(null);
+
+  useEffect(() => {
+    if (!selected) return;
+    setSelected(notifications.find((item) => item.id === selected.id) ?? null);
+  }, [notifications, selected?.id]);
 
   const accessRequests = useMemo(
     () => notifications.filter((item) => item.editor_request_id),

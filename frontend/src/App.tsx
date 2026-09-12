@@ -96,6 +96,7 @@ function App() {
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
   const inviteSearchRequestRef = useRef(0);
+  const notificationRequestInFlightRef = useRef(false);
   const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
   const deleteWorldConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 
@@ -105,6 +106,23 @@ function App() {
       loadWorlds();
       loadNotifications();
     }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const refreshVisibleNotifications = () => {
+      if (document.visibilityState === "visible") void loadNotifications(true);
+    };
+    const intervalId = window.setInterval(refreshVisibleNotifications, 5000);
+    window.addEventListener("focus", refreshVisibleNotifications);
+    document.addEventListener("visibilitychange", refreshVisibleNotifications);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshVisibleNotifications);
+      document.removeEventListener("visibilitychange", refreshVisibleNotifications);
+    };
   }, [token]);
 
   useEffect(() => {
@@ -202,12 +220,18 @@ function App() {
     closeAccessSettings();
   }
 
-  async function loadNotifications() {
+  async function loadNotifications(silent = false) {
+    if (notificationRequestInFlightRef.current) return;
+    notificationRequestInFlightRef.current = true;
     try {
       const list = await api<AppNotification[]>("/notifications");
       setNotifications(list);
     } catch (error) {
-      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
+      if (!silent) {
+        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
+      }
+    } finally {
+      notificationRequestInFlightRef.current = false;
     }
   }
 
