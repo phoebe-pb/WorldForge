@@ -17,10 +17,18 @@ os.environ["OPENAI_API_KEY"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import event  # noqa: E402
 
 from app.db.session import Base, engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app import models  # noqa: E402,F401  (registers tables on Base.metadata)
+
+
+@event.listens_for(engine, "connect")
+def enforce_sqlite_foreign_keys(dbapi_connection, _connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 @pytest.fixture(autouse=True)

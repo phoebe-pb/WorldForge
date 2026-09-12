@@ -32,6 +32,7 @@ from app.models import (
     WorldMember,
     WorldRole,
     WorldVersion,
+    WorldVersionChange,
     WorldVersionChangeLevel,
     WorldVisibility,
 )
@@ -708,6 +709,9 @@ def delete_world(
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
     entity_ids = [row[0] for row in db.query(Entity.id).filter(Entity.world_id == world_id).all()]
+    world_version_ids = [
+        row[0] for row in db.query(WorldVersion.id).filter(WorldVersion.world_id == world_id).all()
+    ]
     db.query(Notification).filter(Notification.world_id == world_id).delete(synchronize_session=False)
     db.query(EditorAccessRequest).filter(EditorAccessRequest.world_id == world_id).delete(synchronize_session=False)
     db.query(WorldInvitation).filter(WorldInvitation.world_id == world_id).delete(synchronize_session=False)
@@ -715,27 +719,32 @@ def delete_world(
     relationship_ids = [
         row[0] for row in db.query(EntityRelationship.id).filter(EntityRelationship.world_id == world_id).all()
     ]
-    if relationship_ids:
-        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
-            synchronize_session=False
-        )
-        db.query(RelationshipChangeProposal).filter(
-            RelationshipChangeProposal.relationship_id.in_(relationship_ids)
-        ).delete(synchronize_session=False)
-    db.query(EntityRelationship).filter(EntityRelationship.world_id == world_id).delete(
-        synchronize_session=False
-    )
-    if entity_ids:
-        db.query(EntityChangeProposal).filter(EntityChangeProposal.entity_id.in_(entity_ids)).delete(
-            synchronize_session=False
-        )
-        db.query(EntityVersion).filter(EntityVersion.entity_id.in_(entity_ids)).delete(
-            synchronize_session=False
-        )
     thread_ids = [row[0] for row in db.query(ForumThread.id).filter(ForumThread.world_id == world_id).all()]
     if thread_ids:
         db.query(ForumPost).filter(ForumPost.thread_id.in_(thread_ids)).delete(synchronize_session=False)
     db.query(ForumThread).filter(ForumThread.world_id == world_id).delete(synchronize_session=False)
+    if world_version_ids:
+        db.query(WorldVersionChange).filter(
+            WorldVersionChange.world_version_id.in_(world_version_ids)
+        ).delete(synchronize_session=False)
+        db.query(WorldVersion).filter(WorldVersion.id.in_(world_version_ids)).delete(synchronize_session=False)
+    if relationship_ids:
+        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
+            synchronize_session=False
+        )
+    if entity_ids:
+        db.query(EntityVersion).filter(EntityVersion.entity_id.in_(entity_ids)).delete(
+            synchronize_session=False
+        )
+    db.query(RelationshipChangeProposal).filter(
+        RelationshipChangeProposal.world_id == world_id
+    ).delete(synchronize_session=False)
+    db.query(EntityChangeProposal).filter(EntityChangeProposal.world_id == world_id).delete(
+        synchronize_session=False
+    )
+    db.query(EntityRelationship).filter(EntityRelationship.world_id == world_id).delete(
+        synchronize_session=False
+    )
     db.delete(world)
     db.commit()
     return None

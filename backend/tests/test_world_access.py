@@ -417,6 +417,8 @@ def test_deleting_a_world_clears_every_dependent_row(alice, bob, world_with_type
         RelationshipChangeProposal,
         RelationshipVersion,
         WorldInvitation,
+        WorldVersion,
+        WorldVersionChange,
     )
 
     world, entity_type = world_with_type
@@ -452,6 +454,15 @@ def test_deleting_a_world_clears_every_dependent_row(alice, bob, world_with_type
         )
         db.add(link)
         db.flush()
+        relationship_proposal = RelationshipChangeProposal(
+            world_id=world_id,
+            relationship_id=link.id,
+            submitted_by_id=alice.id,
+            action_type=ProposalAction.UPDATE,
+            proposed_snapshot_json={},
+        )
+        db.add(relationship_proposal)
+        db.flush()
         db.add(
             RelationshipVersion(
                 relationship_id=link.id,
@@ -459,27 +470,39 @@ def test_deleting_a_world_clears_every_dependent_row(alice, bob, world_with_type
                 snapshot_json={},
                 action_type=ProposalAction.CREATE,
                 commit_source=CommitSource.DIRECT,
+                approved_proposal_id=relationship_proposal.id,
                 saved_by_id=alice.id,
             )
         )
-        db.add(
-            RelationshipChangeProposal(
-                world_id=world_id,
-                relationship_id=link.id,
-                submitted_by_id=alice.id,
-                action_type=ProposalAction.UPDATE,
-                proposed_snapshot_json={},
-            )
+        entity_proposal = EntityChangeProposal(
+            world_id=world_id,
+            entity_id=source["id"],
+            submitted_by_id=alice.id,
+            action_type=ProposalAction.UPDATE,
+            proposed_snapshot_json={},
         )
-        db.add(
+        db.add(entity_proposal)
+        db.flush()
+        db.query(EntityVersion).filter(EntityVersion.entity_id == source["id"]).update(
+            {EntityVersion.approved_proposal_id: entity_proposal.id},
+            synchronize_session=False,
+        )
+        db.add_all([
             EntityChangeProposal(
                 world_id=world_id,
-                entity_id=source["id"],
+                entity_id=None,
                 submitted_by_id=alice.id,
-                action_type=ProposalAction.UPDATE,
+                action_type=ProposalAction.CREATE,
                 proposed_snapshot_json={},
-            )
-        )
+            ),
+            RelationshipChangeProposal(
+                world_id=world_id,
+                relationship_id=None,
+                submitted_by_id=alice.id,
+                action_type=ProposalAction.CREATE,
+                proposed_snapshot_json={},
+            ),
+        ])
         thread = ForumThread(world_id=world_id, title="Lore talk", created_by_id=alice.id)
         db.add(thread)
         db.flush()
@@ -502,5 +525,7 @@ def test_deleting_a_world_clears_every_dependent_row(alice, bob, world_with_type
         assert db.query(ForumThread).count() == 0
         assert db.query(ForumPost).count() == 0
         assert db.query(WorldInvitation).count() == 0
+        assert db.query(WorldVersion).count() == 0
+        assert db.query(WorldVersionChange).count() == 0
     finally:
         db.close()
