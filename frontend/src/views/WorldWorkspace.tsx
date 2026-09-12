@@ -32,6 +32,7 @@ type Props = {
   onCreateEntityType: (payload: { name: string; color: string; display_size: number }) => Promise<EntityType | null>;
   onDeleteEntity: (entity: Entity) => Promise<boolean>;
   onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
+  onDeleteWorld: (world: World) => void;
   onBackToWorlds: () => void;
   backLabel?: string;
   initialTab?: "requests";
@@ -52,7 +53,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const mode = defaultWorkspaceMode(world.role);
@@ -1532,6 +1533,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 <p className="settings-help">Manage viewers, editors, co-owners and world visibility.</p>
                 <button type="button" className="world-primary-outline" onClick={() => onOpenAccessSettings(world)}><Users size={16}/>Manage access</button>
               </div>
+              {(world.role === "owner" || world.role === "co_owner") && (
+                <div className="settings-field settings-danger-zone">
+                  <span>Delete World</span>
+                  <p>Permanently delete this world and all of its content. This action cannot be undone.</p>
+                  <button type="button" disabled={isSubmitting} onClick={() => onDeleteWorld(world)}><Trash2 size={16}/>{isSubmitting ? "Deleting..." : "Delete World"}</button>
+                </div>
+              )}
             </div>
           </section>
         )}

@@ -502,6 +502,7 @@ function App() {
         setSelectedWorld(null);
         setEntityTypes([]);
         setEntities([]);
+        setActiveView("worlds");
       }
       showWorkspaceMessage(`Deleted world "${world.name}".`);
     } catch (error) {
@@ -1001,6 +1002,7 @@ function App() {
             onUpdateEntity={updateEntityInline}
             onDeleteEntity={deleteEntity}
             onDuplicateEntity={duplicateEntity}
+            onDeleteWorld={deleteWorld}
             onRefresh={() => {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
