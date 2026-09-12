@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { Bell, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { CurrentUser, View } from "../types";
 
 export const CurrentUserContext = createContext<CurrentUser | null>(null);
@@ -10,7 +10,7 @@ type Props = {
 };
 
 /** The bell + account strip shared by every top-level page. */
-export function AppTopBar({ unreadNotificationCount, onSetActiveView }: Props) {
+export function AppTopBar({ onSetActiveView }: Props) {
   const currentUser = useContext(CurrentUserContext);
   const displayName = currentUser?.display_name.trim() || "User";
   const initial = displayName.charAt(0).toUpperCase();
@@ -18,17 +18,6 @@ export function AppTopBar({ unreadNotificationCount, onSetActiveView }: Props) {
   return (
     <header className="dashboard-topbar">
       <div className="dashboard-user">
-        <button
-          className="dashboard-bell"
-          type="button"
-          aria-label={
-            unreadNotificationCount ? `Notifications, ${unreadNotificationCount} unread` : "Notifications"
-          }
-          onClick={() => onSetActiveView("notifications")}
-        >
-          <Bell size={19} />
-          {unreadNotificationCount > 0 && <span />}
-        </button>
         <div className="dashboard-account">
           <button
             className="dashboard-avatar"
