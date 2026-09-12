@@ -180,7 +180,7 @@ export function AccessModal({
                 <Mail size={16} />
                 <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
               </label>
-              <div className="invite-grid">
+              <div className={`invite-grid${visibility === "public_collaborate" ? " invite-grid-single" : ""}`}>
                 {visibility === "private_group" && (
                   <InvitePicker
                     candidates={candidates}
