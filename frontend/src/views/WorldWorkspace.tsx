@@ -1,5 +1,5 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { listWorldVersions, rollbackWorldVersion } from "../api/worldVersions";
@@ -55,7 +55,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
 export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
-  const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
+  const mode = defaultWorkspaceMode(world.role);
   const [overviewMode, setOverviewMode] = useState<"graph" | "list">("graph");
   const [entityPanelMode, setEntityPanelMode] = useState<EntityPanelMode>("closed");
   const [entityDetailTab, setEntityDetailTab] = useState<EntityDetailTab>("overview");
@@ -145,11 +145,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const canEditContent = mode === "editor" || mode === "owner";
   const canUseOwnerFeatures = mode === "owner";
   const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
-  const availableModes: WorkspaceMode[] = world.role === "owner" || world.role === "co_owner"
-    ? ["viewer", "editor", "owner"]
-    : world.role === "editor"
-      ? ["viewer", "editor"]
-      : ["viewer"];
   const predefinedSizeTypes = ["Character", "Organisation", "Faction", "Location"]
     .map(name => entityTypes.find(type => type.type_kind === "predefined" && type.name === name))
     .filter((type): type is EntityType => Boolean(type));
@@ -247,7 +242,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
 
   useEffect(() => {
     const shouldOpenRequests = initialTab === "requests" && (world.role === "owner" || world.role === "co_owner");
-    setMode(shouldOpenRequests ? "owner" : defaultWorkspaceMode(world.role));
     setActiveTab(shouldOpenRequests ? "requests" : "overview");
     setOverviewMode("graph");
     setRelationships([]);
@@ -940,22 +934,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     return Number.isNaN(date.getTime()) ? "Recently" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
   }
 
-  function handleWorkspaceModeChange(nextMode: WorkspaceMode) {
-    if (!availableModes.includes(nextMode)) return;
-    setMode(nextMode);
-
-    const tabRemainsVisible = nextMode === "owner"
-      || (nextMode === "editor" && activeTab !== "settings")
-      || (nextMode === "viewer" && ["overview", "entities", "relationships"].includes(activeTab));
-    if (!tabRemainsVisible) setActiveTab("overview");
-
-    if (nextMode !== "owner" && entityPanelMode === "new-type") closeEntityPanel();
-    if (nextMode === "viewer") {
-      closeEntityPanel();
-      closeRelationshipEditor();
-    }
-  }
-
   return (
     <div className="world-workspace">
       <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
@@ -976,15 +954,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           </div>
         </div>
 
-        <label className="world-mode-select">
-          <span>You are currently in:</span>
-          <div>
-            <select value={mode} onChange={event => handleWorkspaceModeChange(event.target.value as WorkspaceMode)} disabled={availableModes.length === 1}>
-              {availableModes.map(availableMode => <option key={availableMode} value={availableMode}>{availableMode[0].toUpperCase() + availableMode.slice(1)} Mode</option>)}
-            </select>
-            <ChevronDown size={16}/>
-          </div>
-        </label>
       </header>
 
       <nav className="world-tab-nav">
