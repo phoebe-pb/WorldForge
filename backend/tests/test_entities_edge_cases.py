@@ -213,58 +213,95 @@ def test_delete_missing_entity_is_404(alice):
 
 
 def test_delete_removes_relationships_and_their_history(alice, world_with_type):
-    """Deleting an entity must clear the relationship rows that point at it.
-
-    Relationships are seeded directly against the database because the
-    relationships router is not mounted in main.py.
-    """
+    """Deleting an entity keeps world audit snapshots but releases version FKs."""
     from app.db.session import SessionLocal
     from app.models import (
-        CommitSource,
+        EntityChangeProposal,
         EntityRelationship,
         EntityVersion,
+        Notification,
         ProposalAction,
+        ProposalStatus,
         RelationshipChangeProposal,
         RelationshipVersion,
+        WorldVersionChange,
     )
 
     world, entity_type = world_with_type
     source = post_entity(alice, world, entity_type["id"], name="Aragorn").json()
     target = post_entity(alice, world, entity_type["id"], name="Arwen").json()
 
+    relationship = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "married to",
+            "description": "",
+        },
+    )
+    assert relationship.status_code == 201, relationship.text
+    link_id = relationship.json()["id"]
+
     db = SessionLocal()
     try:
-        link = EntityRelationship(
+        entity_proposal = EntityChangeProposal(
             world_id=world["id"],
-            source_entity_id=source["id"],
-            target_entity_id=target["id"],
-            label="married to",
-            created_by_id=alice.id,
-            updated_by_id=alice.id,
+            entity_id=source["id"],
+            submitted_by_id=alice.id,
+            action_type=ProposalAction.UPDATE,
+            proposed_snapshot_json={"name": "Strider"},
+            status=ProposalStatus.APPROVED,
         )
-        db.add(link)
+        relationship_proposal = RelationshipChangeProposal(
+            world_id=world["id"],
+            relationship_id=link_id,
+            submitted_by_id=alice.id,
+            action_type=ProposalAction.UPDATE,
+            proposed_snapshot_json={"label": "estranged from"},
+            status=ProposalStatus.APPROVED,
+        )
+        db.add_all([entity_proposal, relationship_proposal])
         db.flush()
-        db.add(
-            RelationshipVersion(
-                relationship_id=link.id,
-                version_no=1,
-                snapshot_json={"label": "married to"},
-                action_type=ProposalAction.CREATE,
-                commit_source=CommitSource.DIRECT,
-                saved_by_id=alice.id,
-            )
+        entity_version = db.query(EntityVersion).filter_by(entity_id=source["id"]).one()
+        relationship_version = db.query(RelationshipVersion).filter_by(
+            relationship_id=link_id
+        ).one()
+        entity_version.approved_proposal_id = entity_proposal.id
+        relationship_version.approved_proposal_id = relationship_proposal.id
+        db.add_all(
+            [
+                Notification(
+                    user_id=alice.id,
+                    world_id=world["id"],
+                    type="change_proposal",
+                    title="Entity proposal",
+                    entity_proposal_id=entity_proposal.id,
+                ),
+                Notification(
+                    user_id=alice.id,
+                    world_id=world["id"],
+                    type="change_proposal",
+                    title="Relationship proposal",
+                    relationship_proposal_id=relationship_proposal.id,
+                ),
+            ]
         )
-        db.add(
-            RelationshipChangeProposal(
-                world_id=world["id"],
-                relationship_id=link.id,
-                submitted_by_id=alice.id,
-                action_type=ProposalAction.UPDATE,
-                proposed_snapshot_json={"label": "estranged from"},
-            )
-        )
+        entity_change_id = db.query(WorldVersionChange.id).filter(
+            WorldVersionChange.entity_version_id == entity_version.id
+        ).scalar()
+        relationship_change_id = db.query(WorldVersionChange.id).filter(
+            WorldVersionChange.relationship_version_id == relationship_version.id
+        ).scalar()
+        assert entity_change_id is not None
+        assert relationship_change_id is not None
+        entity_version_id = entity_version.id
+        relationship_version_id = relationship_version.id
+        entity_proposal_id = entity_proposal.id
+        relationship_proposal_id = relationship_proposal.id
         db.commit()
-        link_id = link.id
     finally:
         db.close()
 
@@ -275,15 +312,29 @@ def test_delete_removes_relationships_and_their_history(alice, world_with_type):
     db = SessionLocal()
     try:
         assert db.get(EntityRelationship, link_id) is None
-        assert db.query(RelationshipVersion).filter(
-            RelationshipVersion.relationship_id == link_id
+        assert db.get(EntityVersion, entity_version_id) is None
+        assert db.get(RelationshipVersion, relationship_version_id) is None
+        assert db.get(EntityChangeProposal, entity_proposal_id) is None
+        assert db.get(RelationshipChangeProposal, relationship_proposal_id) is None
+        assert db.query(Notification).filter(
+            Notification.world_id == world["id"],
+            Notification.type == "change_proposal",
         ).count() == 0
-        assert db.query(RelationshipChangeProposal).filter(
-            RelationshipChangeProposal.relationship_id == link_id
-        ).count() == 0
-        assert db.query(EntityVersion).filter(
-            EntityVersion.entity_id == source["id"]
-        ).count() == 0
+
+        entity_change = db.get(WorldVersionChange, entity_change_id)
+        relationship_change = db.get(WorldVersionChange, relationship_change_id)
+        assert entity_change is not None
+        assert entity_change.entity_version_id is None
+        assert entity_change.after_snapshot_json["name"] == "Aragorn"
+        assert relationship_change is not None
+        assert relationship_change.relationship_version_id is None
+        assert relationship_change.after_snapshot_json["label"] == "married to"
+
+        delete_change = db.query(WorldVersionChange).filter(
+            WorldVersionChange.target_id == source["id"],
+            WorldVersionChange.action_type == ProposalAction.DELETE,
+        ).one()
+        assert delete_change.before_snapshot_json["name"] == "Aragorn"
     finally:
         db.close()
 
@@ -291,6 +342,43 @@ def test_delete_removes_relationships_and_their_history(alice, world_with_type):
     assert alice.client.get(
         f"/api/entities/{target['id']}", headers=alice.headers
     ).status_code == 200
+
+
+def test_version_pruning_releases_world_history_reference(alice, world_with_type):
+    from app.db.session import SessionLocal
+    from app.models import EntityVersion, WorldVersionChange
+
+    world, entity_type = world_with_type
+    entity = post_entity(alice, world, entity_type["id"], name="Aragorn").json()
+
+    with SessionLocal() as db:
+        first_version = db.query(EntityVersion).filter_by(entity_id=entity["id"]).one()
+        first_change_id = db.query(WorldVersionChange.id).filter(
+            WorldVersionChange.entity_version_id == first_version.id
+        ).scalar()
+        first_version_id = first_version.id
+
+    for index in range(2, 5):
+        response = alice.client.patch(
+            f"/api/entities/{entity['id']}",
+            headers=alice.headers,
+            json={
+                "entity_type_id": entity_type["id"],
+                "name": "Aragorn",
+                "summary": f"revision {index}",
+                "body": "",
+                "attributes": {},
+            },
+        )
+        assert response.status_code == 200, response.text
+
+    with SessionLocal() as db:
+        assert db.get(EntityVersion, first_version_id) is None
+        assert db.query(EntityVersion).filter_by(entity_id=entity["id"]).count() == 3
+        first_change = db.get(WorldVersionChange, first_change_id)
+        assert first_change is not None
+        assert first_change.entity_version_id is None
+        assert first_change.after_snapshot_json["name"] == "Aragorn"
 
 
 def test_delete_entity_without_relationships_still_works(alice, world_with_type):

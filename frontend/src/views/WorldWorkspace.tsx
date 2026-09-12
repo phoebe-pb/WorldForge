@@ -1137,7 +1137,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <section className="entity-list-panel" aria-label="Entity list">
                 <label className="entity-search-box"><Search size={17}/><input type="search" value={entitySearch} onChange={e => setEntitySearch(e.target.value)} placeholder="Search names, types, summaries, and attributes..."/></label>
                 <div className="entity-table">
-                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Status</span><span>Updated</span><span>Actions</span></div>
+                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Updated</span><span>Actions</span></div>
                   {isLoading ? (
                     <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
                   ) : filteredEntities.length ? filteredEntities.map(entity => {
@@ -1146,7 +1146,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       <button className={`entity-table-row${selectedEntityId === entity.id ? " active" : ""}`} key={entity.id} type="button" onClick={() => openEntityDetail(entity)}>
                         <strong>{entity.name}</strong>
                         <span className="entity-type-cell"><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</span>
-                        <span className="entity-status-pill">Live</span>
                         <time>{formatEntityDate(entity.updated_at)}</time>
                         <MoreHorizontal size={17}/>
                       </button>

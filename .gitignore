@@ -13,3 +13,4 @@ dist/
 backend/tests/test.db
 .coverage
 htmlcov/
+OllamaSetup.exe

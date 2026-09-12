@@ -52,7 +52,7 @@ On macOS/Linux, activate the virtual environment with:
 ```bash
 source .venv/bin/activate
 ```
-Non-virtual environment start:
+Non-default python 3.12 start:
 ```bash
 py -3.12 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```

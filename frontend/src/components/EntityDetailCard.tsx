@@ -93,7 +93,6 @@ export function EntityDetailCard({
         </div>
         <dl>
           <div><dt>Type</dt><dd><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</dd></div>
-          <div><dt>Status</dt><dd><span className="entity-status-pill">Live</span></dd></div>
           <div><dt>Created by</dt><dd>{entity.created_by_name || "Unknown"}</dd></div>
           <div><dt>Updated</dt><dd>{formatDate(entity.updated_at)}</dd></div>
         </dl>
