@@ -44,7 +44,7 @@
 .worlds-card{background:#fff;border:1px solid #e1e6e2;border-radius:9px;color:#23302a;display:block;min-height:0;overflow:hidden;padding:0;text-align:left;transition:.12s}
 .worlds-card:hover{background:#fff;border-color:#b9cec4;box-shadow:0 8px 18px rgba(33,74,58,.07);transform:translateY(-1px)}
 .worlds-card.selected{border-color:#6b9d88;box-shadow:0 0 0 1px rgba(23,101,79,.08)}
-.worlds-card-image{background-position:center;background-size:cover;border:0;display:block;height:118px;margin:0;position:relative;width:100%}
+.worlds-card-image{background-position:center;background-size:cover;border:0;border-radius:9px 9px 0 0;display:block;height:118px;margin:-1px -1px 0;position:relative;width:calc(100% + 2px)}
 .worlds-cover-one{background:radial-gradient(circle at 70% 22%,rgba(246,220,159,.9),transparent 12%),linear-gradient(145deg,#8fa9b4,#536d75 46%,#284641 75%)}
 .worlds-cover-two{background:radial-gradient(circle at 42% 24%,rgba(237,244,226,.85),transparent 11%),linear-gradient(145deg,#bfd9d2,#80b49d 45%,#50776c 75%)}
 .worlds-cover-three{background:radial-gradient(circle at 65% 18%,rgba(250,218,145,.9),transparent 10%),linear-gradient(145deg,#c9d0a9,#8d9a72 48%,#4f6b55 78%)}
