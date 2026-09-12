@@ -43,6 +43,11 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return Token(access_token=create_access_token(user.id))
 
 
+@router.get("/me", response_model=UserRead)
+def read_current_user(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
 @router.post("/local-reset-password", response_model=Token)
 def local_reset_password(payload: LocalPasswordResetRequest, db: Session = Depends(get_db)):
     if settings.environment == "production":

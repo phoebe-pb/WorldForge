@@ -159,6 +159,15 @@ def apply_membership(db: Session, world_id: str, user_id: str, role: WorldRole) 
         membership.role = role
 
 
+def invitation_role_is_allowed(visibility: WorldVisibility | str, role: WorldRole) -> bool:
+    visibility_value = visibility.value if isinstance(visibility, WorldVisibility) else visibility
+    if visibility_value == WorldVisibility.PRIVATE_GROUP.value:
+        return role in {WorldRole.EDITOR, WorldRole.CO_OWNER}
+    if visibility_value == WorldVisibility.PUBLIC_COLLABORATE.value:
+        return role == WorldRole.CO_OWNER
+    return False
+
+
 def users_by_email(db: Session, emails: list[str]) -> dict[str, User]:
     normalized = {email.lower() for email in emails if email}
     if not normalized:
@@ -254,12 +263,15 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
             status_code=400,
             detail="Viewer access is derived from public visibility and is not assigned by invitation",
         )
-    if payload.visibility != WorldVisibility.PRIVATE_GROUP and (
-        payload.editor_emails or payload.co_owner_emails
-    ):
+    if payload.editor_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.EDITOR):
         raise HTTPException(
             status_code=400,
-            detail="Editor and co-owner invitations are only available for private group worlds",
+            detail="Editor invitations are only available for private group worlds",
+        )
+    if payload.co_owner_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.CO_OWNER):
+        raise HTTPException(
+            status_code=400,
+            detail="Co-owner invitations are only available for private group and public collaborate worlds",
         )
 
     invited_emails = [*payload.editor_emails, *payload.co_owner_emails]
@@ -271,16 +283,16 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
     for email in payload.co_owner_emails:
         invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.CO_OWNER)
 
-    if payload.visibility != WorldVisibility.PRIVATE_GROUP:
-        pending_invitations = (
-            db.query(WorldInvitation)
-            .filter(
-                WorldInvitation.world_id == world.id,
-                WorldInvitation.status == InvitationStatus.PENDING,
-            )
-            .all()
+    pending_invitations = (
+        db.query(WorldInvitation)
+        .filter(
+            WorldInvitation.world_id == world.id,
+            WorldInvitation.status == InvitationStatus.PENDING,
         )
-        for invitation in pending_invitations:
+        .all()
+    )
+    for invitation in pending_invitations:
+        if not invitation_role_is_allowed(payload.visibility, invitation.role):
             invitation.status = InvitationStatus.REJECTED
             invitation.responded_at = datetime.utcnow()
 

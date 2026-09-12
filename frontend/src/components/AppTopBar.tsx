@@ -1,5 +1,8 @@
+import { createContext, useContext } from "react";
 import { Bell, ChevronRight } from "lucide-react";
-import { View } from "../types";
+import { CurrentUser, View } from "../types";
+
+export const CurrentUserContext = createContext<CurrentUser | null>(null);
 
 type Props = {
   unreadNotificationCount: number;
@@ -8,6 +11,10 @@ type Props = {
 
 /** The bell + account strip shared by every top-level page. */
 export function AppTopBar({ unreadNotificationCount, onSetActiveView }: Props) {
+  const currentUser = useContext(CurrentUserContext);
+  const displayName = currentUser?.display_name.trim() || "User";
+  const initial = displayName.charAt(0).toUpperCase();
+
   return (
     <header className="dashboard-topbar">
       <div className="dashboard-user">
@@ -29,9 +36,9 @@ export function AppTopBar({ unreadNotificationCount, onSetActiveView }: Props) {
             aria-label="Open user profile"
             onClick={() => onSetActiveView("profile")}
           >
-            C
+            {initial}
           </button>
-          <strong>Creator</strong>
+          <strong>{displayName}</strong>
           <ChevronRight size={15} className="dashboard-user-arrow" aria-hidden="true" />
         </div>
       </div>

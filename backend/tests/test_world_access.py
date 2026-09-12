@@ -100,6 +100,62 @@ def test_editor_and_co_owner_roles_can_be_invited_at_once(alice, make_user):
     }
 
 
+def test_public_collaborate_world_can_invite_and_accept_a_co_owner(alice, bob):
+    world = alice.create_world(
+        visibility="public_collaborate",
+        co_owner_emails=[bob.email],
+    )
+    access = get_access(alice, world).json()
+    invitation = access["pending_invitations"][0]
+
+    assert invitation["email"] == bob.email
+    assert invitation["role"] == WorldRole.CO_OWNER.value
+    assert bob.client.post(
+        f"/api/notifications/invitations/{invitation['id']}/respond",
+        headers=bob.headers,
+        json={"decision": "accepted"},
+    ).status_code == 204
+
+    detail = bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers)
+    assert detail.json()["role"] == WorldRole.CO_OWNER.value
+
+
+def test_public_collaborate_world_rejects_direct_editor_invitations(alice, bob):
+    response = alice.client.post(
+        "/api/worlds",
+        headers=alice.headers,
+        json={
+            "name": "World",
+            "description": "",
+            "visibility": "public_collaborate",
+            "viewer_emails": [],
+            "editor_emails": [bob.email],
+            "co_owner_emails": [],
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Editor invitations are only available for private group worlds" in response.json()["detail"]
+
+
+def test_public_view_world_rejects_co_owner_invitations(alice, bob):
+    response = alice.client.post(
+        "/api/worlds",
+        headers=alice.headers,
+        json={
+            "name": "World",
+            "description": "",
+            "visibility": "public_view",
+            "viewer_emails": [],
+            "editor_emails": [],
+            "co_owner_emails": [bob.email],
+        },
+    )
+
+    assert response.status_code == 400
+    assert "Co-owner invitations are only available" in response.json()["detail"]
+
+
 # --- GET /access separates members from invitations -------------------------
 
 

@@ -16,6 +16,7 @@
 
 .create-world-modal {
   width: min(100%, 460px);
+  max-height: calc(100dvh - 40px);
 
   background: white;
 
@@ -25,6 +26,10 @@
   box-shadow: 0 24px 70px rgba(31, 51, 42, 0.2);
 
   padding: 24px;
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .create-world-modal-header {
@@ -79,6 +84,9 @@
 .create-world-form {
   display: grid;
   gap: 18px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .create-world-form label {
@@ -128,6 +136,13 @@
   gap: 10px;
 
   margin-top: 4px;
+  padding-top: 14px;
+
+  background: white;
+  border-top: 1px solid #e6ebe7;
+  bottom: 0;
+  position: sticky;
+  z-index: 2;
 }
 
 .create-world-cancel {
@@ -162,4 +177,92 @@
 
 .create-world-submit:hover {
   background: #105340;
+}
+
+.create-world-invite-picker {
+  display: grid;
+  gap: 8px;
+}
+
+.create-world-invite-label {
+  color: #35433d;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.user-combobox {
+  position: relative;
+}
+
+.user-combobox-field {
+  position: relative;
+}
+
+.user-combobox-field input {
+  padding-right: 42px;
+}
+
+.user-combobox-toggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: #66716c;
+  display: flex;
+  height: 32px;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 8px;
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.user-combobox-toggle:hover {
+  background: #edf5f0;
+}
+
+.user-combobox-menu {
+  background: #fff;
+  border: 1px solid #d6dfd9;
+  border-radius: 7px;
+  box-shadow: 0 12px 28px rgba(31, 51, 42, 0.16);
+  left: 0;
+  list-style: none;
+  margin: 5px 0 0;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 4px;
+  position: absolute;
+  right: 0;
+  z-index: 5;
+}
+
+.user-combobox-empty {
+  color: #77817c;
+  font-size: 14px;
+  padding: 9px 10px;
+}
+
+.user-combobox-option {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: #28352f;
+  display: flex;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 8px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.user-combobox-option small {
+  color: #77817c;
+}
+
+.user-combobox-option.active,
+.user-combobox-option:hover {
+  background: #edf5f0;
 }

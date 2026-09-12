@@ -7,6 +7,12 @@ export type InvitationStatus = "pending" | "accepted" | "rejected";
 export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
 export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected" | "stale";
 
+export type CurrentUser = {
+  id: string;
+  email: string;
+  display_name: string;
+};
+
 export type World = {
   id: string;
   name: string;

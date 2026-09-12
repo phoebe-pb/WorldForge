@@ -247,7 +247,7 @@ export function Notifications({
                   <div className="requests-empty">
                     <Mail size={28} />
                     <h2>No invitations</h2>
-                    <p>Invitations to collaborate on private group worlds will appear here.</p>
+                    <p>Invitations to collaborate on worlds will appear here.</p>
                   </div>
                 )}
               </section>
