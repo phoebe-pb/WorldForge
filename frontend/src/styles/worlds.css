@@ -41,9 +41,9 @@
 .worlds-sort span{color:#7b847f;font-size:15px;white-space:nowrap}
 .worlds-sort select{border:0;color:#4d5954;font-size:15px;outline:0;padding:0 4px}
 .worlds-card-grid{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.worlds-card{background:#fff;border:0;border-radius:9px;color:#23302a;display:block;min-height:0;overflow:hidden;padding:0;text-align:left;transition:.12s}
-.worlds-card:hover{background:#fff;box-shadow:0 8px 18px rgba(33,74,58,.07);transform:translateY(-1px)}
-.worlds-card.selected{box-shadow:0 0 0 1px #6b9d88}
+.worlds-card{background:#fff;border:1px solid #e1e6e2;border-radius:9px;color:#23302a;display:block;min-height:0;overflow:hidden;padding:0;text-align:left;transition:.12s}
+.worlds-card:hover{background:#fff;border-color:#b8cac0;box-shadow:0 8px 18px rgba(33,74,58,.07);transform:translateY(-1px)}
+.worlds-card.selected{border-color:#6b9d88;box-shadow:none}
 .worlds-card-image{background-position:center;background-size:cover;border:0;display:block;height:118px;margin:0;position:relative;width:100%}
 .worlds-cover-one{background:radial-gradient(circle at 70% 22%,rgba(246,220,159,.9),transparent 12%),linear-gradient(145deg,#8fa9b4,#536d75 46%,#284641 75%)}
 .worlds-cover-two{background:radial-gradient(circle at 42% 24%,rgba(237,244,226,.85),transparent 11%),linear-gradient(145deg,#bfd9d2,#80b49d 45%,#50776c 75%)}
@@ -54,7 +54,7 @@
 .worlds-visibility-badge.public{background:rgba(232,246,237,.92);color:#397955}
 .worlds-visibility-badge.private{background:rgba(255,242,229,.94);color:#98643f}
 .worlds-card-menu{align-items:center;background:rgba(255,255,255,.88);border-radius:6px;color:#66716c;display:flex;height:25px;justify-content:center;position:absolute;right:8px;top:8px;width:25px}
-.worlds-card-content{border:1px solid #e1e6e2;border-radius:0 0 9px 9px;border-top:0;padding:10px 10px 9px}
+.worlds-card-content{border:0;border-top:1px solid #e1e6e2;border-radius:0;padding:10px 10px 9px}
 .worlds-card-content h2{font-family:Georgia,"Times New Roman",serif;font-size:15px;margin:0 0 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .worlds-card-content p{color:#6f7974;display:-webkit-box;font-size:14px;line-height:1.45;margin:0;min-height:27px;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .worlds-card-footer{align-items:center;color:#8b948f;display:flex;font-size:13px;justify-content:space-between;margin-top:10px}
