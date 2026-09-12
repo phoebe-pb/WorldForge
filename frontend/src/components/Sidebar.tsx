@@ -51,7 +51,6 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
       setEditorEmails([]);
       setCoOwnerEmails([]);
       setShowCreateWorld(false);
-      onSetActiveView("worlds");
     });
     if (!created) return;
   }
