@@ -109,3 +109,31 @@
   background: #f2f5f3;
   color: #26352e;
 }
+
+@media (min-width: 821px) {
+  .worlds-page-shell,
+  .worlds-page {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .worlds-main {
+    min-height: 0;
+  }
+
+  .worlds-card-image {
+    height: 108px;
+  }
+
+  .worlds-create-placeholder {
+    min-height: 185px;
+  }
+
+  .worlds-page:has(.worlds-detail-panel) .worlds-detail-panel {
+    margin-top: 38px;
+    max-height: calc(100vh - 86px);
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

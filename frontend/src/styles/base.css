@@ -41,6 +41,25 @@ button { cursor: pointer; }
   background: #fff;
 }
 
+@media (min-width: 821px) {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .app-shell {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .workspace {
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+}
+
 /* Authentication */
 .auth-shell { background:#edf3f1 url("/assets/Background.png") center top 76px / cover no-repeat; color:#123f34; min-height:100vh; }
 .auth-header { align-items:center; background:rgba(255,255,255,.96); border-bottom:1px solid #d7deda; display:flex; height:76px; justify-content:space-between; padding:0 40px; }
