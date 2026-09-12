@@ -15,7 +15,11 @@ type SidebarProps = {
   isSubmitting: boolean;
   unreadNotificationCount: number;
   createWorldRequestKey: number;
-  onCreateWorld: (event: FormEvent<HTMLFormElement>, invites: CreateWorldInvites) => Promise<boolean>;
+  onCreateWorld: (
+    event: FormEvent<HTMLFormElement>,
+    invites: CreateWorldInvites,
+    onCreated: () => void,
+  ) => Promise<boolean>;
   onLogout: () => void;
   onSearchUsers: (query: string) => Promise<UserSearchResult[]>;
   onSetActiveView: (view: View) => void;
@@ -42,13 +46,14 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
     const created = await onCreateWorld(event, {
       editorEmails: visibility === "private_group" ? editorEmails : [],
       coOwnerEmails: ["private_group", "public_collaborate"].includes(visibility) ? coOwnerEmails : [],
+    }, () => {
+      setVisibility("private");
+      setEditorEmails([]);
+      setCoOwnerEmails([]);
+      setShowCreateWorld(false);
+      onSetActiveView("worlds");
     });
     if (!created) return;
-    setVisibility("private");
-    setEditorEmails([]);
-    setCoOwnerEmails([]);
-    setShowCreateWorld(false);
-    onSetActiveView("worlds");
   }
 
   return (

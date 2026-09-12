@@ -431,6 +431,7 @@ function App() {
   async function createWorld(
     event: FormEvent<HTMLFormElement>,
     invites: { editorEmails: string[]; coOwnerEmails: string[] },
+    onCreated: () => void,
   ) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -453,6 +454,7 @@ function App() {
       });
       const ownedWorld = { ...world, role: world.role ?? "owner" };
       form.reset();
+      onCreated();
       setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
