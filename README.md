@@ -21,13 +21,19 @@ See `docs/architecture.md` for the initial system design, database model, and co
 
 ## Run Locally
 
-### 1. Create the environment file (Required)
+### 1. Database Environment File (Required)
 
 The backend now connects to the shared Neon PostgreSQL database. Before running the app, create a local `.env` file from `.env.example`:
 
 ```bash
 copy .env.example .env
 ```
+At minimum, local development needs:
+
+- `DATABASE_URL`: the Neon PostgreSQL connection string
+- `FRONTEND_ORIGIN`: usually `http://localhost:5173`
+
+Do not commit `.env`.
 
 Ask a teammate with Neon access for the real `DATABASE_URL` value and paste it into `.env`. This file is intentionally not committed to GitHub because it contains the database connection string and password.
 
@@ -108,15 +114,6 @@ With the frontend and backend running, sign in and open **World Management > sel
 
 For the backend running in Docker Desktop with Ollama on the host, set `AI_OLLAMA_URL=http://host.docker.internal:11434` in the backend container environment. See [AI provider configuration](docs/ai-assistant/embedding-and-providers.md) for other settings.
 
-## Environment
-
-Copy `.env.example` to `.env` and update the values. At minimum, local development needs:
-
-- `DATABASE_URL`: the Neon PostgreSQL connection string
-- `SECRET_KEY`: any local development secret string
-- `FRONTEND_ORIGIN`: usually `http://localhost:5173`
-
-Do not commit `.env`.
 
 ## Test Account
 testuser1@gamil.com     Testuser1
