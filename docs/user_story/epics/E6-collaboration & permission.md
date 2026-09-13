@@ -4,6 +4,8 @@ A world starts as one person's. This epic covers letting other people in: who ca
 open a world, what each of them is allowed to do, and what it means for a world to
 be public.
 
+It also covers world-specific forum discussions and replies (FR21; report Section 2.1.4).
+
 Roles are owner, co-owner, editor and viewer. Owners and co-owners share management
 permissions, except that only the original owner can make a world fully private.
 
@@ -154,3 +156,55 @@ permissions, except that only the original owner can make a world fully private.
 ### Acceptance criteria
 - [x] Given I own the world, when someone accepts my co-owner invitation, then they can manage world content, invitations and reviews.
 - [x] Given a world has an owner and co-owners, when someone switches it to fully private, then only the original owner may do so.
+
+---
+
+## US-E6-10 — View and create world forum discussions
+
+**Requirements:** FR21 | **Report:** 2.1.4 Discuss world content in the Forum
+**Status:** Done
+
+**As a** signed-in user with access to a world
+**I want** to view its forum discussions and create discussions when my role permits
+**so that** ideas and feedback remain connected to that world.
+
+### Acceptance criteria
+- [x] Given I have access to a world, when I open its forum, then discussions belonging to that world are displayed.
+- [x] Given I am an owner, co-owner or editor, when I create a valid discussion, then the discussion and its initial post are stored in that world.
+- [x] Given I am a viewer, when I attempt to create a discussion, then the request is refused.
+
+---
+
+## US-E6-11 — Reply to a world forum discussion
+
+**Requirements:** FR21 | **Report:** 2.1.4 Discuss world content in the Forum
+**Status:** Done
+
+**As a** signed-in user with access to a world
+**I want** to reply to a forum discussion
+**so that** I can participate in world-specific conversations.
+
+### Acceptance criteria
+- [x] Given I have access to a discussion, including as a viewer, when I submit a valid reply, then it is stored and displayed in the same discussion.
+- [x] Given I do not have access to the world, when I attempt to view a discussion or submit a reply, then the request is refused.
+
+---
+
+## US-E6-12 — Respect public and restricted discussion access
+
+**Source:** team clarification — public feedback and internal discussions
+**Status:** Partial — world-level forum permissions are implemented; separate public/restricted discussions within the same world are not.
+
+**As a** world participant
+**I want** public and restricted discussions to respect the agreed access rules
+**so that** audience feedback and internal discussions reach the appropriate people.
+
+### Acceptance criteria
+- [x] Given I do not have access to a world, when I request its forum discussions or submit a reply, then the backend refuses access.
+- [ ] Given I am authorised to create a discussion, when I choose its public or restricted audience, then that access setting is stored with the discussion.
+- [ ] Given a discussion is public, when a signed-in user within its permitted audience opens it or submits a valid reply, then the action succeeds under the agreed access rules.
+- [ ] Given a discussion is restricted, when a user outside its permitted audience searches or lists discussions, then that discussion is not included.
+- [ ] Given a discussion is restricted, when a user outside its permitted audience requests it directly or attempts to reply, then the backend refuses access.
+
+### Implementation gap
+Current discussions inherit access from their world. The discussion model and creation form have no separate audience setting, and category labels do not enforce permissions. The permitted audience for restricted discussions must be agreed before implementation.
