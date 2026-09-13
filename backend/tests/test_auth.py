@@ -95,6 +95,17 @@ def test_protected_route_requires_token(client):
     assert client.get("/api/worlds").status_code == 401
 
 
+def test_current_user_returns_authenticated_profile(alice):
+    response = alice.client.get("/api/auth/me", headers=alice.headers)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": alice.id,
+        "email": alice.email,
+        "display_name": alice.display_name,
+    }
+
+
 @pytest.mark.parametrize("token", ["not-a-jwt", "", "Bearer.nonsense.value"])
 def test_malformed_token_is_rejected(client, token):
     response = client.get("/api/worlds", headers={"Authorization": f"Bearer {token}"})

@@ -32,6 +32,7 @@ from app.models import (
     WorldMember,
     WorldRole,
     WorldVersion,
+    WorldVersionChange,
     WorldVersionChangeLevel,
     WorldVisibility,
 )
@@ -159,6 +160,15 @@ def apply_membership(db: Session, world_id: str, user_id: str, role: WorldRole) 
         membership.role = role
 
 
+def invitation_role_is_allowed(visibility: WorldVisibility | str, role: WorldRole) -> bool:
+    visibility_value = visibility.value if isinstance(visibility, WorldVisibility) else visibility
+    if visibility_value == WorldVisibility.PRIVATE_GROUP.value:
+        return role in {WorldRole.EDITOR, WorldRole.CO_OWNER}
+    if visibility_value == WorldVisibility.PUBLIC_COLLABORATE.value:
+        return role == WorldRole.CO_OWNER
+    return False
+
+
 def users_by_email(db: Session, emails: list[str]) -> dict[str, User]:
     normalized = {email.lower() for email in emails if email}
     if not normalized:
@@ -254,12 +264,15 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
             status_code=400,
             detail="Viewer access is derived from public visibility and is not assigned by invitation",
         )
-    if payload.visibility != WorldVisibility.PRIVATE_GROUP and (
-        payload.editor_emails or payload.co_owner_emails
-    ):
+    if payload.editor_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.EDITOR):
         raise HTTPException(
             status_code=400,
-            detail="Editor and co-owner invitations are only available for private group worlds",
+            detail="Editor invitations are only available for private group worlds",
+        )
+    if payload.co_owner_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.CO_OWNER):
+        raise HTTPException(
+            status_code=400,
+            detail="Co-owner invitations are only available for private group and public collaborate worlds",
         )
 
     invited_emails = [*payload.editor_emails, *payload.co_owner_emails]
@@ -271,16 +284,16 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
     for email in payload.co_owner_emails:
         invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.CO_OWNER)
 
-    if payload.visibility != WorldVisibility.PRIVATE_GROUP:
-        pending_invitations = (
-            db.query(WorldInvitation)
-            .filter(
-                WorldInvitation.world_id == world.id,
-                WorldInvitation.status == InvitationStatus.PENDING,
-            )
-            .all()
+    pending_invitations = (
+        db.query(WorldInvitation)
+        .filter(
+            WorldInvitation.world_id == world.id,
+            WorldInvitation.status == InvitationStatus.PENDING,
         )
-        for invitation in pending_invitations:
+        .all()
+    )
+    for invitation in pending_invitations:
+        if not invitation_role_is_allowed(payload.visibility, invitation.role):
             invitation.status = InvitationStatus.REJECTED
             invitation.responded_at = datetime.utcnow()
 
@@ -696,6 +709,9 @@ def delete_world(
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
     entity_ids = [row[0] for row in db.query(Entity.id).filter(Entity.world_id == world_id).all()]
+    world_version_ids = [
+        row[0] for row in db.query(WorldVersion.id).filter(WorldVersion.world_id == world_id).all()
+    ]
     db.query(Notification).filter(Notification.world_id == world_id).delete(synchronize_session=False)
     db.query(EditorAccessRequest).filter(EditorAccessRequest.world_id == world_id).delete(synchronize_session=False)
     db.query(WorldInvitation).filter(WorldInvitation.world_id == world_id).delete(synchronize_session=False)
@@ -703,27 +719,32 @@ def delete_world(
     relationship_ids = [
         row[0] for row in db.query(EntityRelationship.id).filter(EntityRelationship.world_id == world_id).all()
     ]
-    if relationship_ids:
-        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
-            synchronize_session=False
-        )
-        db.query(RelationshipChangeProposal).filter(
-            RelationshipChangeProposal.relationship_id.in_(relationship_ids)
-        ).delete(synchronize_session=False)
-    db.query(EntityRelationship).filter(EntityRelationship.world_id == world_id).delete(
-        synchronize_session=False
-    )
-    if entity_ids:
-        db.query(EntityChangeProposal).filter(EntityChangeProposal.entity_id.in_(entity_ids)).delete(
-            synchronize_session=False
-        )
-        db.query(EntityVersion).filter(EntityVersion.entity_id.in_(entity_ids)).delete(
-            synchronize_session=False
-        )
     thread_ids = [row[0] for row in db.query(ForumThread.id).filter(ForumThread.world_id == world_id).all()]
     if thread_ids:
         db.query(ForumPost).filter(ForumPost.thread_id.in_(thread_ids)).delete(synchronize_session=False)
     db.query(ForumThread).filter(ForumThread.world_id == world_id).delete(synchronize_session=False)
+    if world_version_ids:
+        db.query(WorldVersionChange).filter(
+            WorldVersionChange.world_version_id.in_(world_version_ids)
+        ).delete(synchronize_session=False)
+        db.query(WorldVersion).filter(WorldVersion.id.in_(world_version_ids)).delete(synchronize_session=False)
+    if relationship_ids:
+        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
+            synchronize_session=False
+        )
+    if entity_ids:
+        db.query(EntityVersion).filter(EntityVersion.entity_id.in_(entity_ids)).delete(
+            synchronize_session=False
+        )
+    db.query(RelationshipChangeProposal).filter(
+        RelationshipChangeProposal.world_id == world_id
+    ).delete(synchronize_session=False)
+    db.query(EntityChangeProposal).filter(EntityChangeProposal.world_id == world_id).delete(
+        synchronize_session=False
+    )
+    db.query(EntityRelationship).filter(EntityRelationship.world_id == world_id).delete(
+        synchronize_session=False
+    )
     db.delete(world)
     db.commit()
     return None

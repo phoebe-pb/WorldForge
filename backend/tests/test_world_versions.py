@@ -39,6 +39,56 @@ def add_member(world_id, user_id, role):
         db.commit()
 
 
+def test_detach_version_reference_supports_legacy_no_action_constraint():
+    """The service remains safe before the corrective PostgreSQL migration runs."""
+    from sqlalchemy import create_engine, event, text
+    from sqlalchemy.orm import Session
+
+    from app.models import EntityVersion
+    from app.services.world_versions import detach_world_version_change_references
+
+    version_id = "11111111-1111-1111-1111-111111111111"
+    change_id = "22222222-2222-2222-2222-222222222222"
+    legacy_engine = create_engine("sqlite://")
+
+    @event.listens_for(legacy_engine, "connect")
+    def enable_foreign_keys(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    with legacy_engine.begin() as connection:
+        connection.execute(text("CREATE TABLE entity_versions (id CHAR(32) PRIMARY KEY)"))
+        connection.execute(
+            text(
+                "CREATE TABLE world_version_changes ("
+                "id CHAR(32) PRIMARY KEY, "
+                "entity_version_id CHAR(32) REFERENCES entity_versions(id) ON DELETE NO ACTION"
+                ")"
+            )
+        )
+        connection.execute(
+            text("INSERT INTO entity_versions (id) VALUES (:id)"),
+            {"id": version_id.replace("-", "")},
+        )
+        connection.execute(
+            text(
+                "INSERT INTO world_version_changes (id, entity_version_id) "
+                "VALUES (:id, :version_id)"
+            ),
+            {"id": change_id.replace("-", ""), "version_id": version_id.replace("-", "")},
+        )
+
+    with Session(legacy_engine) as db:
+        detach_world_version_change_references(db, entity_version_ids=[version_id])
+        assert db.query(EntityVersion).filter(EntityVersion.id == version_id).delete() == 1
+        db.commit()
+
+    with legacy_engine.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM entity_versions")) == 0
+        assert connection.scalar(
+            text("SELECT entity_version_id FROM world_version_changes")
+        ) is None
+
+
 def test_world_versions_start_at_initial_and_bump_by_change_level(alice, world_with_type):
     world, entity_type = world_with_type
 

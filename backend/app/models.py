@@ -440,7 +440,9 @@ class WorldVersionChange(Base):
     )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
-    world_version_id: Mapped[str] = mapped_column(UuidType, ForeignKey("world_versions.id"))
+    world_version_id: Mapped[str] = mapped_column(
+        UuidType, ForeignKey("world_versions.id", ondelete="CASCADE")
+    )
     target_type: Mapped[str] = mapped_column(String(50))
     target_id: Mapped[str] = mapped_column(UuidType)
     target_name: Mapped[str] = mapped_column(String(255), default="")
@@ -449,10 +451,12 @@ class WorldVersionChange(Base):
     field_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     before_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
     after_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
-    entity_version_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entity_versions.id"), nullable=True)
+    entity_version_id: Mapped[str | None] = mapped_column(
+        UuidType, ForeignKey("entity_versions.id", ondelete="SET NULL"), nullable=True
+    )
     relationship_version_id: Mapped[str | None] = mapped_column(
         UuidType,
-        ForeignKey("relationship_versions.id"),
+        ForeignKey("relationship_versions.id", ondelete="SET NULL"),
         nullable=True,
     )
 

@@ -9,9 +9,10 @@ import {
   Users,
   WandSparkles,
 } from "lucide-react";
+import { useContext } from "react";
 
 import { View, World } from "../types";
-import { AppTopBar } from "../components/AppTopBar";
+import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
 
 type DashboardProps = {
   editableWorldCount: number;
@@ -44,6 +45,9 @@ export function Dashboard({
   onSelectWorld,
   onSetActiveView,
 }: DashboardProps) {
+  const currentUser = useContext(CurrentUserContext);
+  const displayName = currentUser?.display_name.trim() || "User";
+
   // "My Worlds" 只列自己拥有的;worlds 里还混着所有公开世界
   const cards = worlds
     .filter((world) => world.role === "owner" || world.role === "co_owner")
@@ -57,7 +61,7 @@ export function Dashboard({
         {/* Main dashboard content */}
         <main className="dashboard-main">
           <h1>
-            Welcome back, Creator
+            Welcome back, {displayName}
           </h1>
 
           {/* My Worlds */}
@@ -152,9 +156,9 @@ export function Dashboard({
                 <h3>Try AI Assistant</h3>
 
                 <p>
-                  Generate lore, images
+                  Generate lore using
                   <br />
-                  and more
+                  your world context
                 </p>
 
                 <span className="dashboard-action-cta">

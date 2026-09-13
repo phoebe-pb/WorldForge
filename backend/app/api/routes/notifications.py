@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
-from app.api.routes.worlds import apply_membership
+from app.api.routes.worlds import apply_membership, invitation_role_is_allowed
 from app.db.session import get_db
 from app.models import (
     EditorAccessRequest,
@@ -133,8 +133,8 @@ def respond_to_invitation(
         raise HTTPException(status_code=400, detail="Invitation has already been answered")
 
     world = db.get(World, invitation.world_id)
-    if not world or world.visibility != WorldVisibility.PRIVATE_GROUP.value:
-        raise HTTPException(status_code=400, detail="This private group invitation is no longer active")
+    if not world or not invitation_role_is_allowed(world.visibility, invitation.role):
+        raise HTTPException(status_code=400, detail="This invitation is no longer active")
     if invitation.role not in {WorldRole.EDITOR, WorldRole.CO_OWNER}:
         raise HTTPException(status_code=400, detail="This invitation has an unsupported role")
 

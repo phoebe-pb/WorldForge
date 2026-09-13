@@ -21,7 +21,7 @@ See `docs/architecture.md` for the initial system design, database model, and co
 
 ## Run Locally
 
-### 1. Create the environment file
+### 1. Create the environment file (Required)
 
 The backend now connects to the shared Neon PostgreSQL database. Before running the app, create a local `.env` file from `.env.example`:
 
@@ -35,10 +35,11 @@ If you need to work directly in the Neon console, send your email to the project
 
 The backend reads `.env` from the repository root or from `backend/.env`, so either location works. Keeping it in the repository root is recommended.
 
-### 2. Start the backend
+### 2. Start the backend (Required)
 
 Backend:
 
+Requires python 3.12
 ```bash
 cd backend
 python -m venv .venv
@@ -52,7 +53,7 @@ On macOS/Linux, activate the virtual environment with:
 ```bash
 source .venv/bin/activate
 ```
-Non-virtual environment start:
+Non-default python 3.12 environment start:
 ```bash
 py -3.12 -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
@@ -61,7 +62,7 @@ On startup, the backend connects to the configured Neon database and creates any
 
 The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
 
-### 3. Seed the Knowledge Graph demo (optional)
+### 3. Seed the Knowledge Graph demo (Optional)
 
 Register an account first, then run this command from `backend/` with the same `DATABASE_URL` configuration used by the app:
 
@@ -71,7 +72,7 @@ python -m app.db.seed_wizarding_world --owner-email you@example.com
 
 The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 14 directed relationships, including a reciprocal `friend of` pair between Harry and Ron. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
 
-### 4. Start the frontend
+### 4. Start the frontend (Required)
 
 Frontend:
 
@@ -79,12 +80,6 @@ Frontend:
 cd frontend
 pnpm install
 pnpm run dev
-```
-
-or npx
-```bash
-npx --yes pnpm@11.24.0 install --frozen-lockfile
-npx --yes pnpm@11.24.0 run dev
 ```
 
 The frontend runs at `http://localhost:5173`.
@@ -97,7 +92,7 @@ Docker:
 docker compose up --build
 ```
 
-### 5. Set up AI Assistant (required for AI generation)
+### 5. Set up AI Assistant (Required for AI generation)
 
 Install [Ollama](https://ollama.com/download) on the machine running the backend, and choose "No thanks, I'll use Ollama locally". Download the default local models:
 
@@ -123,6 +118,8 @@ Copy `.env.example` to `.env` and update the values. At minimum, local developme
 
 Do not commit `.env`.
 
-## Account
-Email: Siyu.chen56@gmail.com
-Password: Tc12345678
+## Test Account
+testuser1@gamil.com     Testuser1
+testuser2@gmail.com     Testuser2
+
+Registration is enabled for creating new demo account. 

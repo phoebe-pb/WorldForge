@@ -8,10 +8,12 @@ import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
 import { ConfirmDialog } from "./components/ConfirmDialog";
+import { CurrentUserContext } from "./components/AppTopBar";
 import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
 import {
   EditorAccessRequestStatus,
+  CurrentUser,
   Entity,
   EntityType,
   InvitationStatus,
@@ -26,7 +28,7 @@ import {
   WorldWorkspace,
   WorldVisibility,
 } from "./types";
-import { getPasswordError, parseEmailList } from "./utils/forms";
+import { getPasswordError } from "./utils/forms";
 import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
 import { UserProfile } from "./views/UserProfile";
@@ -58,6 +60,7 @@ const KnowledgeGraph = lazy(() =>
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
   const [worldOriginView, setWorldOriginView] = useState<View>("worlds");
@@ -69,7 +72,7 @@ function App() {
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
-  const [isWorldLoading, setIsWorldLoading] = useState(false);
+  const [isWorldLoading, setIsWorldLoading] = useState(() => Boolean(localStorage.getItem("access_token")));
   const [message, setMessage] = useState("");
   const [workspaceMessage, setWorkspaceMessage] = useState("");
   const [workspaceMessageType, setWorkspaceMessageType] = useState<"success" | "error">("success");
@@ -93,14 +96,33 @@ function App() {
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
   const inviteSearchRequestRef = useRef(0);
+  const notificationRequestInFlightRef = useRef(false);
   const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
   const deleteWorldConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 
   useEffect(() => {
     if (token) {
+      loadCurrentUser();
       loadWorlds();
       loadNotifications();
     }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    const refreshVisibleNotifications = () => {
+      if (document.visibilityState === "visible") void loadNotifications(true);
+    };
+    const intervalId = window.setInterval(refreshVisibleNotifications, 5000);
+    window.addEventListener("focus", refreshVisibleNotifications);
+    document.addEventListener("visibilitychange", refreshVisibleNotifications);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshVisibleNotifications);
+      document.removeEventListener("visibilitychange", refreshVisibleNotifications);
+    };
   }, [token]);
 
   useEffect(() => {
@@ -110,7 +132,7 @@ function App() {
   }, [workspaceMessage]);
 
   useEffect(() => {
-    if (!token || !accessWorld || accessVisibility !== "private_group") return;
+    if (!token || !accessWorld || !["private_group", "public_collaborate"].includes(accessVisibility)) return;
     const timeoutId = window.setTimeout(() => {
       loadInviteCandidates(inviteSearchQuery);
     }, 200);
@@ -177,6 +199,7 @@ function App() {
   function clearSession(reason = "") {
     localStorage.removeItem("access_token");
     setToken("");
+    setCurrentUser(null);
     setWorlds([]);
     setNotifications([]);
     setTotalWorldCount(0);
@@ -197,12 +220,27 @@ function App() {
     closeAccessSettings();
   }
 
-  async function loadNotifications() {
+  async function loadNotifications(silent = false) {
+    if (notificationRequestInFlightRef.current) return;
+    notificationRequestInFlightRef.current = true;
     try {
       const list = await api<AppNotification[]>("/notifications");
       setNotifications(list);
     } catch (error) {
-      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
+      if (!silent) {
+        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
+      }
+    } finally {
+      notificationRequestInFlightRef.current = false;
+    }
+  }
+
+  async function loadCurrentUser() {
+    try {
+      const user = await api<CurrentUser>("/auth/me");
+      setCurrentUser(user);
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load the current user", "error");
     }
   }
 
@@ -266,6 +304,7 @@ function App() {
         body: JSON.stringify(payload),
       });
       localStorage.setItem("access_token", result.access_token);
+      setIsWorldLoading(true);
       setToken(result.access_token);
       setMessage("");
       form.reset();
@@ -306,6 +345,7 @@ function App() {
   }
 
   async function loadWorlds() {
+    setIsWorldLoading(true);
     let lastError: unknown;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
@@ -318,6 +358,8 @@ function App() {
         setWorkspaceMessage("");
         if (visibleWorlds.length && !selectedWorld) {
           await loadWorldDetails(visibleWorlds[0]);
+        } else {
+          setIsWorldLoading(false);
         }
         return;
       } catch (error) {
@@ -330,6 +372,7 @@ function App() {
     if (!worlds.length) {
       showWorkspaceMessage(lastError instanceof Error ? lastError.message : "Could not load worlds", "error");
     }
+    setIsWorldLoading(false);
   }
 
   async function selectWorld(world: World) {
@@ -409,7 +452,11 @@ function App() {
     }
   }
 
-  async function createWorld(event: FormEvent<HTMLFormElement>) {
+  async function createWorld(
+    event: FormEvent<HTMLFormElement>,
+    invites: { editorEmails: string[]; coOwnerEmails: string[] },
+    onCreated: () => void,
+  ) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -425,20 +472,39 @@ function App() {
           cover_page_image_url: String(data.get("cover_page_image_url") || "").trim() || null,
           visibility,
           viewer_emails: [],
-          editor_emails: visibility === "private_group" ? parseEmailList(String(data.get("editor_emails") || "")) : [],
-          co_owner_emails: visibility === "private_group" ? parseEmailList(String(data.get("co_owner_emails") || "")) : [],
+          editor_emails: visibility === "private_group" ? invites.editorEmails : [],
+          co_owner_emails: ["private_group", "public_collaborate"].includes(visibility) ? invites.coOwnerEmails : [],
         }),
       });
       const ownedWorld = { ...world, role: world.role ?? "owner" };
       form.reset();
+      onCreated();
       setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
       showWorkspaceMessage(`Created world "${ownedWorld.name}".`);
+      return true;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not create world", "error");
+      return false;
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function searchRegisteredUsers(query: string) {
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return [];
+    try {
+      const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
+      return users.filter(
+        (user) =>
+          user.email.toLowerCase().includes(normalizedQuery) ||
+          user.display_name.toLowerCase().includes(normalizedQuery),
+      );
+    } catch (error) {
+      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
+      return [];
     }
   }
 
@@ -460,6 +526,7 @@ function App() {
         setSelectedWorld(null);
         setEntityTypes([]);
         setEntities([]);
+        setActiveView("worlds");
       }
       showWorkspaceMessage(`Deleted world "${world.name}".`);
     } catch (error) {
@@ -746,7 +813,7 @@ function App() {
           visibility: accessVisibility,
           viewer_emails: [],
           editor_emails: accessVisibility === "private_group" ? accessEditorEmails : [],
-          co_owner_emails: accessVisibility === "private_group" ? accessCoOwnerEmails : [],
+          co_owner_emails: ["private_group", "public_collaborate"].includes(accessVisibility) ? accessCoOwnerEmails : [],
         }),
       });
       setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));
@@ -851,6 +918,7 @@ function App() {
   }
 
   return (
+    <CurrentUserContext.Provider value={currentUser}>
     <main className="app-shell">
       <Sidebar
         activeView={activeView}
@@ -859,6 +927,7 @@ function App() {
         unreadNotificationCount={unreadNotificationCount}
         onCreateWorld={createWorld}
         onLogout={logout}
+        onSearchUsers={searchRegisteredUsers}
         onSetActiveView={setActiveView}
       />
       {workspaceMessage && (
@@ -957,6 +1026,7 @@ function App() {
             onUpdateEntity={updateEntityInline}
             onDeleteEntity={deleteEntity}
             onDuplicateEntity={duplicateEntity}
+            onDeleteWorld={deleteWorld}
             onRefresh={() => {
               if (selectedWorld) void loadWorldDetails(selectedWorld);
             }}
@@ -1050,6 +1120,7 @@ function App() {
         />
       )}
     </main>
+    </CurrentUserContext.Provider>
   );
 }
 

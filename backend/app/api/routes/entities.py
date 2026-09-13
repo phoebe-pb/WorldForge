@@ -17,6 +17,7 @@ from app.models import (
     EntityType,
     EntityTypeKind,
     EntityVersion,
+    Notification,
     ProposalAction,
     RelationshipChangeProposal,
     RelationshipVersion,
@@ -27,6 +28,7 @@ from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpda
 from app.services.world_versions import (
     build_entity_change,
     create_world_version,
+    detach_world_version_change_references,
     entity_snapshot as world_entity_snapshot,
 )
 
@@ -67,6 +69,7 @@ def prune_entity_versions(db: Session, entity_id: str) -> None:
         )
     ]
     if stale_version_ids:
+        detach_world_version_change_references(db, entity_version_ids=stale_version_ids)
         db.query(EntityVersion).filter(EntityVersion.id.in_(stale_version_ids)).delete(
             synchronize_session=False
         )
@@ -429,15 +432,55 @@ def delete_entity(
     )
     relationship_ids = [item.id for item in relationship_query.all()]
     if relationship_ids:
-        db.query(RelationshipVersion).filter(RelationshipVersion.relationship_id.in_(relationship_ids)).delete(
-            synchronize_session=False
+        relationship_version_ids = [
+            row[0]
+            for row in db.query(RelationshipVersion.id)
+            .filter(RelationshipVersion.relationship_id.in_(relationship_ids))
+            .all()
+        ]
+        detach_world_version_change_references(
+            db, relationship_version_ids=relationship_version_ids
         )
+        if relationship_version_ids:
+            db.query(RelationshipVersion).filter(
+                RelationshipVersion.id.in_(relationship_version_ids)
+            ).delete(synchronize_session=False)
+        relationship_proposal_ids = [
+            row[0]
+            for row in db.query(RelationshipChangeProposal.id)
+            .filter(RelationshipChangeProposal.relationship_id.in_(relationship_ids))
+            .all()
+        ]
+        if relationship_proposal_ids:
+            db.query(Notification).filter(
+                Notification.relationship_proposal_id.in_(relationship_proposal_ids)
+            ).delete(synchronize_session=False)
         db.query(RelationshipChangeProposal).filter(
             RelationshipChangeProposal.relationship_id.in_(relationship_ids)
         ).delete(synchronize_session=False)
     relationship_query.delete(synchronize_session=False)
-    db.query(EntityChangeProposal).filter(EntityChangeProposal.entity_id == entity_id).delete(synchronize_session=False)
-    db.query(EntityVersion).filter(EntityVersion.entity_id == entity_id).delete(synchronize_session=False)
+    entity_version_ids = [
+        row[0]
+        for row in db.query(EntityVersion.id).filter(EntityVersion.entity_id == entity_id).all()
+    ]
+    detach_world_version_change_references(db, entity_version_ids=entity_version_ids)
+    if entity_version_ids:
+        db.query(EntityVersion).filter(EntityVersion.id.in_(entity_version_ids)).delete(
+            synchronize_session=False
+        )
+    entity_proposal_ids = [
+        row[0]
+        for row in db.query(EntityChangeProposal.id)
+        .filter(EntityChangeProposal.entity_id == entity_id)
+        .all()
+    ]
+    if entity_proposal_ids:
+        db.query(Notification).filter(
+            Notification.entity_proposal_id.in_(entity_proposal_ids)
+        ).delete(synchronize_session=False)
+        db.query(EntityChangeProposal).filter(
+            EntityChangeProposal.id.in_(entity_proposal_ids)
+        ).delete(synchronize_session=False)
     db.delete(entity)
     db.flush()
     create_world_version(

@@ -1,5 +1,5 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, ChevronDown, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { listWorldVersions, rollbackWorldVersion } from "../api/worldVersions";
@@ -32,6 +32,7 @@ type Props = {
   onCreateEntityType: (payload: { name: string; color: string; display_size: number }) => Promise<EntityType | null>;
   onDeleteEntity: (entity: Entity) => Promise<boolean>;
   onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
+  onDeleteWorld: (world: World) => void;
   onBackToWorlds: () => void;
   backLabel?: string;
   initialTab?: "requests";
@@ -52,10 +53,10 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
-  const [mode, setMode] = useState<WorkspaceMode>(() => defaultWorkspaceMode(world.role));
+  const mode = defaultWorkspaceMode(world.role);
   const [overviewMode, setOverviewMode] = useState<"graph" | "list">("graph");
   const [entityPanelMode, setEntityPanelMode] = useState<EntityPanelMode>("closed");
   const [entityDetailTab, setEntityDetailTab] = useState<EntityDetailTab>("overview");
@@ -145,11 +146,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const canEditContent = mode === "editor" || mode === "owner";
   const canUseOwnerFeatures = mode === "owner";
   const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
-  const availableModes: WorkspaceMode[] = world.role === "owner" || world.role === "co_owner"
-    ? ["viewer", "editor", "owner"]
-    : world.role === "editor"
-      ? ["viewer", "editor"]
-      : ["viewer"];
   const predefinedSizeTypes = ["Character", "Organisation", "Faction", "Location"]
     .map(name => entityTypes.find(type => type.type_kind === "predefined" && type.name === name))
     .filter((type): type is EntityType => Boolean(type));
@@ -247,7 +243,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
 
   useEffect(() => {
     const shouldOpenRequests = initialTab === "requests" && (world.role === "owner" || world.role === "co_owner");
-    setMode(shouldOpenRequests ? "owner" : defaultWorkspaceMode(world.role));
     setActiveTab(shouldOpenRequests ? "requests" : "overview");
     setOverviewMode("graph");
     setRelationships([]);
@@ -940,22 +935,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     return Number.isNaN(date.getTime()) ? "Recently" : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
   }
 
-  function handleWorkspaceModeChange(nextMode: WorkspaceMode) {
-    if (!availableModes.includes(nextMode)) return;
-    setMode(nextMode);
-
-    const tabRemainsVisible = nextMode === "owner"
-      || (nextMode === "editor" && activeTab !== "settings")
-      || (nextMode === "viewer" && ["overview", "entities", "relationships"].includes(activeTab));
-    if (!tabRemainsVisible) setActiveTab("overview");
-
-    if (nextMode !== "owner" && entityPanelMode === "new-type") closeEntityPanel();
-    if (nextMode === "viewer") {
-      closeEntityPanel();
-      closeRelationshipEditor();
-    }
-  }
-
   return (
     <div className="world-workspace">
       <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
@@ -976,15 +955,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           </div>
         </div>
 
-        <label className="world-mode-select">
-          <span>You are currently in:</span>
-          <div>
-            <select value={mode} onChange={event => handleWorkspaceModeChange(event.target.value as WorkspaceMode)} disabled={availableModes.length === 1}>
-              {availableModes.map(availableMode => <option key={availableMode} value={availableMode}>{availableMode[0].toUpperCase() + availableMode.slice(1)} Mode</option>)}
-            </select>
-            <ChevronDown size={16}/>
-          </div>
-        </label>
       </header>
 
       <nav className="world-tab-nav">
@@ -1167,7 +1137,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <section className="entity-list-panel" aria-label="Entity list">
                 <label className="entity-search-box"><Search size={17}/><input type="search" value={entitySearch} onChange={e => setEntitySearch(e.target.value)} placeholder="Search names, types, summaries, and attributes..."/></label>
                 <div className="entity-table">
-                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Status</span><span>Updated</span><span>Actions</span></div>
+                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Updated</span><span>Actions</span></div>
                   {isLoading ? (
                     <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
                   ) : filteredEntities.length ? filteredEntities.map(entity => {
@@ -1176,7 +1146,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       <button className={`entity-table-row${selectedEntityId === entity.id ? " active" : ""}`} key={entity.id} type="button" onClick={() => openEntityDetail(entity)}>
                         <strong>{entity.name}</strong>
                         <span className="entity-type-cell"><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</span>
-                        <span className="entity-status-pill">Live</span>
                         <time>{formatEntityDate(entity.updated_at)}</time>
                         <MoreHorizontal size={17}/>
                       </button>
@@ -1563,6 +1532,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 <p className="settings-help">Manage viewers, editors, co-owners and world visibility.</p>
                 <button type="button" className="world-primary-outline" onClick={() => onOpenAccessSettings(world)}><Users size={16}/>Manage access</button>
               </div>
+              {(world.role === "owner" || world.role === "co_owner") && (
+                <div className="settings-field settings-danger-zone">
+                  <span>Delete World</span>
+                  <p>Permanently delete this world and all of its content. This action cannot be undone.</p>
+                  <button type="button" disabled={isSubmitting} onClick={() => onDeleteWorld(world)}><Trash2 size={16}/>{isSubmitting ? "Deleting..." : "Delete World"}</button>
+                </div>
+              )}
             </div>
           </section>
         )}

@@ -77,7 +77,7 @@ export function AccessModal({
     {
       value: "public_collaborate",
       title: "Public Collaborate",
-      description: "Everyone can view. Viewers may request editor access.",
+      description: "Everyone can view. Viewers may request editor access; co-owners can be invited.",
       icon: UserCheck,
     },
   ];
@@ -167,25 +167,30 @@ export function AccessModal({
             </section>
           )}
 
-          {visibility === "private_group" ? (
+          {visibility === "private_group" || visibility === "public_collaborate" ? (
             <section className="access-panel">
               <div className="access-panel-heading">
                 <h3>Invite collaborators</h3>
-                <span>Editors and co-owners</span>
+                <span>{visibility === "private_group" ? "Editors and co-owners" : "Co-owners"}</span>
               </div>
+              {visibility === "public_collaborate" && (
+                <p className="access-note">Viewers request editor access themselves. Owners and co-owners can directly invite new co-owners.</p>
+              )}
               <label className="access-search-field">
                 <Mail size={16} />
                 <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
               </label>
-              <div className="invite-grid">
-                <InvitePicker
-                  candidates={candidates}
-                  label="Invite editors"
-                  role="editor"
-                  selectedEmails={editorEmails}
-                  onAddInviteEmail={onAddInviteEmail}
-                  onRemoveInviteEmail={onRemoveInviteEmail}
-                />
+              <div className={`invite-grid${visibility === "public_collaborate" ? " invite-grid-single" : ""}`}>
+                {visibility === "private_group" && (
+                  <InvitePicker
+                    candidates={candidates}
+                    label="Invite editors"
+                    role="editor"
+                    selectedEmails={editorEmails}
+                    onAddInviteEmail={onAddInviteEmail}
+                    onRemoveInviteEmail={onRemoveInviteEmail}
+                  />
+                )}
                 <InvitePicker
                   candidates={candidates}
                   label="Invite co-owners"
@@ -205,9 +210,7 @@ export function AccessModal({
               <p className="access-note">
                 {visibility === "private"
                   ? "Only the original owner can access this world."
-                  : visibility === "public_collaborate"
-                    ? "Everyone can view this world. Registered viewers request editor access for contributions."
-                    : "Everyone can view this world, but contribution requests are disabled."}
+                  : "Everyone can view this world, but contribution requests are disabled."}
               </p>
             </section>
           )}

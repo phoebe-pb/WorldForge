@@ -23,6 +23,7 @@ from app.schemas import (
 from app.services.world_versions import (
     build_relationship_change,
     create_world_version,
+    detach_world_version_change_references,
     relationship_snapshot as world_relationship_snapshot,
 )
 
@@ -73,6 +74,7 @@ def prune_relationship_versions(db: Session, relationship_id: str) -> None:
         )
     ]
     if stale_version_ids:
+        detach_world_version_change_references(db, relationship_version_ids=stale_version_ids)
         db.query(RelationshipVersion).filter(RelationshipVersion.id.in_(stale_version_ids)).delete(
             synchronize_session=False
         )

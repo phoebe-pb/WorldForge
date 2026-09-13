@@ -25,6 +25,23 @@ from app.services.proposal_merge import changed_field_paths
 OBJECT_ACTIONS = {ProposalAction.CREATE, ProposalAction.DELETE}
 
 
+def detach_world_version_change_references(
+    db: Session,
+    *,
+    entity_version_ids: list[str] | None = None,
+    relationship_version_ids: list[str] | None = None,
+) -> None:
+    """Keep audit snapshots while releasing FKs to versions being pruned."""
+    if entity_version_ids:
+        db.query(WorldVersionChange).filter(
+            WorldVersionChange.entity_version_id.in_(entity_version_ids)
+        ).update({WorldVersionChange.entity_version_id: None}, synchronize_session=False)
+    if relationship_version_ids:
+        db.query(WorldVersionChange).filter(
+            WorldVersionChange.relationship_version_id.in_(relationship_version_ids)
+        ).update({WorldVersionChange.relationship_version_id: None}, synchronize_session=False)
+
+
 def entity_snapshot(entity: Entity) -> dict:
     return {
         "id": entity.id,
