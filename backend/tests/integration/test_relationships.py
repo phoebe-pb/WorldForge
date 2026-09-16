@@ -71,6 +71,23 @@ def create(user, world, source, target, label="married to", description=""):
     )
 
 
+def make_entity(user, world, entity_type, name):
+    response = user.client.post(
+        "/api/entities",
+        headers=user.headers,
+        json={
+            "world_id": world["id"],
+            "entity_type_id": entity_type["id"],
+            "name": name,
+            "summary": "",
+            "body": "",
+            "attributes": {},
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
 def listing(user, world):
     response = user.client.get(
         "/api/relationships", headers=user.headers, params={"world_id": world["id"]}
@@ -170,6 +187,18 @@ def test_both_endpoints_must_exist(alice, cast):
     assert "must exist" in response.json()["detail"]
 
 
+@pytest.mark.parametrize("missing_endpoint", ["source", "target"])
+def test_relationship_rejects_each_missing_endpoint_independently(alice, cast, missing_endpoint):
+    world, aragorn, arwen, _ = cast
+    source = {"id": MISSING_ID} if missing_endpoint == "source" else aragorn
+    target = {"id": MISSING_ID} if missing_endpoint == "target" else arwen
+
+    response = create(alice, world, source, target)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Source and target entities must exist"
+
+
 def test_endpoints_must_belong_to_the_relationship_world(alice, cast, world_with_type):
     """Guards against stitching two separate worlds together."""
     world, aragorn, _, _ = cast
@@ -196,6 +225,23 @@ def test_endpoints_must_belong_to_the_relationship_world(alice, cast, world_with
         "Source and target entities must exist",
         "Source and target entities must belong to the relationship world",
     )
+
+
+@pytest.mark.parametrize("foreign_endpoint", ["source", "target"])
+def test_relationship_rejects_cross_world_source_and_target(alice, cast, foreign_endpoint):
+    world, aragorn, arwen, _ = cast
+    other_world = alice.create_world(name=f"Foreign {foreign_endpoint}")
+    other_type = alice.client.get(
+        f"/api/worlds/{other_world['id']}/entity-types", headers=alice.headers
+    ).json()[0]
+    foreign_entity = make_entity(alice, other_world, other_type, "Foreign entity")
+    source = foreign_entity if foreign_endpoint == "source" else aragorn
+    target = foreign_entity if foreign_endpoint == "target" else arwen
+
+    response = create(alice, world, source, target)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Source and target entities must belong to the relationship world"
 
 
 def test_a_soft_deleted_entity_cannot_be_linked(alice, cast):
@@ -365,6 +411,44 @@ def test_patch_can_move_an_endpoint(alice, cast):
     )
     assert response.status_code == 200
     assert response.json()["target_entity_id"] == elrond["id"]
+
+
+@pytest.mark.parametrize("foreign_endpoint", ["source_entity_id", "target_entity_id"])
+def test_patch_cannot_move_an_endpoint_to_another_world(alice, cast, foreign_endpoint):
+    world, aragorn, arwen, _ = cast
+    relationship = create(alice, world, aragorn, arwen).json()
+    other_world = alice.create_world(name=f"Patch foreign {foreign_endpoint}")
+    other_type = alice.client.get(
+        f"/api/worlds/{other_world['id']}/entity-types", headers=alice.headers
+    ).json()[0]
+    foreign_entity = make_entity(alice, other_world, other_type, "Foreign endpoint")
+
+    response = alice.client.patch(
+        f"/api/relationships/{relationship['id']}",
+        headers=alice.headers,
+        json={foreign_endpoint: foreign_entity["id"]},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Source and target entities must belong to the relationship world"
+
+
+def test_patch_with_an_explicit_null_label_leaves_it_unchanged(alice, cast):
+    """Omitting "label" skips its validator entirely (Pydantic does not
+    validate an unset field's default); sending it as an explicit null does
+    trigger the validator, which passes None straight through."""
+    world, aragorn, arwen, _ = cast
+    relationship = create(alice, world, aragorn, arwen).json()
+
+    response = alice.client.patch(
+        f"/api/relationships/{relationship['id']}",
+        headers=alice.headers,
+        json={"label": None, "description": "Updated"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["label"] == relationship["label"]
+    assert response.json()["description"] == "Updated"
 
 
 def test_patch_can_clear_the_description(alice, cast):

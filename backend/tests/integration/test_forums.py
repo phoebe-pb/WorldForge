@@ -158,6 +158,33 @@ def test_forum_content_is_isolated_by_world(client, alice, bob):
     ).status_code == 403
 
 
+def test_reading_a_missing_thread_is_404(client, alice):
+    response = client.get(
+        "/api/forums/threads/00000000-0000-0000-0000-000000000000", headers=alice.headers
+    )
+    assert response.status_code == 404
+
+
+def test_replying_to_a_missing_thread_is_404(client, alice):
+    response = client.post(
+        "/api/forums/threads/00000000-0000-0000-0000-000000000000/posts",
+        headers=alice.headers,
+        json={"content": "Hello"},
+    )
+    assert response.status_code == 404
+
+
+def test_replying_with_whitespace_only_content_is_rejected(client, alice):
+    world = alice.create_world()
+    thread_id = create_thread(client, alice, world["id"]).json()["id"]
+
+    response = client.post(
+        f"/api/forums/threads/{thread_id}/posts", headers=alice.headers, json={"content": "   "}
+    )
+
+    assert response.status_code == 422
+
+
 def test_forum_requires_auth_and_rejects_blank_content(client, alice):
     world = alice.create_world()
     assert client.get("/api/forums/threads", params={"world_id": world["id"]}).status_code == 401

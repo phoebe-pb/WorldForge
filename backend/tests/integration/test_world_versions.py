@@ -1,5 +1,6 @@
 from app.db.session import SessionLocal
 from app.models import WorldMember, WorldRole, WorldVersion
+from app.services.world_versions import ensure_world_versions_backfilled, normalize_world_version_numbers
 
 
 def create_entity(user, world, entity_type, **overrides):
@@ -27,6 +28,29 @@ def update_entity(user, entity, entity_type, **overrides):
     response = user.client.patch(f"/api/entities/{entity['id']}", headers=user.headers, json=payload)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def create_relationship(user, world, source, target, **overrides):
+    payload = {
+        "world_id": world["id"],
+        "source_entity_id": source["id"],
+        "target_entity_id": target["id"],
+        "label": overrides.get("label", "knows"),
+        "description": overrides.get("description", ""),
+    }
+    response = user.client.post("/api/relationships", headers=user.headers, json=payload)
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def rollback_to(user, world, version_id):
+    return user.client.post(
+        f"/api/worlds/{world['id']}/versions/{version_id}/rollback", headers=user.headers
+    )
+
+
+def latest_version(user, world):
+    return user.client.get(f"/api/worlds/{world['id']}/versions", headers=user.headers).json()[0]
 
 
 def add_member(world_id, user_id, role):
@@ -251,3 +275,177 @@ def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, 
     assert approve.status_code == 400
     assert approve.json()["detail"] == "This pull request is stale after rollback and cannot be approved or rejected"
     assert alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()["summary"] == "Version A"
+
+
+# --- rollback restores/removes objects rather than only reverting fields ----
+
+
+def test_rollback_restores_a_hard_deleted_entity_and_its_relationship(alice, world_with_type):
+    world, entity_type = world_with_type
+    a = create_entity(alice, world, entity_type, name="A")
+    b = create_entity(alice, world, entity_type, name="B")
+    relationship = create_relationship(alice, world, a, b)
+    target_version = latest_version(alice, world)
+
+    assert alice.client.delete(f"/api/entities/{a['id']}", headers=alice.headers).status_code == 204
+    assert alice.client.get(f"/api/entities/{a['id']}", headers=alice.headers).status_code == 404
+
+    rollback = rollback_to(alice, world, target_version["id"])
+    assert rollback.status_code == 200, rollback.text
+
+    restored_entity = alice.client.get(f"/api/entities/{a['id']}", headers=alice.headers)
+    assert restored_entity.status_code == 200
+    assert restored_entity.json()["name"] == "A"
+    restored_relationship = alice.client.get(f"/api/relationships/{relationship['id']}", headers=alice.headers)
+    assert restored_relationship.status_code == 200
+    assert restored_relationship.json()["label"] == "knows"
+
+
+def test_rollback_restores_body_text_on_a_recreated_entity(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, name="A", body="Lore text")
+    target_version = latest_version(alice, world)
+
+    assert alice.client.delete(f"/api/entities/{entity['id']}", headers=alice.headers).status_code == 204
+
+    rollback = rollback_to(alice, world, target_version["id"])
+    assert rollback.status_code == 200, rollback.text
+
+    restored = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert restored["body"] == "Lore text"
+
+
+def test_rollback_soft_deletes_objects_created_after_the_target_version(alice, world_with_type):
+    world, entity_type = world_with_type
+    target_version = latest_version(alice, world)
+
+    a = create_entity(alice, world, entity_type, name="A")
+    b = create_entity(alice, world, entity_type, name="B")
+    relationship = create_relationship(alice, world, a, b)
+
+    rollback = rollback_to(alice, world, target_version["id"])
+    assert rollback.status_code == 200, rollback.text
+
+    assert alice.client.get(f"/api/entities/{a['id']}", headers=alice.headers).status_code == 404
+    assert alice.client.get(f"/api/relationships/{relationship['id']}", headers=alice.headers).status_code == 404
+
+
+def test_rollback_reverts_relationship_fields_in_place(alice, world_with_type):
+    world, entity_type = world_with_type
+    a = create_entity(alice, world, entity_type, name="A")
+    b = create_entity(alice, world, entity_type, name="B")
+    relationship = create_relationship(alice, world, a, b, label="knows")
+    target_version = latest_version(alice, world)
+
+    alice.client.patch(
+        f"/api/relationships/{relationship['id']}", headers=alice.headers, json={"label": "rivals"}
+    )
+
+    rollback = rollback_to(alice, world, target_version["id"])
+    assert rollback.status_code == 200, rollback.text
+
+    reverted = alice.client.get(f"/api/relationships/{relationship['id']}", headers=alice.headers).json()
+    assert reverted["label"] == "knows"
+
+
+def test_renumbering_relabels_a_rollback_version_when_repaired(alice, world_with_type):
+    """Corrupt the rollback version's numbers the same way
+    test_existing_world_versions_are_renumbered_to_current_policy corrupts a
+    normal one, forcing normalize_world_version_numbers past its early exit
+    and into the repair loop that re-labels each change - including the
+    ROLLBACK-action change this version carries."""
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, name="Harry", summary="Original")
+    target_version = latest_version(alice, world)
+    update_entity(alice, entity, entity_type, summary="Changed")
+
+    rollback = rollback_to(alice, world, target_version["id"])
+    assert rollback.status_code == 200, rollback.text
+
+    with SessionLocal() as db:
+        versions = db.query(WorldVersion).filter(WorldVersion.world_id == world["id"]).all()
+        rollback_version = next(v for v in versions if v.title.startswith("Rollback to"))
+        rollback_version.version_major = 999
+        rollback_version.version_minor = 0
+        rollback_version.version_patch = 0
+        db.commit()
+
+    body = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
+
+    entry = next(v for v in body if v["title"].startswith("Rollback to"))
+    assert entry["change_level"] == "rollback"
+    assert entry["changes"][0]["change_level"] == "rollback"
+    assert entry["changes"][0]["field_path"] is None
+
+
+# --- historical backfill covers relationships too, not only entities -------
+
+
+def test_existing_relationship_versions_are_backfilled_into_world_versions(alice, world_with_type):
+    world, entity_type = world_with_type
+    a = create_entity(alice, world, entity_type, name="A")
+    b = create_entity(alice, world, entity_type, name="B")
+    relationship = create_relationship(alice, world, a, b)
+    with SessionLocal() as db:
+        db.query(WorldVersion).filter(WorldVersion.world_id == world["id"]).delete(synchronize_session=False)
+        db.commit()
+
+    versions = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers)
+
+    assert versions.status_code == 200, versions.text
+    body = versions.json()
+    assert any(
+        version["changes"] and version["changes"][0]["target_name"] == relationship["label"]
+        for version in body
+    )
+
+
+# --- GET a single world version ---------------------------------------------
+
+
+def test_get_world_version_returns_the_requested_version(alice, world_with_type):
+    world, entity_type = world_with_type
+    create_entity(alice, world, entity_type, name="Harry")
+    version = latest_version(alice, world)
+
+    response = alice.client.get(
+        f"/api/worlds/{world['id']}/versions/{version['id']}", headers=alice.headers
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["id"] == version["id"]
+
+
+def test_get_world_version_404s_for_a_version_from_another_world(alice, world_with_type, make_user):
+    world, entity_type = world_with_type
+    create_entity(alice, world, entity_type, name="Harry")
+    version = latest_version(alice, world)
+    other_world = alice.create_world(name="Other World")
+
+    response = alice.client.get(
+        f"/api/worlds/{other_world['id']}/versions/{version['id']}", headers=alice.headers
+    )
+
+    assert response.status_code == 404
+
+
+def test_rollback_to_an_unknown_version_id_is_404(alice, world_with_type):
+    world, _ = world_with_type
+
+    response = rollback_to(alice, world, "does-not-exist")
+
+    assert response.status_code == 404
+
+
+# --- defensive no-ops on data that shouldn't normally occur -----------------
+
+
+def test_normalizing_versions_for_a_world_with_no_versions_is_a_no_op():
+    with SessionLocal() as db:
+        normalize_world_version_numbers(db, "does-not-exist")  # must not raise
+
+
+def test_backfilling_versions_for_a_nonexistent_world_is_a_no_op():
+    with SessionLocal() as db:
+        ensure_world_versions_backfilled(db, "does-not-exist")  # must not raise
+        assert db.query(WorldVersion).filter(WorldVersion.world_id == "does-not-exist").count() == 0

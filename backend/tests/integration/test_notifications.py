@@ -242,6 +242,36 @@ def test_responding_to_an_unknown_invitation_is_404(alice):
     assert respond(alice, MISSING_ID, "accepted").status_code == 404
 
 
+def test_responding_to_an_invitation_the_current_visibility_no_longer_allows(alice, bob):
+    """Changing a world's visibility through PUT /access already sweeps
+    pending invitations it no longer permits into REJECTED (see
+    apply_world_access), so a still-PENDING invitation whose role the
+    current visibility disallows can only occur if the visibility changed
+    some other way. Simulated via direct DB manipulation, bypassing that
+    sweep, to cover the route's own defensive re-check."""
+    from app.db.session import SessionLocal
+    from app.models import World
+
+    world = alice.create_world(name="Middle Earth", visibility="private_group", editor_emails=[bob.email])
+    notification = inbox(bob)[0]
+    with SessionLocal() as db:
+        db.get(World, world["id"]).visibility = "public_view"
+        db.commit()
+
+    response = respond(bob, notification["invitation_id"], "accepted")
+
+    assert response.status_code == 400
+    assert "no longer active" in response.json()["detail"]
+
+
+# respond_to_invitation also has an "unsupported role" guard
+# (`invitation.role not in {EDITOR, CO_OWNER}`) after the visibility check
+# above. It is unreachable even via direct DB manipulation:
+# invitation_role_is_allowed only ever returns True for EDITOR or CO_OWNER,
+# so any role that fails the "unsupported role" check has already failed the
+# preceding visibility check with a different message. It is not tested here.
+
+
 def test_responding_requires_authentication(client, invitation):
     _, notification = invitation
     response = client.post(
@@ -340,3 +370,30 @@ def test_editor_request_notifications_carry_no_invitation_fields(alice, bob):
     assert request_notification["invitation_status"] is None
     assert request_notification["invitation_role"] is None
     assert request_notification["inviter_name"] is None
+
+
+def test_relationship_proposal_notification_carries_the_relationship_label(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    a = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "A"}).json()
+    b = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "B"}).json()
+    relationship = alice.client.post("/api/relationships", headers=alice.headers, json={
+        "world_id": world["id"], "source_entity_id": a["id"], "target_entity_id": b["id"],
+        "label": "knows", "description": ""}).json()
+    from app.db.session import SessionLocal
+    from app.models import WorldMember
+
+    with SessionLocal() as db:
+        db.add(WorldMember(world_id=world["id"], user_id=bob.id, role=WorldRole.EDITOR))
+        db.commit()
+
+    bob.client.post("/api/proposals/relationships", headers=bob.headers, json={
+        "world_id": world["id"], "relationship_id": relationship["id"],
+        "source_entity_id": a["id"], "target_entity_id": b["id"],
+        "label": "knows", "description": "Changed", "action_type": "update"})
+
+    notice = [n for n in inbox(alice) if n["relationship_proposal_id"]][0]
+    assert notice["proposal_target_type"] == "relationship"
+    assert notice["proposal_target_name"] == "knows"
+    assert notice["proposal_action"] == "update"
