@@ -6,9 +6,9 @@ _Last generated: 2026-09-16 (updated after the App.tsx / WorldWorkspace.tsx cove
 
 | Suite | Passed | Failed | XFail | Total | Command |
 |---|---|---|---|---|---|
-| Frontend pure-logic unit | 17 | 0 | – | 17 | `node --test` |
-| Frontend component unit (Phase 2) | 220 | 0 | – | 220 | `vitest run` |
-| Frontend combined | 237 | 0 | – | 237 | `pnpm test` |
+| Frontend pure-logic unit | 17 | 0 | – | 17 | `pnpm test:unit` |
+| Frontend component unit (Phase 2) | 248 | 0 | – | 248 | `vitest run` |
+| Frontend combined | 265 | 0 | – | 265 | `pnpm test:unit` + `pnpm exec vitest run --coverage` |
 | Backend unit | 125 | 0 | – | 125 | `pytest tests/unit` |
 | Backend API/integration | 467 | 0 | 0 | 467 | `pytest tests/integration` |
 | Backend combined (root) | 592 | 0 | 0 | 592 | `pytest` (run from `backend/`) |
@@ -83,7 +83,7 @@ Full line-by-line HTML report available locally at the path printed by the run (
 
 ### Component unit tests — `vitest run --coverage`
 
-Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setup.ts`), separate from the `node --test` suite above and wired into `pnpm test` alongside it. 220 tests across 20 `.tsx` files:
+Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setup.ts`), separate from the `node --test` suite above and wired into `pnpm test` alongside it. 248 tests across 20 `.tsx` files:
 
 | File | Line % | Notes |
 |---|---|---|
@@ -105,13 +105,13 @@ Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setup.ts`)
 | `ai-assistant/AssistantPanel.tsx` | 90.4% | generate/cancel, streaming draft states, create vs. update mode, errors |
 | `components/knowledge-graph/KnowledgeGraphPanel.tsx` | 94.9% | filtering, node/edge selection, create/update/delete, permission gating (mocks `GraphCanvas`, the Cytoscape wrapper, and the relationships API) |
 | `views/WorldWorkspace.tsx` | 72.5% | tab navigation, entity/type CRUD incl. proposal fallback for editors, relationships CRUD + proposal fallback, pull-request review/edit, image-upload validation |
-| `App.tsx` | 52.2% | auth gate (login/register/error), first-load and world-switch loading states, world delete/access-settings flows, role-gated entity-type creation, notification actions, session-expiry redirect to login |
+| `App.tsx` | 72.3% | auth, loading, permissions, entity mutation/partial upload failures, editor proposal routing, invitation search and stale-response handling, world isolation, deletion/access-save recovery, notification errors |
 | `views/KnowledgeGraph.tsx` | 100% | empty-world prompt vs. graph panel, back navigation |
 
-Vitest component-suite coverage of `src/**/*.tsx`: **66.79%** statements — branches 59.55%, functions 68.35%, lines 69.29%. This is not combined coverage of all frontend `.ts`/`.tsx` files; the pure-logic Node suite is reported separately above.
+Vitest component-suite coverage of `src/**/*.tsx`: **71.79%** statements — branches 62.85%, functions 70.60%, lines 74.68%. This is not combined coverage of all frontend `.ts`/`.tsx` files; the pure-logic Node suite is reported separately above.
 
 **Status: the priority gap list from the previous round is now covered; two areas remain intentionally thin.** `App.tsx` and `WorldWorkspace.tsx` — previously the two root orchestrators with zero coverage — now have dedicated test files exercising the behaviors that were actually missing: loading states, world switching, role-gated actions (owner vs. editor vs. viewer), and failure recovery (a 3-attempt retry-then-toast on `loadWorlds`, a 401 forcing return to login). `AssistantPanel`, `KnowledgeGraphPanel`, `Dashboard`, and `Notifications` are also now covered. What's still thin, deliberately:
-- `App.tsx` sits at 52.2% line coverage. Its component tests mock child views to isolate state/orchestration logic. Separate child tests do not verify the actual parent-child prop wiring or cross-component synchronization; these remain meaningful integration gaps. Uncovered error/permission branches, including blob-upload failures and invite-candidate visibility gating, remain candidates for focused component tests.
+- `App.tsx` sits at 72.3% line coverage. Its component tests mock child views to isolate state/orchestration logic. Separate child tests do not verify actual parent-child interaction or cross-component synchronization; these remain meaningful integration gaps. Further focused tests can cover duplication/deletion of entities and world-creation failures.
 - `GraphCanvas.tsx` (Cytoscape wrapper) stays at 0% by design — real graph rendering in jsdom is not a productive place to spend unit-test effort; it belongs in integration/E2E.
 
 **Covered so far, behaviorally (not just by line count):**
@@ -128,11 +128,13 @@ Vitest component-suite coverage of `src/**/*.tsx`: **66.79%** statements — bra
 
 **Better suited to integration/E2E than unit tests, once that layer exists:** actual graph rendering in a real browser, and cross-component sync such as whether the page reflects a newly created relationship without a manual refresh — Cytoscape-in-jsdom and full page-state propagation are the wrong problems for a component-level unit test to solve.
 
-**Coverage scope:** the 66.79% figure measures only `.tsx` source files included by Vitest. It includes untested `GraphCanvas.tsx` and uncovered portions of `App.tsx`/`WorldWorkspace.tsx`, but excludes the `.ts` pure-logic modules and API wrappers. Do not interpret it as a combined frontend coverage percentage.
+**Coverage scope:** the 71.79% figure measures only `.tsx` source files included by Vitest. It includes untested `GraphCanvas.tsx` and uncovered portions of `App.tsx`/`WorldWorkspace.tsx`, but excludes the `.ts` pure-logic modules and API wrappers. Do not interpret it as a combined frontend coverage percentage.
 
 ## Notes
 
-- Verified this frontend round: 17 Node tests and 220 Vitest component tests passed; `pnpm build` passed. Restricted Node discovery to the existing `*.test.mjs` files because bare `node --test` also discovered `src/test/setup.ts` and attempted to execute Vitest setup outside Vitest. jsdom emitted three non-failing `HTMLFormElement.requestSubmit` warnings; real-browser form behavior still requires browser-level verification.
+- Latest focused pass added 18 App tests: entity creation retry with preserved input/data; create/update partial image-upload failure; successful image upload; update failure; editor create/update proposal routing; viewer update denial; normalized invitation search and blank clearing; stale search success/error suppression; current search failure recovery; collaboration visibility gating; stale world success/error suppression; editor/viewer world-deletion denial; failed deletion retry. All 17 Node + 248 component tests and `pnpm build` passed. No production code changed. Backend was not rerun.
+- Separate frontend defense-in-depth issue found during inspection: `App.createEntity` has no viewer-role early return, unlike `updateEntity`. The visible UI gates editing, and backend `create_entity` enforces `DIRECT_COMMIT_ROLES`, so this is not a demonstrated authorization bypass. A directly invoked create callback could still send a denied request. Reported without changing behavior or adding a test that assumes the missing guard exists.
+- Verified this frontend round: 17 Node tests and 230 Vitest component tests passed; `pnpm build` passed. Added 10 isolated App cases covering denied editor/viewer actions, allowed co-owner creation, preservation of existing types after failure, successful retries, workspace loading recovery, access-load/save errors, and three notification-operation failures. No production code changed and no new production bug was identified. Backend results above are retained from the previous run, not rerun this round. Restricted Node discovery to the existing `*.test.mjs` files because bare `node --test` also discovered `src/test/setup.ts` and attempted to execute Vitest setup outside Vitest. jsdom emitted three non-failing `HTMLFormElement.requestSubmit` warnings; real-browser form behavior still requires browser-level verification.
 - Backend `pytest.ini` sets `addopts = -q`; passing `-q` again on the command line stacks to `-qq`, which suppresses pytest's final "`N passed`" summary line (but not per-test dots or `-r` report lines). Omit the extra `-q` if you want that line to print.
 - **Run tests one at a time.** The suite shares one file-based SQLite database (`tests/test.db`) reset per-test by an autouse fixture; running two `pytest` invocations concurrently (e.g., a background full-suite run plus a foreground diagnostic run) corrupts it — symptoms are spurious "Email is already registered" / "Could not validate credentials" failures with no code-level cause. Delete `tests/test.db` and rerun clean if this happens.
 - Two backend unit tests (`test_ai_assistant_services.py`, AI retrieval cases) previously depended implicitly on an `autouse` provider stub defined only in `tests/integration/conftest.py`. After splitting tests into `unit/` and `integration/`, that stub was no longer in scope, so the unit tests attempted a real connection to a local Ollama instance. Fixed by declaring `fake_embedding_provider` as an explicit fixture in the unit test file.
