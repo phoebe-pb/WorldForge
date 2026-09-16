@@ -1,14 +1,14 @@
 # Test Results & Coverage
 
-_Last generated: 2026-09-16_
+_Last generated: 2026-09-16 (updated after the App.tsx / WorldWorkspace.tsx coverage pass)_
 
 ## Summary
 
 | Suite | Passed | Failed | XFail | Total | Command |
 |---|---|---|---|---|---|
 | Frontend pure-logic unit | 17 | 0 | – | 17 | `node --test` |
-| Frontend component unit (Phase 2) | 109 | 0 | – | 109 | `vitest run` |
-| Frontend combined | 126 | 0 | – | 126 | `pnpm test` |
+| Frontend component unit (Phase 2) | 220 | 0 | – | 220 | `vitest run` |
+| Frontend combined | 237 | 0 | – | 237 | `pnpm test` |
 | Backend unit | 125 | 0 | – | 125 | `pytest tests/unit` |
 | Backend API/integration | 467 | 0 | 0 | 467 | `pytest tests/integration` |
 | Backend combined (root) | 592 | 0 | 0 | 592 | `pytest` (run from `backend/`) |
@@ -81,9 +81,9 @@ Full line-by-line HTML report available locally at the path printed by the run (
 
 **Caveat on how to read this table:** Node's native coverage attributes executed lines back to whichever file they were `import`-ed from. These five test files compile their target `.ts` module with `ts.transpileModule` and dynamically `import()` the result as a `data:` URI (no bundler/build step in this repo), so V8 reports the coverage against the compiled in-memory module — practically identical to the source `.ts` file it was compiled from, but Node's report labels it by the test file. Read the numbers above as "coverage of the module under test," not literally "coverage of the `.test.mjs` file."
 
-### Component unit tests (Phase 2, new this pass) — `vitest run --coverage`
+### Component unit tests — `vitest run --coverage`
 
-Added Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setup.ts`), separate from the `node --test` suite above and wired into `pnpm test` alongside it. 109 tests across 13 `.tsx` files:
+Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setup.ts`), separate from the `node --test` suite above and wired into `pnpm test` alongside it. 220 tests across 20 `.tsx` files:
 
 | File | Line % | Notes |
 |---|---|---|
@@ -100,21 +100,44 @@ Added Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setu
 | `components/AccessModal.tsx` | 84.4% | regression test for this pass's role-priority candidate-filtering fix |
 | `views/UserProfile.tsx` | 100% | |
 | `views/WorldManagement.tsx` | 100% | tabs, sort, pagination, detail panel |
+| `views/Dashboard.tsx` | 100% | loading state, owned/co-owned world list, quick actions, notification counts |
+| `views/Notifications.tsx` | 93.5% | channel switching, per-status tabs, detail panels, submitting state |
+| `ai-assistant/AssistantPanel.tsx` | 90.4% | generate/cancel, streaming draft states, create vs. update mode, errors |
+| `components/knowledge-graph/KnowledgeGraphPanel.tsx` | 94.9% | filtering, node/edge selection, create/update/delete, permission gating (mocks `GraphCanvas`, the Cytoscape wrapper, and the relationships API) |
+| `views/WorldWorkspace.tsx` | 72.5% | tab navigation, entity/type CRUD incl. proposal fallback for editors, relationships CRUD + proposal fallback, pull-request review/edit, image-upload validation |
+| `App.tsx` | 52.2% | auth gate (login/register/error), first-load and world-switch loading states, world delete/access-settings flows, role-gated entity-type creation, notification actions, session-expiry redirect to login |
+| `views/KnowledgeGraph.tsx` | 100% | empty-world prompt vs. graph panel, back navigation |
 
-`src/components` as a whole: **86.5%** line coverage. Overall repo-wide `.tsx` coverage (all 33 `.tsx` files, including the untouched ones below): **13.83%** statements / 13.92% lines — up from the 0% this suite started at.
+Vitest component-suite coverage of `src/**/*.tsx`: **66.79%** statements — branches 59.55%, functions 68.35%, lines 69.29%. This is not combined coverage of all frontend `.ts`/`.tsx` files; the pure-logic Node suite is reported separately above.
 
-**Deliberately not covered this pass** (left for a future round — cost rose sharply relative to the files above):
-- `App.tsx` (1127 lines) and `views/WorldWorkspace.tsx` (1569 lines) — the two root orchestrator components; heavy state and API wiring, low value without a broader integration-style harness.
-- `ai-assistant/AssistantPanel.tsx` — streaming AI generation UI.
-- `components/knowledge-graph/GraphCanvas.tsx` and `KnowledgeGraphPanel.tsx` — wrap Cytoscape, which is awkward to exercise meaningfully under jsdom.
-- `views/Dashboard.tsx`, `views/Notifications.tsx` (523 lines) — mid-sized, API-heavy views.
+**Status: the priority gap list from the previous round is now covered; two areas remain intentionally thin.** `App.tsx` and `WorldWorkspace.tsx` — previously the two root orchestrators with zero coverage — now have dedicated test files exercising the behaviors that were actually missing: loading states, world switching, role-gated actions (owner vs. editor vs. viewer), and failure recovery (a 3-attempt retry-then-toast on `loadWorlds`, a 401 forcing return to login). `AssistantPanel`, `KnowledgeGraphPanel`, `Dashboard`, and `Notifications` are also now covered. What's still thin, deliberately:
+- `App.tsx` sits at 52.2% line coverage. Its component tests mock child views to isolate state/orchestration logic. Separate child tests do not verify the actual parent-child prop wiring or cross-component synchronization; these remain meaningful integration gaps. Uncovered error/permission branches, including blob-upload failures and invite-candidate visibility gating, remain candidates for focused component tests.
+- `GraphCanvas.tsx` (Cytoscape wrapper) stays at 0% by design — real graph rendering in jsdom is not a productive place to spend unit-test effort; it belongs in integration/E2E.
 
-**Repo-wide context:** the frontend has 33 non-test `.ts`/`.tsx` source files totaling ~6,957 lines. The 5 pure-logic files above (~286 lines) plus the 13 components/views covered this pass account for the current 13.83%; the files listed as not covered make up most of the remainder.
+**Covered so far, behaviorally (not just by line count):**
+- Form validation, the graph's reciprocal/parallel-edge geometry, and the retrieval cache (pure-logic suite).
+- `AccessModal`: role-priority candidate filtering (this pass's regression fix), visibility-gated invite sections, submit/cancel.
+- `EntityDetailCard`: tab switching, relationship/version/resource lists, edit/duplicate/remove permission gating.
+- `WorldManagement`: tab filtering, search, sort, pagination, the world detail panel and its owner-only actions.
+- `ForumPanel`, `UserSearchCombobox`, `ConfirmDialog`/`EntityEditModal`: async loading states, debounce and stale-response handling, dialog interaction patterns.
+- `Dashboard`/`Notifications`: world-list capping and empty states, notification channel/tab filtering, sorting, and detail-panel review actions.
+- `AssistantPanel`: generate/cancel/regenerate, streaming text accumulation, create-vs-update mode switching, submitting a draft as a proposal.
+- `KnowledgeGraphPanel`: search/type filtering, node/edge selection, relationship create/update/delete (including the `data`-prop static-view guard that no-ops writes), read-only mode for viewers.
+- `WorldWorkspace`: every tab (Overview, Entities, Relationships, Pull Requests, AI Assistant, Forum), owner-vs-editor action routing (direct write vs. submitted proposal), image-upload type/size validation, custom entity-type creation.
+- `App`: login/register/reset-password flows and their error paths, first-load and per-world loading states, the 3-attempt `loadWorlds` retry-then-toast on failure, world deletion (confirm and cancel), access-settings open/close, role-gated entity-type creation from within a world, notification-driven actions (mark read, respond to invitation, review editor request, jump to a pull request's world), and 401-triggered session clearing back to the login screen.
+
+**Better suited to integration/E2E than unit tests, once that layer exists:** actual graph rendering in a real browser, and cross-component sync such as whether the page reflects a newly created relationship without a manual refresh — Cytoscape-in-jsdom and full page-state propagation are the wrong problems for a component-level unit test to solve.
+
+**Coverage scope:** the 66.79% figure measures only `.tsx` source files included by Vitest. It includes untested `GraphCanvas.tsx` and uncovered portions of `App.tsx`/`WorldWorkspace.tsx`, but excludes the `.ts` pure-logic modules and API wrappers. Do not interpret it as a combined frontend coverage percentage.
 
 ## Notes
 
+- Verified this frontend round: 17 Node tests and 220 Vitest component tests passed; `pnpm build` passed. Restricted Node discovery to the existing `*.test.mjs` files because bare `node --test` also discovered `src/test/setup.ts` and attempted to execute Vitest setup outside Vitest. jsdom emitted three non-failing `HTMLFormElement.requestSubmit` warnings; real-browser form behavior still requires browser-level verification.
 - Backend `pytest.ini` sets `addopts = -q`; passing `-q` again on the command line stacks to `-qq`, which suppresses pytest's final "`N passed`" summary line (but not per-test dots or `-r` report lines). Omit the extra `-q` if you want that line to print.
 - **Run tests one at a time.** The suite shares one file-based SQLite database (`tests/test.db`) reset per-test by an autouse fixture; running two `pytest` invocations concurrently (e.g., a background full-suite run plus a foreground diagnostic run) corrupts it — symptoms are spurious "Email is already registered" / "Could not validate credentials" failures with no code-level cause. Delete `tests/test.db` and rerun clean if this happens.
 - Two backend unit tests (`test_ai_assistant_services.py`, AI retrieval cases) previously depended implicitly on an `autouse` provider stub defined only in `tests/integration/conftest.py`. After splitting tests into `unit/` and `integration/`, that stub was no longer in scope, so the unit tests attempted a real connection to a local Ollama instance. Fixed by declaring `fake_embedding_provider` as an explicit fixture in the unit test file.
 - New test files added this pass: `tests/unit/test_entity_model_properties.py`, `tests/unit/test_security.py`, `tests/integration/test_world_context.py`, `tests/integration/test_proposal_edge_cases.py`, `tests/integration/test_db_schema_migrations.py`; substantial additions to `tests/unit/test_world_version_rules.py`, `tests/unit/test_ai_assistant_services.py`, `tests/unit/test_proposal_merge.py`, and most files under `tests/integration/`.
 - Frontend: `pnpm test` now runs both suites (`test:unit` for the pure-logic `node --test` suite, then `test:components` for the new Vitest one); `pnpm test:components:watch` runs Vitest in watch mode. New devDependencies: `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`.
+- `App.tsx` was refactored minimally to make it testable: `App` is now exported (it was a bare unexported function used only for its side effect), and the module-level `createRoot(...).render(<App />)` bootstrap call is now guarded behind `document.getElementById("root")` being present. Behavior is unchanged in production (`index.html` always has `#root`); in tests (jsdom's default empty document), the guard just skips the real DOM mount so `App` can be imported and rendered directly.
+- jsdom's HTML5 form validation is real enough to matter in tests: a `<button type="submit">` click inside a `<form>` with an empty-but-`required` field silently does not fire `onSubmit` (matching real browsers) — one `WorldWorkspace.component.test.tsx` proposal-edit test failed for exactly this reason until its fixture's `proposed_snapshot` included the required `name` field.
+- A test-helper bug, not a component bug: `WorldWorkspace.component.test.tsx`'s `renderWorkspace()` originally returned the *default* mock callbacks object rather than the merged props actually passed to the component, so a test that did `renderWorkspace({ onCreateEntityType: vi.fn()... })` and then asserted against the destructured return value was asserting on a mock that was never wired to the component. Fixed by having the helper build one `props` object, pass it to `render`, and return that same object.
