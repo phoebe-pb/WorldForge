@@ -1,57 +1,59 @@
-# E5 — Search
- 
-A world with a few dozen entities can be browsed. A world with several hundred
-cannot, and finding a specific character or place by clicking through types becomes
-the slowest part of using the platform. This epic covers finding things directly.
- 
-Browsing entities by type is covered in E3. This epic is about search on top of it.
- 
+# E5 — Search & Content Discovery
+
+Search helps users find accessible worlds and entities by keyword or supported identifier. Search is permission-aware; advanced semantic and relationship search are not required.
+
+Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
+
 ---
- 
-## US-E5-01 — Search a world by keyword
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — "1st version: Keyword search"
-**Status:** Done
- 
-**As a** world contributor
-**I want** to search my world by keyword
-**so that** I can find an entity without hunting through the types.
- 
+
+## US-E5-01 — Search accessible content by keyword
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §8, §15
+**Status:** Target requirement — implementation verification pending
+
+**As a user, I want to search accessible worlds and entities by keyword, so that I can find relevant content without browsing every workspace.**
+
 ### Acceptance criteria
-- [x] Given a world has entities, when I search a keyword, then entities whose name, type, summary or attribute values match are listed.
-- [x] Given results are listed, when I look at one, then I can tell which type it belongs to.
-- [x] Given I select a result, when it opens, then I am on that entity's page.
-- [x] Given nothing matches the keyword, when the search completes, then I am told there are no results.
-- [x] Given I search from inside a world, when results come back, then they only include entities from that world.
+
+- [ ] Given accessible content matches my keyword, when search completes, then matching worlds and/or entities are listed with enough context to distinguish them.
+- [ ] Given I select a world result, when it opens, then I am taken to that world subject to its access rules.
+- [ ] Given I select an entity result, when it opens, then I am taken to that entity in its world subject to its access rules.
+- [ ] Given nothing accessible matches, when search completes, then I see a clear no-results state.
+- [ ] Given content exists only in a world I cannot access, when I search for its exact text, then that content and the private world's existence are not revealed.
+
+---
+
+## US-E5-02 — Find content by identifier
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §15
+**Status:** Target requirement — implementation verification pending
+
+**As a user, I want to find a world or entity using a supported identifier, so that I can navigate directly to known content.**
+
+### Acceptance criteria
+
+- [ ] Given I enter a valid supported world identifier, when I have access, then the matching world can be opened.
+- [ ] Given I enter a valid supported entity identifier, when I have access to its world, then the matching entity can be opened.
+- [ ] Given an identifier is invalid or does not resolve to accessible content, when I search, then no protected information is disclosed.
+- [ ] Given an identifier resolves to a private world I cannot access, when I use it, then the access rules are enforced in the same way as direct navigation.
+
+---
+
+## US-E5-03 — Search and filter entities within a world
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §8, §15
+**Status:** Target requirement — implementation verification pending
+
+**As a user with access to a world, I want to search and filter that world's entities, so that I can narrow a large collection to the content I need.**
+
+### Acceptance criteria
+
+- [ ] Given I search from within a world, when results are returned, then they contain only entities from that world.
+- [ ] Given I filter by a supported entity property such as type, when the filter is applied, then only matching entities are shown.
+- [ ] Given I clear the search and filters, when the list refreshes, then all entities I can view in the current world return.
+- [ ] Given an entity has been removed from canonical content, when I search, then it is not returned as an active entity.
+
 ### Out of scope
-- Semantic search, and searching by following relationships.
-- Searching across several worlds at once.
----
- 
-## US-E5-02 — Sort and filter a list of entities
- 
-**Priority:** Should | **Iteration:** 1 | **Source:** inferred
-**Status:** Partial — text search includes attributes; entities load by latest update, but there is no sort control.
- 
-**As a** world contributor
-**I want** to sort and narrow a list of entities
-**so that** a long list stays usable.
- 
-### Acceptance criteria
-- [ ] Given a type has many entities, when I sort the list, then I can order it alphabetically or by when each entity was last edited.
-- [x] Given a list is sorted, when I return to it later, then it opens in a predictable order rather than at random.
----
- 
-## US-E5-03 — Open a world by its identifier
- 
-**Priority:** Should | **Iteration:** 1 | **Source:** client 12/08 — "1st version: Keyword search, ID of world"
-**Status:** Partial — UUIDs and world lookup/404 responses exist in the API; shareable links are not wired into the frontend.
- 
-**As a** reader with a world's identifier
-**I want** to open that world directly
-**so that** worlds can be shared by link.
- 
-### Acceptance criteria
-- [x] Given a world is created, when its identifier is generated, then it is unique across all worlds.
-- [ ] Given I have a world's identifier, when I open it, then I am taken to that world.
-- [ ] Given the identifier does not match any world, when I try to open it, then I am told the world was not found.
+
+- Advanced semantic search.
+- Search that infers results by traversing relationships.

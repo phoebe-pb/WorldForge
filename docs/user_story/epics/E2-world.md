@@ -1,67 +1,85 @@
-# E2 — World Management
- 
-A world is the top-level container. Everything else including entity types, entities,
-relationships, collaborators belongs to exactly one world.
- 
+# E2 — World Creation & Management
+
+A world is an independent workspace. Its entity types, entities, relationships, members, proposals, forum content, versions, resources, and AI context belong only to that world.
+
+Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
+
 ---
- 
+
 ## US-E2-01 — Create a world
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — workflow begins with "World Creation"
-**Status:** Done
- 
-**As a** registered user
-**I want** to create a new world with a name and a description
-**so that** I have a space of my own to build a setting in.
- 
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §2–3
+**Status:** Target requirement — implementation verification pending
+
+**As a registered user, I want to create a fictional world, so that I have an independent workspace for my setting.**
+
 ### Acceptance criteria
-- [x] Given I am logged in, when I create a world with a name, then the world is created empty, I am its owner, and I am taken into it.
-- [x] Given I submit the form without a name, when I confirm, then the world is not created and I am told a name is required.
-### Requires clarification
-- Do we expect users to start a world entirely from scratch, or should we support templates / example worlds / importing existing content? (Question has been sent to the client)
+
+- [ ] Given I am signed in, when I create a world with a valid name, then the world is created and I become its Owner.
+- [ ] Given I create a world, when I provide a description, then it is stored with the world.
+- [ ] Given world cover/image support is available, when I provide a supported image, then it is stored and displayed with the world.
+- [ ] Given I create a world, when I choose an access mode, then exactly one of Public Editable, Public View-Only, Private Group, or Private is saved.
+- [ ] Given the required world name is missing, when I submit the form, then the world is not created and I am told that a name is required.
+
 ---
- 
-## US-E2-02 — See my worlds
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** inferred
-**Status:** Partial — world cards omit the last-edited timestamp.
- 
-**As a** registered user
-**I want** to see the worlds I have
-**so that** I can return to the one I want to work on.
- 
+
+## US-E2-02 — View worlds I own or collaborate on
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §2, §19
+**Status:** Target requirement — implementation verification pending
+
+**As a registered user, I want to see the worlds I own or collaborate on, so that I can return to the correct workspace.**
+
 ### Acceptance criteria
-- [ ] Given I have one or more worlds, when I open my worlds list, then each world is listed with its name and when it was last edited.
-- [x] Given I have no worlds, when I open my worlds list, then I am told the list is empty and shown how to create one.
-- [x] Given I am on my worlds list, when I select a world, then I am taken into that world.
+
+- [ ] Given I own one or more worlds, when I open my dashboard, then those worlds are listed.
+- [ ] Given I am a Co-owner or Editor in other worlds, when I open my dashboard, then those collaborative worlds are also listed.
+- [ ] Given a world is listed, when I select it, then I am taken to that world subject to my current role.
+- [ ] Given I no longer have access to a world, when I refresh my dashboard, then it is no longer listed as an accessible world.
+
 ---
- 
-## US-E2-03 — Edit a world's name and description
- 
-**Priority:** Must | **Iteration:** 1 | **Source:** inferred
-**Status:** Not started — no world name/description update endpoint or form.
- 
-**As a** world owner
-**I want** to change my world's name and description
-**so that** it still reflects the setting as it grows.
- 
+
+## US-E2-03 — Edit world information and settings
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §2–4
+**Status:** Target requirement — implementation verification pending
+
+**As a world Owner, I want to edit my world's information and settings, so that the workspace continues to match how the world should be presented and governed.**
+
 ### Acceptance criteria
-- [ ] Given I own the world, when I change its name or description and save, then the change is stored and shown everywhere the world appears.
-- [ ] Given I clear the name and save, when I confirm, then the change is rejected and I am told a name is required.
+
+- [ ] Given I am the Owner, when I update the world's name, description, supported cover/image, or settings and save, then the changes are stored and shown wherever applicable.
+- [ ] Given I remove the required world name, when I save, then the update is rejected and the previous name is retained.
+- [ ] Given I change the access mode, when I save, then the access and collaboration rules for the selected mode take effect.
+- [ ] Given I am not authorised to manage world settings, when I submit a settings update, then the backend refuses it.
+
 ---
- 
-## US-E2-04 — Archive or delete a world
- 
-**Priority:** Could | **Iteration:** 1 | **Source:** inferred
-**Status:** Partial — confirmed deletion works; archiving and restoration are absent.
- 
-**As a** world owner
-**I want** to archive a world I am no longer working on, or delete it permanently
-**so that** my worlds list stays manageable.
- 
-### Acceptance criteria *(provisional)*
-- [ ] Given I own the world, when I archive it, then it is hidden from my worlds list but its contents are kept and it can be restored.
-- [x] Given I own the world, when I delete it, then I am asked to confirm before anything is removed.
-- [x] Given I have deleted a world, when I open my worlds list, then it is gone.
-### Requires clarification
-- Deletion is implemented; whether archiving and restoration are also required remains open.
+
+## US-E2-04 — Delete a world
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §2
+**Status:** Target requirement — implementation verification pending
+
+**As a world Owner, I want to delete a world I control, so that I can remove a workspace that is no longer needed.**
+
+### Acceptance criteria
+
+- [ ] Given I am the Owner, when I choose to delete the world, then I am shown a clear confirmation before deletion proceeds.
+- [ ] Given I cancel the confirmation, when I return to the world, then the world and all of its content remain unchanged.
+- [ ] Given I confirm deletion, when it completes, then the world is no longer accessible or discoverable.
+- [ ] Given I am not the Owner, when I submit a delete request, then the backend refuses it.
+
+---
+
+## US-E2-05 — Keep world data isolated
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §2, §15–18
+**Status:** Target requirement — implementation verification pending
+
+**As a world participant, I want to keep each world's content isolated, so that information and actions from one world cannot leak into another.**
+
+### Acceptance criteria
+
+- [ ] Given an entity, relationship, member, proposal, forum post, version, resource, or AI draft belongs to World A, when World B is loaded, then that record is not included as World B content.
+- [ ] Given a request combines identifiers from different worlds, when the backend validates it, then the request is rejected.
+- [ ] Given I cannot access a world, when I search or use AI elsewhere, then that world's private information is not returned or used as context.

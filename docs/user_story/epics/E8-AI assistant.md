@@ -1,107 +1,95 @@
 # E8 — AI Assistant
 
-The assistant produces context-aware drafts that contributors review before adoption. [Technical design](../../ai-assistant/chunking-and-retrieval.md).
+The AI assistant creates context-aware drafts for worldbuilding text and agreed illustrations/images. It uses only relevant, accessible information from the same world. AI output never changes canonical content automatically.
 
-- Retrieval and human review support consistency; guarantees, contradiction detection and role-playing characters are out of scope.
-- Owner/co-owner may save explicitly; editor uses E7 approval; viewer cannot generate.
+The latest three AI-generated draft results are retained. Automated contradiction detection, conversational Character.AI-style characters, and required 3D generation are outside scope.
 
----
-
-## US-E8-01 — Generate content using the world setting
-
-**Priority:** Must | **Iteration:** AI text | **Source:** proposal O5
-**Status:** Done
-
-**As a** world contributor
-**I want** to generate lore from relevant existing world information
-**so that** new ideas fit the setting.
-
-### Acceptance criteria
-
-- [x] Given I can contribute, when I request content, then the active world is explicit.
-- [x] Given I select an entity, then its fields and relevant directed relationships inform generation.
-- [x] Given records are foreign, deleted or unapproved, then they are excluded as canonical facts.
-- [x] Given generation succeeds, then an editable draft appears without changing the world.
-- [x] Given generation fails, then my request remains available and no error text is adoptable.
-- [x] Given generation is in progress, when text arrives, then I can read a streaming preview that cannot be adopted until generation completes.
+Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
 
 ---
 
-## US-E8-02 — Review and refine a draft
+## US-E8-01 — Generate a worldbuilding draft
 
-**Priority:** Must | **Iteration:** AI text | **Source:** proposal section 2.3
-**Status:** Partial — editing, references and discard work; suggestion labelling and agreed-scenario consistency still need model-output evaluation.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §16
+**Status:** Target requirement — implementation verification pending
 
-**As a** world contributor
-**I want** to inspect and edit or discard generated content
-**so that** I control what is used.
+**As an authorised user, I want to generate worldbuilding content with the AI assistant, so that I can develop lore, characters, locations, descriptions, and related elements more efficiently.**
 
 ### Acceptance criteria
 
-- [x] Given a draft exists, then I can read its supplied references and edit the proposed text.
-- [ ] Given information is unspecified, then invented details are presented as suggestions.
-- [x] Given I request another draft, then it does not automatically replace canonical content.
-- [x] Given I discard a draft, then it cannot subsequently be adopted.
-- [ ] Given an agreed scenario has explicit constraints, then human review checks their preservation.
+- [ ] Given I have appropriate access, when I request a supported type of worldbuilding content, then the AI returns a draft rather than directly changing canonical content.
+- [ ] Given relevant canonical information exists in the active world, when generation runs, then that information may be used as context.
+- [ ] Given information belongs to another world, is unapproved, or is inaccessible to me, when generation runs, then it is not used as authoritative context.
+- [ ] Given generation fails, when the error is shown, then no failed or partial output is committed to world content.
 
 ---
 
-## US-E8-03 — Adopt content through normal permissions
+## US-E8-02 — Generate an illustration or image draft
 
-**Priority:** Must | **Iteration:** AI text | **Source:** proposal O5/O8; E3/E7
-**Status:** Done
+**Priority:** Must | **Source:** Functionality Alignment Checklist §16–17
+**Status:** Target requirement — implementation verification pending
 
-**As a** world contributor
-**I want** to apply chosen content to a new or selected entity
-**so that** useful ideas become structured contributions.
+**As an authorised user, I want to generate an agreed illustration or image with the AI assistant, so that I can consider a visual resource for my world or entity.**
 
 ### Acceptance criteria
 
-- [x] Given I adopt content, then I review the destination, name and summary before confirming.
-- [x] Given an entity exists, then its other fields and relationships are preserved.
-- [x] Given a type is custom, then adoption supports only Name and Summary.
-- [x] Given I am owner/co-owner, then explicit confirmation saves a versioned change.
-- [x] Given I am an editor, then confirmation creates a normal pending proposal.
-- [x] Given a proposal is reviewed, then its status follows general approval and notifications.
-- [x] Given adoption succeeds, then its AI origin is traceable and retries do not duplicate it.
-- [x] Given my role changes, then adoption checks my current permission.
+- [ ] Given I request an image for a world or entity, when generation runs, then relevant accessible context from the same world informs the request.
+- [ ] Given image generation succeeds, when the result appears, then it is a preview/draft and is not automatically added to canonical resources.
+- [ ] Given I reject the image, when the action completes, then canonical world and entity resources remain unchanged.
+- [ ] Given I accept the image, when the normal permission workflow completes, then it can be stored in the applicable resource bank.
 
 ---
 
-## US-E8-04 — Avoid using an outdated setting
+## US-E8-03 — Review, edit, accept, or reject an AI draft
 
-**Priority:** Must | **Iteration:** AI text | **Source:** inferred safeguard for O5
-**Status:** Done
+**Priority:** Must | **Source:** Functionality Alignment Checklist §17
+**Status:** Target requirement — implementation verification pending
 
-**As a** world contributor
-**I want** to know when a draft's references change
-**so that** I can regenerate before applying outdated content.
+**As an authorised user, I want to review and optionally edit an AI draft before deciding, so that I retain human control over generated content.**
 
 ### Acceptance criteria
 
-- [x] Given generation occurs, then source records and generation-time values are retained.
-- [x] Given a referenced record changes or disappears, then adoption requires regeneration.
-- [x] Given I regenerate, then retrieval uses current canonical records.
-- [x] Given a proposal is submitted, then subsequent edits use E7's existing merge rules.
+- [ ] Given generation succeeds, when I view the result, then I can preview it before any adoption action.
+- [ ] Given the draft is editable text, when I revise it, then my revised draft is the content considered for acceptance.
+- [ ] Given I reject a draft, when the action completes, then canonical world content remains unchanged.
+- [ ] Given I accept a draft, when I continue, then I must choose or confirm its destination before it enters the normal entity/version/proposal workflow.
+- [ ] Given I do not explicitly accept a draft, when I leave the assistant, then it is not automatically committed.
 
 ---
 
-## US-E8-05 — Generate an entity illustration
+## US-E8-04 — Retain the latest three AI results
 
-**Priority:** Must, agreed scope | **Iteration:** AI image | **Source:** proposal M10
-**Status:** Not started — the integrated assistant supports text only.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §17
+**Status:** Target requirement — implementation verification pending
 
-**As a** world contributor
-**I want** to preview an illustration based on my entity
-**so that** I can choose a suitable visual.
+**As an authorised user, I want to retain the latest three AI-generated results, so that I can compare or return to recent drafts without keeping an unlimited history.**
 
 ### Acceptance criteria
 
-- [ ] Given I request an image, then relevant entity and world context inform generation.
-- [ ] Given generation succeeds, then I preview the image before adoption; rejection changes nothing.
-- [ ] Given I am an editor, then image adoption requires the agreed resource approval path.
+- [ ] Given fewer than three results exist in the applicable draft history, when a new result is generated, then it is added to that history.
+- [ ] Given three results already exist, when a fourth result is generated, then the retained history contains only the latest three results.
+- [ ] Given a retained result is still a draft, when I view it, then its presence in history does not imply canonical acceptance.
+- [ ] Given a draft belongs to one world, when another world is active, then the draft is not exposed as that other world's AI result.
 
-### Requires clarification
+---
 
-- Image provider/budget and resource review need agreement; entity proposals alone do not review attachments.
-- Persistent chat history and richer multi-field generation are later extensions.
+## US-E8-05 — Adopt AI output through normal permissions
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §17
+**Status:** Target requirement — implementation verification pending
+
+**As an authorised world contributor, I want to adopt accepted AI output through the normal content workflow, so that AI-assisted changes receive the same versioning and review as human-written changes.**
+
+### Acceptance criteria
+
+- [ ] Given I accept AI output as an Owner with direct-save permission, when I confirm the destination and save modified content, then the result is recorded through normal version control.
+- [ ] Given I accept AI output as an Editor or collaborative Co-owner, when I confirm the destination, then a proposal is created and canonical content remains unchanged until approval.
+- [ ] Given an AI-assisted proposal conflicts with a newer entity version, when it is reviewed, then the normal base-version conflict workflow applies.
+- [ ] Given I lack permission to change the destination, when I attempt adoption, then the backend refuses it.
+
+### Explicit non-requirements
+
+- Automatic AI commits without human review.
+- Automated contradiction detection.
+- Conversational role-playing characters.
+- Required 3D generation.

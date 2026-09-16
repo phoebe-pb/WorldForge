@@ -1,210 +1,159 @@
-# E6 — Collaborators & Permissions
+# E6 — World Access, Roles & Collaboration
 
-A world starts as one person's. This epic covers letting other people in: who can
-open a world, what each of them is allowed to do, and what it means for a world to
-be public.
+Roles are world-specific. The same registered user may be an Owner in one world, a Co-owner or Editor in another, and a Viewer in another. Backend permission checks use the user's role in the current world.
 
-It also covers world-specific forum discussions and replies (FR21; report Section 2.1.4).
+The four access modes are Public Editable, Public View-Only, Private Group, and Private. Editor access requests belong only to Public Editable worlds; invitations belong only to Private Group worlds.
 
-Roles are owner, co-owner, editor and viewer. Owners and co-owners share management
-permissions, except that only the original owner can make a world fully private.
+Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
 
 ---
 
-## US-E6-01 — Set a world's visibility
+## US-E6-01 — Choose a world access mode
 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — "Creators can choose to allow community contributions"
-**Status:** Done
+**Priority:** Must | **Source:** Functionality Alignment Checklist §3
+**Status:** Target requirement — implementation verification pending
 
-**As a** world owner
-**I want** to choose whether my world is private or public
-**so that** I decide when the setting is ready to be seen.
+**As a world Owner, I want to choose one of four access modes, so that discovery, viewing, and collaboration follow the intended rules for my world.**
 
 ### Acceptance criteria
-- [x] Given I own the world, when I set it to private, then only people with a role in it can open it.
-- [x] Given I own the world, when I set it to public, then signed-in users can open and read it.
-- [x] Given a world is public, when a signed-in user without a role in it opens it, then they can read and reply in the forum but cannot change entities, relationships or world settings.
-- [x] Given a world was public, when I set it back to private, then people without a role in it can no longer open or find it.
 
-### Out of scope
-- Setting visibility on individual entities. Private notes are covered separately in US-E3-11 and are not implemented.
-- Unrestricted public editing. Public readers can reply in the forum; editing entities or relationships requires an editor or owner role.
+- [ ] Given I choose Public Editable, when the setting is active, then anyone can discover and view the world and signed-in Viewers can request Editor access.
+- [ ] Given I choose Public View-Only, when the setting is active, then anyone can discover and view the world but external users cannot request Editor access or contribute changes.
+- [ ] Given I choose Private Group, when the setting is active, then the world is not publicly discoverable and only the Owner and accepted invitees can access it.
+- [ ] Given I choose Private, when the setting is active, then only the single Owner can discover, view, or edit it and collaboration controls are unavailable.
+- [ ] Given I am not the Owner, when I attempt to change the access mode, then the backend refuses it.
 
 ---
 
-## US-E6-02 — Read a public world without an account
+## US-E6-02 — Explore a publicly viewable world as a Guest
 
-**Priority:** Should | **Iteration:** 1 | **Source:** inferred
-**Status:** Partial — private access is refused; public reading still requires login.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §1, §3, §18
+**Status:** Target requirement — implementation verification pending
 
-**As a** reader without an account
-**I want** to read a world that has been made public
-**so that** a setting can be shared with anyone.
+**As a Guest, I want to discover and view publicly accessible worlds without logging in, so that I can explore WorldForge before creating an account.**
 
 ### Acceptance criteria
-- [ ] Given a world is public, when I open it while logged out, then I can read its entities and graph.
-- [ ] Given I am logged out, when I look at a public world, then nothing that changes it is offered to me.
-- [x] Given a world is private, when I open it while logged out, then I am refused access rather than shown that it exists.
+
+- [ ] Given a world is Public Editable or Public View-Only, when I browse as a Guest, then I can discover and view its permitted world content.
+- [ ] Given I am a Guest, when I view a public world, then entity, relationship, settings, proposal, and membership changes are unavailable to me.
+- [ ] Given I attempt an action that requires an account, when the interface responds, then I am prompted to sign up or log in.
+- [ ] Given a world is Private Group or Private, when I browse as a Guest, then the world is not discoverable or viewable.
 
 ---
 
-## US-E6-03 — Discover public worlds
+## US-E6-03 — Apply a separate role in each world
 
-**Priority:** Could | **Iteration:** 1 | **Source:** client 12/08 — third-party creators who "use ideas of creators"
-**Status:** Partial — signed-in users can browse/search public worlds; anonymous access is absent.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §1, §4
+**Status:** Target requirement — implementation verification pending
 
-**As a** reader
-**I want** to find worlds other people have made public
-**so that** I can read settings without being sent a link.
+**As a registered user, I want to have my role evaluated separately in each world, so that access in one world does not grant access in another.**
 
 ### Acceptance criteria
-- [x] Given worlds have been made public, when I browse them, then they are listed with their name and description.
-- [x] Given I search public worlds by keyword, when results come back, then only public worlds are included.
-- [ ] Given I select a public world, when it opens, then I can read it without an account.
+
+- [ ] Given I am Owner of World A and Viewer of World B, when I open World B, then only Viewer permissions apply there.
+- [ ] Given I am Editor of World A, when I open World B where I have no membership and which is private, then my Editor role in World A grants no access.
+- [ ] Given my role changes in one world, when I use another world, then my role there is unchanged.
+- [ ] Given a protected request reaches the backend, when permission is evaluated, then it uses my current role and the request's world.
 
 ---
 
-## US-E6-04 — Invite someone to a world
+## US-E6-04 — Request Editor access to a Public Editable world
 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — creators have "right to edit repositories, worlds, entities"
-**Status:** Partial — private-group editor/co-owner invitations work; viewer invitations and duplicate-member errors do not.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §3, §5
+**Status:** Target requirement — implementation verification pending
 
-**As a** world owner
-**I want** to invite someone to my world as an editor or a viewer
-**so that** other people can work on the setting with me.
+**As a signed-in Viewer of a Public Editable world, I want to request Editor access, so that an Owner or Co-owner can consider allowing me to contribute.**
 
 ### Acceptance criteria
-- [ ] Given I own the world, when I invite someone and choose a role, then they gain that role once they accept.
-- [x] Given I have invited someone, when they accept, then the world appears in their worlds list marked as shared.
-- [ ] Given someone already has a role in the world, when I invite them again, then it is rejected and I am told they are already a member.
-- [x] Given I am an editor or a viewer, when I open the world, then inviting people is not offered to me.
+
+- [ ] Given I am a Viewer of a Public Editable world, when I send a Request to Edit, then a pending Editor request is created for review.
+- [ ] Given my request is pending, when I attempt to submit an entity or relationship proposal, then I am still treated as a Viewer and the action is refused.
+- [ ] Given the world is Public View-Only, Private Group, or Private, when I view it, then Request to Edit is unavailable and a direct request is refused.
+- [ ] Given I already have a pending request or am already an Editor, when I request again, then a duplicate active request is not created.
 
 ---
 
-## US-E6-05 — See who has access to a world
+## US-E6-05 — Review an Editor access request
 
-**Priority:** Must | **Iteration:** 1 | **Source:** inferred
-**Status:** Partial — pending invitations are shown; members are identified by email rather than display name.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §5
+**Status:** Target requirement — implementation verification pending
 
-**As a** world owner
-**I want** to see everyone with a role in my world
-**so that** I know who can change the setting.
+**As an Owner or Co-owner of a Public Editable world, I want to approve or reject Editor requests, so that contribution access is granted deliberately.**
 
 ### Acceptance criteria
-- [ ] Given a world has members, when I open its member list, then each is shown with their display name and role.
-- [x] Given invitations are outstanding, when I open the member list, then those not yet accepted are shown as pending.
+
+- [ ] Given a Viewer has a pending request, when I am authorised to review it, then I can see the requester and make an approval decision.
+- [ ] Given I approve the request, when the decision is saved, then the requester becomes an Editor in that world.
+- [ ] Given I reject the request, when the decision is saved, then the requester remains a Viewer.
+- [ ] Given I am not an Owner or Co-owner of that world, when I submit a decision, then the backend refuses it.
 
 ---
 
-## US-E6-06 — Change a collaborator's role
+## US-E6-06 — Invite a Private Group collaborator
 
-**Priority:** Should | **Iteration:** 1 | **Source:** inferred
-**Status:** Partial — member management is owner-only; there is no general role-change control.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §3, §6
+**Status:** Target requirement — implementation verification pending
 
-**As a** world owner
-**I want** to change what role someone holds
-**so that** access matches what each person is doing.
+**As a Private Group world Owner, I want to invite a user as an Editor or Co-owner, so that selected people can collaborate in my private workspace.**
 
 ### Acceptance criteria
-- [ ] Given someone is a viewer, when I make them an editor, then they can create and edit entities.
-- [ ] Given someone is an editor, when I make them a viewer, then they can no longer change anything.
-- [x] Given I am an editor or a viewer, when I open the member list, then changing roles is not offered to me.
+
+- [ ] Given the world is Private Group, when I invite a registered user, then I must assign either Editor or Co-owner to the invitation.
+- [ ] Given the invitation is pending, when the invitee has not accepted it, then they are not yet an active world member.
+- [ ] Given the invitee accepts, when acceptance completes, then they become a member with the invited role and can access the world.
+- [ ] Given the invitee rejects or does not accept, when access is checked, then the invitation alone does not grant world membership.
+- [ ] Given the world is Private or I am not its Owner, when I attempt to invite a collaborator, then the backend refuses it.
 
 ---
 
-## US-E6-07 — Remove a collaborator
+## US-E6-07 — Accept a Private Group invitation
 
-**Priority:** Should | **Iteration:** 1 | **Source:** inferred
-**Status:** Not started — no individual member-removal endpoint or UI.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §6, §19
+**Status:** Target requirement — implementation verification pending
 
-**As a** world owner
-**I want** to remove someone from my world
-**so that** access ends when someone leaves the project.
+**As an invited registered user, I want to accept a Private Group invitation, so that I can join the world in the assigned role.**
 
 ### Acceptance criteria
-- [ ] Given someone has a role in the world, when I remove them, then they can no longer open it and it disappears from their worlds list.
-- [ ] Given someone is removed, when I look at what they created, then their work stays in the world and is still attributed to them.
+
+- [ ] Given I have a pending invitation, when I view my relevant requests and invitations, then I can identify its world and proposed role.
+- [ ] Given I accept a valid invitation, when the action completes, then the world appears among the worlds I collaborate on.
+- [ ] Given I decline an invitation, when the action completes, then I do not receive access to the world.
+- [ ] Given an invitation is not addressed to my account, when I attempt to accept it, then the backend refuses it.
 
 ---
 
-## US-E6-08 — Work within my role
+## US-E6-08 — Manage world members
 
-**Priority:** Must | **Iteration:** 1 | **Source:** client 12/08 — "Sub-editor needs approval from Owner"
-**Status:** Partial — role-based controls work, but pending-proposal edits do not recheck the author's current world role.
+**Priority:** Must | **Source:** Functionality Alignment Checklist §2, §4
+**Status:** Target requirement — implementation verification pending
 
-**As a** world contributor
-**I want** the world to only offer me what my role allows
-**so that** I never attempt a change I am not permitted to make.
+**As a world Owner, I want to view and manage the world's members, so that collaboration access remains accurate.**
 
 ### Acceptance criteria
-- [x] Given I am a viewer, when I open the world, then I can read and reply in the forum, but cannot create threads or change entities, relationships, members or settings.
-- [x] Given I am an editor, when I open an entity, then I can create and edit content but not manage members or settings.
-- [x] Given I am an owner, when I open the world, then everything in it is available to me.
-- [ ] Given I do not have the role for an action, when the request reaches the server anyway, then it is refused rather than relying on the interface hiding it.
+
+- [ ] Given the world has members and pending invitations, when I open member management, then each user's role or pending state is shown.
+- [ ] Given a supported role change is allowed by the world's mode, when I confirm it, then subsequent backend requests use the new role.
+- [ ] Given I remove a collaborator, when removal completes, then the user loses member access but their attributed historical contributions remain.
+- [ ] Given the world is Private, when I open its settings, then no Editor or Co-owner membership can be added.
+- [ ] Given I am not authorised to manage members, when I submit a member-management request, then the backend refuses it.
 
 ---
 
-## US-E6-09 — Share ownership of a world
+## US-E6-09 — Work within world-role permissions
 
-**Priority:** Should | **Iteration:** 1 | **Source:** latest client demo — co-owner permissions confirmed by the team
-**Status:** Done
+**Priority:** Must | **Source:** Functionality Alignment Checklist §4, §11–13
+**Status:** Target requirement — implementation verification pending
 
-**As a** world owner
-**I want** to make someone else a co-owner
-**so that** the world does not depend on one person.
+**As a world participant, I want to work within my current world-role permissions, so that canonical content and settings are protected.**
 
 ### Acceptance criteria
-- [x] Given I own the world, when someone accepts my co-owner invitation, then they can manage world content, invitations and reviews.
-- [x] Given a world has an owner and co-owners, when someone switches it to fully private, then only the original owner may do so.
 
----
+- [ ] Given I am an Owner, when I use the world, then I can manage settings, members, entity types, entities, relationships, proposals, version history, rollback, and applicable invitations.
+- [ ] Given I am a Co-owner, when I contribute content, then collaborative changes use the proposal workflow and I may review eligible proposals from other users but not my own.
+- [ ] Given I am an Editor, when I contribute content, then changes are proposals and I cannot approve my own proposals.
+- [ ] Given I am a Viewer, when I use the world, then I can view permitted content and use forum functions allowed by E9 but cannot submit entity or relationship changes.
+- [ ] Given my interface does not offer an action, when I call its backend operation directly without permission, then the backend still refuses it.
 
-## US-E6-10 — View and create world forum discussions
+### Important distinction
 
-**Requirements:** FR21 | **Report:** 2.1.4 Discuss world content in the Forum
-**Status:** Done
-
-**As a** signed-in user with access to a world
-**I want** to view its forum discussions and create discussions when my role permits
-**so that** ideas and feedback remain connected to that world.
-
-### Acceptance criteria
-- [x] Given I have access to a world, when I open its forum, then discussions belonging to that world are displayed.
-- [x] Given I am an owner, co-owner or editor, when I create a valid discussion, then the discussion and its initial post are stored in that world.
-- [x] Given I am a viewer, when I attempt to create a discussion, then the request is refused.
-
----
-
-## US-E6-11 — Reply to a world forum discussion
-
-**Requirements:** FR21 | **Report:** 2.1.4 Discuss world content in the Forum
-**Status:** Done
-
-**As a** signed-in user with access to a world
-**I want** to reply to a forum discussion
-**so that** I can participate in world-specific conversations.
-
-### Acceptance criteria
-- [x] Given I have access to a discussion, including as a viewer, when I submit a valid reply, then it is stored and displayed in the same discussion.
-- [x] Given I do not have access to the world, when I attempt to view a discussion or submit a reply, then the request is refused.
-
----
-
-## US-E6-12 — Respect public and restricted discussion access
-
-**Source:** team clarification — public feedback and internal discussions
-**Status:** Partial — world-level forum permissions are implemented; separate public/restricted discussions within the same world are not.
-
-**As a** world participant
-**I want** public and restricted discussions to respect the agreed access rules
-**so that** audience feedback and internal discussions reach the appropriate people.
-
-### Acceptance criteria
-- [x] Given I do not have access to a world, when I request its forum discussions or submit a reply, then the backend refuses access.
-- [ ] Given I am authorised to create a discussion, when I choose its public or restricted audience, then that access setting is stored with the discussion.
-- [ ] Given a discussion is public, when a signed-in user within its permitted audience opens it or submits a valid reply, then the action succeeds under the agreed access rules.
-- [ ] Given a discussion is restricted, when a user outside its permitted audience searches or lists discussions, then that discussion is not included.
-- [ ] Given a discussion is restricted, when a user outside its permitted audience requests it directly or attempts to reply, then the backend refuses access.
-
-### Implementation gap
-Current discussions inherit access from their world. The discussion model and creation form have no separate audience setting, and category labels do not enforce permissions. The permitted audience for restricted discussions must be agreed before implementation.
+An Editor access request changes a Viewer into an Editor if approved. It is not an entity change proposal and does not grant contribution permission while pending.
