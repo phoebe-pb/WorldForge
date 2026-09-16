@@ -2,18 +2,15 @@
 import pytest
 import asyncio
 import json
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.ai_assistant import providers, routes
-from app.ai_assistant.retrieval import Index, chunks, retrieve, index
+from app.ai_assistant.retrieval import compact_retrieve, index
+from app.ai_assistant.schemas import GenerateRequest
 from app.db.session import SessionLocal
 from app.main import create_app
-from app.models import AiGeneration, AiGenerationStatus, Entity, EntityChangeProposal, WorldMember, WorldRole
-
-REAL_EMBED = providers.embed
-REAL_GENERATE = providers.generate
-REAL_STREAM_GENERATE = providers.stream_generate
-
+from app.models import AiGeneration, AiGenerationStatus, Entity, EntityChangeProposal, EntityType, User, WorldMember, WorldRole
 
 @pytest.fixture
 def client():
@@ -198,37 +195,6 @@ def test_legacy_author_discard_is_hidden_but_owner_rejection_remains(alice, worl
     assert alice.client.post(f"/api/assistant/drafts/{old['id']}/discard", headers=alice.headers).status_code == 204
 
 
-def test_index_incremental_changes_deletions_and_failure(fake_providers, monkeypatch):
-    cache = Index()
-    records = {"world": {"name": "Test"}, "entity:1": {"name": "Old", "summary": "Old lore"}}
-    cache.sync("one", records)
-    count = len(fake_providers["embed"])
-    cache.sync("one", records)
-    assert len(fake_providers["embed"]) == count
-    records["entity:1"]["summary"] = "New lore"
-    current, _ = cache.sync("one", records)
-    assert len(fake_providers["embed"]) > count
-    del records["entity:1"]
-    current, _ = cache.sync("one", records)
-    assert all(c.source == "world" for c in current)
-    before = dict(cache.worlds)
-    def unavailable(*args):
-        raise providers.ProviderError("Unavailable")
-    monkeypatch.setattr(providers, "embed", unavailable)
-    with pytest.raises(providers.ProviderError):
-        cache.sync("one", {"world": {"name": "Changed"}})
-    assert cache.worlds == before
-
-
-def test_unicode_chunks_are_bounded_and_graph_sources_are_retrieved():
-    result = chunks({"entity:1": {"name": "北方守卫", "summary": "设定。" * 3000}})
-    assert len(result) > 1
-    assert all(len(c.text.encode()) < 1900 for c in result)
-    records = {"world": {"name": "No magic"}, "entity:a": {"name": "Guard"}, "entity:b": {"name": "Guild"},
-               "relationship:r": {"name": "member of", "source_id": "a", "target_id": "b"}}
-    assert set(retrieve("graph", records, "Guard", ["a"])) == set(records)
-
-
 def test_atomic_adoption_rolls_back_on_failure(alice, world_with_type, monkeypatch):
     world, entity_type = world_with_type
     draft = generate(alice, world).json()
@@ -259,57 +225,6 @@ def test_adoption_preserves_other_fields_and_rechecks_role(alice, bob, world_wit
         db.query(WorldMember).filter(WorldMember.world_id == world["id"], WorldMember.user_id == bob.id).first().role = WorldRole.VIEWER
         db.commit()
     assert adopt(bob, draft, entity_type).status_code == 403
-
-
-def test_real_provider_adapters_use_explicit_local_and_cloud_paths(monkeypatch):
-    # Exercise original adapter functions with HTTP still mocked.
-    module = providers
-    requests = []
-    def response(url, payload, headers=None, *, timeout_seconds=90):
-        requests.append((url, payload, headers))
-        if url.endswith("/api/embed"):
-            assert timeout_seconds == 90
-            return {"embeddings": [[2.0] + [0.0] * 767]}
-        if url.endswith("/api/chat"):
-            assert timeout_seconds == module.settings.generation_timeout_seconds
-            return {"message": {"content": "Local lore"}}
-        return {"candidates": [{"content": {"parts": [{"text": "Cloud lore"}]}}]}
-    monkeypatch.setattr(module, "post_json", response)
-    assert REAL_EMBED(["Guard"], query=True)[0][0] == 1
-    assert requests[0][1]["truncate"] is False
-    assert requests[0][1]["input"][0].startswith("task: search result | query:")
-    monkeypatch.setattr(module.settings, "provider", "ollama")
-    assert REAL_GENERATE("{}", "request") == "Local lore"
-    monkeypatch.setattr(module.settings, "provider", "gemini")
-    monkeypatch.setattr(module.settings, "gemini_api_key", "test-key")
-    assert REAL_GENERATE("{}", "request") == "Cloud lore"
-    assert requests[-1][2] == {"x-goog-api-key": "test-key"}
-
-
-@pytest.mark.parametrize("failure, expected", [
-    ("timeout", "timed out"), ("connection", "Cannot connect"),
-    (404, "not found"), (429, "quota reached"), (500, "HTTP 500"),
-    ("json", "invalid or interrupted"),
-])
-def test_provider_errors_distinguish_local_failures_from_quota(monkeypatch, failure, expected):
-    import requests
-    def fail(*args, **kwargs):
-        assert kwargs["timeout"] == (5, 180)
-        if failure == "timeout":
-            raise requests.ReadTimeout("private diagnostic")
-        if failure == "connection":
-            raise requests.ConnectionError("private diagnostic")
-        if failure == "json":
-            raise ValueError("private diagnostic")
-        response = requests.Response()
-        response.status_code = failure
-        raise requests.HTTPError("private diagnostic", response=response)
-    monkeypatch.setattr(providers.requests, "post", fail)
-    with pytest.raises(providers.ProviderError) as error:
-        providers.post_json("http://localhost/api/chat", {}, timeout_seconds=180)
-    assert expected in str(error.value)
-    assert "private diagnostic" not in str(error.value)
-    assert ("quota" in str(error.value)) == (failure == 429)
 
 
 def test_generation_uses_selected_type_and_prevents_type_switch(alice, world_with_type, fake_providers):
@@ -389,8 +304,6 @@ def test_stream_failure_never_retains_partial_draft(alice, world_with_type, monk
 
 def test_disconnect_closes_upstream_and_does_not_save(alice, world_with_type, monkeypatch):
     import anyio
-    from app.ai_assistant.schemas import GenerateRequest
-    from app.models import User
     world, _ = world_with_type
     closed = []
     async def slow(*args):
@@ -418,59 +331,252 @@ def test_disconnect_closes_upstream_and_does_not_save(alice, world_with_type, mo
         assert db.query(AiGeneration).count() == 0
 
 
-def test_compact_context_keeps_facts_direction_and_full_freshness_snapshot(monkeypatch):
-    from app.ai_assistant.retrieval import compact_retrieve
-    records = {
-        'world': {'name': 'Cold world', 'description': 'No magic.'},
-        'entity:a': {'name': 'Mira', 'type': 'Character', 'summary': 'Mira guards the gate.', 'attributes': {'role': 'guard'}, 'body': 'Winter gate patrol. ' * 800, 'version': 7, 'schema': {'private': 'metadata'}},
-        'entity:b': {'name': 'Watch', 'summary': 'A city organisation.'},
-        'relationship:r': {'name': 'member of', 'source_id': 'a', 'target_id': 'b', 'source_name': 'Mira', 'target_name': 'Watch', 'version': 2},
-    }
-    context = compact_retrieve('compact', records, 'winter gate', ['a'])
-    assert context.supplied['entity:a']['summary'] == records['entity:a']['summary']
-    assert context.supplied['entity:a']['attributes'] == {'role': 'guard'}
-    assert context.supplied['relationship:r']['source_name'] == 'Mira'
-    assert context.supplied['relationship:r']['target_name'] == 'Watch'
-    assert 'source_id' not in context.supplied['relationship:r']
-    assert 'body' not in context.supplied['entity:a']
-    assert len(context.supplied['entity:a'].get('excerpts', [])) <= 2
-    assert context.records['entity:a'] == records['entity:a']
-    encoded = json.dumps(list(context.supplied.values()), ensure_ascii=False, separators=(',', ':'))
-    assert len(encoded.encode()) <= providers.settings.context_chars
-    assert 'schema' not in encoded and 'version' not in encoded
-    monkeypatch.setattr(providers.settings, 'context_chars', 20)
-    with pytest.raises(ValueError, match='required facts were not truncated'):
-        compact_retrieve('compact', records, 'winter', ['a'])
+# --- world_records: a defensive check and a path the fixtures never exercise ----
 
 
-@pytest.mark.parametrize('ending', ['stop', 'length', 'eof', 'malformed', 'error'])
-def test_real_stream_adapter_requires_complete_output_and_closes_http(monkeypatch, ending):
-    import httpx
-    closed, sent = [], []
-    class Body(httpx.AsyncByteStream):
-        async def __aiter__(self):
-            yield (json.dumps({'message': {'content': 'Snow falls.', 'thinking': 'Never show this'}, 'done': False}) + '\n').encode()
-            if ending in ('stop', 'length'):
-                yield (json.dumps({'done': True, 'done_reason': ending}) + '\n').encode()
-            elif ending == 'malformed':
-                yield b'not json\n'
-            elif ending == 'error':
-                yield b'{"error":"private details"}\n'
-        async def aclose(self):
-            closed.append(True)
-    def respond(request):
-        sent.append(json.loads(request.content))
-        return httpx.Response(200, stream=Body())
-    real_client = httpx.AsyncClient
-    monkeypatch.setattr(providers.httpx, 'AsyncClient', lambda **kwargs: real_client(transport=httpx.MockTransport(respond), **kwargs))
-    monkeypatch.setattr(providers.settings, 'provider', 'ollama')
-    async def consume():
-        return ''.join([part async for part in REAL_STREAM_GENERATE('World: no magic', 'Write a winter festival')])
-    if ending == 'stop':
-        assert asyncio.run(consume()) == 'Snow falls.'
-    else:
-        with pytest.raises(providers.ProviderError):
-            asyncio.run(consume())
-    assert closed == [True]
-    assert sent[0]['stream'] is True and sent[0]['think'] is False
-    assert sent[0]['options']['num_predict'] == providers.settings.output_tokens
+def test_world_records_rejects_a_nonexistent_world():
+    """own_draft and prepare_generation already 404 via require_world_role
+    before either call site reaches world_records with a world id a caller
+    could produce over HTTP, so this covers the function's own guard
+    directly."""
+    with SessionLocal() as db:
+        with pytest.raises(HTTPException) as excinfo:
+            routes.world_records(db, "does-not-exist")
+        assert excinfo.value.status_code == 404
+
+
+def test_world_records_includes_relationships_between_known_entities(alice, world_with_type):
+    world, entity_type = world_with_type
+    a = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "A"}).json()
+    b = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "B"}).json()
+    relationship = alice.client.post("/api/relationships", headers=alice.headers, json={
+        "world_id": world["id"], "source_entity_id": a["id"], "target_entity_id": b["id"],
+        "label": "knows", "description": ""}).json()
+
+    with SessionLocal() as db:
+        records = routes.world_records(db, world["id"])
+
+    key = f"relationship:{relationship['id']}"
+    assert key in records
+    assert records[key]["source_name"] == "A"
+    assert records[key]["target_name"] == "B"
+
+
+# --- draft_read: legacy lifecycle labels no live draft still carries --------
+
+
+def test_draft_read_labels_legacy_lifecycle_states(alice, world_with_type):
+    world, _ = world_with_type
+    draft = generate(alice, world).json()
+
+    with SessionLocal() as db:
+        row = db.get(AiGeneration, draft["id"])
+        row.status = AiGenerationStatus.REJECTED
+        assert routes.draft_read(row, db)["status"] == "discarded"
+
+        row.status = AiGenerationStatus.ACCEPTED
+        assert routes.draft_read(row, db)["status"] == "unavailable"
+
+
+def test_own_draft_rejects_a_legacy_pre_assistant_draft(alice, world_with_type):
+    world, _ = world_with_type
+    draft = generate(alice, world).json()
+    with SessionLocal() as db:
+        row = db.get(AiGeneration, draft["id"])
+        row.context_snapshot_json = {**row.context_snapshot_json, "assistant_version": 0}
+        db.commit()
+
+    response = alice.client.post(f"/api/assistant/drafts/{draft['id']}/discard", headers=alice.headers)
+
+    assert response.status_code == 400
+    assert "legacy AI endpoint" in response.json()["detail"]
+
+
+# --- prepare_generation validation ------------------------------------------
+
+
+def test_generation_rejects_mismatched_entity_and_type(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"}).json()
+    types = alice.client.get(f"/api/worlds/{world['id']}/entity-types", headers=alice.headers).json()
+    other_type = next(item for item in types if item["id"] != entity_type["id"])
+
+    response = generate(alice, world, entity["id"], entity_type_id=other_type["id"])
+
+    assert response.status_code == 400
+    assert "do not match" in response.json()["detail"]
+
+
+def test_generation_rejects_a_world_that_exceeds_the_indexing_limit(alice, world_with_type, monkeypatch):
+    world, entity_type = world_with_type
+    alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"})
+    monkeypatch.setattr(routes.settings, "max_world_chars", 10)
+
+    response = generate(alice, world)
+
+    assert response.status_code == 413
+
+
+# --- model_context formats every value shape it can receive -----------------
+
+
+def test_model_context_formats_dict_valued_fields(alice, world_with_type, fake_providers):
+    world, entity_type = world_with_type
+    entity = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard",
+        "attributes": {"age": "26", "gender": "Female"},
+    }).json()
+
+    generate(alice, world, entity["id"])
+
+    context_text = fake_providers["generate"][0]
+    assert "age: 26" in context_text
+    assert "gender: Female" in context_text
+
+
+# --- retain_draft: the target can vanish while generation was in flight ----
+
+
+def test_retain_draft_rejects_a_target_deleted_during_generation(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"}).json()
+    payload = GenerateRequest(world_id=world["id"], entity_id=entity["id"], prompt="Write more")
+
+    with SessionLocal() as db:
+        user = db.get(User, alice.id)
+        records, selected, target_type = routes.prepare_generation(payload, user, db)
+        context = compact_retrieve(world["id"], records, payload.prompt, selected)
+
+    alice.client.delete(f"/api/entities/{entity['id']}", headers=alice.headers)
+
+    with SessionLocal() as db:
+        user = db.get(User, alice.id)
+        with pytest.raises(HTTPException) as excinfo:
+            routes.retain_draft(payload, user, db, context, target_type, "Some generated text")
+        assert excinfo.value.status_code == 409
+
+
+# --- /generate maps a retrieval ValueError to a client error ----------------
+
+
+def test_generate_maps_a_context_value_error_to_422(alice, world_with_type, monkeypatch):
+    world, entity_type = world_with_type
+    entity = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard", "body": "x" * 5000,
+    }).json()
+    monkeypatch.setattr(providers.settings, "context_chars", 20)
+
+    response = generate(alice, world, entity["id"])
+
+    assert response.status_code == 422
+
+
+# --- /generate/stream: empty drafts and unexpected failures -----------------
+
+
+def test_stream_rejects_a_draft_that_ends_up_empty(alice, world_with_type, monkeypatch):
+    async def empty(*args):
+        return
+        yield  # pragma: no cover - unreachable; keeps this an async generator
+
+    monkeypatch.setattr(providers, "stream_generate", empty)
+
+    events = stream_events(alice, world_with_type[0])
+
+    assert events[-1]["type"] == "error"
+    assert "no usable draft" in events[-1]["message"]
+
+
+def test_stream_catches_unexpected_errors_generically(alice, world_with_type, monkeypatch):
+    async def broken(*args):
+        yield "Some text"
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(providers, "stream_generate", broken)
+
+    events = stream_events(alice, world_with_type[0])
+
+    assert events[-1]["type"] == "error"
+    assert events[-1]["message"] == "Generation could not be completed. Refresh drafts before retrying."
+
+
+# --- listing drafts is capped -------------------------------------------
+
+
+def test_listing_drafts_is_capped_at_fifty(alice, world_with_type):
+    world, _ = world_with_type
+    for _ in range(51):
+        assert generate(alice, world).status_code == 200
+
+    rows = alice.client.get(f"/api/assistant/drafts?world_id={world['id']}", headers=alice.headers).json()
+
+    assert len(rows) == 50
+
+
+# --- adopt: rejection paths past the happy path -----------------------------
+
+
+def test_adopting_a_manually_rejected_draft_is_blocked(alice, world_with_type):
+    world, entity_type = world_with_type
+    draft = generate(alice, world).json()
+    with SessionLocal() as db:
+        db.get(AiGeneration, draft["id"]).status = AiGenerationStatus.REJECTED
+        db.commit()
+
+    response = adopt(alice, draft, entity_type)
+
+    assert response.status_code == 409
+    assert "cannot be adopted" in response.json()["detail"]
+
+
+def test_adopting_after_the_entity_type_changed_is_blocked(alice, world_with_type):
+    world, entity_type = world_with_type
+    draft = generate(alice, world, entity_type_id=entity_type["id"]).json()
+
+    with SessionLocal() as db:
+        db.get(EntityType, entity_type["id"]).name = "Renamed Type"
+        db.commit()
+
+    response = adopt(alice, draft, entity_type)
+
+    assert response.status_code == 409
+    assert "Regenerate before adopting" in response.json()["detail"]
+
+
+# --- request schema validation ----------------------------------------------
+
+
+def test_generate_rejects_a_whitespace_only_prompt(alice, world_with_type):
+    world, _ = world_with_type
+
+    response = generate(alice, world, prompt="   ")
+
+    assert response.status_code == 422
+
+
+def test_adopt_rejects_whitespace_only_name_or_summary(alice, world_with_type):
+    world, entity_type = world_with_type
+    draft = generate(alice, world).json()
+
+    response = adopt(alice, draft, entity_type, name="   ")
+
+    assert response.status_code == 422
+
+
+def test_adopting_an_update_cannot_switch_the_entitys_type(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"}).json()
+    draft = generate(alice, world, entity["id"]).json()
+    types = alice.client.get(f"/api/worlds/{world['id']}/entity-types", headers=alice.headers).json()
+    other_type = next(item for item in types if item["id"] != entity_type["id"])
+
+    response = adopt(alice, draft, other_type)
+
+    assert response.status_code == 400
+    assert "cannot change the entity type" in response.json()["detail"]

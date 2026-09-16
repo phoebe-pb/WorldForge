@@ -154,6 +154,105 @@ def test_a_world_with_entities_but_no_links_has_no_edges(alice, world_with_type)
     assert body["edges"] == []
 
 
+def test_graph_preserves_reciprocal_and_parallel_edges_as_distinct_relationships(alice, world_with_type):
+    world, entity_type = world_with_type
+
+    def make(name):
+        return alice.client.post(
+            "/api/entities",
+            headers=alice.headers,
+            json={
+                "world_id": world["id"],
+                "entity_type_id": entity_type["id"],
+                "name": name,
+                "summary": "",
+                "body": "",
+                "attributes": {},
+            },
+        ).json()
+
+    source, target = make("Source"), make("Target")
+
+    def link(start, end, label):
+        response = alice.client.post(
+            "/api/relationships",
+            headers=alice.headers,
+            json={
+                "world_id": world["id"],
+                "source_entity_id": start["id"],
+                "target_entity_id": end["id"],
+                "label": label,
+                "description": "",
+            },
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    forward = link(source, target, "knows")
+    reciprocal = link(target, source, "knows")
+    parallel = link(source, target, "trusts")
+
+    edges = graph(alice, world).json()["edges"]
+
+    assert {edge["id"] for edge in edges} == {
+        forward["id"],
+        reciprocal["id"],
+        parallel["id"],
+    }
+    assert {(edge["source_entity_id"], edge["target_entity_id"], edge["label"]) for edge in edges} == {
+        (source["id"], target["id"], "knows"),
+        (target["id"], source["id"], "knows"),
+        (source["id"], target["id"], "trusts"),
+    }
+
+
+def test_graph_reflects_relationship_create_update_and_delete_without_stale_edges(alice, world_with_type):
+    world, entity_type = world_with_type
+    entities = []
+    for name in ("A", "B"):
+        entities.append(
+            alice.client.post(
+                "/api/entities",
+                headers=alice.headers,
+                json={
+                    "world_id": world["id"],
+                    "entity_type_id": entity_type["id"],
+                    "name": name,
+                    "summary": "",
+                    "body": "",
+                    "attributes": {},
+                },
+            ).json()
+        )
+
+    created = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": entities[0]["id"],
+            "target_entity_id": entities[1]["id"],
+            "label": "knows",
+            "description": "",
+        },
+    ).json()
+    assert edge_labels(graph(alice, world).json()) == ["knows"]
+
+    updated = alice.client.patch(
+        f"/api/relationships/{created['id']}",
+        headers=alice.headers,
+        json={"label": "trusts"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert edge_labels(graph(alice, world).json()) == ["trusts"]
+
+    deleted = alice.client.delete(
+        f"/api/relationships/{created['id']}", headers=alice.headers
+    )
+    assert deleted.status_code == 204
+    assert graph(alice, world).json()["edges"] == []
+
+
 # --- what the graph must exclude ---------------------------------------------
 
 
@@ -259,6 +358,14 @@ def test_public_worlds_are_graphable_by_anyone(alice, bob, populated_world, visi
 def test_viewers_can_read_the_graph(alice, bob, populated_world):
     world, *_ = populated_world
     add_member(world["id"], bob.id, WorldRole.VIEWER)
+    assert graph(bob, world).status_code == 200
+
+
+@pytest.mark.parametrize("role", [WorldRole.CO_OWNER, WorldRole.EDITOR])
+def test_collaborating_roles_can_read_the_graph(alice, bob, populated_world, role):
+    world, *_ = populated_world
+    add_member(world["id"], bob.id, role)
+
     assert graph(bob, world).status_code == 200
 
 

@@ -223,6 +223,11 @@ class EntityType(Base):
     type_kind: Mapped[EntityTypeKind] = mapped_column(entity_type_kind_enum, default=EntityTypeKind.CUSTOM)
     custom_color: Mapped[str | None] = mapped_column("color", String(32), nullable=True)
     custom_display_size: Mapped[int | None] = mapped_column("display_size", Integer, nullable=True)
+    custom_description: Mapped[str] = mapped_column("description", Text, default="")
+    custom_layer_order: Mapped[int] = mapped_column("layer_order", Integer, default=0)
+    custom_field_schema_json: Mapped[dict] = mapped_column(
+        "field_schema", MutableDict.as_mutable(JsonType), default=dict
+    )
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -235,11 +240,11 @@ class EntityType(Base):
 
     @property
     def description(self) -> str:
-        return self.template.description if self.template else ""
+        return self.template.description if self.template else self.custom_description
 
     @property
     def layer_order(self) -> int:
-        return 0
+        return 0 if self.template else self.custom_layer_order
 
     @property
     def color(self) -> str:
@@ -256,6 +261,8 @@ class EntityType(Base):
     @property
     def field_schema(self) -> dict:
         if not self.template:
+            if self.custom_field_schema_json:
+                return self.custom_field_schema_json
             return {
                 "name": {
                     "display_name": "Name",

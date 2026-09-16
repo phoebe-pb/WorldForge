@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Clock, Globe2, Lock, Mail, Plus, ShieldCheck, UserCheck, Users, X } from "lucide-react";
 
 import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
-import { formatRole, formatVisibility } from "../utils/format";
+import { ROLE_PRIORITY, formatRole, formatVisibility } from "../utils/format";
 
 type AccessModalProps = {
   coOwnerEmails: string[];
@@ -39,20 +39,33 @@ export function AccessModal({
   onSetVisibility,
   onSubmit,
 }: AccessModalProps) {
-  const selectedEmails = useMemo(
-    () => new Set([...editorEmails, ...coOwnerEmails]),
-    [coOwnerEmails, editorEmails],
+  // A user already at or above a given role (as a current member, a pending
+  // invitee, or already queued in this form) is not a useful candidate for
+  // that role's picker: inviting them again would be a no-op, mirroring the
+  // backend's invite_user_to_world ROLE_PRIORITY guard. Someone below that
+  // role - an existing editor, say, for the co-owner picker - is a
+  // legitimate promotion candidate and must still appear, so each picker
+  // gets its own role-aware candidate list rather than one shared exclusion
+  // set that hid every existing member from every picker.
+  const highestKnownPriority = useMemo(() => {
+    const priorities = new Map<string, number>();
+    const record = (email: string, role: WorldRole) => {
+      priorities.set(email, Math.max(priorities.get(email) ?? 0, ROLE_PRIORITY[role]));
+    };
+    members.forEach((member) => record(member.email, member.role));
+    pendingInvitations.forEach((invitation) => record(invitation.email, invitation.role));
+    editorEmails.forEach((email) => record(email, "editor"));
+    coOwnerEmails.forEach((email) => record(email, "co_owner"));
+    return priorities;
+  }, [members, pendingInvitations, editorEmails, coOwnerEmails]);
+
+  const editorCandidates = useMemo(
+    () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.editor),
+    [inviteCandidates, highestKnownPriority],
   );
-  const unavailableEmails = useMemo(
-    () =>
-      new Set([
-        ...members.map((member) => member.email),
-        ...pendingInvitations.map((invitation) => invitation.email),
-      ]),
-    [members, pendingInvitations],
-  );
-  const candidates = inviteCandidates.filter(
-    (user) => !selectedEmails.has(user.email) && !unavailableEmails.has(user.email),
+  const coOwnerCandidates = useMemo(
+    () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.co_owner),
+    [inviteCandidates, highestKnownPriority],
   );
   const visibilityOptions: { value: WorldVisibility; title: string; description: string; icon: typeof Lock; disabled?: boolean }[] = [
     {
@@ -183,7 +196,7 @@ export function AccessModal({
               <div className={`invite-grid${visibility === "public_collaborate" ? " invite-grid-single" : ""}`}>
                 {visibility === "private_group" && (
                   <InvitePicker
-                    candidates={candidates}
+                    candidates={editorCandidates}
                     label="Invite editors"
                     role="editor"
                     selectedEmails={editorEmails}
@@ -192,7 +205,7 @@ export function AccessModal({
                   />
                 )}
                 <InvitePicker
-                  candidates={candidates}
+                  candidates={coOwnerCandidates}
                   label="Invite co-owners"
                   role="co_owner"
                   selectedEmails={coOwnerEmails}

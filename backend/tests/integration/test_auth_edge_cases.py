@@ -175,10 +175,6 @@ def test_search_caps_results_at_twenty(alice):
     assert len(search(alice, "bulk")) == 20
 
 
-@pytest.mark.xfail(
-    reason="q is interpolated straight into an ILIKE needle, so LIKE metacharacters leak through",
-    strict=True,
-)
 def test_search_treats_like_wildcards_literally(searchable_users):
     """Same unescaped-ILIKE issue as the entity search in entities.py:61.
 

@@ -204,6 +204,20 @@ def test_put_access_changes_visibility(alice, bob):
     assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 200
 
 
+def test_only_the_original_owner_can_make_a_world_private(alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+
+    response = bob.client.put(
+        f"/api/worlds/{world['id']}/access",
+        headers=bob.headers,
+        json={"visibility": "private", "viewer_emails": [], "editor_emails": [], "co_owner_emails": []},
+    )
+
+    assert response.status_code == 403
+    assert "original owner" in response.json()["detail"]
+
+
 def test_put_access_adds_new_invitations(alice, bob):
     world = alice.create_world(visibility="private_group")
     assert put_access(alice, world, visibility="private_group", editor_emails=[bob.email]).status_code == 200
@@ -257,18 +271,35 @@ def test_omitting_an_email_removes_that_member(alice, bob):
     assert member_emails(get_access(alice, world).json()) == [alice.email]
 
 
-@pytest.mark.xfail(
-    reason="apply_membership only upgrades roles (ROLE_PRIORITY guard), so demotion is impossible",
-    strict=True,
-)
 def test_a_co_owner_can_be_demoted_to_viewer(alice, bob):
-    world = alice.create_world()
+    world = alice.create_world(visibility="private_group")
     add_member(world["id"], bob.id, WorldRole.CO_OWNER)
 
-    put_access(alice, world, viewer_emails=[bob.email])
+    response = put_access(alice, world, visibility="private_group", viewer_emails=[bob.email])
+
+    assert response.status_code == 200, response.text
     body = get_access(alice, world).json()
     assert body["viewer_emails"] == [bob.email]
     assert body["co_owner_emails"] == []
+
+
+def test_demoting_a_non_member_to_viewer_is_rejected(alice, bob):
+    world = alice.create_world(visibility="private_group")
+
+    response = put_access(alice, world, visibility="private_group", viewer_emails=[bob.email])
+
+    assert response.status_code == 400
+    assert "Viewer access is derived from public visibility" in response.json()["detail"]
+
+
+def test_the_original_owner_cannot_be_demoted_to_viewer(alice):
+    world = alice.create_world(visibility="private_group")
+
+    response = put_access(alice, world, visibility="private_group", viewer_emails=[alice.email])
+
+    assert response.status_code == 200, response.text
+    body = get_access(alice, world).json()
+    assert body["members"][0]["role"] == WorldRole.OWNER.value
 
 
 # --- visibility modes --------------------------------------------------------
@@ -320,6 +351,43 @@ def test_legacy_public_visibility_is_still_readable(alice, bob):
         db.close()
 
     assert bob.client.get(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 200
+
+
+def test_legacy_public_visibility_is_normalized_to_public_collaborate(alice):
+    from app.db.session import SessionLocal
+    from app.models import World
+
+    world = alice.create_world(visibility="public_view")
+    with SessionLocal() as db:
+        db.get(World, world["id"]).visibility = "public"
+        db.commit()
+
+    response = alice.client.get(f"/api/worlds/{world['id']}", headers=alice.headers)
+
+    assert response.status_code == 200
+    assert response.json()["visibility"] == "public_collaborate"
+
+
+def test_inviting_an_unregistered_email_is_rejected(alice):
+    world = alice.create_world(visibility="private_group")
+
+    response = put_access(
+        alice, world, visibility="private_group", editor_emails=["nobody@test.com"]
+    )
+
+    assert response.status_code == 400
+    assert "must register" in response.json()["detail"]
+
+
+def test_lowering_visibility_rejects_invitations_it_no_longer_allows(alice, bob):
+    world = alice.create_world(visibility="private_group", co_owner_emails=[bob.email])
+    assert pending_emails(get_access(alice, world).json()) == [bob.email]
+
+    response = put_access(alice, world, visibility="public_view")
+
+    assert response.status_code == 200, response.text
+    body = get_access(alice, world).json()
+    assert body["pending_invitations"] == []
 
 
 def test_invalid_visibility_is_rejected(alice):

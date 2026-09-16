@@ -16,8 +16,16 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def register(payload: UserCreate, db: Session = Depends(get_db)):
+    email = payload.email.lower()
+    # User.username (which stores display_name) is unique too, so check both
+    # up front - otherwise a display-name collision surfaces as the generic
+    # IntegrityError below and gets misreported as an email conflict.
+    if db.query(User).filter(User.email == email).first():
+        raise HTTPException(status_code=409, detail="Email is already registered")
+    if db.query(User).filter(User.username == payload.display_name).first():
+        raise HTTPException(status_code=409, detail="Display name is already taken")
     user = User(
-        email=payload.email.lower(),
+        email=email,
         username=payload.display_name,
         password_hash=hash_password(payload.password),
     )
@@ -70,8 +78,11 @@ def search_users(
     if not q.strip():
         return []
     query = db.query(User).filter(User.id != current_user.id)
-    needle = f"%{q.strip().lower()}%"
-    query = query.filter(or_(User.email.ilike(needle), User.username.ilike(needle)))
+    escaped = q.strip().lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    needle = f"%{escaped}%"
+    query = query.filter(
+        or_(User.email.ilike(needle, escape="\\"), User.username.ilike(needle, escape="\\"))
+    )
     users = query.order_by(User.email).limit(20).all()
     return [
         {"id": user.id, "email": user.email, "display_name": user.display_name}
