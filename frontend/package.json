@@ -2,6 +2,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build",
+    "test": "pnpm test:unit",
+    "test:unit": "node --test",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
