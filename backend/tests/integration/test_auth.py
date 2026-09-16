@@ -160,12 +160,8 @@ def test_token_signed_with_wrong_secret_is_rejected(client, alice):
     assert response.status_code == 401
 
 
-def test_duplicate_display_name_is_blocked_and_misreported(client, alice):
-    """User.username is unique, so two people cannot share a display name.
-
-    The handler catches every IntegrityError and blames the email, so the
-    caller is told to change a field that was never the problem.
-    """
+def test_duplicate_display_name_is_blocked(client, alice):
+    """User.username is unique, so two people cannot share a display name."""
     response = client.post(
         "/api/auth/register",
         json={
@@ -175,20 +171,4 @@ def test_duplicate_display_name_is_blocked_and_misreported(client, alice):
         },
     )
     assert response.status_code == 409
-    assert response.json()["detail"] == "Email is already registered"
-
-
-@pytest.mark.xfail(
-    reason="register() copies display_name into the unique User.username column",
-    strict=True,
-)
-def test_two_users_may_share_a_display_name(client, alice):
-    response = client.post(
-        "/api/auth/register",
-        json={
-            "email": "different@test.com",
-            "display_name": alice.display_name,
-            "password": "Password123",
-        },
-    )
-    assert response.status_code == 201
+    assert response.json()["detail"] == "Display name is already taken"

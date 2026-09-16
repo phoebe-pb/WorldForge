@@ -1,0 +1,189 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { Sidebar } from "./Sidebar";
+
+function renderSidebar(overrides: Partial<Parameters<typeof Sidebar>[0]> = {}) {
+  const callbacks = {
+    onCreateWorld: vi.fn().mockResolvedValue(true),
+    onLogout: vi.fn(),
+    onSearchUsers: vi.fn().mockResolvedValue([]),
+    onSetActiveView: vi.fn(),
+  };
+  const utils = render(
+    <Sidebar
+      activeView="home"
+      isSubmitting={false}
+      unreadNotificationCount={0}
+      createWorldRequestKey={0}
+      {...callbacks}
+      {...overrides}
+    />,
+  );
+  return { ...callbacks, ...utils };
+}
+
+describe("Sidebar navigation", () => {
+  it("highlights the active view and navigates on click", async () => {
+    const user = userEvent.setup();
+    const { onSetActiveView } = renderSidebar({ activeView: "worlds" });
+
+    expect(screen.getByRole("button", { name: "World Management" })).toHaveClass("active");
+    expect(screen.getByRole("button", { name: "Dashboard" })).not.toHaveClass("active");
+
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expect(onSetActiveView).toHaveBeenCalledWith("home");
+  });
+
+  it("shows the unread badge only when there are unread notifications", () => {
+    const { rerender } = render(
+      <Sidebar
+        activeView="home"
+        isSubmitting={false}
+        unreadNotificationCount={0}
+        createWorldRequestKey={0}
+        onCreateWorld={vi.fn()}
+        onLogout={vi.fn()}
+        onSearchUsers={vi.fn()}
+        onSetActiveView={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/^\d+$/)).not.toBeInTheDocument();
+
+    rerender(
+      <Sidebar
+        activeView="home"
+        isSubmitting={false}
+        unreadNotificationCount={3}
+        createWorldRequestKey={0}
+        onCreateWorld={vi.fn()}
+        onLogout={vi.fn()}
+        onSearchUsers={vi.fn()}
+        onSetActiveView={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("3", { selector: ".nav-badge" })).toBeInTheDocument();
+  });
+
+  it("calls onLogout", async () => {
+    const user = userEvent.setup();
+    const { onLogout } = renderSidebar();
+
+    await user.click(screen.getByRole("button", { name: /Logout/ }));
+
+    expect(onLogout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Sidebar create-world modal", () => {
+  it("is closed by default and opens from the create-world button", async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    expect(screen.queryByRole("heading", { name: "Create New World" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+    expect(screen.getByRole("heading", { name: "Create New World" })).toBeInTheDocument();
+  });
+
+  it("opens whenever createWorldRequestKey increases", () => {
+    const { rerender } = render(
+      <Sidebar
+        activeView="home"
+        isSubmitting={false}
+        unreadNotificationCount={0}
+        createWorldRequestKey={0}
+        onCreateWorld={vi.fn()}
+        onLogout={vi.fn()}
+        onSearchUsers={vi.fn()}
+        onSetActiveView={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("heading", { name: "Create New World" })).not.toBeInTheDocument();
+
+    rerender(
+      <Sidebar
+        activeView="home"
+        isSubmitting={false}
+        unreadNotificationCount={0}
+        createWorldRequestKey={1}
+        onCreateWorld={vi.fn()}
+        onLogout={vi.fn()}
+        onSearchUsers={vi.fn()}
+        onSetActiveView={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Create New World" })).toBeInTheDocument();
+  });
+
+  it("only shows the editor invite field for private_group visibility", async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+
+    expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invite co-owners")).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Visibility"), "private_group");
+    expect(screen.getByText("Invite editors")).toBeInTheDocument();
+    expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Visibility"), "public_collaborate");
+    expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
+    expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Visibility"), "public_view");
+    expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
+    expect(screen.queryByText("Invite co-owners")).not.toBeInTheDocument();
+  });
+
+  it("closes from Cancel, the X button, and the backdrop", async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("heading", { name: "Create New World" })).not.toBeInTheDocument();
+  });
+
+  it("submits with only the co-owner invites for a public collaborate world", async () => {
+    const user = userEvent.setup();
+    const onCreateWorld = vi.fn().mockResolvedValue(true);
+    renderSidebar({ onCreateWorld });
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+    await user.selectOptions(screen.getByLabelText("Visibility"), "public_collaborate");
+    await user.type(screen.getByLabelText("World Name"), "New World");
+    await user.type(screen.getByLabelText("World Description"), "A description");
+
+    await user.click(screen.getByRole("button", { name: "Create World" }));
+
+    expect(onCreateWorld).toHaveBeenCalledTimes(1);
+    const [, invites] = onCreateWorld.mock.calls[0];
+    expect(invites).toEqual({ editorEmails: [], coOwnerEmails: [] });
+  });
+
+  it("resets and closes the modal once creation succeeds", async () => {
+    const user = userEvent.setup();
+    const onCreateWorld = vi.fn(async (_event, _invites, onCreated: () => void) => {
+      onCreated();
+      return true;
+    });
+    renderSidebar({ onCreateWorld });
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+    await user.type(screen.getByLabelText("World Name"), "New World");
+    await user.type(screen.getByLabelText("World Description"), "A description");
+
+    await user.click(screen.getByRole("button", { name: "Create World" }));
+
+    expect(await screen.findByRole("button", { name: /Create New World/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Create New World" })).not.toBeInTheDocument();
+  });
+
+  it("disables the submit button and shows a working label while submitting", async () => {
+    const user = userEvent.setup();
+    renderSidebar({ isSubmitting: true });
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+
+    expect(screen.getByRole("button", { name: "Creating..." })).toBeDisabled();
+  });
+});

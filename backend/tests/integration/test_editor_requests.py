@@ -368,11 +368,6 @@ def test_editors_cannot_add_entity_types(alice, bob):
     assert response.status_code == 403
 
 
-@pytest.mark.xfail(
-    reason="create_entity_type only reads payload.name; description, layer_order and "
-    "field_schema are accepted by the schema and then discarded",
-    strict=True,
-)
 def test_custom_entity_type_keeps_its_field_schema(alice):
     world = alice.create_world()
     response = alice.client.post(

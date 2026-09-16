@@ -387,3 +387,59 @@ def test_delete_entity_without_relationships_still_works(alice, world_with_type)
     assert alice.client.delete(
         f"/api/entities/{entity['id']}", headers=alice.headers
     ).status_code == 204
+
+
+def create_custom_entity_type(user, world):
+    response = user.client.post(
+        f"/api/worlds/{world['id']}/entity-types", headers=user.headers, json={"name": "Artifact"}
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_direct_create_rejects_body_on_a_custom_entity_type(alice, world_with_type):
+    world, _ = world_with_type
+    custom_type = create_custom_entity_type(alice, world)
+
+    response = post_entity(alice, world, custom_type["id"], body="Extra lore")
+
+    assert response.status_code == 400
+    assert "only name and summary" in response.json()["detail"]
+
+
+def test_direct_update_rejects_body_on_a_custom_entity_type(alice, world_with_type):
+    world, entity_type = world_with_type
+    custom_type = create_custom_entity_type(alice, world)
+    entity = post_entity(alice, world, entity_type["id"]).json()
+
+    response = alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json={"entity_type_id": custom_type["id"], "name": "Aragorn", "summary": "", "body": "Extra lore", "attributes": {}},
+    )
+
+    assert response.status_code == 400
+    assert "only name and summary" in response.json()["detail"]
+
+
+def test_direct_update_rejects_a_whitespace_only_name(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = post_entity(alice, world, entity_type["id"]).json()
+
+    response = alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json={"entity_type_id": entity_type["id"], "name": "   ", "summary": "", "body": "", "attributes": {}},
+    )
+
+    assert response.status_code == 422
+
+
+def test_listing_versions_of_a_missing_entity_is_404(alice):
+    response = alice.client.get(f"/api/entities/{MISSING_ID}/versions", headers=alice.headers)
+    assert response.status_code == 404
+
+
+def test_listing_resources_of_a_missing_entity_is_404(alice):
+    response = alice.client.get(f"/api/entities/{MISSING_ID}/resources", headers=alice.headers)
+    assert response.status_code == 404

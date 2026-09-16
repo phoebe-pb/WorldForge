@@ -1,0 +1,260 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { Entity, EntityResource, EntityType, EntityVersion, Relationship } from "../types";
+import { EntityDetailCard } from "./EntityDetailCard";
+
+const entityType: EntityType = {
+  id: "type-1",
+  world_id: "w1",
+  name: "Character",
+  type_kind: "predefined",
+  description: "",
+  field_schema: { age: { display_name: "Age", data_type: "text", required: false, display_order: 0 } },
+  color: "#336699",
+  display_size: 24,
+};
+
+const entity: Entity = {
+  id: "e1",
+  world_id: "w1",
+  entity_type_id: entityType.id,
+  name: "Guard",
+  summary: "Watches the gate.",
+  body: "",
+  attributes: { age: "26" },
+  current_version: 2,
+  created_by_name: "Alice",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-02T00:00:00Z",
+};
+
+function renderCard(overrides: Partial<Parameters<typeof EntityDetailCard>[0]> = {}) {
+  const callbacks = {
+    onClose: vi.fn(),
+    onDownloadResource: vi.fn(),
+    onDuplicate: vi.fn(),
+    onEdit: vi.fn(),
+    onPreviewResource: vi.fn(),
+    onRemove: vi.fn(),
+    onTabSelect: vi.fn(),
+  };
+  render(
+    <EntityDetailCard
+      activeTab="overview"
+      canEdit
+      entity={entity}
+      entityNames={new Map()}
+      entityType={entityType}
+      isLoading={false}
+      isSubmitting={false}
+      message=""
+      previewResource={null}
+      previewResourceId={null}
+      relationships={[]}
+      resources={[]}
+      resourceUrls={{}}
+      versions={[]}
+      {...callbacks}
+      {...overrides}
+    />,
+  );
+  return callbacks;
+}
+
+describe("EntityDetailCard header and overview", () => {
+  it("shows the entity's name, type, and metadata", () => {
+    renderCard();
+
+    expect(screen.getByRole("heading", { name: "Guard" })).toBeInTheDocument();
+    expect(screen.getAllByText("Character").length).toBeGreaterThan(0);
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.getByText("Watches the gate.")).toBeInTheDocument();
+    expect(screen.getByText("Age")).toBeInTheDocument();
+    expect(screen.getByText("26")).toBeInTheDocument();
+  });
+
+  it("falls back to a generic label and 'Unknown' when there is no entity type or creator", () => {
+    renderCard({ entityType: undefined, entity: { ...entity, created_by_name: "" } });
+
+    expect(screen.getAllByText("Entity").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Unknown")).toHaveLength(2); // type fallback + creator fallback
+  });
+
+  it("shows a placeholder summary when none was written", () => {
+    renderCard({ entity: { ...entity, summary: "" } });
+
+    expect(screen.getByText("No summary has been added yet.")).toBeInTheDocument();
+  });
+
+  it("shows a loading state instead of the overview content", () => {
+    renderCard({ isLoading: true });
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading overview...");
+    expect(screen.queryByText("Watches the gate.")).not.toBeInTheDocument();
+  });
+
+  it("shows a server message as an alert", () => {
+    renderCard({ message: "Could not refresh this entity." });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not refresh this entity.");
+  });
+
+  it("switches tabs and marks the active one", async () => {
+    const user = userEvent.setup();
+    const { onTabSelect } = renderCard();
+
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "Relationships" }));
+
+    expect(onTabSelect).toHaveBeenCalledWith("relationships");
+  });
+});
+
+describe("EntityDetailCard relationships tab", () => {
+  const relationship: Relationship = {
+    id: "r1",
+    world_id: "w1",
+    source_entity_id: entity.id,
+    target_entity_id: "e2",
+    label: "guards",
+    description: "Since the founding.",
+    current_version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+
+  it("lists a relationship with the resolved name of the other entity", () => {
+    renderCard({
+      activeTab: "relationships",
+      relationships: [relationship],
+      entityNames: new Map([["e2", "The Gate"]]),
+    });
+
+    expect(screen.getByText("guards")).toBeInTheDocument();
+    expect(screen.getByText("to The Gate")).toBeInTheDocument();
+    expect(screen.getByText("Since the founding.")).toBeInTheDocument();
+  });
+
+  it("labels an incoming relationship as 'from'", () => {
+    renderCard({
+      activeTab: "relationships",
+      relationships: [{ ...relationship, source_entity_id: "e2", target_entity_id: entity.id }],
+      entityNames: new Map([["e2", "The Gate"]]),
+    });
+
+    expect(screen.getByText("from The Gate")).toBeInTheDocument();
+  });
+
+  it("shows an empty state with no relationships", () => {
+    renderCard({ activeTab: "relationships", relationships: [] });
+
+    expect(screen.getByText("No relationships connect to this entity yet.")).toBeInTheDocument();
+  });
+});
+
+describe("EntityDetailCard history tab", () => {
+  const version: EntityVersion = {
+    id: "v1",
+    entity_id: entity.id,
+    version_no: 2,
+    snapshot: { summary: "Earlier summary." },
+    action_type: "update",
+    commit_source: "direct",
+    saved_by_name: "Bob",
+    saved_at: "2026-01-02T00:00:00Z",
+  };
+
+  it("lists version history", () => {
+    renderCard({ activeTab: "history", versions: [version] });
+
+    expect(screen.getByText(/Version 2/)).toBeInTheDocument();
+    expect(screen.getByText(/Bob/)).toBeInTheDocument();
+    expect(screen.getByText("Earlier summary.")).toBeInTheDocument();
+  });
+
+  it("shows an empty state with no versions", () => {
+    renderCard({ activeTab: "history", versions: [] });
+
+    expect(screen.getByText("No saved versions are available.")).toBeInTheDocument();
+  });
+});
+
+describe("EntityDetailCard resources tab", () => {
+  const resource: EntityResource = {
+    id: "res-1",
+    entity_id: entity.id,
+    resource_url: "/api/entities/e1/resources/res-1/content",
+    title: "Portrait",
+    is_profile_image: true,
+    display_order: 0,
+    created_at: "2026-01-01T00:00:00Z",
+  };
+
+  it("shows the resource count in the tab label", () => {
+    renderCard({ resources: [resource] });
+
+    expect(screen.getByRole("tab", { name: "Resource (1)" })).toBeInTheDocument();
+  });
+
+  it("lists resources and previews the selected one", async () => {
+    const user = userEvent.setup();
+    const { onPreviewResource, onDownloadResource } = renderCard({
+      activeTab: "resources",
+      resources: [resource],
+      previewResource: resource,
+      previewResourceId: resource.id,
+      resourceUrls: { [resource.id]: "blob:preview" },
+    });
+
+    expect(screen.getAllByAltText("Portrait")).toHaveLength(2); // grid thumbnail + preview
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    expect(onDownloadResource).toHaveBeenCalledWith(resource);
+
+    await user.click(screen.getByRole("button", { name: `Download ${resource.title}` }));
+    expect(onDownloadResource).toHaveBeenCalledWith(resource);
+
+    await user.click(within(screen.getByText("Portrait", { selector: "span" }).closest("button")!).getByRole("img"));
+    expect(onPreviewResource).toHaveBeenCalledWith(resource.id);
+  });
+
+  it("shows an empty state with no resources", () => {
+    renderCard({ activeTab: "resources", resources: [] });
+
+    expect(screen.getByText(/No images have been uploaded/)).toBeInTheDocument();
+  });
+});
+
+describe("EntityDetailCard editor actions", () => {
+  it("hides edit/duplicate/remove for a viewer", () => {
+    renderCard({ canEdit: false });
+
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Duplicate/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+  });
+
+  it("calls the edit, duplicate, and remove callbacks", async () => {
+    const user = userEvent.setup();
+    const { onEdit, onDuplicate, onRemove, onClose } = renderCard();
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: /Duplicate/ }));
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Close entity details" }));
+
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables the action buttons while submitting", () => {
+    renderCard({ isSubmitting: true });
+
+    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Duplicate/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+  });
+});

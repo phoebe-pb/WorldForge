@@ -2,6 +2,10 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build",
+    "test": "pnpm test:unit && pnpm test:components",
+    "test:unit": "node --test src/ai-assistant/*.test.mjs src/api/*.test.mjs src/components/knowledge-graph/*.test.mjs src/utils/*.test.mjs",
+    "test:components": "vitest run",
+    "test:components:watch": "vitest",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
@@ -14,7 +18,13 @@
     "vite": "^6.0.7"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.7",
     "@types/react": "^19.0.2",
-    "@types/react-dom": "^19.0.2"
+    "@types/react-dom": "^19.0.2",
+    "@vitest/coverage-v8": "^5.0.1",
+    "jsdom": "^30.0.1",
+    "vitest": "^5.0.1"
   }
 }

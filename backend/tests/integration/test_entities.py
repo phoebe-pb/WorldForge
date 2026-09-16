@@ -1,5 +1,21 @@
 """Entity CRUD, scoping, and write permissions."""
 
+import pytest
+
+from app.models import WorldRole
+
+
+def add_member(world_id, user_id, role):
+    from app.db.session import SessionLocal
+    from app.models import WorldMember
+
+    db = SessionLocal()
+    try:
+        db.add(WorldMember(world_id=world_id, user_id=user_id, role=role))
+        db.commit()
+    finally:
+        db.close()
+
 
 def create_entity(user, world, entity_type, name="Aragorn"):
     return user.client.post(
@@ -124,6 +140,76 @@ def test_outsider_cannot_modify_entity(alice, bob, world_with_type):
         headers=bob.headers,
         json={"entity_type_id": entity_type["id"], "name": "hacked"},
     ).status_code == 403
+
+
+def test_co_owner_can_create_update_and_delete_entities(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+
+    created = create_entity(bob, world, entity_type, name="Co-owner entity")
+    assert created.status_code == 201, created.text
+    entity = created.json()
+
+    updated = bob.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=bob.headers,
+        json={
+            "entity_type_id": entity_type["id"],
+            "name": "Updated by co-owner",
+            "summary": "",
+            "body": "",
+            "attributes": {},
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["name"] == "Updated by co-owner"
+    assert bob.client.delete(f"/api/entities/{entity['id']}", headers=bob.headers).status_code == 204
+
+
+@pytest.mark.parametrize("role", [WorldRole.EDITOR, WorldRole.VIEWER])
+def test_editor_and_viewer_can_read_but_cannot_directly_mutate_entities(
+    alice, bob, world_with_type, role
+):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type).json()
+    add_member(world["id"], bob.id, role)
+
+    assert bob.client.get(f"/api/entities/{entity['id']}", headers=bob.headers).status_code == 200
+    assert bob.client.get(
+        "/api/entities", headers=bob.headers, params={"world_id": world["id"]}
+    ).status_code == 200
+    assert create_entity(bob, world, entity_type, name="Forbidden").status_code == 403
+    assert bob.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=bob.headers,
+        json={"entity_type_id": entity_type["id"], "name": "Forbidden"},
+    ).status_code == 403
+    assert bob.client.delete(f"/api/entities/{entity['id']}", headers=bob.headers).status_code == 403
+
+
+def test_public_non_member_can_read_but_cannot_mutate_entities(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type).json()
+    changed = alice.client.put(
+        f"/api/worlds/{world['id']}/access",
+        headers=alice.headers,
+        json={
+            "visibility": "public_view",
+            "viewer_emails": [],
+            "editor_emails": [],
+            "co_owner_emails": [],
+        },
+    )
+    assert changed.status_code == 200, changed.text
+
+    assert bob.client.get(f"/api/entities/{entity['id']}", headers=bob.headers).status_code == 200
+    assert create_entity(bob, world, entity_type, name="Forbidden").status_code == 403
+    assert bob.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=bob.headers,
+        json={"entity_type_id": entity_type["id"], "name": "Forbidden"},
+    ).status_code == 403
+    assert bob.client.delete(f"/api/entities/{entity['id']}", headers=bob.headers).status_code == 403
     assert bob.client.delete(
         f"/api/entities/{entity['id']}", headers=bob.headers
     ).status_code == 403

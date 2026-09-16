@@ -7,8 +7,14 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from app.core.config import settings
 
 
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args, pool_pre_ping=True)
+is_sqlite = settings.database_url.startswith("sqlite")
+connect_args = {"check_same_thread": False} if is_sqlite else {}
+engine_kwargs: dict = {"connect_args": connect_args}
+if not is_sqlite:
+    # Remote Postgres drops idle connections (SSL closed unexpectedly); validate
+    # and recycle pooled connections so stale ones are transparently replaced.
+    engine_kwargs.update(pool_pre_ping=True, pool_recycle=300)
+engine = create_engine(settings.database_url, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -86,6 +92,19 @@ def ensure_schema_columns() -> None:
             if "display_size" not in entity_type_columns:
                 connection.execute(
                     text("ALTER TABLE world_entity_types ADD COLUMN display_size INTEGER")
+                )
+            if "description" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+                )
+            if "layer_order" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN layer_order INTEGER NOT NULL DEFAULT 0")
+                )
+            if "field_schema" not in entity_type_columns:
+                json_type = "JSONB" if engine.dialect.name == "postgresql" else "JSON"
+                connection.execute(
+                    text(f"ALTER TABLE world_entity_types ADD COLUMN field_schema {json_type}")
                 )
 
         if "forum_threads" in table_names:

@@ -260,10 +260,29 @@ def invite_user_to_world(
 
 def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAccessUpdate, actor_id: str) -> None:
     if payload.viewer_emails:
-        raise HTTPException(
-            status_code=400,
-            detail="Viewer access is derived from public visibility and is not assigned by invitation",
+        # Viewer access for someone who isn't already a member is derived from
+        # public visibility, not granted by invitation - there is no one to
+        # invite as a viewer. An existing editor or co-owner, though, can be
+        # directly demoted to viewer here; that needs no invitation/consent
+        # step since it only removes privilege. Every requested email must
+        # already belong to a current member, or none of it is applied.
+        requested_emails = {email.lower() for email in payload.viewer_emails}
+        member_rows = (
+            db.query(WorldMember, User)
+            .join(User, User.id == WorldMember.user_id)
+            .filter(WorldMember.world_id == world.id, User.email.in_(requested_emails))
+            .all()
         )
+        matched_emails = {user.email.lower() for _member, user in member_rows}
+        if matched_emails != requested_emails:
+            raise HTTPException(
+                status_code=400,
+                detail="Viewer access is derived from public visibility and is not assigned by invitation",
+            )
+        for member, user in member_rows:
+            if user.id == world.created_by_id:
+                continue
+            member.role = WorldRole.VIEWER
     if payload.editor_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.EDITOR):
         raise HTTPException(
             status_code=400,
@@ -811,6 +830,9 @@ def create_entity_type(
         type_kind=EntityTypeKind.CUSTOM,
         custom_color=payload.color,
         custom_display_size=payload.display_size,
+        custom_description=payload.description,
+        custom_layer_order=payload.layer_order,
+        custom_field_schema_json=payload.field_schema,
         created_by_id=current_user.id,
     )
     db.add(entity_type)

@@ -56,11 +56,15 @@ def generate_lore(
     else:
         draft_ids = draft_ids.filter(AiGeneration.entity_id.is_(None))
 
+    # id is a random UUID4, not time-ordered, so it is only a tiebreaker for
+    # rows that land on the exact same created_at tick - it must never rank
+    # the row just created here as "stale" purely by chance.
     stale_ids = [
         generation_id
         for (generation_id,) in (
-            draft_ids.order_by(AiGeneration.created_at.desc(), AiGeneration.id.desc())
-            .offset(MAX_DRAFT_GENERATIONS_PER_CONTEXT)
+            draft_ids.filter(AiGeneration.id != generation.id)
+            .order_by(AiGeneration.created_at.desc(), AiGeneration.id.desc())
+            .offset(MAX_DRAFT_GENERATIONS_PER_CONTEXT - 1)
             .all()
         )
     ]

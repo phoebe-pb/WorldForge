@@ -107,3 +107,45 @@ def test_entity_detail_includes_creator_and_version_history(alice, world_with_ty
     assert versions.status_code == 200
     assert versions.json()[0]["version_no"] == 1
     assert versions.json()[0]["saved_by_name"] == "Alice"
+
+
+MISSING_ID = "00000000-0000-0000-0000-000000000000"
+
+
+def test_uploading_to_a_missing_entity_is_404(alice):
+    response = alice.client.post(
+        f"/api/entities/{MISSING_ID}/resources",
+        headers=alice.headers,
+        files={"file": ("portrait.png", ONE_PIXEL_PNG, "image/png")},
+    )
+    assert response.status_code == 404
+
+
+def test_uploading_an_empty_file_is_rejected(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+
+    response = alice.client.post(
+        f"/api/entities/{entity['id']}/resources",
+        headers=alice.headers,
+        files={"file": ("empty.png", b"", "image/png")},
+    )
+
+    assert response.status_code == 400
+    assert "empty" in response.json()["detail"]
+
+
+def test_getting_content_for_a_missing_entity_is_404(alice):
+    response = alice.client.get(f"/api/entities/{MISSING_ID}/resources/{MISSING_ID}/content", headers=alice.headers)
+    assert response.status_code == 404
+
+
+def test_getting_content_for_a_missing_resource_is_404(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+
+    response = alice.client.get(
+        f"/api/entities/{entity['id']}/resources/{MISSING_ID}/content", headers=alice.headers
+    )
+
+    assert response.status_code == 404

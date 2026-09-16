@@ -157,6 +157,25 @@ def test_custom_type_saves_creator_selected_node_size(alice):
     assert too_large.status_code == 422
 
 
+def test_creating_a_custom_type_with_a_whitespace_only_name_is_rejected(alice):
+    world = alice.create_world()
+    response = alice.client.post(
+        f"/api/worlds/{world['id']}/entity-types", headers=alice.headers, json={"name": "   "}
+    )
+
+    assert response.status_code == 422
+
+
+def test_creating_a_custom_type_with_a_duplicate_name_is_rejected(alice):
+    world = alice.create_world()
+    response = alice.client.post(
+        f"/api/worlds/{world['id']}/entity-types", headers=alice.headers, json={"name": "Character"}
+    )
+
+    assert response.status_code == 409
+    assert "already exists" in response.json()["detail"]
+
+
 def test_predefined_type_rejects_undeclared_or_non_text_attributes(alice, world_with_type):
     world, entity_type = world_with_type
     for attributes in ({"unknown": "value"}, {"age": 87}):

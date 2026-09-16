@@ -58,7 +58,7 @@ const KnowledgeGraph = lazy(() =>
   import("./views/KnowledgeGraph").then((module) => ({ default: module.KnowledgeGraph })),
 );
 
-function App() {
+export function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -1124,4 +1124,7 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const rootElement = document.getElementById("root");
+if (rootElement) {
+  createRoot(rootElement).render(<App />);
+}
