@@ -3,7 +3,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build",
     "test": "pnpm test:unit && pnpm test:components",
-    "test:unit": "node --test",
+    "test:unit": "node --test src/ai-assistant/*.test.mjs src/api/*.test.mjs src/components/knowledge-graph/*.test.mjs src/utils/*.test.mjs",
     "test:components": "vitest run",
     "test:components:watch": "vitest",
     "preview": "vite preview --host 0.0.0.0"
