@@ -93,6 +93,19 @@ def ensure_schema_columns() -> None:
                 connection.execute(
                     text("ALTER TABLE world_entity_types ADD COLUMN display_size INTEGER")
                 )
+            if "description" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+                )
+            if "layer_order" not in entity_type_columns:
+                connection.execute(
+                    text("ALTER TABLE world_entity_types ADD COLUMN layer_order INTEGER NOT NULL DEFAULT 0")
+                )
+            if "field_schema" not in entity_type_columns:
+                json_type = "JSONB" if engine.dialect.name == "postgresql" else "JSON"
+                connection.execute(
+                    text(f"ALTER TABLE world_entity_types ADD COLUMN field_schema {json_type}")
+                )
 
         if "forum_threads" in table_names:
             forum_thread_columns = {

@@ -830,6 +830,9 @@ def create_entity_type(
         type_kind=EntityTypeKind.CUSTOM,
         custom_color=payload.color,
         custom_display_size=payload.display_size,
+        custom_description=payload.description,
+        custom_layer_order=payload.layer_order,
+        custom_field_schema_json=payload.field_schema,
         created_by_id=current_user.id,
     )
     db.add(entity_type)
