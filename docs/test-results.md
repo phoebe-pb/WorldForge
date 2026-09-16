@@ -6,10 +6,12 @@ _Last generated: 2026-09-16_
 
 | Suite | Passed | Failed | XFail | Total | Command |
 |---|---|---|---|---|---|
-| Frontend unit | 17 | 0 | – | 17 | `node --test` (`pnpm test`) |
-| Backend unit | 121 | 0 | – | 121 | `pytest tests/unit` |
-| Backend API/integration | 464 | 0 | 0 | 464 | `pytest tests/integration` |
-| Backend combined (root) | 585 | 0 | 0 | 585 | `pytest` (run from `backend/`) |
+| Frontend pure-logic unit | 17 | 0 | – | 17 | `node --test` |
+| Frontend component unit (Phase 2) | 109 | 0 | – | 109 | `vitest run` |
+| Frontend combined | 126 | 0 | – | 126 | `pnpm test` |
+| Backend unit | 125 | 0 | – | 125 | `pytest tests/unit` |
+| Backend API/integration | 467 | 0 | 0 | 467 | `pytest tests/integration` |
+| Backend combined (root) | 592 | 0 | 0 | 592 | `pytest` (run from `backend/`) |
 | E2E | — | — | — | — | Not run — no E2E framework or tests exist yet (`e2e/` has only a README) |
 
 **No failures, no xfail.** The 4 known behavior gaps recorded in the previous version of this report have all been resolved this pass — 2 were pure bug fixes, 2 were product decisions the team made explicitly (see below) — and the backend gained ~130 new tests targeting the coverage gaps that version identified.
@@ -30,7 +32,7 @@ _Last generated: 2026-09-16_
 
 ## Backend coverage
 
-`pytest --cov=app --cov-report=term-missing` (unit + integration together, 585 test items).
+`pytest --cov=app --cov-report=term-missing` (unit + integration together, 592 test items).
 
 **TOTAL: 96% (3285 statements, 146 missed)** — up from 90% (342 missed) at the start of this pass.
 
@@ -66,7 +68,7 @@ Full line-by-line HTML report available locally at the path printed by the run (
 
 ## Frontend coverage
 
-`node --experimental-test-coverage --test` (unchanged this pass):
+### Pure-logic modules — `node --experimental-test-coverage --test` (unchanged this pass)
 
 | File under test | Line % | Branch % | Funcs % |
 |---|---|---|---|
@@ -79,11 +81,40 @@ Full line-by-line HTML report available locally at the path printed by the run (
 
 **Caveat on how to read this table:** Node's native coverage attributes executed lines back to whichever file they were `import`-ed from. These five test files compile their target `.ts` module with `ts.transpileModule` and dynamically `import()` the result as a `data:` URI (no bundler/build step in this repo), so V8 reports the coverage against the compiled in-memory module — practically identical to the source `.ts` file it was compiled from, but Node's report labels it by the test file. Read the numbers above as "coverage of the module under test," not literally "coverage of the `.test.mjs` file."
 
-**Repo-wide context:** these 5 files (~286 lines) are the entire set of pure-logic modules currently covered by unit tests. The frontend has 33 non-test `.ts`/`.tsx` source files totaling ~6,957 lines; the remaining ~6,670 lines are React components and views (`.tsx`) with **no unit or component-level test coverage today**. **Phase 2 (planned, not yet started):** add component-level unit tests with Vitest + React Testing Library for the untested `.tsx` surface — the direction the team chose over an E2E-first approach.
+### Component unit tests (Phase 2, new this pass) — `vitest run --coverage`
+
+Added Vitest + jsdom + React Testing Library (`vitest.config.ts`, `src/test/setup.ts`), separate from the `node --test` suite above and wired into `pnpm test` alongside it. 109 tests across 13 `.tsx` files:
+
+| File | Line % | Notes |
+|---|---|---|
+| `components/ConfirmDialog.tsx` | 100% | |
+| `components/AppTopBar.tsx` | 100% | |
+| `components/ComingSoon.tsx` | 100% | |
+| `components/knowledge-graph/RelationshipThumbnail.tsx` | 100% | |
+| `components/UserSearchCombobox.tsx` | 91.8% | debounce, stale-response race, keyboard nav |
+| `components/AuthPanel.tsx` | 88.9% | |
+| `components/EntityEditModal.tsx` | 94.1% | |
+| `components/EntityDetailCard.tsx` | 100% | |
+| `components/Sidebar.tsx` | 75.8% | create-world modal, invite pickers |
+| `components/ForumPanel.tsx` | 93.8% | exercised against the real `api/forums.ts` wrapper, not a module mock |
+| `components/AccessModal.tsx` | 84.4% | regression test for this pass's role-priority candidate-filtering fix |
+| `views/UserProfile.tsx` | 100% | |
+| `views/WorldManagement.tsx` | 100% | tabs, sort, pagination, detail panel |
+
+`src/components` as a whole: **86.5%** line coverage. Overall repo-wide `.tsx` coverage (all 33 `.tsx` files, including the untouched ones below): **13.83%** statements / 13.92% lines — up from the 0% this suite started at.
+
+**Deliberately not covered this pass** (left for a future round — cost rose sharply relative to the files above):
+- `App.tsx` (1127 lines) and `views/WorldWorkspace.tsx` (1569 lines) — the two root orchestrator components; heavy state and API wiring, low value without a broader integration-style harness.
+- `ai-assistant/AssistantPanel.tsx` — streaming AI generation UI.
+- `components/knowledge-graph/GraphCanvas.tsx` and `KnowledgeGraphPanel.tsx` — wrap Cytoscape, which is awkward to exercise meaningfully under jsdom.
+- `views/Dashboard.tsx`, `views/Notifications.tsx` (523 lines) — mid-sized, API-heavy views.
+
+**Repo-wide context:** the frontend has 33 non-test `.ts`/`.tsx` source files totaling ~6,957 lines. The 5 pure-logic files above (~286 lines) plus the 13 components/views covered this pass account for the current 13.83%; the files listed as not covered make up most of the remainder.
 
 ## Notes
 
 - Backend `pytest.ini` sets `addopts = -q`; passing `-q` again on the command line stacks to `-qq`, which suppresses pytest's final "`N passed`" summary line (but not per-test dots or `-r` report lines). Omit the extra `-q` if you want that line to print.
 - **Run tests one at a time.** The suite shares one file-based SQLite database (`tests/test.db`) reset per-test by an autouse fixture; running two `pytest` invocations concurrently (e.g., a background full-suite run plus a foreground diagnostic run) corrupts it — symptoms are spurious "Email is already registered" / "Could not validate credentials" failures with no code-level cause. Delete `tests/test.db` and rerun clean if this happens.
 - Two backend unit tests (`test_ai_assistant_services.py`, AI retrieval cases) previously depended implicitly on an `autouse` provider stub defined only in `tests/integration/conftest.py`. After splitting tests into `unit/` and `integration/`, that stub was no longer in scope, so the unit tests attempted a real connection to a local Ollama instance. Fixed by declaring `fake_embedding_provider` as an explicit fixture in the unit test file.
-- New test files added this pass: `tests/unit/test_entity_model_properties.py`, `tests/integration/test_proposal_edge_cases.py`, `tests/integration/test_db_schema_migrations.py`; substantial additions to `tests/unit/test_world_version_rules.py`, `tests/unit/test_ai_assistant_services.py`, `tests/unit/test_proposal_merge.py`, and most files under `tests/integration/`.
+- New test files added this pass: `tests/unit/test_entity_model_properties.py`, `tests/unit/test_security.py`, `tests/integration/test_world_context.py`, `tests/integration/test_proposal_edge_cases.py`, `tests/integration/test_db_schema_migrations.py`; substantial additions to `tests/unit/test_world_version_rules.py`, `tests/unit/test_ai_assistant_services.py`, `tests/unit/test_proposal_merge.py`, and most files under `tests/integration/`.
+- Frontend: `pnpm test` now runs both suites (`test:unit` for the pure-logic `node --test` suite, then `test:components` for the new Vitest one); `pnpm test:components:watch` runs Vitest in watch mode. New devDependencies: `vitest`, `@vitest/coverage-v8`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`.
