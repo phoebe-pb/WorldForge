@@ -47,6 +47,23 @@ The supplied document contains **52 stories and 226 criteria**. Its own status d
 
 The open E8-02 image-generation and E9-04 restricted-forum criteria are marked Not started in the source. New tests cannot turn missing functionality into a pass; agree whether these are in the first deployment scope. Older `docs/user_story/epics/` files use a different numbering/scope and are not the source of the IDs here.
 
+### Which test layers touch each story area
+
+This inventory shows **test presence**, not how many criteria pass. Backend integration files are under `backend/tests/integration/`; frontend component files are under `frontend/src/`. See the source files and CI results for the individual assertions.
+
+| Story area | Backend API/integration evidence | Frontend logic/component evidence | Real-browser evidence |
+|---|---|---|---|
+| E1 Account | `test_auth.py`, `test_auth_edge_cases.py` | `AuthPanel.component.test.tsx`, `App.component.test.tsx` | Sign-in/out |
+| E2 Worlds | `test_worlds_permissions.py`, `test_world_access.py` | `WorldManagement.component.test.tsx`, `Sidebar.component.test.tsx` | Create world |
+| E3 Entities | `test_entities.py`, `test_entities_edge_cases.py`, `test_entity_type_management.py`, `test_entity_resources.py` | `WorldWorkspace.component.test.tsx`, `EntityDetailCard.component.test.tsx` | Entities seeded for graph/proposal flows; no browser entity CRUD case |
+| E4 Relationships | `test_relationships.py`, `test_knowledge_graph.py` | `KnowledgeGraphPanel.component.test.tsx`, relationship utility tests | Create relation and refresh graph data |
+| E5 Search | Search assertions in auth/entity/world suites; no dedicated criterion map | `WorldManagement.component.test.tsx`, `UserSearchCombobox.component.test.tsx` | None |
+| E6 Access | `test_world_access.py`, `test_editor_requests.py`, `test_worlds_permissions.py` | `AccessModal.component.test.tsx`, `Notifications.component.test.tsx` | Invite/accept/decline; Editor request/approval |
+| E7 Proposals/versions | `test_entity_proposals.py`, `test_relationship_proposals.py`, `test_world_versions.py` | `WorldWorkspace.component.test.tsx` | Owner reviews and merges seeded Editor proposal |
+| E8 AI | `test_ai.py`, `test_ai_assistant.py` | `AssistantPanel.component.test.tsx`, AI API logic tests | Provider case skipped |
+| E9 Forum | `test_forums.py` | `ForumPanel.component.test.tsx` | Owner thread and reply |
+| E10 Dashboard/notifications | `test_notifications.py` | `Dashboard.component.test.tsx`, `Notifications.component.test.tsx` | Notification UI touched during access flows; no dedicated E10 acceptance case |
+
 ## 4. Functional execution and observed results
 
 All automated runs below used local development/test environments. The backend's 592-test full suite and 96% coverage were recorded in [the technical results](test-results.md) on **16 September**; the 17 September work reran only the 125 backend unit tests. The 265 frontend tests and five Chromium browser cases were run on 17 September. Rerun the complete matrix on the final submission/deployment commit; attach its CI URL and artifacts before presenting these counts as final.
