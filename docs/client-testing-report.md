@@ -3,7 +3,7 @@
 **Prepared:** 17 September 2026 (pre-deployment baseline)
 **Acceptance source:** [Client Demo Report — user story complete](https://docs.google.com/document/d/15UONvqzecm5obwQStX_h_32RkHc0gOIQ/edit)
 **Evidence register:** [226 acceptance criteria](acceptance-criteria-register.csv)
-**Code under review:** `codex/testing-main`; record the immutable commit SHA and CI run URL in the deployment copy.
+**Code under review:** `testing-main`; record the immutable commit SHA and CI run URL in the deployment copy.
 **Sign-off:** Pending client demonstration and deployment-environment checks.
 
 ## 1. What the client can conclude now
@@ -123,7 +123,7 @@ The two JSON outputs (`performance-health.json`, `performance-worlds.json`) are 
 ## 7. Release and demo checklist
 
 1. Confirm with the client the exact stories/criteria, roles, stakeholder attendance, platform, database, browser support and integrations; define performance targets. Use calendar dates, not teaching-week numbers.
-2. Freeze a commit. Attach the successful CI run URL, backend XML/coverage, frontend JSON/HTML coverage, Playwright JUnit/HTML/trace, and two performance JSON files. CI runs on pull requests and pushes to `codex/**` or `main`; a successful `main` push also produces a **downloadable deployment bundle**, not an automatic deployment.
+2. Freeze a commit. Attach the successful CI run URL, backend XML/coverage, frontend JSON/HTML coverage, Playwright JUnit/HTML/trace, and two performance JSON files. CI runs on pull requests and pushes to `testing-main` or `main`; a successful `main` push also produces a **downloadable deployment bundle**, not an automatic deployment.
 3. Rehearse the same user actions and tests on the deployment target. Record frontend/backend versions, redacted configuration, database migration and schema version, startup/health, external integration, browser versions and rollback test. Keep test credentials out of published artifacts.
 4. For each agreed criterion, fill the [deployment execution sheet](client-testing-report-template.md) with steps, expected, actual, Pass/Fail/Blocked and recording timestamp or screenshot. Record client questions, changes and sign-off decision. Upload the meeting recording and retain correspondence/feedback on GitHub.
 

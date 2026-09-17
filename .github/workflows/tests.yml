@@ -3,7 +3,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, 'codex/**']
+    branches: [main, testing-main]
   workflow_dispatch:
 
 jobs:
