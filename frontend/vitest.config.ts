@@ -18,7 +18,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.tsx"],
       exclude: ["src/**/*.test.tsx", "src/test/**"],
-      reporter: ["text"],
+      reporter: ["text", "html", "json-summary"],
     },
   },
 });

@@ -5,6 +5,7 @@
     "test": "pnpm test:unit && pnpm test:components",
     "test:unit": "node --test src/ai-assistant/*.test.mjs src/api/*.test.mjs src/components/knowledge-graph/*.test.mjs src/utils/*.test.mjs",
     "test:components": "vitest run",
+    "test:coverage": "pnpm test:unit && vitest run --coverage",
     "test:components:watch": "vitest",
     "test:e2e": "playwright test",
     "preview": "vite preview --host 0.0.0.0"

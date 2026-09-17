@@ -16,4 +16,5 @@ htmlcov/
 playwright-report/
 test-results/
 performance-results.json
+coverage/
 OllamaSetup.exe

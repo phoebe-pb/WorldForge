@@ -40,10 +40,16 @@ jobs:
           version: '11.19.0'
       - run: pnpm install --frozen-lockfile
         working-directory: frontend
-      - run: pnpm test
+      - run: pnpm test:coverage
         working-directory: frontend
       - run: pnpm build
         working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-build

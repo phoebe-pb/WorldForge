@@ -43,11 +43,19 @@ test("US-E1-02 / US-E2-01: login and create a world through the real browser", a
   const worlds = await request.get(`${apiBase}/worlds`, { headers: { Authorization: `Bearer ${token}` } });
   expect(worlds.ok()).toBeTruthy();
   expect(JSON.stringify(await worlds.json())).toContain(worldName);
+  const createdWorld = (await worlds.json()).worlds.find((world: { name: string }) => world.name === worldName);
+  expect(createdWorld?.role).toBe("owner");
+  expect(createdWorld?.description).toBe("Browser acceptance test");
+  await page.getByRole("button", { name: "Logout" }).click();
+  await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
 });
 
-test("US-E6-04 / US-E6-09: invited user accepts and gains co-owner access", async ({ browser, request }) => {
+test("US-E6-06 / US-E6-07: invitation grants access only after acceptance; decline grants none", async ({ browser, request }) => {
   const owner = await register(request, "Owner");
   const collaborator = await register(request, "Collaborator");
+  const declinedUser = await register(request, "Declined");
   const ownerToken = await tokenFor(request, owner.email);
   const worldName = `Invitation ${Date.now()}`;
   const created = await request.post(`${apiBase}/worlds`, {
@@ -56,11 +64,16 @@ test("US-E6-04 / US-E6-09: invited user accepts and gains co-owner access", asyn
       name: worldName,
       description: "Two-user browser test",
       visibility: "private_group",
-      co_owner_emails: [collaborator.email],
+      co_owner_emails: [collaborator.email, declinedUser.email],
     },
   });
   expect(created.ok(), await created.text()).toBeTruthy();
   const worldId = (await created.json()).id as string;
+  const collaboratorToken = await tokenFor(request, collaborator.email);
+  const beforeAcceptance = await request.get(`${apiBase}/worlds/${worldId}`, {
+    headers: { Authorization: `Bearer ${collaboratorToken}` },
+  });
+  expect(beforeAcceptance.ok()).toBeFalsy();
 
   const collaboratorContext = await browser.newContext();
   try {
@@ -73,14 +86,82 @@ test("US-E6-04 / US-E6-09: invited user accepts and gains co-owner access", asyn
     await invitation.getByRole("button", { name: "Accept" }).click();
     await expect(invitation.getByText("Accepted")).toBeVisible();
 
-    const collaboratorToken = await tokenFor(request, collaborator.email);
     const access = await request.get(`${apiBase}/worlds/${worldId}`, {
       headers: { Authorization: `Bearer ${collaboratorToken}` },
     });
     expect(access.ok()).toBeTruthy();
     expect((await access.json()).role).toBe("co_owner");
+    await page.reload();
+    await page.getByRole("button", { name: "World Management" }).click();
+    await expect(page.locator(".worlds-card").filter({ hasText: worldName })).toBeVisible();
   } finally {
     await collaboratorContext.close();
+  }
+
+  const declinedContext = await browser.newContext();
+  try {
+    const page = await declinedContext.newPage();
+    await login(page, declinedUser.email);
+    await page.locator(".worldforge-nav").getByRole("button", { name: /Notification/i }).click();
+    await page.getByRole("button", { name: "Invitations" }).click();
+    const invitation = page.locator(".invitation-card").filter({ hasText: worldName });
+    await invitation.getByRole("button", { name: "Decline" }).click();
+    await expect(invitation.getByText("Declined")).toBeVisible();
+    const declinedToken = await tokenFor(request, declinedUser.email);
+    const access = await request.get(`${apiBase}/worlds/${worldId}`, {
+      headers: { Authorization: `Bearer ${declinedToken}` },
+    });
+    expect(access.ok()).toBeFalsy();
+  } finally {
+    await declinedContext.close();
+  }
+});
+
+test("US-E6-04 / US-E6-05: viewer requests Editor access and owner approves", async ({ browser, request }) => {
+  const owner = await register(request, "AccessOwner");
+  const viewer = await register(request, "AccessViewer");
+  const ownerToken = await tokenFor(request, owner.email);
+  const worldName = `Public Editable ${Date.now()}`;
+  const created = await request.post(`${apiBase}/worlds`, {
+    headers: { Authorization: `Bearer ${ownerToken}` },
+    data: { name: worldName, description: "Editor access browser test", visibility: "public_collaborate" },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const worldId = (await created.json()).id as string;
+  const viewerToken = await tokenFor(request, viewer.email);
+
+  const viewerContext = await browser.newContext();
+  const ownerContext = await browser.newContext();
+  try {
+    const viewerPage = await viewerContext.newPage();
+    await login(viewerPage, viewer.email);
+    await viewerPage.getByRole("button", { name: "World Management" }).click();
+    await viewerPage.locator(".worlds-card").filter({ hasText: worldName }).click();
+    await viewerPage.getByRole("button", { name: "Request edit access" }).click();
+
+    const before = await request.get(`${apiBase}/worlds/${worldId}`, {
+      headers: { Authorization: `Bearer ${viewerToken}` },
+    });
+    expect((await before.json()).role).toBe("viewer");
+
+    const ownerPage = await ownerContext.newPage();
+    await login(ownerPage, owner.email);
+    await ownerPage.locator(".worldforge-nav").getByRole("button", { name: /Notification/i }).click();
+    await ownerPage.getByRole("button", { name: "Access Requests" }).click();
+    const accessRequest = ownerPage.locator(".request-list-hi-fi article").filter({ hasText: worldName });
+    await expect(accessRequest).toContainText(viewer.email);
+    await accessRequest.getByRole("button", { name: "Accept" }).click();
+    await expect(ownerPage.getByRole("status")).toContainText("Editor request approved.");
+    await ownerPage.getByRole("button", { name: "Approved" }).click();
+    await expect(accessRequest.getByText("Approved")).toBeVisible();
+
+    const after = await request.get(`${apiBase}/worlds/${worldId}`, {
+      headers: { Authorization: `Bearer ${viewerToken}` },
+    });
+    expect((await after.json()).role).toBe("editor");
+  } finally {
+    await viewerContext.close();
+    await ownerContext.close();
   }
 });
 
@@ -130,7 +211,35 @@ test("US-E4-01 / US-E4-04: a relationship created in the browser refreshes the r
   expect(graphData.edges.some((edge) => edge.label === label)).toBeTruthy();
 });
 
-test("US-E8-01–04: a generated draft is reviewed before adoption", async ({ page, request }) => {
+test("US-E9-02 / US-E9-03: an owner creates a discussion and posts a reply", async ({ page, request }) => {
+  const owner = await register(request, "ForumOwner");
+  const token = await tokenFor(request, owner.email);
+  const worldName = `Forum World ${Date.now()}`;
+  const created = await request.post(`${apiBase}/worlds`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { name: worldName, description: "Forum browser test", visibility: "private" },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+
+  await login(page, owner.email);
+  await page.getByRole("button", { name: "World Management" }).click();
+  await page.locator(".worlds-card").filter({ hasText: worldName }).click();
+  await page.getByRole("button", { name: "Open World" }).click();
+  await page.getByRole("button", { name: "Forum" }).click();
+  await page.locator(".forum-toolbar").getByRole("button", { name: "New" }).click();
+  const form = page.locator(".forum-create-form");
+  const title = `Lore discussion ${Date.now()}`;
+  await form.getByLabel("Title").fill(title);
+  await form.getByLabel("Category or tag").fill("Lore");
+  await form.getByLabel("Opening post").fill("How should this world begin?");
+  await form.getByRole("button", { name: "Create discussion" }).click();
+  await expect(page.locator(".forum-thread-header").getByRole("heading", { name: title })).toBeVisible();
+  await page.getByLabel("Add a reply").fill("Start with the northern city.");
+  await page.getByRole("button", { name: "Post reply" }).click();
+  await expect(page.locator(".forum-posts")).toContainText("Start with the northern city.");
+});
+
+test("US-E8-01 / US-E8-03 / US-E8-05: a generated draft is reviewed before adoption", async ({ page, request }) => {
   test.skip(!process.env.E2E_AI_ENABLED, "Requires an explicitly configured real AI provider and model");
   test.setTimeout(240_000);
   const owner = await register(request, "AIOwner");

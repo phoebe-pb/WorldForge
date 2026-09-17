@@ -1,6 +1,6 @@
 # Client milestone test evidence
 
-Browser tests live in `frontend/e2e/` and use Playwright against a running frontend and backend. The default suite covers login and world creation, two-user invitation acceptance, and relationship creation with graph refresh. Each run creates unique accounts and worlds. Use an isolated local database, never the shared Neon database or a client environment.
+Browser tests live in `frontend/e2e/` and use Playwright against a running frontend and backend. The default suite covers login/world creation/logout, invitation acceptance and decline, Editor access request/approval, relationship creation with graph refresh, and owner forum thread/reply. Each run creates unique accounts and worlds. Use an isolated local database, never the shared Neon database or a client environment.
 
 ## Run browser tests locally
 
@@ -16,7 +16,7 @@ Set `DATABASE_URL` to a disposable SQLite file, `SECRET_KEY` to a test value and
 
 The AI draft/adoption test is opt-in because it needs a real configured Ollama or other AI provider and model. Set `E2E_AI_ENABLED=1` only after confirming that provider is running and the disposable test environment can reach it. It is skipped in CI until a deterministic test provider is supplied; record the result separately during the client demo.
 
-CI also runs Firefox for browser compatibility. To run it locally, set `E2E_FIREFOX_ENABLED=1` and install Firefox with `pnpm exec playwright install firefox`. The Windows sandbox used for this work could not launch Firefox (`spawn UNKNOWN`); the Chromium suite passed. A CI Firefox result must be inspected before calling compatibility testing complete.
+CI also runs Firefox for browser compatibility. To run it locally, set `E2E_FIREFOX_ENABLED=1` and install Firefox with `pnpm exec playwright install firefox`. The Windows sandbox used for this work could not launch Firefox (`spawn UNKNOWN`); the Chromium suite passed. A CI Firefox result must be inspected before calling compatibility testing complete. CI also runs `pnpm test:coverage` and uploads the frontend HTML/JSON coverage report.
 
 ## Run a bounded non-functional check
 
