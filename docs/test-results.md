@@ -2,6 +2,8 @@
 
 _Last generated: 2026-09-16 (updated after the App.tsx / WorldWorkspace.tsx coverage pass)_
 
+**Current client milestone update (17 September):** see [the client-facing testing report](client-testing-report.md) and its [criterion register](acceptance-criteria-register.csv). The table below is the 16 September code-suite snapshot. On 17 September, the frontend logic suite passed 17/17, components passed 248/248 with 71.79% TSX statement coverage, the build passed, and Playwright Chromium passed 6/6 executed cases with one AI-provider case skipped. The complete backend suite is being rerun separately; do not treat the older row as its latest execution until that run finishes. CI now stores machine-readable results and coverage. The historical notes below describe the earlier testing phase.
+
 ## Summary
 
 | Suite | Passed | Failed | XFail | Total | Command |
@@ -12,7 +14,7 @@ _Last generated: 2026-09-16 (updated after the App.tsx / WorldWorkspace.tsx cove
 | Backend unit | 125 | 0 | – | 125 | `pytest tests/unit` |
 | Backend API/integration | 467 | 0 | 0 | 467 | `pytest tests/integration` |
 | Backend combined (root) | 592 | 0 | 0 | 592 | `pytest` (run from `backend/`) |
-| E2E | — | — | — | — | Not run — no E2E framework or tests exist yet (`e2e/` has only a README) |
+| E2E (added 17 Sep) | 6 | 0 | 1 skipped AI case | 7 | `pnpm test:e2e` from `frontend/`, local Chromium |
 
 **No failures, no xfail.** The 4 known behavior gaps recorded in the previous version of this report have all been resolved this pass — 2 were pure bug fixes, 2 were product decisions the team made explicitly (see below) — and the backend gained ~130 new tests targeting the coverage gaps that version identified.
 

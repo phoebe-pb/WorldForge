@@ -695,6 +695,7 @@ describe("App permission boundaries and failure recovery", () => {
         return { entity_types: [{ id: "t1", name: "Character" }], entities: [] };
       },
     });
+    await waitFor(() => expect(attempts).toBe(1));
     await userEvent.click(screen.getByText("Open Elyria"));
     expect(await screen.findByRole("status")).toHaveTextContent("Workspace unavailable");
     await screen.findByTestId("world-workspace");

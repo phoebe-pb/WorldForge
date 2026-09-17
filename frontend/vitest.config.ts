@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    maxWorkers: 2,
+    minWorkers: 1,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.component.test.tsx"],
     css: false,
@@ -16,7 +18,9 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.tsx"],
       exclude: ["src/**/*.test.tsx", "src/test/**"],
-      reporter: ["text"],
+      reporter: ["text", "html", "json-summary"],
+      // Regression floors for instrumented TSX only; not client acceptance targets.
+      thresholds: { statements: 65, branches: 55, functions: 65, lines: 70 },
     },
   },
 });

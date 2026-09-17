@@ -13,4 +13,8 @@ dist/
 backend/tests/test.db
 .coverage
 htmlcov/
+playwright-report/
+test-results/
+performance-results.json
+coverage/
 OllamaSetup.exe
