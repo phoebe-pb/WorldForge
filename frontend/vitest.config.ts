@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    maxWorkers: 2,
+    minWorkers: 1,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.component.test.tsx"],
     css: false,
