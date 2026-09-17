@@ -22,6 +22,14 @@ Acceptance criteria in this epic describe the target functionality from the late
 - [x] **AC-E8-01-03** — Given information belongs to another world, is unapproved, or is inaccessible to me, when generation runs, then it is not used as authoritative context.
 - [x] **AC-E8-01-04** — Given generation fails, when the error is shown, then no failed or partial output is committed to world content.
 
+### Verification
+
+| AC ID | Test file | Result |
+|---|---|---|
+| AC-E8-01-01 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
+| AC-E8-01-02 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
+| AC-E8-01-03 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
+| AC-E8-01-04 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
 ---
 
 ## US-E8-02 — Generate an illustration or image draft
