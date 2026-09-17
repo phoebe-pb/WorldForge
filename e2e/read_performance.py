@@ -8,6 +8,7 @@ import statistics
 import time
 import urllib.error
 import urllib.request
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -27,6 +28,7 @@ def main() -> int:
     parser.add_argument("--p95-ms", type=float, default=1000)
     parser.add_argument("--max-error-rate", type=float, default=0.01)
     parser.add_argument("--output", default="performance-results.json")
+    parser.add_argument("--local-test-account", action="store_true", help="Create an isolated local account for /api/worlds reads")
     args = parser.parse_args()
     if args.requests < 1 or not 1 <= args.concurrency <= 20:
         parser.error("requests must be positive and concurrency must be between 1 and 20")
@@ -37,6 +39,28 @@ def main() -> int:
 
     url = args.base_url.rstrip("/") + args.path
     token = os.environ.get("PERF_BEARER_TOKEN")
+    if args.local_test_account:
+        if args.base_url.rstrip("/") not in {"http://127.0.0.1:8000", "http://localhost:8000"} or args.path != "/api/worlds":
+            parser.error("--local-test-account is restricted to the local /api/worlds endpoint")
+        email = f"perf-{uuid.uuid4().hex}@example.com"
+        password = uuid.uuid4().hex + "Aa1!"
+        payload = json.dumps({"email": email, "display_name": f"Perf {uuid.uuid4().hex[:8]}", "password": password}).encode()
+        registration = urllib.request.Request(
+            args.base_url.rstrip("/") + "/api/auth/register",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(registration, timeout=10):
+            pass
+        login = urllib.request.Request(
+            args.base_url.rstrip("/") + "/api/auth/login",
+            data=json.dumps({"email": email, "password": password}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(login, timeout=10) as response:
+            token = json.load(response)["access_token"]
 
     def sample(_: int) -> dict:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
@@ -60,6 +84,7 @@ def main() -> int:
     result = {
         "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
         "target": url,
+        "account_mode": "isolated local test account" if args.local_test_account else ("supplied bearer token" if token else "anonymous"),
         "requests": args.requests,
         "concurrency": args.concurrency,
         "duration_seconds": round(time.perf_counter() - started, 2),

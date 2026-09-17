@@ -30,4 +30,4 @@ pytest
 
 ## End-to-end
 
-Browser-driven cross-layer tests belong in the repository-level `e2e/` directory. No E2E framework or E2E tests are currently installed.
+Playwright browser tests live in `frontend/e2e/` so they can use the frontend's installed Node dependencies. They run against a real frontend/backend pair with disposable SQLite; see [`e2e/README.md`](../../e2e/README.md). The repository-level `e2e/` directory holds the browser-test instructions and bounded performance checker.

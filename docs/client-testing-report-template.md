@@ -1,49 +1,56 @@
-# First client deployment: testing report
+# WorldForge — client deployment execution sheet
 
-> Fill in actual results after the deployment. CI results are separate from client-environment results.
+Complete this during the witnessed deployment. Use the exact criterion wording and IDs from [the acceptance register](acceptance-criteria-register.csv); add one row per **agreed criterion**, including negative cases. Keep the completed sheet, CI URL and meeting recording together.
 
-## Run information
+## Run identification
 
-| Field | Value |
+| Field | Observed value |
 |---|---|
 | Date/time and timezone | TBD |
 | Client/test environment and URL | TBD |
-| Git commit SHA | TBD |
-| Database engine/version and schema revision | TBD |
+| Exact Git commit SHA and CI run URL | TBD |
+| Database engine/version, migration/schema revision | TBD |
 | Browser/device versions | TBD |
 | Testers and client witnesses | TBD |
-| Agreed user stories | TBD |
+| Agreed stories and criteria | TBD |
+| Data volume and test accounts (no secrets) | TBD |
+| Recording file and timestamps | TBD |
 
-## Functional and acceptance tests
+## User-story acceptance results
 
-| Story ID (demo / epic) | Acceptance criterion | Test steps / data | Expected | Actual | Pass/Fail/Blocked | Evidence |
+| Story ID | Criterion ID and exact requirement | Steps / data | Expected result | Actual result | Pass / Fail / Partial / Blocked / Not run | Evidence (CI, screenshot, recording time) |
 |---|---|---|---|---|---|---|
-| US01 / US-E1-02 | Log in and log out | TBD | TBD | TBD | Not run | TBD |
-| US02 / US-E2-01 | Create a world | TBD | TBD | TBD | Not run | TBD |
-| US16 / US-E6-04, US-E6-09 | Invite and accept co-owner access | TBD | TBD | TBD | Not run | TBD |
-| US10–US14 / US-E4-01–05 | Relationship and graph | TBD | TBD | TBD | Not run | TBD |
-| US19–US21 / US-E8-01–04 | AI draft and reviewed adoption | TBD | TBD | TBD | Not run | TBD |
+| US-E1-02 | AC-E1-02-01 — copy wording from register | Sign in as agreed test user | TBD | TBD | Not run | TBD |
+| US-E2-01 | AC-E2-01-01 — copy wording from register | Create named world | TBD | TBD | Not run | TBD |
+| US-E6-06/07 | Select agreed invitation criteria | Invite, accept, decline with separate accounts | TBD | TBD | Not run | TBD |
+| US-E4-01/04 | Select agreed relationship/graph criteria | Create directed edge and inspect graph | TBD | TBD | Not run | TBD |
+| US-E8-01/03/05 | Select agreed AI criteria | Generate, review, adopt or reject draft | TBD | TBD | Not run | TBD |
 
-Add remaining agreed stories and negative/permission cases. Copy the actual acceptance criteria from `docs/user_story/epics/`; a successful click alone does not prove full acceptance.
+## Non-functional results
 
-## Non-functional tests
+Agree targets with the client before grading a result. The local CI limits are only provisional.
 
-| Measure | Client-agreed target | Environment/data size | Method | Result | Status | Evidence |
-|---|---|---|---|---|---|---|
-| Read API p95 latency and error rate | TBD | TBD | `e2e/read_performance.py` | Not run | Not run | TBD |
-| Browser compatibility | TBD | TBD | Repeat selected flows in agreed browsers | Not run | Not run | TBD |
-| Availability/recovery | TBD | TBD | Restart and health check in agreed window | Not run | Not run | TBD |
+| Measure | Client-agreed target and data size | Method/environment | Observed result | Status | Evidence |
+|---|---|---|---|---|---|
+| Authenticated read p95/error rate | TBD | Bounded read-only workload | TBD | Not run | TBD |
+| Browser compatibility | TBD | Repeat agreed critical flows in named browsers | TBD | Not run | TBD |
+| Availability/recovery | TBD | Agreed restart/recovery drill | TBD | Not run | TBD |
 
-## Deployment and integration checks
+## Deployment and integration
 
 | Check | Expected | Actual | Status | Evidence |
 |---|---|---|---|---|
-| Frontend/backend start | Services accessible | TBD | Not run | TBD |
-| Database migration | Target schema present; existing data retained | TBD | Not run | TBD |
-| Client infrastructure/tool integration | Client-defined | TBD | Not run | TBD |
+| Frontend/backend startup and health | Reachable and healthy | TBD | Not run | TBD |
+| Database migration and retained data | Target schema and existing data intact | TBD | Not run | TBD |
+| Client infrastructure and external tools | Client-defined behavior | TBD | Not run | TBD |
+| Backup and rollback rehearsal | Recoverable service and data | TBD | Not run | TBD |
 
-## Coverage and unresolved gaps
+## Feedback and decision
 
-- Attach the automated unit/API/component results and code coverage from `docs/test-results.md`, with run date and commit SHA. Rerun them on the deployment commit.
-- Attach the CI run link, Playwright report and failure traces.
-- List untested stories, failures and planned resolutions. Code coverage percentages are not acceptance-criteria coverage.
+| Feedback / requested change | Who raised it | Decision / priority | Owner | GitHub issue/link | Target date |
+|---|---|---|---|---|---|
+| TBD | TBD | TBD | TBD | TBD | TBD |
+
+**Client acceptance decision:** TBD (accepted / accepted with changes / not accepted).
+**Outstanding failures, blockers and retest owner/date:** TBD.
+**Recording upload location:** TBD.

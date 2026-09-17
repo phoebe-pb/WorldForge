@@ -239,6 +239,67 @@ test("US-E9-02 / US-E9-03: an owner creates a discussion and posts a reply", asy
   await expect(page.locator(".forum-posts")).toContainText("Start with the northern city.");
 });
 
+test("US-E7-02 / US-E7-03: an owner reviews and merges another user's pending proposal", async ({ page, request }) => {
+  const owner = await register(request, "ProposalOwner");
+  const editor = await register(request, "ProposalEditor");
+  const ownerToken = await tokenFor(request, owner.email);
+  const editorToken = await tokenFor(request, editor.email);
+  const ownerHeaders = { Authorization: `Bearer ${ownerToken}` };
+  const editorHeaders = { Authorization: `Bearer ${editorToken}` };
+  const worldName = `Proposal World ${Date.now()}`;
+  const created = await request.post(`${apiBase}/worlds`, {
+    headers: ownerHeaders,
+    data: { name: worldName, description: "Proposal browser test", visibility: "private_group", editor_emails: [editor.email] },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const worldId = (await created.json()).id as string;
+  const access = await request.get(`${apiBase}/worlds/${worldId}/access`, { headers: ownerHeaders });
+  expect(access.ok()).toBeTruthy();
+  const invitation = (await access.json()).pending_invitations.find((item: { email: string }) => item.email === editor.email);
+  expect(invitation).toBeTruthy();
+  const accepted = await request.post(`${apiBase}/notifications/invitations/${invitation.id}/respond`, {
+    headers: editorHeaders,
+    data: { decision: "accepted" },
+  });
+  expect(accepted.ok(), await accepted.text()).toBeTruthy();
+  const types = await request.get(`${apiBase}/worlds/${worldId}/entity-types`, { headers: ownerHeaders });
+  const typeId = (await types.json() as { id: string; name: string }[]).find((item) => item.name === "Character")?.id;
+  expect(typeId).toBeTruthy();
+  const entityName = `Review Target ${Date.now()}`;
+  const initialSummary = "Original account of the journey.";
+  const revisedSummary = "Reviewed account of the northern journey.";
+  const entity = await request.post(`${apiBase}/entities`, {
+    headers: ownerHeaders,
+    data: { world_id: worldId, entity_type_id: typeId, name: entityName, summary: initialSummary },
+  });
+  expect(entity.ok(), await entity.text()).toBeTruthy();
+  const entityId = (await entity.json()).id as string;
+  const proposal = await request.post(`${apiBase}/proposals/entities`, {
+    headers: editorHeaders,
+    data: { world_id: worldId, entity_id: entityId, entity_type_id: typeId, name: entityName, summary: revisedSummary, body: "", attributes: {} },
+  });
+  expect(proposal.ok(), await proposal.text()).toBeTruthy();
+  expect((await proposal.json()).status).toBe("pending");
+  const before = await request.get(`${apiBase}/entities/${entityId}`, { headers: ownerHeaders });
+  expect((await before.json()).summary).toBe(initialSummary);
+
+  await login(page, owner.email);
+  await page.getByRole("button", { name: "World Management" }).click();
+  await page.locator(".worlds-card").filter({ hasText: worldName }).click();
+  await page.getByRole("button", { name: "Open World" }).click();
+  await page.getByRole("button", { name: "Pull Request" }).click();
+  await page.locator(".request-table-row").filter({ hasText: entityName }).click();
+  const detail = page.locator(".request-detail-panel");
+  await expect(detail).toContainText(editor.displayName);
+  await expect(detail).toContainText(revisedSummary);
+  await detail.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("alert")).toContainText("Proposal approved and merged.");
+  await expect.poll(async () => {
+    const response = await request.get(`${apiBase}/entities/${entityId}`, { headers: ownerHeaders });
+    return (await response.json()).summary;
+  }).toBe(revisedSummary);
+});
+
 test("US-E8-01 / US-E8-03 / US-E8-05: a generated draft is reviewed before adoption", async ({ page, request }) => {
   test.skip(!process.env.E2E_AI_ENABLED, "Requires an explicitly configured real AI provider and model");
   test.setTimeout(240_000);

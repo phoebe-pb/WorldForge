@@ -19,6 +19,8 @@ export default defineConfig({
       include: ["src/**/*.tsx"],
       exclude: ["src/**/*.test.tsx", "src/test/**"],
       reporter: ["text", "html", "json-summary"],
+      // Regression floors for instrumented TSX only; not client acceptance targets.
+      thresholds: { statements: 65, branches: 55, functions: 65, lines: 70 },
     },
   },
 });

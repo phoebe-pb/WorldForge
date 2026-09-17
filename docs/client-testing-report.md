@@ -1,68 +1,113 @@
-# First client deployment — testing evidence and gaps
+# WorldForge — first client deployment testing report
 
-**Report date:** 17 September 2026  
-**Product:** WorldForge  
-**Code baseline:** `codex/testing-main` after the client-story browser expansion; automated suite totals in `docs/test-results.md` were recorded on 16 September 2026. Record the final Git SHA when packaging the client submission.
-**Acceptance source:** [Client Demo Report — user story complete](https://docs.google.com/document/d/15UONvqzecm5obwQStX_h_32RkHc0gOIQ/edit). The Google Doc is the source for story and acceptance-criterion IDs in this report. The older repository `docs/user_story/epics/` files use a different numbering/scope and must not be substituted without mapping.
+**Prepared:** 17 September 2026 (pre-deployment baseline)
+**Acceptance source:** [Client Demo Report — user story complete](https://docs.google.com/document/d/15UONvqzecm5obwQStX_h_32RkHc0gOIQ/edit)
+**Evidence register:** [226 acceptance criteria](acceptance-criteria-register.csv)
+**Code under review:** `codex/testing-main`; record the immutable commit SHA and CI run URL in the deployment copy.
+**Sign-off:** Pending client demonstration and deployment-environment checks.
 
-## What the existing Google Doc is
+## 1. What the client can conclude now
 
-The Google Doc is a **user-story and acceptance-status register**. It lists 52 stories and 226 acceptance criteria across E1–E10, each marked Passed, Met partial criteria, Code in progress, or Not started. It does not identify a test execution, environment, date, expected versus actual result, test runner, or evidence link for each criterion. Those statuses are therefore reported below as **document claims**, not as independently verified test results. A separate testing report is needed for the assessment's requested functional/non-functional results and coverage.
+The common paths for signing in, creating a world, accepting or declining an invitation, approving Editor access, reviewing and merging a proposal, creating a relationship that refreshes graph data, and posting/replying in a forum worked in a real Chromium browser against a local frontend, backend and disposable SQLite database. The backend and frontend automated suites also passed in their recorded runs. This is useful prototype evidence, but it is **not yet client acceptance**: the target infrastructure has not been selected or tested, the AI-provider flow has not run, and many acceptance criteria have no criterion-level test trace.
 
-| Epic | Criteria | Marked Passed | Partial | In progress | Not started | Automated evidence present |
-|---|---:|---:|---:|---:|---:|---|
-| E1 Account and authentication | 15 | 14 | 1 | 0 | 0 | Backend auth/security; frontend auth; browser login |
-| E2 World management | 20 | 15 | 4 | 0 | 1 | Backend worlds; frontend management; browser creation |
-| E3 Entity types and entities | 35 | 30 | 2 | 0 | 3 | Backend entities/resources; frontend workspace/cards |
-| E4 Relationships and graph | 22 | 21 | 1 | 0 | 0 | Backend relationships/graph; frontend graph; browser create/refresh |
-| E5 Search and discovery | 13 | 6 | 4 | 0 | 3 | Search cases embedded in backend/frontend tests; no dedicated browser search flow |
-| E6 Access and collaboration | 40 | 30 | 8 | 2 | 0 | Backend access; frontend access/notifications; browser invitation acceptance |
-| E7 Versions and proposals | 32 | 25 | 2 | 1 | 4 | Backend proposal/version suites; frontend workspace review |
-| E8 AI assistant | 21 | 15 | 2 | 0 | 4 | Backend and frontend AI tests; real-provider browser flow is opt-in and unrun |
-| E9 Forum | 17 | 7 | 5 | 0 | 5 | Backend/forum component tests; browser owner thread/reply flow |
-| E10 Dashboard and notifications | 11 | 11 | 0 | 0 | 0 | Backend notifications; frontend dashboard/notifications |
-| **Total** | **226** | **174** | **29** | **3** | **20** | **Presence of tests does not establish criterion coverage** |
+The source Google Doc is a **requirements and status register**, not an executed testing report. Its “Passed” entries are project status claims; this report records what was run and what is still unknown. The client should confirm the stories to be demonstrated, expected behavior, target environment and acceptable performance before sign-off.
 
-At story level, 23 of 52 stories have every criterion marked Passed in the Google Doc; 29 have at least one open or partial criterion. This is **status coverage**, not measured test coverage.
+## 2. Test plan and decision rules
 
-## Automated test results available now
+| Item | Plan for the first deployment |
+|---|---|
+| Objective | Show that agreed user stories meet their acceptance criteria in the client's environment, identify gaps, and collect decisions for the next stage. |
+| Scope | Agreed stories from the source Google Doc; critical account, world, access, relationship, proposal, AI and forum paths; deployment startup, migrations and integration; functional and agreed non-functional checks. |
+| Levels | Backend unit and API integration (pytest), frontend logic and component (Node/Vitest), real-browser acceptance (Playwright), bounded read-only latency checks, and witnessed client-environment checks. |
+| Test data | Unique generated accounts/worlds and a disposable local SQLite database for automation. Use client-approved test accounts and non-sensitive data for the deployment. |
+| Entry criteria | Exact commit and deployment target identified; agreed demo stories and roles; test accounts; backup/rollback owner; browser and database versions; client-approved latency/error targets. |
+| Exit criteria | Each agreed criterion has an observed actual result and evidence; failures and partial results are assigned an owner and next action; client feedback and acceptance decision are recorded. A CI green result alone is insufficient. |
+| Result vocabulary | **Pass** = observed result meets the stated criterion in the stated environment; **Fail** = observed mismatch; **Blocked** = could not execute; **Not run** = no execution; **Partial** = only some conditions/roles asserted. |
+| Evidence | CI run URL and artifacts, test XML/coverage, Playwright report/trace, performance JSON, deployment logs, screenshots or recording timestamps, client feedback in GitHub. Avoid publishing credentials or private client data. |
 
-| Layer | Run/result | Scope and limitation |
-|---|---|---|
-| Backend unit | 125 passed locally on 17 September | Domain/security/service functions; no running browser or deployed database |
-| Backend API/integration | 467 passed in the 16 September repository report | FastAPI and seeded SQLite; this full layer was not rerun for this report |
-| Frontend pure logic | 17 passed locally on 17 September | Five tested logic modules; not the whole frontend |
-| Frontend components with coverage | 248 passed locally on 17 September | 20 TSX test files; child mocks limit cross-component conclusions. CI now saves HTML and JSON coverage artifacts |
-| Frontend build | Passed locally on 17 September | TypeScript and production bundle generation |
-| Browser end-to-end | 5 passed locally in Chromium on 17 September; 1 AI test skipped | Real frontend/backend on disposable SQLite: login/create/logout, accept/decline invitation, Editor request/approval, relationship/graph refresh, forum thread/reply. Ten of the 52 story IDs have at least one browser assertion; this does not mean ten complete stories are covered |
-| AI browser end-to-end | Not run (opt-in) | Needs a configured real AI model/provider |
-| Firefox browser end-to-end | Not verified locally | Firefox could not launch in the Windows sandbox; CI is configured to try Chromium and Firefox |
-| Read-only performance | 50/50 HTTP 200, 0% errors; p95 465.43 ms on local `/api/health` | Five concurrent requests to a local test backend; provisional 1000 ms p95 gate. Not representative of client workload |
+The team executes and records tests; the client and stakeholders validate expected behavior and priorities. Rerun the agreed live cases on the exact deployed commit, record the meeting, and preserve client correspondence and feedback on GitHub as required by the assessment.
 
-The 16 September coverage report records **96% backend statement coverage** (all 592 backend tests) and **99.60% line coverage of five separately tested frontend logic modules**. The frontend TSX component coverage was rerun locally on 17 September: **71.79% statements (1,652/2,301), 62.85% branches (1,293/2,057), 70.60% functions (502/711), and 74.68% lines (1,428/1,912)**. These are different measurement scopes and cannot be added or presented as one product-wide percentage. The frontend report identifies `GraphCanvas.tsx` as untested at component level, and parent/child synchronization as a remaining integration gap. The browser suite does not produce source-code coverage; its coverage is described by asserted user flows above.
+## 3. Acceptance scope and traceability
 
-## Acceptance-criterion evidence from the new browser suite
+The supplied document contains **52 stories and 226 criteria**. Its own status distribution is 174 “Passed”, 29 “Met partial criteria”, 3 “Code in progress”, and 20 “Not started”; 23 of 52 stories have all criteria marked Passed there. These are **not test pass rates**. The [criterion register](acceptance-criteria-register.csv) preserves each criterion's text and source status, and marks whether the current browser suite gives full, partial or no mapped evidence. The mapping is conservative: **12/226 (5.3%)** have a complete browser assertion for their stated condition, **9/226 (4.0%)** have partial browser evidence, and **205/226 (90.7%)** have no criterion-specific browser link. This is *browser criterion traceability*, not overall functional coverage: many unmapped criteria may have backend/component tests, but their exact criterion-to-test links have not been audited.
 
-The table names only the behavior actually asserted. It does not mark an entire story Passed merely because one path succeeds.
+| Epic | Criteria | Source Passed / Partial / In progress / Not started | Browser evidence | Client concern |
+|---|---:|---|---|---|
+| E1 Account | 15 | 14 / 1 / 0 / 0 | Login/logout path | Invalid credentials, protected action after logout, account privacy |
+| E2 Worlds | 20 | 15 / 4 / 0 / 1 | World creation | Access-mode choices, image and deletion behavior |
+| E3 Entities | 35 | 30 / 2 / 0 / 3 | No dedicated browser case | Type/entity CRUD, resources and world isolation |
+| E4 Relationships | 22 | 21 / 1 / 0 / 0 | Create edge and refresh graph data | Arrowheads, reciprocal layout and graph interaction |
+| E5 Search | 13 | 6 / 4 / 0 / 3 | No dedicated browser case | Search accuracy and filters |
+| E6 Access | 40 | 30 / 8 / 2 / 0 | Invitation and Editor approval | Negative roles, rejected/duplicate requests |
+| E7 Versions/proposals | 32 | 25 / 2 / 1 / 4 | Proposal review and merge | Conflict resolution, rejection and restore |
+| E8 AI | 21 | 15 / 2 / 0 / 4 | Provider test skipped | Real provider, draft adoption, image generation |
+| E9 Forum | 17 | 7 / 5 / 0 / 5 | Owner post/reply | Viewer/Guest cases, contributor restriction |
+| E10 Dashboard | 11 | 11 / 0 / 0 / 0 | No dedicated browser case | Notification delivery and navigation |
+| **Total** | **226** | **174 / 29 / 3 / 20** | **12 full, 9 partial, 205 unmapped** | **Client acceptance pending** |
 
-| Google Doc criterion | Browser assertion | Result | Remaining acceptance work |
+The open E8-02 image-generation and E9-04 restricted-forum criteria are marked Not started in the source. New tests cannot turn missing functionality into a pass; agree whether these are in the first deployment scope. Older `docs/user_story/epics/` files use a different numbering/scope and are not the source of the IDs here.
+
+## 4. Functional execution and observed results
+
+All automated runs below used local development/test environments. The backend's 592-test full suite and 96% coverage were recorded in [the technical results](test-results.md) on **16 September**; the 17 September work reran only the 125 backend unit tests. The 265 frontend tests and five Chromium browser cases were run on 17 September. Rerun the complete matrix on the final submission/deployment commit; attach its CI URL and artifacts before presenting these counts as final.
+
+| Test layer | Actual result | What it demonstrates | Limit |
 |---|---|---|---|
-| AC-E1-02-01/03; partial E1-02-04 | Registered user logs in, logs out and remains on the login screen after reload | Pass for asserted steps, Chromium | Invalid credentials and an explicit protected action after logout still need browser evidence |
-| AC-E2-01-01/02 | User creates a named world; API confirms Owner role and stored description | Pass, Chromium | Required-name rejection, access mode and cover-image criteria need separate evidence |
-| AC-E6-06-02/03/04 and AC-E6-07-01/02/03 | Invitee is denied membership before acceptance; UI shows invitation; accept grants `co_owner`; decline grants no access | Pass for asserted steps, Chromium | The test does not exercise Editor invitations or invitations addressed to another user |
-| AC-E6-04-01 and AC-E6-05-01/02 | Viewer requests Editor access in Public Editable world; remains Viewer while pending; Owner approves; backend reports Editor | Pass, Chromium | Duplicate requests, disallowed modes, rejection, and non-owner review need separate browser evidence |
-| AC-E4-01-01/03 (partial evidence); E4-04 rendering flow | Owner creates a labelled directed relationship between two seeded same-world entities in full graph; success state appears; graph API contains new edge | Pass for asserted steps, Chromium | This does not prove arrowhead/label rendering, pan/zoom, reciprocal layout, or all graph interactions |
-| AC-E9-02-01 (owner case) and AC-E9-03-01 | Owner creates a discussion and posts a reply in the real browser | Pass, Chromium | Viewer/Guest role cases and contributor-only visibility are not covered |
-| AC-E8-01-01, E8-03-01/02 and E8-05-01 | Real-provider test checks no canonical change before adoption and the reviewed summary after adoption | Not run | Provider setup and live run required; image generation E8-02 is not covered |
+| Backend unit + API integration | 592/592 passed (125 unit + 467 integration), recorded 16 Sep | Service rules, API permissions, persistence with seeded SQLite | Not the client database or deployed stack; full suite not rerun on this report's latest commit |
+| Frontend pure logic | 17/17 passed, 17 Sep | Five explicitly tested TS modules | Does not measure the whole frontend |
+| Frontend components | 248/248 passed, 17 Sep | 20 TSX test files under jsdom | Child mocks limit cross-component claims |
+| Build | Passed, 17 Sep | TypeScript and production bundle | Does not prove deployability |
+| Playwright Chromium | 6/6 passed, 17 Sep | Frontend/backend joined through an actual browser | Local SQLite only; setup uses API calls, user actions and assertions use the browser |
+| Playwright AI | 0 executed, 1 skipped | No real provider configured | Draft generation/adoption remains unverified end to end |
+| Playwright Firefox | Not verified locally | CI is configured to run it | Inspect actual CI result before claiming browser compatibility |
 
-## Priority gaps to close
+### User-story acceptance examples
 
-1. **Traceability:** The existing 592 backend and 265 frontend tests are grouped by code area, not by the Google Doc's 226 AC IDs. A precise AC-level automated coverage percentage cannot honestly be calculated from the current test names/report. Add AC IDs to focused test cases or a maintained mapping table, then verify each claimed link.
-2. **Browser acceptance:** The new suite covers the common login, invitation, Editor request, graph, and owner forum flows. Next priorities are explicit post-logout protected actions, negative role/mode cases, proposal review and conflict resolution, Guest/Viewer forum access, and graph interactions. These are high-value client-visible workflows currently proved mainly below browser level.
-3. **AI and client environment:** Run the opt-in AI draft/adoption test with a configured model. Record database migration, infrastructure integration, browser versions and actual client-environment results separately. No client-environment pass is claimed here.
-4. **Non-functional criteria:** Obtain client-approved response-time/error targets and representative data size. The existing health-endpoint check measures only local service responsiveness. Add an authenticated read workload and browser compatibility evidence before claiming broader performance or compatibility coverage.
-5. **Open product criteria:** In particular, all four E8-02 image-generation ACs and all four E9-04 restricted-forum ACs are marked Not started; test additions cannot turn unimplemented behavior into a pass. The report should list these as scope gaps for client discussion.
+The rows are limited to the observed steps. A **Pass for steps** does not imply every criterion in the story passed. Exact IDs and source wording are in the CSV.
 
-## For the client deployment session
+| Story / criterion | Steps and test data | Expected result | Actual result | Status / evidence |
+|---|---|---|---|---|
+| E1-02, E2-01 / AC-E2-01-01/02 | Register unique owner by API; sign in using browser; create named world with description; log out and reload | Owner can see a persistent created world; logged-out UI returns to login | World API listed the name, description and owner role; login screen remained after reload | Pass for asserted conditions, Chromium `frontend/e2e/client-milestone.spec.ts` test 1; E1 session-protection criterion remains partial |
+| E6-06/07 / AC-E6-06-02/03/04, AC-E6-07-02/03 | Create private world with two invitees; accept in one browser; decline in another; check API access | Pending invite gives no membership; acceptance grants invited role; decline grants no access | Before acceptance denied; accepted invitee became co-owner and saw world; declined invitee remained denied | Pass for asserted conditions, browser test 2 |
+| E6-04/05 / AC-E6-04-01, AC-E6-05-01/02 | Viewer opens Public Editable world and requests Editor; Owner opens requests and approves | Viewer remains Viewer pending decision, then becomes Editor | API reported Viewer before, Editor after; Owner saw requester and approved | Pass for asserted conditions, browser test 3 |
+| E4-01/04 / AC-E4-01-03; partial AC-E4-04-01 | Seed two same-world entities; create labelled directed relation in full graph UI | New edge is saved and graph refreshes | Success message shown; graph API contained new label | Pass for saved edge, partial for graph rendering details, browser test 4 |
+| E9-02/03 / partial AC-E9-02-01, AC-E9-03-01 | Owner opens world forum, creates discussion and posts reply | Thread and reply visible | Both appeared in browser | Pass for Owner path/reply, partial for all-role posting, browser test 5 |
+| E7-02/03 / partial AC-E7-02-04, AC-E7-03-01/02 | Seed Editor proposal; Owner opens Pull Request, inspects author/changes and approves | Canonical content remains unchanged pending review, then accepted content is saved | Original summary remained before decision; detail showed author and changes; approval updated canonical summary | Pass for observed merge, partial for full criterion details, browser test 6 |
+| E8-01/03/05 | Generate draft, inspect canonical entity, edit and adopt | Canonical data unchanged until adoption; reviewed draft becomes saved version | No actual run | Not run; opt-in browser test 7 needs provider |
 
-Use `docs/client-testing-report-template.md` to record each agreed story's criterion, steps, expected and actual result, Pass/Fail/Blocked status, and screenshot or recording timestamp. Attach the CI run URL and logs for the exact deployment commit. The figures above are a pre-deployment baseline, not a sign-off from the client.
+Backend and component tests cover many more code paths, including permissions, proposal/version logic, AI route handling and error states. They are not assigned individual Google Doc criterion pass labels until the test-to-criterion mapping is audited. This prevents a code-coverage percentage from being misreported as a story-acceptance percentage.
+
+## 5. Coverage and pass rate: different measurements
+
+| Measure | Result and denominator | Correct interpretation |
+|---|---|---|
+| Backend statement coverage | **96%**, 3,285 executable statements, 146 missed, full 592-test run on 16 Sep | Percentage of instrumented Python statements executed, **not 96% tests passed** |
+| Backend pass rate | **592/592 = 100%** in that recorded run | All collected backend test items passed; does not cover every client criterion |
+| Frontend component statement coverage | **71.79%**, 1,652/2,301 instrumented TSX statements on 17 Sep | Vitest scope is `src/**/*.tsx`; branches 62.85%, functions 70.60%, lines 74.68% |
+| Frontend pure-logic coverage | **99.60% lines** of five separately tested modules | Separate Node measurement; cannot combine with 71.79% into a frontend-wide number |
+| Frontend pass rate | **265/265 = 100%** (17 logic + 248 component) | Different denominator from statement coverage |
+| Browser pass rate | **6/6 executed = 100%** Chromium; 1 AI case skipped | Only the selected local flows; skipped case excluded |
+| Browser criterion mapping | **12 full + 9 partial / 226** | Evidence reach across source criteria; not an overall acceptance pass rate |
+
+The TSX `GraphCanvas.tsx` wrapper is 0% in jsdom coverage; the real-browser graph flow covers creation/data refresh but does not yet assert the complete visual rendering criterion. CI saves coverage files and machine-readable test results for future runs. Its provisional regression floors are 90% backend statements and, for TSX only, 65% statements, 55% branches, 65% functions and 70% lines. These engineering gates are separate from client acceptance criteria.
+
+## 6. Non-functional and deployment evidence
+
+| Check | Method and environment | Observed result | Decision |
+|---|---|---|---|
+| Health responsiveness | 50 local GET `/api/health`, concurrency 5, disposable backend/SQLite, 17 Sep | [50 HTTP 200, 0 errors, p95 301.99 ms](evidence/local-performance-health-2026-09-17.json) | Pass against **provisional local** 1,000 ms p95 / 1% error gate only |
+| Authenticated world-list responsiveness | 50 local GET `/api/worlds`, concurrency 5, fresh test account with an empty world list, 17 Sep | [50 HTTP 200, 0 errors, p95 117.58 ms](evidence/local-performance-worlds-2026-09-17.json) | Pass against same provisional gate; empty data is not representative client load |
+| Browser compatibility | Chromium local pass; Firefox configured in CI | Firefox actual result not yet inspected | Not verified |
+| Availability/recovery | Restart/recovery drill not performed | No result | Not run |
+| Client deployment and migration | Target not yet chosen; no customer database/config/integration run | No result | Not run |
+
+The two JSON outputs (`performance-health.json`, `performance-worlds.json`) are generated by the bounded script and uploaded from CI. Local latency is machine- and data-dependent. Before a client-environment performance claim, agree on dataset size, concurrent users, endpoint mix, p95 target, error budget and test window. Security permission checks are functional tests, not a substitute for non-functional performance, availability or compatibility evidence.
+
+## 7. Release and demo checklist
+
+1. Confirm with the client the exact stories/criteria, roles, stakeholder attendance, platform, database, browser support and integrations; define performance targets. Use calendar dates, not teaching-week numbers.
+2. Freeze a commit. Attach the successful CI run URL, backend XML/coverage, frontend JSON/HTML coverage, Playwright JUnit/HTML/trace, and two performance JSON files. CI runs on pull requests and pushes to `codex/**` or `main`; a successful `main` push also produces a **downloadable deployment bundle**, not an automatic deployment.
+3. Rehearse the same user actions and tests on the deployment target. Record frontend/backend versions, redacted configuration, database migration and schema version, startup/health, external integration, browser versions and rollback test. Keep test credentials out of published artifacts.
+4. For each agreed criterion, fill the [deployment execution sheet](client-testing-report-template.md) with steps, expected, actual, Pass/Fail/Blocked and recording timestamp or screenshot. Record client questions, changes and sign-off decision. Upload the meeting recording and retain correspondence/feedback on GitHub.
+
+**Current recommendation:** suitable as a locally tested prototype baseline for a witnessed demo, conditional on the selected stories and environment checks. Do not present it as customer-environment acceptance or as completion of all 226 criteria.
