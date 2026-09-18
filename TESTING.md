@@ -1,0 +1,70 @@
+# Testing
+
+Single entry point for test cases, commands and current tool-generated coverage reports. All test directories use the plural name `tests`. `test` remains the normal command/file convention (`pnpm test`, `test_auth.py`, `App.test.tsx`).
+
+## Test cases
+
+| Suite | Entry | Command / working directory |
+| --- | --- | --- |
+| Backend unit | [backend/tests/unit](backend/tests/unit/) | `backend/`: `pytest tests/unit` |
+| Backend API/database integration | [backend/tests/integration](backend/tests/integration/) | `backend/`: `pytest tests/integration` |
+| Frontend logic | [frontend/tests/unit](frontend/tests/unit/) | `frontend/`: `pnpm test:unit` |
+| Frontend React components | [frontend/tests/components](frontend/tests/components/) | `frontend/`: `pnpm test:components` |
+| Browser E2E | [frontend/tests/e2e](frontend/tests/e2e/) | `frontend/`: `pnpm test:e2e` |
+| API performance | [read_performance.py](backend/tests/performance/read_performance.py) | Repository root: `python backend/tests/performance/read_performance.py --help` |
+
+`pytest` runs both backend layers; `pnpm test` runs frontend logic and components. Shared frontend test initialization is [frontend/tests/setup.ts](frontend/tests/setup.ts). Backend fixtures use disposable SQLite; run one pytest invocation at a time.
+
+## Current coverage — 18 September 2026
+
+These images are screenshots of the native HTML reports. Open the HTML for file details; share its complete folder so styles and links work. No test-to-user-story mapping is used.
+
+### Frontend
+
+[Open frontend HTML](docs/test-coverage/frontend/index.html)
+
+![Frontend TSX coverage](docs/test-coverage/frontend-coverage.png)
+
+Vitest/V8 measures `src/**/*.tsx`, excluding tests. The Node logic tests' coverage data and `.ts` files are outside this table. Label it **Frontend TSX coverage**.
+
+### Backend
+
+[Open backend HTML](docs/test-coverage/backend/index.html)
+
+![Backend Python coverage](docs/test-coverage/backend-coverage.png)
+
+pytest-cov/coverage.py measures executable Python statements under `app/`, using its native statement/missing/excluded columns.
+
+## Regenerate coverage
+
+After installing dependencies, run from `frontend/`:
+
+```bash
+pnpm test:coverage
+```
+
+From `backend/`:
+
+```bash
+pytest --cov=app --cov-report=term-missing --cov-report=html:../docs/test-coverage/backend
+```
+
+These update the HTML reports. Refresh the images by taking screenshots of their summary tables. Replace current outputs; no dated report archive is needed. [CI](.github/workflows/tests.yml) uploads backend XML and frontend HTML/JSON coverage artifacts.
+
+## Browser and performance setup
+
+Install backend dependencies with `pip install -r backend/requirements.txt`. From `frontend/`, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. Playwright starts both services. Use disposable SQLite and test-only configuration:
+
+```bash
+DATABASE_URL=sqlite:///./e2e.db SECRET_KEY=test-only ENVIRONMENT=test FRONTEND_ORIGIN=http://127.0.0.1:5173 VITE_API_BASE_URL=http://127.0.0.1:8000/api pnpm test:e2e
+```
+
+Set `E2E_USE_RUNNING_SERVERS=1` to use existing isolated services. Firefox runs in CI; locally install it and set `E2E_FIREFOX_ENABLED=1`. The AI-provider case is opt-in via `E2E_AI_ENABLED=1` and requires a running provider. Browser traces/screenshots go to `frontend/test-results/`; the CI HTML report goes to `frontend/playwright-report/`.
+
+The performance checker runs against an isolated running backend. From the repository root:
+
+```bash
+python backend/tests/performance/read_performance.py --requests 50 --concurrency 5 --output performance-results.json
+```
+
+Its p95/error-rate limits are provisional local checks. Add `--local-test-account --path /api/worlds` for the local authenticated baseline; it creates a disposable account with no worlds. Performance and E2E outcomes are separate from coverage.

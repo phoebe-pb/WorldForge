@@ -18,3 +18,5 @@ What each file contains:
 - worlds.css: Worlds page and world detail panel styles
 - modal.css: Create New World modal styles
 - responsive.css: all media queries
+
+See the [repository testing guide](../TESTING.md) for frontend test commands and the TSX-only coverage scope.
