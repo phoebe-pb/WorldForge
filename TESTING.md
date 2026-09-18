@@ -35,6 +35,18 @@ Vitest/V8 measures `src/**/*.tsx`, excluding tests. The Node logic tests' covera
 
 pytest-cov/coverage.py measures executable Python statements under `app/`, using its native statement/missing/excluded columns.
 
+## E2E test execution report
+
+[Open Playwright HTML](docs/test-coverage/e2e/index.html)
+
+![Playwright E2E execution report](docs/test-coverage/e2e-execution.png)
+
+Current Chromium run: **6 passed, 1 skipped, 0 failed** in 27.8 seconds, against local services and disposable SQLite. The native All tab lists executed scenarios; click Skipped to inspect the AI scenario and its reason.
+
+This is a native test execution report: scenario names, pass/fail/skip status, durations and test details. It is separate from code coverage. The AI-provider scenario is skipped unless explicitly enabled; its reason is recorded in the report. Failed runs retain screenshots and traces.
+
+From `frontend/`, run `pnpm test:e2e` to regenerate the HTML and `pnpm test:e2e:report` to view it. Refresh this image by taking a screenshot of that report.
+
 ## Regenerate coverage
 
 After installing dependencies, run from `frontend/`:
@@ -59,7 +71,7 @@ Install backend dependencies with `pip install -r backend/requirements.txt`. Fro
 DATABASE_URL=sqlite:///./e2e.db SECRET_KEY=test-only ENVIRONMENT=test FRONTEND_ORIGIN=http://127.0.0.1:5173 VITE_API_BASE_URL=http://127.0.0.1:8000/api pnpm test:e2e
 ```
 
-Set `E2E_USE_RUNNING_SERVERS=1` to use existing isolated services. Firefox runs in CI; locally install it and set `E2E_FIREFOX_ENABLED=1`. The AI-provider case is opt-in via `E2E_AI_ENABLED=1` and requires a running provider. Browser traces/screenshots go to `frontend/test-results/`; the CI HTML report goes to `frontend/playwright-report/`.
+Set `E2E_USE_RUNNING_SERVERS=1` to use existing isolated services. Firefox runs in CI; locally install it and set `E2E_FIREFOX_ENABLED=1`. The AI-provider case is opt-in via `E2E_AI_ENABLED=1` and requires a running provider. Browser traces/screenshots go to `frontend/test-results/`; local HTML goes to `docs/test-coverage/e2e/`, and CI HTML goes to `frontend/playwright-report/`.
 
 The performance checker runs against an isolated running backend. From the repository root:
 
@@ -68,3 +80,5 @@ python backend/tests/performance/read_performance.py --requests 50 --concurrency
 ```
 
 Its p95/error-rate limits are provisional local checks. Add `--local-test-account --path /api/worlds` for the local authenticated baseline; it creates a disposable account with no worlds. Performance and E2E outcomes are separate from coverage.
+
+Set `E2E_FRONTEND_URL` and `E2E_BACKEND_URL` to use different local ports; match `FRONTEND_ORIGIN` and `VITE_API_BASE_URL` to them.

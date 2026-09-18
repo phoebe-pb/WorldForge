@@ -9,6 +9,7 @@
     "test:coverage": "pnpm test:unit && vitest run --coverage --coverage.reportsDirectory=../docs/test-coverage/frontend",
     "test:components:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report ../docs/test-coverage/e2e",
     "test:e2e:install": "playwright install --with-deps chromium firefox",
     "preview": "vite preview --host 0.0.0.0"
   },
