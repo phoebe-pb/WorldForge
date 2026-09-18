@@ -123,9 +123,9 @@ jobs:
           cat ../backend-server.log
           exit 1
       - name: Bounded health latency check
-        run: python e2e/read_performance.py --requests 50 --concurrency 5 --p95-ms 1000 --max-error-rate 0.01 --output performance-health.json
+        run: python backend/tests/performance/read_performance.py --requests 50 --concurrency 5 --p95-ms 1000 --max-error-rate 0.01 --output performance-health.json
       - name: Bounded authenticated world-list latency check
-        run: python e2e/read_performance.py --local-test-account --path /api/worlds --requests 50 --concurrency 5 --p95-ms 1000 --max-error-rate 0.01 --output performance-worlds.json
+        run: python backend/tests/performance/read_performance.py --local-test-account --path /api/worlds --requests 50 --concurrency 5 --p95-ms 1000 --max-error-rate 0.01 --output performance-worlds.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

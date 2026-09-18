@@ -119,4 +119,8 @@ For the backend running in Docker Desktop with Ollama on the host, set `AI_OLLAM
 testuser1@gamil.com     Testuser1
 testuser2@gmail.com     Testuser2
 
-Registration is enabled for creating new demo account. 
+Registration is enabled for creating new demo account.
+
+## Testing
+
+See the [testing guide](TESTING.md) for the native frontend/backend HTML coverage reports, commands and coverage scope.
