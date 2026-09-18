@@ -9,14 +9,22 @@ export default defineConfig({
     maxWorkers: 2,
     minWorkers: 1,
     setupFiles: ["./tests/setup.ts"],
-    include: ["tests/components/**/*.test.tsx"],
+    include: ["tests/components/**/*.test.tsx", "tests/unit/**/*.test.mjs"],
     css: false,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.tsx"],
-      exclude: ["tests/**"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.spec.{ts,tsx}",
+        "src/**/*.d.ts",
+        "src/**/__tests__/**",
+        "src/**/test-setup.{ts,tsx}",
+        "tests/**",
+        "node_modules/**",
+      ],
       reporter: ["text", "html", "json-summary"],
-      // Regression floors for instrumented TSX only; not client acceptance targets.
+      // Regression floors for instrumented frontend source; not client acceptance targets.
       thresholds: { statements: 65, branches: 55, functions: 65, lines: 70 },
     },
   },

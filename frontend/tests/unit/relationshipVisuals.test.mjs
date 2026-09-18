@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { readFileSync } from "node:fs";
-import ts from "typescript";
-
-const source = readFileSync(new URL("../../src/components/knowledge-graph/relationshipVisuals.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
-}).outputText;
-const visuals = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+import { test } from "vitest";
+import * as visuals from "../../src/components/knowledge-graph/relationshipVisuals.ts";
 
 test("reciprocal detection requires reverse endpoints and an equivalent normalized label", () => {
   const edge = { id: "forward", source_entity_id: "a", target_entity_id: "b", label: "  Knows  " };

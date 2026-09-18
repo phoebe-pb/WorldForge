@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
-import { afterEach, test } from "node:test";
-import { readFileSync } from "node:fs";
-import ts from "typescript";
-
-const source = readFileSync(new URL("../../src/api/relationships.ts", import.meta.url), "utf8");
-const compiled = ts.transpileModule(source, {
-  compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 },
-}).outputText;
-const graphApi = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+import { afterEach, test } from "vitest";
+import * as graphApi from "../../src/api/relationships.ts";
 
 const originalDateNow = Date.now;
 afterEach(() => {
