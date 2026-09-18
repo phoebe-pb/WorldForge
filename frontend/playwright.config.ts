@@ -4,7 +4,7 @@ const frontendURL = process.env.E2E_FRONTEND_URL ?? "http://127.0.0.1:5173";
 const backendURL = process.env.E2E_BACKEND_URL ?? "http://127.0.0.1:8000";
 
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: "./tests/e2e",
   timeout: 45_000,
   expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,

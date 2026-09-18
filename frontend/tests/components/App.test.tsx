@@ -2,16 +2,16 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { App } from "./App";
-import * as apiClient from "./api/client";
-import { CurrentUser, Notification as AppNotification, World } from "./types";
+import { App } from "../../src/App";
+import * as apiClient from "../../src/api/client";
+import { CurrentUser, Notification as AppNotification, World } from "../../src/types";
 
-vi.mock("./api/client", async (importOriginal) => {
+vi.mock("../../src/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof apiClient>();
   return { ...actual, requestApi: vi.fn(), requestApiBlob: vi.fn() };
 });
 
-vi.mock("./views/Dashboard", () => ({
+vi.mock("../../src/views/Dashboard", () => ({
   Dashboard: (props: any) => (
     <div data-testid="dashboard">
       <span data-testid="dashboard-loading">{String(props.isWorldLoading)}</span>
@@ -25,7 +25,7 @@ vi.mock("./views/Dashboard", () => ({
   ),
 }));
 
-vi.mock("./views/WorldManagement", () => ({
+vi.mock("../../src/views/WorldManagement", () => ({
   WorldManagement: (props: any) => (
     <div data-testid="world-management">
       {[...props.ownedWorlds, ...props.editableWorlds, ...props.viewOnlyWorlds].map((world: World) => (
@@ -39,7 +39,7 @@ vi.mock("./views/WorldManagement", () => ({
   ),
 }));
 
-vi.mock("./views/Notifications", () => ({
+vi.mock("../../src/views/Notifications", () => ({
   Notifications: (props: any) => (
     <div data-testid="notifications">
       {props.notifications.map((notification: AppNotification) => (
@@ -55,7 +55,7 @@ vi.mock("./views/Notifications", () => ({
   ),
 }));
 
-vi.mock("./views/UserProfile", () => ({
+vi.mock("../../src/views/UserProfile", () => ({
   UserProfile: (props: any) => (
     <div data-testid="user-profile">
       {props.worlds[0] && <button onClick={() => props.onOpenWorld(props.worlds[0])}>Profile-Open {props.worlds[0].name}</button>}
@@ -63,7 +63,7 @@ vi.mock("./views/UserProfile", () => ({
   ),
 }));
 
-vi.mock("./views/WorldWorkspace", () => ({
+vi.mock("../../src/views/WorldWorkspace", () => ({
   WorldWorkspace: (props: any) => (
     <div data-testid="world-workspace">
       <span>Workspace for {props.world.name}</span>
@@ -95,7 +95,7 @@ vi.mock("./views/WorldWorkspace", () => ({
   ),
 }));
 
-vi.mock("./views/KnowledgeGraph", () => ({
+vi.mock("../../src/views/KnowledgeGraph", () => ({
   KnowledgeGraph: (props: any) => (
     <div data-testid="knowledge-graph">
       <button onClick={props.onBack}>Graph-Back</button>
@@ -103,7 +103,7 @@ vi.mock("./views/KnowledgeGraph", () => ({
   ),
 }));
 
-vi.mock("./components/AccessModal", () => ({
+vi.mock("../../src/components/AccessModal", () => ({
   AccessModal: (props: any) => (
     <div data-testid="access-modal">
       <span>Access for {props.world.name}</span>
@@ -120,7 +120,7 @@ vi.mock("./components/AccessModal", () => ({
   ),
 }));
 
-vi.mock("./components/EntityEditModal", () => ({
+vi.mock("../../src/components/EntityEditModal", () => ({
   EntityEditModal: (props: any) => (
     <div data-testid="entity-edit-modal">
       <span>Editing {props.entity.name}</span>

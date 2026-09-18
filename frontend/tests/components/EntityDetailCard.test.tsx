@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Entity, EntityResource, EntityType, EntityVersion, Relationship } from "../types";
-import { EntityDetailCard } from "./EntityDetailCard";
+import { Entity, EntityResource, EntityType, EntityVersion, Relationship } from "../../src/types";
+import { EntityDetailCard } from "../../src/components/EntityDetailCard";
 
 const entityType: EntityType = {
   id: "type-1",

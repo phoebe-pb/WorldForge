@@ -27,7 +27,7 @@ async function tokenFor(request: APIRequestContext, email: string) {
   return (await response.json()).access_token as string;
 }
 
-test("US-E1-02 / US-E2-01: login and create a world through the real browser", async ({ page, request }) => {
+test("login and create a world through the real browser", async ({ page, request }) => {
   const owner = await register(request, "Owner");
   await login(page, owner.email);
   const worldName = `E2E World ${Date.now()}`;
@@ -52,7 +52,7 @@ test("US-E1-02 / US-E2-01: login and create a world through the real browser", a
   await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
 });
 
-test("US-E6-06 / US-E6-07: invitation grants access only after acceptance; decline grants none", async ({ browser, request }) => {
+test("invitation grants access only after acceptance; decline grants none", async ({ browser, request }) => {
   const owner = await register(request, "Owner");
   const collaborator = await register(request, "Collaborator");
   const declinedUser = await register(request, "Declined");
@@ -117,7 +117,7 @@ test("US-E6-06 / US-E6-07: invitation grants access only after acceptance; decli
   }
 });
 
-test("US-E6-04 / US-E6-05: viewer requests Editor access and owner approves", async ({ browser, request }) => {
+test("viewer requests Editor access and owner approves", async ({ browser, request }) => {
   const owner = await register(request, "AccessOwner");
   const viewer = await register(request, "AccessViewer");
   const ownerToken = await tokenFor(request, owner.email);
@@ -165,7 +165,7 @@ test("US-E6-04 / US-E6-05: viewer requests Editor access and owner approves", as
   }
 });
 
-test("US-E4-01 / US-E4-04: a relationship created in the browser refreshes the real graph", async ({ page, request }) => {
+test("a relationship created in the browser refreshes the real graph", async ({ page, request }) => {
   const owner = await register(request, "GraphOwner");
   const token = await tokenFor(request, owner.email);
   const headers = { Authorization: `Bearer ${token}` };
@@ -211,7 +211,7 @@ test("US-E4-01 / US-E4-04: a relationship created in the browser refreshes the r
   expect(graphData.edges.some((edge) => edge.label === label)).toBeTruthy();
 });
 
-test("US-E9-02 / US-E9-03: an owner creates a discussion and posts a reply", async ({ page, request }) => {
+test("an owner creates a discussion and posts a reply", async ({ page, request }) => {
   const owner = await register(request, "ForumOwner");
   const token = await tokenFor(request, owner.email);
   const worldName = `Forum World ${Date.now()}`;
@@ -239,7 +239,7 @@ test("US-E9-02 / US-E9-03: an owner creates a discussion and posts a reply", asy
   await expect(page.locator(".forum-posts")).toContainText("Start with the northern city.");
 });
 
-test("US-E7-02 / US-E7-03: an owner reviews and merges another user's pending proposal", async ({ page, request }) => {
+test("an owner reviews and merges another user's pending proposal", async ({ page, request }) => {
   const owner = await register(request, "ProposalOwner");
   const editor = await register(request, "ProposalEditor");
   const ownerToken = await tokenFor(request, owner.email);
@@ -300,7 +300,7 @@ test("US-E7-02 / US-E7-03: an owner reviews and merges another user's pending pr
   }).toBe(revisedSummary);
 });
 
-test("US-E8-01 / US-E8-03 / US-E8-05: a generated draft is reviewed before adoption", async ({ page, request }) => {
+test("a generated draft is reviewed before adoption", async ({ page, request }) => {
   test.skip(!process.env.E2E_AI_ENABLED, "Requires an explicitly configured real AI provider and model");
   test.setTimeout(240_000);
   const owner = await register(request, "AIOwner");

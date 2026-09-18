@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { ComingSoon } from "./ComingSoon";
+import { ComingSoon } from "../../src/components/ComingSoon";
 
 describe("ComingSoon", () => {
   it("renders the title, body text, and icon inside the shared top bar", () => {

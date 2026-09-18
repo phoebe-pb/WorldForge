@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 
 // Compile the actual AI transport, stubbing only the shared CRUD module boundary.
-const source = readFileSync(new URL("./api.ts", import.meta.url), "utf8").replace(
+const source = readFileSync(new URL("../../src/ai-assistant/api.ts", import.meta.url), "utf8").replace(
   'import { API_BASE, formatApiError } from "../api/client";',
   'const API_BASE = "/api"; const formatApiError = (detail: unknown, fallback: string) => typeof detail === "string" ? detail : fallback;',
 );

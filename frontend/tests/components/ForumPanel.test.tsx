@@ -2,8 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiClient, ForumPost, ForumThread, ForumThreadSummary } from "../types";
-import { ForumPanel } from "./ForumPanel";
+import { ApiClient, ForumPost, ForumThread, ForumThreadSummary } from "../../src/types";
+import { ForumPanel } from "../../src/components/ForumPanel";
 
 const summary: ForumThreadSummary = {
   id: "t1",

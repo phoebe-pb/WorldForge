@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Entity, EntityType } from "../types";
-import { EntityEditModal } from "./EntityEditModal";
+import { Entity, EntityType } from "../../src/types";
+import { EntityEditModal } from "../../src/components/EntityEditModal";
 
 const predefinedType: EntityType = {
   id: "type-1",

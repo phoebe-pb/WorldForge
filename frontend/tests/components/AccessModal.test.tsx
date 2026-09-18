@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { World, WorldMember, UserSearchResult } from "../types";
-import { AccessModal } from "./AccessModal";
+import { World, WorldMember, UserSearchResult } from "../../src/types";
+import { AccessModal } from "../../src/components/AccessModal";
 
 const world: World = {
   id: "w1",

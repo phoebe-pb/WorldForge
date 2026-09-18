@@ -2,16 +2,16 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiClient, GraphEdge, GraphNode, WorldGraph } from "../../types";
-import { KnowledgeGraphPanel } from "./KnowledgeGraphPanel";
-import * as relationshipsApi from "../../api/relationships";
+import { ApiClient, GraphEdge, GraphNode, WorldGraph } from "../../src/types";
+import { KnowledgeGraphPanel } from "../../src/components/knowledge-graph/KnowledgeGraphPanel";
+import * as relationshipsApi from "../../src/api/relationships";
 
-vi.mock("../../api/relationships", async (importOriginal) => {
+vi.mock("../../src/api/relationships", async (importOriginal) => {
   const actual = await importOriginal<typeof relationshipsApi>();
   return { ...actual, getWorldGraph: vi.fn(), createRelationship: vi.fn(), invalidateWorldGraphCache: vi.fn() };
 });
 
-vi.mock("./GraphCanvas", async () => {
+vi.mock("../../src/components/knowledge-graph/GraphCanvas", async () => {
   const React = await import("react");
   return {
     GraphCanvas: React.forwardRef((props: any, ref: any) => {

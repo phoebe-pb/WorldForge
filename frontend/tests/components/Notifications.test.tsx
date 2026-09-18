@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { Notification } from "../types";
-import { Notifications } from "./Notifications";
+import { Notification } from "../../src/types";
+import { Notifications } from "../../src/views/Notifications";
 
 const now = new Date().toISOString();
 

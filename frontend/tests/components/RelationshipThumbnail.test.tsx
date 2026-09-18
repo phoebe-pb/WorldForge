@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { RelationshipThumbnail } from "./RelationshipThumbnail";
+import { RelationshipThumbnail } from "../../src/components/knowledge-graph/RelationshipThumbnail";
 
 describe("RelationshipThumbnail", () => {
   it("builds an accessible label from source, label, and target", () => {

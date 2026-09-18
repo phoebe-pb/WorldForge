@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { CurrentUser } from "../types";
-import { AppTopBar, CurrentUserContext } from "./AppTopBar";
+import { CurrentUser } from "../../src/types";
+import { AppTopBar, CurrentUserContext } from "../../src/components/AppTopBar";
 
 function renderWithUser(user: CurrentUser | null, onSetActiveView = vi.fn()) {
   render(

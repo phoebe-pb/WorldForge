@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { World } from "../types";
-import { WorldManagement } from "./WorldManagement";
+import { World } from "../../src/types";
+import { WorldManagement } from "../../src/views/WorldManagement";
 
 function world(overrides: Partial<World>): World {
   return {

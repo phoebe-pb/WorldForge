@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { KnowledgeGraph } from "./KnowledgeGraph";
+import { KnowledgeGraph } from "../../src/views/KnowledgeGraph";
 
-vi.mock("../components/knowledge-graph", () => ({
+vi.mock("../../src/components/knowledge-graph", () => ({
   KnowledgeGraphPanel: (props: { worldId: string; canCreateRelationships: boolean; variant: string }) => (
     <div data-testid="graph-panel">
       Graph for {props.worldId} ({props.variant}) {props.canCreateRelationships ? "editable" : "read-only"}

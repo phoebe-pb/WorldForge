@@ -2,12 +2,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Entity, EntityType, World } from "../types";
-import { AssistantPanel } from "./AssistantPanel";
-import * as api from "./api";
-import type { Draft, GenerationEvent } from "./api";
+import { Entity, EntityType, World } from "../../src/types";
+import { AssistantPanel } from "../../src/ai-assistant/AssistantPanel";
+import * as api from "../../src/ai-assistant/api";
+import type { Draft, GenerationEvent } from "../../src/ai-assistant/api";
 
-vi.mock("./api", async (importOriginal) => {
+vi.mock("../../src/ai-assistant/api", async (importOriginal) => {
   const actual = await importOriginal<typeof api>();
   return { ...actual, assistantRequest: vi.fn(), streamDraft: vi.fn() };
 });

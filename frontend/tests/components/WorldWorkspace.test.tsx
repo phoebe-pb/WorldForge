@@ -11,13 +11,13 @@ import {
   Relationship,
   World,
   WorldVersion,
-} from "../types";
-import { WorldWorkspace } from "./WorldWorkspace";
-import * as proposalsApi from "../api/proposals";
-import * as relationshipsApi from "../api/relationships";
-import * as worldVersionsApi from "../api/worldVersions";
+} from "../../src/types";
+import { WorldWorkspace } from "../../src/views/WorldWorkspace";
+import * as proposalsApi from "../../src/api/proposals";
+import * as relationshipsApi from "../../src/api/relationships";
+import * as worldVersionsApi from "../../src/api/worldVersions";
 
-vi.mock("../api/proposals", async (importOriginal) => {
+vi.mock("../../src/api/proposals", async (importOriginal) => {
   const actual = await importOriginal<typeof proposalsApi>();
   return {
     ...actual,
@@ -30,7 +30,7 @@ vi.mock("../api/proposals", async (importOriginal) => {
   };
 });
 
-vi.mock("../api/relationships", async (importOriginal) => {
+vi.mock("../../src/api/relationships", async (importOriginal) => {
   const actual = await importOriginal<typeof relationshipsApi>();
   return {
     ...actual,
@@ -44,22 +44,22 @@ vi.mock("../api/relationships", async (importOriginal) => {
   };
 });
 
-vi.mock("../api/worldVersions", async (importOriginal) => {
+vi.mock("../../src/api/worldVersions", async (importOriginal) => {
   const actual = await importOriginal<typeof worldVersionsApi>();
   return { ...actual, listWorldVersions: vi.fn(), rollbackWorldVersion: vi.fn() };
 });
 
-vi.mock("../ai-assistant/AssistantPanel", () => ({
+vi.mock("../../src/ai-assistant/AssistantPanel", () => ({
   AssistantPanel: (props: { world: World }) => <div data-testid="assistant-panel">Assistant for {props.world.name}</div>,
 }));
 
-vi.mock("../components/ForumPanel", () => ({
+vi.mock("../../src/components/ForumPanel", () => ({
   ForumPanel: (props: { worldId: string; canCreateThreads: boolean }) => (
     <div data-testid="forum-panel">Forum {props.worldId} {props.canCreateThreads ? "writable" : "read-only"}</div>
   ),
 }));
 
-vi.mock("../components/knowledge-graph", () => ({
+vi.mock("../../src/components/knowledge-graph", () => ({
   KnowledgeGraphPanel: () => <div data-testid="graph-panel" />,
 }));
 

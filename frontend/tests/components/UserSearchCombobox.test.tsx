@@ -2,8 +2,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { UserSearchResult } from "../types";
-import { UserSearchCombobox } from "./UserSearchCombobox";
+import { UserSearchResult } from "../../src/types";
+import { UserSearchCombobox } from "../../src/components/UserSearchCombobox";
 
 const alice: UserSearchResult = { id: "1", email: "alice@test.com", display_name: "Alice" };
 const bob: UserSearchResult = { id: "2", email: "bob@test.com", display_name: "Bob" };
