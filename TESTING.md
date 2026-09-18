@@ -23,9 +23,10 @@ These images are screenshots of the native HTML reports. Open the HTML for file 
 
 [Open frontend HTML](docs/test-coverage/frontend/index.html)
 
-![Frontend TSX coverage](docs/test-coverage/frontend-coverage.png)
+![Frontend coverage report](docs/test-coverage/frontend-report.png)
 
-Vitest/V8 measures `src/**/*.tsx`, excluding tests. The Node logic tests' coverage data and `.ts` files are outside this table. Label it **Frontend TSX coverage**.
+Vitest/V8 measures executable frontend source in `src/**/*.{ts,tsx}`, excluding tests. The report includes the 5 frontend logic unit test files and the 20 React component test files. It does not include Playwright E2E coverage. Label it **Frontend all-files coverage**.
+
 
 ### Backend
 

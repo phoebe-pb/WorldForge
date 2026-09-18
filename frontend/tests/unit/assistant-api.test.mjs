@@ -1,15 +1,10 @@
-import { afterEach, test } from "node:test";
+import { afterEach, test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import ts from "typescript";
-
-// Compile the actual AI transport, stubbing only the shared CRUD module boundary.
-const source = readFileSync(new URL("../../src/ai-assistant/api.ts", import.meta.url), "utf8").replace(
-  'import { API_BASE, formatApiError } from "../api/client";',
-  'const API_BASE = "/api"; const formatApiError = (detail: unknown, fallback: string) => typeof detail === "string" ? detail : fallback;',
-);
-const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022 } }).outputText;
-const { streamDraft } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
+vi.mock("../../src/api/client.ts", () => ({
+  API_BASE: "/api",
+  formatApiError: (detail, fallback) => typeof detail === "string" ? detail : fallback,
+}));
+const { streamDraft } = await import("../../src/ai-assistant/api.ts");
 const originalFetch = globalThis.fetch;
 const originalWindow = globalThis.window;
 globalThis.window = { setTimeout, clearTimeout };
