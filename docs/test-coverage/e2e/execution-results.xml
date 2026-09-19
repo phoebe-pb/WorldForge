@@ -1,0 +1,24 @@
+<testsuites id="" name="" tests="7" failures="0" skipped="1" errors="0" time="27.764313">
+<testsuite name="client-milestone.spec.ts" timestamp="2026-09-18T02:33:52.446Z" hostname="chromium" tests="7" failures="0" skipped="1" time="19.943" errors="0">
+<testcase name="login and create a world through the real browser" classname="client-milestone.spec.ts" time="2.85">
+</testcase>
+<testcase name="invitation grants access only after acceptance; decline grants none" classname="client-milestone.spec.ts" time="5.245">
+</testcase>
+<testcase name="viewer requests Editor access and owner approves" classname="client-milestone.spec.ts" time="4.336">
+</testcase>
+<testcase name="a relationship created in the browser refreshes the real graph" classname="client-milestone.spec.ts" time="2.455">
+</testcase>
+<testcase name="an owner creates a discussion and posts a reply" classname="client-milestone.spec.ts" time="2.175">
+</testcase>
+<testcase name="an owner reviews and merges another user&apos;s pending proposal" classname="client-milestone.spec.ts" time="2.799">
+</testcase>
+<testcase name="a generated draft is reviewed before adoption" classname="client-milestone.spec.ts">
+<properties>
+<property name="skip" value="Requires an explicitly configured real AI provider and model">
+</property>
+</properties>
+<skipped>
+</skipped>
+</testcase>
+</testsuite>
+</testsuites>

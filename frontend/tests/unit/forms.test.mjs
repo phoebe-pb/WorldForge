@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import * as forms from "../../src/utils/forms.ts";
+
+test("password validation accepts the boundary and reports the first meaningful rule violation", () => {
+  assert.equal(forms.getPasswordError("Good1234"), "");
+  assert.equal(forms.getPasswordError("Aa12345"), "Password must be at least 8 characters long.");
+  assert.equal(forms.getPasswordError("PASSWORD1"), "Password must include a lowercase letter.");
+  assert.equal(forms.getPasswordError("password1"), "Password must include an uppercase letter.");
+  assert.equal(forms.getPasswordError("Password"), "Password must include a number.");
+});
+
+test("email-list parsing supports commas semicolons whitespace and removes empty entries", () => {
+  assert.deepEqual(
+    forms.parseEmailList("alice@example.com, bob@example.com;\ncarol@example.com   "),
+    ["alice@example.com", "bob@example.com", "carol@example.com"],
+  );
+  assert.deepEqual(forms.parseEmailList(" , ; \n "), []);
+});

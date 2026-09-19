@@ -1,0 +1,756 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { App } from "../../src/App";
+import * as apiClient from "../../src/api/client";
+import { CurrentUser, Notification as AppNotification, World } from "../../src/types";
+
+vi.mock("../../src/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof apiClient>();
+  return { ...actual, requestApi: vi.fn(), requestApiBlob: vi.fn() };
+});
+
+vi.mock("../../src/views/Dashboard", () => ({
+  Dashboard: (props: any) => (
+    <div data-testid="dashboard">
+      <span data-testid="dashboard-loading">{String(props.isWorldLoading)}</span>
+      <button onClick={() => props.onSetActiveView("profile")}>Open Profile</button>
+      {props.worlds.map((world: World) => (
+        <button key={world.id} onClick={() => props.onSelectWorld(world)}>
+          Open {world.name}
+        </button>
+      ))}
+    </div>
+  ),
+}));
+
+vi.mock("../../src/views/WorldManagement", () => ({
+  WorldManagement: (props: any) => (
+    <div data-testid="world-management">
+      {[...props.ownedWorlds, ...props.editableWorlds, ...props.viewOnlyWorlds].map((world: World) => (
+        <div key={world.id}>
+          <button onClick={() => props.onOpenWorld(world)}>Manage-Open {world.name}</button>
+          <button onClick={() => props.onDeleteWorld(world)}>Manage-Delete {world.name}</button>
+          <button onClick={() => props.onOpenAccessSettings(world)}>Manage-Access {world.name}</button>
+        </div>
+      ))}
+    </div>
+  ),
+}));
+
+vi.mock("../../src/views/Notifications", () => ({
+  Notifications: (props: any) => (
+    <div data-testid="notifications">
+      {props.notifications.map((notification: AppNotification) => (
+        <div key={notification.id}>
+          <span>{notification.title}</span>
+          <button onClick={() => props.onMarkRead(notification)}>Mark-{notification.id}</button>
+          <button onClick={() => props.onOpenPullRequests(notification)}>OpenPR-{notification.id}</button>
+          <button onClick={() => props.onRespondInvitation(notification, "accepted")}>Accept-{notification.id}</button>
+          <button onClick={() => props.onReviewEditorRequest(notification, "approved")}>Approve-{notification.id}</button>
+        </div>
+      ))}
+    </div>
+  ),
+}));
+
+vi.mock("../../src/views/UserProfile", () => ({
+  UserProfile: (props: any) => (
+    <div data-testid="user-profile">
+      {props.worlds[0] && <button onClick={() => props.onOpenWorld(props.worlds[0])}>Profile-Open {props.worlds[0].name}</button>}
+    </div>
+  ),
+}));
+
+vi.mock("../../src/views/WorldWorkspace", () => ({
+  WorldWorkspace: (props: any) => (
+    <div data-testid="world-workspace">
+      <span>Workspace for {props.world.name}</span>
+      <span data-testid="workspace-submitting">{String(props.isSubmitting)}</span>
+      <span data-testid="workspace-types">{props.entityTypes.map((type: any) => type.name).join(",")}</span>
+      <span data-testid="workspace-entities">{props.entities.map((entity: any) => entity.name).join(",")}</span>
+      <span data-testid="workspace-loading">{String(props.isLoading)}</span>
+      <form aria-label="Create entity" onSubmit={(event) => props.onCreateEntity(event,
+        (event.currentTarget.elements.namedItem("image") as HTMLInputElement).files?.[0])}>
+        <input aria-label="Entity name" name="name" defaultValue="New artifact" />
+        <input name="entity_type_id" value={props.entityTypes[0]?.id ?? ""} readOnly />
+        <input aria-label="Entity image" name="image" type="file" />
+        <button type="submit">Workspace-CreateEntity</button>
+      </form>
+      {props.entities[0] && <form aria-label="Update entity" onSubmit={(event) => props.onUpdateEntity(event, props.entities[0],
+        (event.currentTarget.elements.namedItem("image") as HTMLInputElement).files?.[0])}>
+        <input name="name" defaultValue="Updated artifact" />
+        <input name="entity_type_id" value={props.entityTypes[0]?.id ?? ""} readOnly />
+        <input aria-label="Updated image" name="image" type="file" />
+        <button type="submit">Workspace-UpdateEntity</button>
+      </form>}
+      <button onClick={props.onBackToWorlds}>Workspace-Back</button>
+      <button onClick={() => props.onDeleteWorld(props.world)}>Workspace-Delete</button>
+      <button onClick={() => props.onOpenAccessSettings(props.world)}>Workspace-Access</button>
+      <button onClick={() => props.onCreateEntityType({ name: "Artifact", color: "#336699", display_size: 24 })}>
+        Workspace-CreateType
+      </button>
+    </div>
+  ),
+}));
+
+vi.mock("../../src/views/KnowledgeGraph", () => ({
+  KnowledgeGraph: (props: any) => (
+    <div data-testid="knowledge-graph">
+      <button onClick={props.onBack}>Graph-Back</button>
+    </div>
+  ),
+}));
+
+vi.mock("../../src/components/AccessModal", () => ({
+  AccessModal: (props: any) => (
+    <div data-testid="access-modal">
+      <span>Access for {props.world.name}</span>
+      <input aria-label="Invite search" value={props.inviteSearchQuery} onChange={(event) => props.onSetInviteSearchQuery(event.target.value)} />
+      <select aria-label="Access visibility" value={props.visibility} onChange={(event) => props.onSetVisibility(event.target.value)}>
+        <option value="private">Private</option>
+        <option value="private_group">Private group</option>
+        <option value="public_collaborate">Public collaborate</option>
+      </select>
+      <span data-testid="invite-candidates">{props.inviteCandidates.map((candidate: any) => candidate.email).join(",")}</span>
+      <button onClick={props.onClose}>Access-Close</button>
+      <button onClick={(event: any) => props.onSubmit(event)}>Access-Save</button>
+    </div>
+  ),
+}));
+
+vi.mock("../../src/components/EntityEditModal", () => ({
+  EntityEditModal: (props: any) => (
+    <div data-testid="entity-edit-modal">
+      <span>Editing {props.entity.name}</span>
+      <button onClick={props.onClose}>Entity-Close</button>
+    </div>
+  ),
+}));
+
+function makeUser(): CurrentUser {
+  return { id: "u1", email: "alice@test.com", display_name: "Alice" };
+}
+
+function makeWorld(overrides: Partial<World> = {}): World {
+  return {
+    id: "w1",
+    name: "Elyria",
+    description: "A misty realm.",
+    visibility: "private",
+    role: "owner",
+    updated_at: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+type Handler = unknown | Error | ((options: RequestInit) => unknown);
+
+function setupApi(handlers: Record<string, Handler>) {
+  vi.mocked(apiClient.requestApi).mockImplementation(async (path: string, _token: string, options: RequestInit = {}) => {
+    const method = options.method ?? "GET";
+    const key = `${method} ${path}`;
+    if (!(key in handlers)) {
+      throw new Error(`Unhandled request in test: ${key}`);
+    }
+    const value = handlers[key];
+    if (value instanceof Error) throw value;
+    if (typeof value === "function") return (value as (options: RequestInit) => unknown)(options);
+    return value;
+  });
+}
+
+function defaultHandlers(overrides: Record<string, Handler> = {}): Record<string, Handler> {
+  const world = makeWorld();
+  return {
+    "GET /auth/me": makeUser(),
+    "GET /worlds": { worlds: [world], total_world_count: 1, owned_world_count: 1, collaborator_count: 0 },
+    "GET /notifications": [] as AppNotification[],
+    "GET /worlds/w1/workspace": { entity_types: [], entities: [] },
+    ...overrides,
+  };
+}
+
+async function renderLoggedIn(overrides: Record<string, Handler> = {}) {
+  localStorage.setItem("access_token", "tok-1");
+  setupApi(defaultHandlers(overrides));
+  render(<App />);
+  await screen.findByTestId("dashboard");
+  await waitFor(() => expect(screen.getByTestId("dashboard-loading")).toHaveTextContent("false"));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(apiClient.requestApi).mockReset();
+  vi.mocked(apiClient.requestApiBlob).mockReset();
+});
+
+describe("App entity mutation outcomes", () => {
+  const type = { id: "t1", name: "Artifact", type_kind: "custom" };
+  const entity = { id: "e1", world_id: "w1", entity_type_id: "t1", name: "Old artifact", attributes: {} };
+
+  async function openWorkspace(overrides: Record<string, Handler> = {}) {
+    await renderLoggedIn({
+      "GET /worlds/w1/workspace": { entity_types: [type], entities: [entity] },
+      ...overrides,
+    });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+  }
+
+  it("keeps form input and existing entities when creation fails, then allows retry", async () => {
+    let attempts = 0;
+    await openWorkspace({ "POST /entities": () => {
+      if (++attempts === 1) throw new Error("Creation unavailable");
+      return { ...entity, id: "e2", name: "New artifact" };
+    } });
+    fireEvent.submit(screen.getByRole("form", { name: "Create entity" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Creation unavailable");
+    expect(screen.getByLabelText("Entity name")).toHaveValue("New artifact");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+    fireEvent.submit(screen.getByRole("form", { name: "Create entity" }));
+    await waitFor(() => expect(screen.getByTestId("workspace-entities")).toHaveTextContent("New artifact,Old artifact"));
+  });
+
+  it.each(["create", "update"] as const)("retains the successful %s when the subsequent image upload fails", async (operation) => {
+    await openWorkspace({
+      "POST /entities": { ...entity, id: "e2", name: "New artifact" },
+      "PATCH /entities/e1": { ...entity, name: "Updated artifact" },
+      "POST /entities/e2/resources": new Error("Image storage unavailable"),
+      "POST /entities/e1/resources": new Error("Image storage unavailable"),
+    });
+    fireEvent.change(screen.getByLabelText(operation === "create" ? "Entity image" : "Updated image"), {
+      target: { files: [new File(["image bytes"], "portrait.png", { type: "image/png" })] },
+    });
+    fireEvent.submit(screen.getByRole("form", { name: operation === "create" ? "Create entity" : "Update entity" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("but Image storage unavailable");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(operation === "create" ? "New artifact" : "Updated artifact");
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+  });
+
+  it("uploads an entity image and reports a successful creation", async () => {
+    await openWorkspace({ "POST /entities": { ...entity, id: "e2", name: "New artifact" }, "POST /entities/e2/resources": {} });
+    fireEvent.change(screen.getByLabelText("Entity image"), {
+      target: { files: [new File(["bytes"], "portrait.png", { type: "image/png" })] },
+    });
+    fireEvent.submit(screen.getByRole("form", { name: "Create entity" }));
+    expect(await screen.findByRole("status")).toHaveTextContent('Added entity "New artifact".');
+    const upload = vi.mocked(apiClient.requestApi).mock.calls.find(([path]) => path === "/entities/e2/resources")?.[2]?.body as FormData;
+    expect(upload.get("title")).toBe("portrait.png");
+    expect(upload.get("is_profile_image")).toBe("true");
+  });
+
+  it("keeps the original entity after update fails", async () => {
+    await openWorkspace({ "PATCH /entities/e1": new Error("Update rejected") });
+    fireEvent.submit(screen.getByRole("form", { name: "Update entity" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Update rejected");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+  });
+
+  it.each(["create", "update"] as const)("submits an editor's %s for review without modifying local entities", async (operation) => {
+    await openWorkspace({
+      "GET /worlds": { worlds: [makeWorld({ role: "editor" })], total_world_count: 1, owned_world_count: 0, collaborator_count: 1 },
+      "POST /proposals/entities": {},
+    });
+    fireEvent.submit(screen.getByRole("form", { name: operation === "create" ? "Create entity" : "Update entity" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("for owner review.");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
+    const calls = vi.mocked(apiClient.requestApi).mock.calls;
+    const proposal = calls.find(([path]) => path === "/proposals/entities");
+    expect(JSON.parse(proposal?.[2]?.body as string)).toMatchObject({ action_type: operation, world_id: "w1", attributes: {} });
+    expect(calls.some(([path, , options]) => path.startsWith("/entities") && ["POST", "PATCH"].includes(options?.method ?? ""))).toBe(false);
+  });
+
+  it("blocks a viewer's update even when the callback is invoked", async () => {
+    await openWorkspace({ "GET /worlds": { worlds: [makeWorld({ role: "viewer" })], total_world_count: 1, owned_world_count: 0, collaborator_count: 0 } });
+    fireEvent.submit(screen.getByRole("form", { name: "Update entity" }));
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path, , options]) => path === "/entities/e1" && options?.method === "PATCH")).toBe(false);
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
+  });
+});
+
+describe("App invitation search isolation", () => {
+  async function openAccess(overrides: Record<string, Handler> = {}, visibility = "private_group") {
+    await renderLoggedIn({ "GET /worlds/w1/access": { visibility, members: [], pending_invitations: [] }, ...overrides });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await screen.findByTestId("access-modal");
+  }
+
+  it("filters search results by normalized email or display name and clears them for blank input", async () => {
+    await openAccess({ "GET /auth/users/search?q=Alice": [
+      { email: "alice@example.com", display_name: "A" },
+      { email: "other@example.com", display_name: "ALICE" },
+      { email: "bob@example.com", display_name: "Bob" },
+    ] });
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "Alice" } });
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("alice@example.com,other@example.com"));
+    expect(screen.getByTestId("invite-candidates")).not.toHaveTextContent("bob@example.com");
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "   " } });
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement());
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path]) => path.includes("q=%20"))).toBe(false);
+  });
+
+  it.each(["resolve", "reject"] as const)("ignores an older search that later %ss after a newer search succeeds", async (outcome) => {
+    let resolveOld!: (value: unknown) => void;
+    let rejectOld!: (reason: Error) => void;
+    await openAccess({
+      "GET /auth/users/search?q=old": () => new Promise((resolve, reject) => { resolveOld = resolve; rejectOld = reject; }),
+      "GET /auth/users/search?q=new": [{ email: "new@example.com", display_name: "New" }],
+    });
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "old" } });
+    await waitFor(() => expect(resolveOld).toBeDefined());
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "new" } });
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("new@example.com"));
+    await act(async () => {
+      if (outcome === "resolve") resolveOld([{ email: "old@example.com", display_name: "Old" }]);
+      else rejectOld(new Error("Obsolete search failed"));
+    });
+    expect(screen.getByTestId("invite-candidates")).toHaveTextContent(/^new@example.com$/);
+    expect(screen.queryByText("Obsolete search failed")).not.toBeInTheDocument();
+  });
+
+  it("reports a current search failure and recovers on a new query", async () => {
+    await openAccess({ "GET /auth/users/search?q=bad": new Error("Search unavailable"),
+      "GET /auth/users/search?q=good": [{ email: "good@example.com", display_name: "Good" }] });
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "bad" } });
+    expect(await screen.findByRole("status")).toHaveTextContent("Search unavailable");
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "good" } });
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("good@example.com"));
+  });
+
+  it("does not search users for private visibility and searches when collaboration is enabled", async () => {
+    await openAccess({ "GET /auth/users/search?q=alice": [{ email: "alice@example.com", display_name: "Alice" }] }, "private");
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "alice" } });
+      await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+      expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement();
+      expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path]) => path.startsWith("/auth/users/search"))).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+    await userEvent.selectOptions(screen.getByLabelText("Access visibility"), "public_collaborate");
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("alice@example.com"));
+    expect(vi.mocked(apiClient.requestApi).mock.calls.filter(([path]) => path.startsWith("/auth/users/search"))).toHaveLength(1);
+  });
+});
+
+describe("App world deletion failure and permissions", () => {
+  it.each(["editor", "viewer"] as const)("denies world deletion to a %s without opening confirmation or sending a request", async (role) => {
+    await renderLoggedIn({ "GET /worlds": { worlds: [makeWorld({ role })], total_world_count: 1, owned_world_count: 0, collaborator_count: 0 } });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Delete Elyria"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Only owners can delete a world.");
+    expect(screen.queryByRole("heading", { name: /Delete "Elyria"/ })).not.toBeInTheDocument();
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path, , options]) => path === "/worlds/w1" && options?.method === "DELETE")).toBe(false);
+  });
+
+  it("retains a world after deletion fails and allows a confirmed retry", async () => {
+    let attempts = 0;
+    await renderLoggedIn({ "DELETE /worlds/w1": () => {
+      if (++attempts === 1) throw new Error("Deletion unavailable");
+      return null;
+    } });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Delete Elyria"));
+    await userEvent.click(screen.getByRole("button", { name: "Delete world" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Deletion unavailable");
+    expect(screen.getByText("Manage-Open Elyria")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Manage-Delete Elyria"));
+    await userEvent.click(screen.getByRole("button", { name: "Delete world" }));
+    await waitFor(() => expect(screen.queryByText("Manage-Open Elyria")).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent('Deleted world "Elyria".');
+  });
+});
+
+describe("App world isolation during delayed loads", () => {
+  it.each(["resolve", "reject"] as const)("does not let an older world request that %ss overwrite the current world", async (outcome) => {
+    let resolveOld!: (value: unknown) => void;
+    let rejectOld!: (reason: Error) => void;
+    let firstWorldRequests = 0;
+    await renderLoggedIn({
+      "GET /worlds": { worlds: [makeWorld(), makeWorld({ id: "w2", name: "Second world" })], total_world_count: 2, owned_world_count: 2, collaborator_count: 0 },
+      "GET /worlds/w1/workspace": () => {
+        if (++firstWorldRequests === 1) return { entity_types: [], entities: [] };
+        return new Promise((resolve, reject) => { resolveOld = resolve; rejectOld = reject; });
+      },
+      "GET /worlds/w2/workspace": { entity_types: [], entities: [{ id: "e2", name: "Second-world entity" }] },
+    });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await waitFor(() => expect(resolveOld).toBeDefined());
+    await userEvent.click(screen.getByText("Workspace-Back"));
+    await userEvent.click(screen.getByText("Open Second world"));
+    await waitFor(() => expect(screen.getByTestId("workspace-entities")).toHaveTextContent("Second-world entity"));
+    await act(async () => {
+      if (outcome === "resolve") resolveOld({ entity_types: [], entities: [{ id: "e1", name: "Wrong-world entity" }] });
+      else rejectOld(new Error("Old world failed"));
+    });
+    expect(screen.getByTestId("world-workspace")).toHaveTextContent("Workspace for Second world");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Second-world entity$/);
+    expect(screen.getByTestId("workspace-loading")).toHaveTextContent("false");
+    expect(screen.queryByText("Old world failed")).not.toBeInTheDocument();
+  });
+});
+
+describe("App authentication gate", () => {
+  it("shows the login form when there is no token", () => {
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: /Sign in|Log in|Welcome/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("dashboard")).not.toBeInTheDocument();
+  });
+
+  it("logs in and loads the dashboard", async () => {
+    setupApi({
+      "POST /auth/login": { access_token: "tok-1" },
+      ...defaultHandlers(),
+    });
+    render(<App />);
+
+    await userEvent.type(screen.getByLabelText("Email address"), "alice@test.com");
+    await userEvent.type(screen.getByLabelText("Password"), "Password1!");
+    await userEvent.click(screen.getByRole("button", { name: "Login" }));
+
+    await screen.findByTestId("dashboard");
+    expect(localStorage.getItem("access_token")).toBe("tok-1");
+    expect(screen.getByText("Open Elyria")).toBeInTheDocument();
+  });
+
+  it("shows an error message when login fails", async () => {
+    setupApi({ "POST /auth/login": new Error("Invalid credentials") });
+    render(<App />);
+
+    await userEvent.type(screen.getByLabelText("Email address"), "alice@test.com");
+    await userEvent.type(screen.getByLabelText("Password"), "wrong-password");
+    await userEvent.click(screen.getByRole("button", { name: "Login" }));
+
+    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
+    expect(localStorage.getItem("access_token")).toBeFalsy();
+  });
+});
+
+describe("App view switching", () => {
+  it("shows a loading state on first mount before the dashboard resolves", async () => {
+    localStorage.setItem("access_token", "tok-1");
+    let resolveWorlds!: (value: unknown) => void;
+    setupApi({
+      "GET /auth/me": makeUser(),
+      "GET /notifications": [],
+      "GET /worlds": () => new Promise((resolve) => { resolveWorlds = resolve; }),
+    });
+    render(<App />);
+
+    expect(await screen.findByTestId("dashboard-loading")).toHaveTextContent("true");
+    resolveWorlds({ worlds: [], total_world_count: 0, owned_world_count: 0, collaborator_count: 0 });
+    await waitFor(() => expect(screen.getByTestId("dashboard-loading")).toHaveTextContent("false"));
+  });
+
+  it("navigates between views via the sidebar", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn();
+
+    await user.click(screen.getByRole("button", { name: "World Management" }));
+    expect(screen.getByTestId("world-management")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Notification/ }));
+    expect(screen.getByTestId("notifications")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expect(screen.getByTestId("dashboard")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Open Profile"));
+    expect(screen.getByTestId("user-profile")).toBeInTheDocument();
+  });
+
+  it("opens a world workspace and returns to the originating view", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn();
+
+    await user.click(screen.getByText("Open Elyria"));
+    expect(await screen.findByTestId("world-workspace")).toHaveTextContent("Workspace for Elyria");
+
+    await user.click(screen.getByText("Workspace-Back"));
+    expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
+  });
+
+  it("recovers from a world-load failure with a toast and clears the loading state", async () => {
+    localStorage.setItem("access_token", "tok-1");
+    setupApi({
+      "GET /auth/me": makeUser(),
+      "GET /notifications": [],
+      "GET /worlds": new Error("Could not reach the server"),
+    });
+    render(<App />);
+
+    expect(await screen.findByRole("status", {}, { timeout: 5000 })).toHaveTextContent("Could not reach the server");
+    expect(screen.getByTestId("dashboard-loading")).toHaveTextContent("false");
+  }, 10000);
+});
+
+describe("App world management actions", () => {
+  it("deletes a world after confirming", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn({ "DELETE /worlds/w1": null });
+    await user.click(screen.getByRole("button", { name: "World Management" }));
+
+    await user.click(screen.getByText("Manage-Delete Elyria"));
+    expect(screen.getByRole("heading", { name: /Delete "Elyria"/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete world" }));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent('Deleted world "Elyria".'));
+    await user.click(screen.getByRole("button", { name: "World Management" }));
+    expect(screen.queryByText("Manage-Delete Elyria")).not.toBeInTheDocument();
+  });
+
+  it("cancels a world deletion without calling the API", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn();
+    await user.click(screen.getByRole("button", { name: "World Management" }));
+
+    await user.click(screen.getByText("Manage-Delete Elyria"));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("heading", { name: /Delete "Elyria"/ })).not.toBeInTheDocument();
+    expect(vi.mocked(apiClient.requestApi)).not.toHaveBeenCalledWith("/worlds/w1", "tok-1", expect.objectContaining({ method: "DELETE" }), expect.anything());
+  });
+
+  it("opens and closes access settings", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private",
+        members: [],
+        viewer_emails: [],
+        editor_emails: [],
+        co_owner_emails: [],
+        pending_invitations: [],
+      },
+    });
+    await user.click(screen.getByRole("button", { name: "World Management" }));
+
+    await user.click(screen.getByText("Manage-Access Elyria"));
+    expect(await screen.findByTestId("access-modal")).toHaveTextContent("Access for Elyria");
+
+    await user.click(screen.getByText("Access-Close"));
+    expect(screen.queryByTestId("access-modal")).not.toBeInTheDocument();
+  });
+});
+
+describe("App role-corresponding entity type creation", () => {
+  it("creates a custom entity type from the world workspace", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn({
+      "POST /worlds/w1/entity-types": { id: "type-2", world_id: "w1", name: "Artifact", type_kind: "custom", description: "", field_schema: {}, color: "#336699", display_size: 24 },
+    });
+
+    await user.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+    await user.click(screen.getByText("Workspace-CreateType"));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent('Created entity type "Artifact".'));
+  });
+});
+
+describe("App notifications actions", () => {
+  function invitationNotification(): AppNotification {
+    return {
+      id: "n1",
+      type: "world_invitation",
+      title: "Invitation",
+      body: "Join us",
+      is_read: false,
+      invitation_id: "wi-1",
+      created_at: "2026-01-01T00:00:00Z",
+    };
+  }
+
+  it("marks a notification read and responds to an invitation", async () => {
+    const user = userEvent.setup();
+    await renderLoggedIn({
+      "GET /notifications": [invitationNotification()],
+      "POST /notifications/n1/read": null,
+      "POST /notifications/invitations/wi-1/respond": null,
+    });
+    await user.click(screen.getByRole("button", { name: /Notification/ }));
+
+    await user.click(screen.getByText("Mark-n1"));
+    await user.click(screen.getByText("Accept-n1"));
+
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Invitation accepted."));
+  });
+
+  it("reviews an editor access request and opens a pull request notification in its world", async () => {
+    const user = userEvent.setup();
+    const requestNotification: AppNotification = {
+      id: "n2",
+      type: "editor_access_request",
+      title: "Access request",
+      body: "",
+      is_read: false,
+      editor_request_id: "er-1",
+      created_at: "2026-01-01T00:00:00Z",
+    };
+    const prNotification: AppNotification = {
+      id: "n3",
+      type: "change_proposal",
+      title: "Change proposal",
+      body: "",
+      is_read: false,
+      world_id: "w1",
+      created_at: "2026-01-01T00:00:00Z",
+    };
+    await renderLoggedIn({
+      "GET /notifications": [requestNotification, prNotification],
+      "POST /worlds/editor-requests/er-1/review": null,
+      "POST /notifications/n2/read": null,
+      "POST /notifications/n3/read": null,
+    });
+    await user.click(screen.getByRole("button", { name: /Notification/ }));
+
+    await user.click(screen.getByText("Approve-n2"));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Editor request approved."));
+
+    await user.click(screen.getByText("OpenPR-n3"));
+    expect(await screen.findByTestId("world-workspace")).toBeInTheDocument();
+  });
+});
+
+describe("App session expiry", () => {
+  it("returns to the login screen when a request is unauthorized", async () => {
+    localStorage.setItem("access_token", "tok-1");
+    vi.mocked(apiClient.requestApi).mockImplementation(async (path: string, _token: string, _options: RequestInit = {}, onUnauthorized?: (message: string) => void) => {
+      if (path === "/auth/me") return makeUser();
+      if (path === "/notifications") return [];
+      if (path === "/worlds") {
+        onUnauthorized?.("Your session has expired. Please log in again.");
+        throw new Error("Your session has expired. Please log in again.");
+      }
+      throw new Error(`Unhandled request: ${path}`);
+    });
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { name: /Sign in|Log in|Welcome/i })).toBeInTheDocument();
+    expect(localStorage.getItem("access_token")).toBeFalsy();
+  });
+});
+
+describe("App permission boundaries and failure recovery", () => {
+  it.each(["editor", "viewer"] as const)("does not create an entity type for a %s even when the action is invoked", async (role) => {
+    await renderLoggedIn({
+      "GET /worlds": { worlds: [makeWorld({ role })], total_world_count: 1, owned_world_count: 0, collaborator_count: 1 },
+    });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+    await userEvent.click(screen.getByText("Workspace-CreateType"));
+
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path, , options]) =>
+      path === "/worlds/w1/entity-types" && options?.method === "POST")).toBe(false);
+    expect(screen.getByTestId("workspace-types")).toBeEmptyDOMElement();
+  });
+
+  it("allows a co-owner to create an entity type and updates the workspace", async () => {
+    await renderLoggedIn({
+      "GET /worlds": { worlds: [makeWorld({ role: "co_owner" })], total_world_count: 1, owned_world_count: 0, collaborator_count: 1 },
+      "POST /worlds/w1/entity-types": { id: "t1", name: "Artifact" },
+    });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+    await userEvent.click(screen.getByText("Workspace-CreateType"));
+
+    await waitFor(() => expect(screen.getByTestId("workspace-types")).toHaveTextContent("Artifact"));
+  });
+
+  it("preserves existing types after creation fails and permits a successful retry", async () => {
+    let attempts = 0;
+    await renderLoggedIn({
+      "GET /worlds/w1/workspace": { entity_types: [{ id: "t0", name: "Character" }], entities: [] },
+      "POST /worlds/w1/entity-types": () => {
+        if (++attempts === 1) throw new Error("Type creation failed");
+        return { id: "t1", name: "Artifact" };
+      },
+    });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+    await userEvent.click(screen.getByText("Workspace-CreateType"));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Type creation failed");
+    expect(screen.getByTestId("workspace-types")).toHaveTextContent("Character");
+    expect(screen.getByTestId("workspace-types")).not.toHaveTextContent("Artifact");
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+
+    await userEvent.click(screen.getByText("Workspace-CreateType"));
+    await waitFor(() => expect(screen.getByTestId("workspace-types")).toHaveTextContent("Character,Artifact"));
+  });
+
+  it("reports a workspace loading failure and can reopen the world successfully", async () => {
+    let attempts = 0;
+    await renderLoggedIn({
+      "GET /worlds/w1/workspace": () => {
+        // The initial dashboard load preloads the first world's workspace.
+        if (++attempts === 2) throw new Error("Workspace unavailable");
+        return { entity_types: [{ id: "t1", name: "Character" }], entities: [] };
+      },
+    });
+    await waitFor(() => expect(attempts).toBe(1));
+    await userEvent.click(screen.getByText("Open Elyria"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Workspace unavailable");
+    await screen.findByTestId("world-workspace");
+    await userEvent.click(screen.getByText("Workspace-Back"));
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await waitFor(() => expect(screen.getByTestId("workspace-types")).toHaveTextContent("Character"));
+    expect(screen.queryByText("Workspace unavailable")).not.toBeInTheDocument();
+  });
+
+  it("does not open an access modal when access settings cannot be loaded", async () => {
+    await renderLoggedIn({ "GET /worlds/w1/access": new Error("Access denied") });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Access denied");
+    expect(screen.queryByTestId("access-modal")).not.toBeInTheDocument();
+  });
+
+  it("keeps access settings open after a failed save and closes them after a successful retry", async () => {
+    let attempts = 0;
+    await renderLoggedIn({
+      "GET /worlds/w1/access": { visibility: "private", members: [], pending_invitations: [] },
+      "PUT /worlds/w1/access": () => {
+        if (++attempts === 1) throw new Error("Access save failed");
+        return makeWorld();
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await screen.findByTestId("access-modal");
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Access save failed");
+    expect(screen.getByTestId("access-modal")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Access-Save"));
+    await waitFor(() => expect(screen.queryByTestId("access-modal")).not.toBeInTheDocument());
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria"');
+  });
+
+  it.each([
+    ["Mark", "/notifications/n1/read"],
+    ["Accept", "/notifications/invitations/wi-1/respond"],
+    ["Approve", "/worlds/editor-requests/er-1/review"],
+  ])("reports a failed %s notification operation without displaying success", async (action, path) => {
+    await renderLoggedIn({
+      "GET /notifications": [{ id: "n1", type: "world_invitation", title: "Pending action", body: "", is_read: false,
+        invitation_id: "wi-1", editor_request_id: "er-1", created_at: "2026-01-01T00:00:00Z" }],
+      [`POST ${path}`]: new Error("Notification operation failed"),
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Notification/ }));
+    await userEvent.click(screen.getByText(`${action}-n1`));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Notification operation failed");
+    expect(screen.getByText("Pending action")).toBeInTheDocument();
+    expect(screen.queryByText("Invitation accepted.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Editor request approved.")).not.toBeInTheDocument();
+  });
+});

@@ -1,0 +1,612 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ApiClient,
+  BinaryApiClient,
+  Entity,
+  EntityProposal,
+  EntityType,
+  Relationship,
+  World,
+  WorldVersion,
+} from "../../src/types";
+import { WorldWorkspace } from "../../src/views/WorldWorkspace";
+import * as proposalsApi from "../../src/api/proposals";
+import * as relationshipsApi from "../../src/api/relationships";
+import * as worldVersionsApi from "../../src/api/worldVersions";
+
+vi.mock("../../src/api/proposals", async (importOriginal) => {
+  const actual = await importOriginal<typeof proposalsApi>();
+  return {
+    ...actual,
+    listWorldProposals: vi.fn(),
+    reviewProposal: vi.fn(),
+    resolveProposal: vi.fn(),
+    submitRelationshipProposal: vi.fn(),
+    updateEntityProposal: vi.fn(),
+    updateRelationshipProposal: vi.fn(),
+  };
+});
+
+vi.mock("../../src/api/relationships", async (importOriginal) => {
+  const actual = await importOriginal<typeof relationshipsApi>();
+  return {
+    ...actual,
+    createRelationship: vi.fn(),
+    deleteRelationship: vi.fn(),
+    getWorldGraph: vi.fn().mockResolvedValue({ world_id: "w1", nodes: [], edges: [] }),
+    invalidateWorldGraphCache: vi.fn(),
+    listEntityRelationships: vi.fn().mockResolvedValue([]),
+    listWorldRelationships: vi.fn().mockResolvedValue([]),
+    updateRelationship: vi.fn(),
+  };
+});
+
+vi.mock("../../src/api/worldVersions", async (importOriginal) => {
+  const actual = await importOriginal<typeof worldVersionsApi>();
+  return { ...actual, listWorldVersions: vi.fn(), rollbackWorldVersion: vi.fn() };
+});
+
+vi.mock("../../src/ai-assistant/AssistantPanel", () => ({
+  AssistantPanel: (props: { world: World }) => <div data-testid="assistant-panel">Assistant for {props.world.name}</div>,
+}));
+
+vi.mock("../../src/components/ForumPanel", () => ({
+  ForumPanel: (props: { worldId: string; canCreateThreads: boolean }) => (
+    <div data-testid="forum-panel">Forum {props.worldId} {props.canCreateThreads ? "writable" : "read-only"}</div>
+  ),
+}));
+
+vi.mock("../../src/components/knowledge-graph", () => ({
+  KnowledgeGraphPanel: () => <div data-testid="graph-panel" />,
+}));
+
+const entityType: EntityType = {
+  id: "type-1",
+  world_id: "w1",
+  name: "Character",
+  type_kind: "predefined",
+  description: "",
+  field_schema: {
+    name: { display_name: "Name", data_type: "text", required: true, display_order: 0 },
+    summary: { display_name: "Summary", data_type: "text", required: false, display_order: 1 },
+    age: { display_name: "Age", data_type: "text", required: false, display_order: 2 },
+  },
+  color: "#336699",
+  display_size: 24,
+};
+
+const entityA: Entity = {
+  id: "e1",
+  world_id: "w1",
+  entity_type_id: entityType.id,
+  name: "Guard",
+  summary: "Watches the gate.",
+  body: "",
+  attributes: { age: "26" },
+  current_version: 1,
+  created_by_name: "Alice",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+const entityB: Entity = {
+  id: "e2",
+  world_id: "w1",
+  entity_type_id: entityType.id,
+  name: "Blacksmith",
+  summary: "Forges weapons.",
+  body: "",
+  attributes: { age: "40" },
+  current_version: 1,
+  created_by_name: "Alice",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+function makeWorld(overrides: Partial<World> = {}): World {
+  return {
+    id: "w1",
+    name: "Elyria",
+    description: "A misty realm.",
+    visibility: "private",
+    role: "owner",
+    updated_at: "2026-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+const fakeApi: ApiClient = vi.fn();
+const fakeBinaryApi: BinaryApiClient = vi.fn();
+
+function renderWorkspace(overrides: Partial<Parameters<typeof WorldWorkspace>[0]> = {}) {
+  const callbacks = {
+    onRefresh: vi.fn(),
+    onCreateEntity: vi.fn().mockResolvedValue(null),
+    onUpdateEntity: vi.fn().mockResolvedValue(null),
+    onCreateEntityType: vi.fn().mockResolvedValue(null),
+    onDeleteEntity: vi.fn().mockResolvedValue(true),
+    onDuplicateEntity: vi.fn().mockResolvedValue(null),
+    onDeleteWorld: vi.fn(),
+    onBackToWorlds: vi.fn(),
+    onOpenFullGraph: vi.fn(),
+    onSetActiveView: vi.fn(),
+    onOpenAccessSettings: vi.fn(),
+  };
+  const props = {
+    api: fakeApi,
+    token: "t",
+    binaryApi: fakeBinaryApi,
+    world: makeWorld(),
+    entities: [entityA, entityB],
+    entityTypes: [entityType],
+    isLoading: false,
+    isSubmitting: false,
+    unreadNotificationCount: 0,
+    ...callbacks,
+    ...overrides,
+  };
+  render(<WorldWorkspace {...props} />);
+  return props;
+}
+
+async function goToTab(name: string) {
+  await userEvent.setup().click(screen.getByRole("button", { name: new RegExp(name) }));
+}
+
+beforeEach(() => {
+  vi.mocked(relationshipsApi.getWorldGraph).mockResolvedValue({ world_id: "w1", nodes: [], edges: [] });
+  vi.mocked(relationshipsApi.listEntityRelationships).mockResolvedValue([]);
+  vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([]);
+});
+
+describe("WorldWorkspace tab visibility", () => {
+  it("shows every tab to an owner", () => {
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+
+    for (const label of ["World Overview", "Entities", "Relationships", "AI Assistant", "Forum", "Pull Request", "Version Control", "Settings"]) {
+      expect(screen.getByRole("button", { name: new RegExp(label) })).toBeInTheDocument();
+    }
+  });
+
+  it("hides settings from an editor", () => {
+    renderWorkspace({ world: makeWorld({ role: "editor" }) });
+
+    expect(screen.queryByRole("button", { name: /Settings/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pull Request/ })).toBeInTheDocument();
+  });
+
+  it("limits a viewer to read-only tabs", () => {
+    renderWorkspace({ world: makeWorld({ role: "viewer" }) });
+
+    for (const label of ["World Overview", "Entities", "Relationships", "Forum"]) {
+      expect(screen.getByRole("button", { name: new RegExp(label) })).toBeInTheDocument();
+    }
+    for (const label of ["AI Assistant", "Pull Request", "Version Control", "Settings"]) {
+      expect(screen.queryByRole("button", { name: new RegExp(label) })).not.toBeInTheDocument();
+    }
+  });
+
+  it("navigates back to the world list", async () => {
+    const user = userEvent.setup();
+    const { onBackToWorlds } = renderWorkspace();
+
+    await user.click(screen.getByRole("button", { name: /Back to World Board/ }));
+
+    expect(onBackToWorlds).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("WorldWorkspace overview tab", () => {
+  it("shows the world description and can switch to list mode", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+
+    expect(screen.getByText("A misty realm.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "List" }));
+    expect(screen.getByLabelText("Knowledge graph entities")).toBeInTheDocument();
+  });
+
+  it("opens the full graph with the current edit permission", async () => {
+    const user = userEvent.setup();
+    const { onOpenFullGraph } = renderWorkspace({ world: makeWorld({ role: "owner" }) });
+
+    await user.click(screen.getByRole("button", { name: /Open full graph/ }));
+
+    expect(onOpenFullGraph).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("WorldWorkspace entities tab", () => {
+  it("lists entities and filters them by search", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await goToTab("Entities");
+
+    expect(screen.getByText("Guard")).toBeInTheDocument();
+    expect(screen.getByText("Blacksmith")).toBeInTheDocument();
+
+    await user.type(screen.getByPlaceholderText(/Search names, types/), "black");
+    expect(screen.queryByText("Guard")).not.toBeInTheDocument();
+    expect(screen.getByText("Blacksmith")).toBeInTheDocument();
+  });
+
+  it("shows a placeholder until an entity is selected, then its detail card", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await goToTab("Entities");
+
+    expect(screen.getByText("No entity selected")).toBeInTheDocument();
+    await user.click(screen.getByText("Guard"));
+
+    expect(await screen.findByRole("heading", { name: "Guard" })).toBeInTheDocument();
+  });
+
+  it("opens the create-entity form and submits it", async () => {
+    const user = userEvent.setup();
+    const { onCreateEntity } = renderWorkspace();
+    await goToTab("Entities");
+
+    await user.click(screen.getByRole("button", { name: /New Entity/ }));
+    expect(screen.getByRole("heading", { name: "Add to this world" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Name \*/), "Herald");
+    await user.click(screen.getByRole("button", { name: "Create Entity" }));
+
+    expect(onCreateEntity).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the edit form from an entity's detail card", async () => {
+    const user = userEvent.setup();
+    renderWorkspace();
+    await goToTab("Entities");
+    await user.click(screen.getByText("Guard"));
+    await screen.findByRole("heading", { name: "Guard" });
+
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+
+    expect(screen.getByRole("heading", { name: "Guard" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/Name \*/)).toHaveValue("Guard");
+  });
+
+  it("hides create/edit affordances for a viewer", async () => {
+    renderWorkspace({ world: makeWorld({ role: "viewer" }) });
+    await goToTab("Entities");
+
+    expect(screen.queryByRole("button", { name: /New Entity/ })).not.toBeInTheDocument();
+  });
+
+  it("rejects a wrong-type image dropped or chosen outside the accept filter", async () => {
+    // A real <input accept> only constrains the OS file picker; drag-and-drop
+    // (and userEvent.upload's own accept-aware filtering) can still deliver
+    // a mismatched file, which is exactly what this validation guards.
+    const user = userEvent.setup();
+    renderWorkspace();
+    await goToTab("Entities");
+    await user.click(screen.getByRole("button", { name: /New Entity/ }));
+
+    const dropzone = document.querySelector(".entity-image-dropzone") as HTMLElement;
+    const textFile = new File(["hi"], "notes.txt", { type: "text/plain" });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [textFile] } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG or JPG image.");
+  });
+
+  it("creates a custom entity type", async () => {
+    const user = userEvent.setup();
+    const createdType: EntityType = { ...entityType, id: "type-2", name: "Artifact", type_kind: "custom" };
+    const { onCreateEntityType } = renderWorkspace({ onCreateEntityType: vi.fn().mockResolvedValue(createdType) });
+    await goToTab("Entities");
+
+    await user.click(screen.getByRole("button", { name: /New Type/ }));
+    const nameInput = screen.getByLabelText(/Type name/);
+    await user.type(nameInput, "Artifact");
+    const submitButton = screen.getByRole("button", { name: "Create Type" });
+    await user.click(submitButton);
+
+    await waitFor(() => expect(onCreateEntityType).toHaveBeenCalledWith(expect.objectContaining({ name: "Artifact" })));
+    expect(await screen.findByText(/Created Artifact/)).toBeInTheDocument();
+  });
+});
+
+describe("WorldWorkspace relationships tab", () => {
+  const relationship: Relationship = {
+    id: "r1",
+    world_id: "w1",
+    source_entity_id: entityA.id,
+    target_entity_id: entityB.id,
+    label: "supplies",
+    description: "Trade route",
+    current_version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+
+  it("lists relationships resolved to entity names and filters by search", async () => {
+    const user = userEvent.setup();
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
+    renderWorkspace();
+    await goToTab("Relationships");
+
+    const table = await screen.findByText("Source Entity");
+    expect(within(table.closest(".relationship-table")!).getByText("supplies")).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText("Search relationships..."), "nothing-matches");
+    expect(screen.getByText("No relationships found")).toBeInTheDocument();
+  });
+
+  it("an owner creates a relationship directly", async () => {
+    const user = userEvent.setup();
+    vi.mocked(relationshipsApi.createRelationship).mockResolvedValue(relationship);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Relationships");
+
+    await user.click(screen.getByRole("button", { name: /New Relationship/ }));
+    await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
+    await user.type(screen.getByLabelText("Relationship label"), "supplies");
+    await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
+    await user.click(screen.getByRole("button", { name: "Create Relationship" }));
+
+    await waitFor(() => expect(relationshipsApi.createRelationship).toHaveBeenCalledWith(
+      fakeApi,
+      expect.objectContaining({ world_id: "w1", source_entity_id: entityA.id, target_entity_id: entityB.id, label: "supplies" }),
+    ));
+  });
+
+  it("an editor submits a relationship proposal instead of creating directly", async () => {
+    const user = userEvent.setup();
+    vi.mocked(proposalsApi.submitRelationshipProposal).mockResolvedValue({ id: "p-1234567890" } as EntityProposal);
+    renderWorkspace({ world: makeWorld({ role: "editor" }) });
+    await goToTab("Relationships");
+
+    await user.click(screen.getByRole("button", { name: /New Relationship/ }));
+    await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
+    await user.type(screen.getByLabelText("Relationship label"), "supplies");
+    await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
+    await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
+
+    expect(await screen.findByText(/Submitted relationship proposal p-123/)).toBeInTheDocument();
+  });
+
+  it("removes a relationship through the confirm dialog", async () => {
+    const user = userEvent.setup();
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Relationships");
+    const removeTable = (await screen.findByText("Source Entity")).closest(".relationship-table") as HTMLElement;
+    await user.click(within(removeTable).getByText("supplies"));
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("heading", { name: /Remove "supplies"/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove relationship" }));
+
+    await waitFor(() => expect(relationshipsApi.deleteRelationship).toHaveBeenCalledWith(fakeApi, relationship.id));
+  });
+
+  it("duplicates a relationship", async () => {
+    const user = userEvent.setup();
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Relationships");
+    const duplicateTable = (await screen.findByText("Source Entity")).closest(".relationship-table") as HTMLElement;
+    await user.click(within(duplicateTable).getByText("supplies"));
+
+    await user.click(screen.getByRole("button", { name: "Duplicate" }));
+
+    await waitFor(() => expect(relationshipsApi.createRelationship).toHaveBeenCalledWith(
+      fakeApi,
+      expect.objectContaining({ label: "supplies copy" }),
+    ));
+  });
+});
+
+describe("WorldWorkspace assistant and forum tabs", () => {
+  it("renders the assistant panel", async () => {
+    renderWorkspace();
+    await goToTab("AI Assistant");
+
+    expect(screen.getByTestId("assistant-panel")).toHaveTextContent("Elyria");
+  });
+
+  it("renders the forum panel with write access for an editor", async () => {
+    renderWorkspace({ world: makeWorld({ role: "editor" }) });
+    await goToTab("Forum");
+
+    expect(screen.getByTestId("forum-panel")).toHaveTextContent("writable");
+  });
+
+  it("renders the forum panel read-only for a viewer", async () => {
+    renderWorkspace({ world: makeWorld({ role: "viewer" }) });
+    await goToTab("Forum");
+
+    expect(screen.getByTestId("forum-panel")).toHaveTextContent("read-only");
+  });
+});
+
+describe("WorldWorkspace pull requests tab", () => {
+  const pendingProposal: EntityProposal = {
+    id: "p1",
+    world_id: "w1",
+    target_type: "entity",
+    entity_id: entityA.id,
+    entity_name: "Guard",
+    target_name: "Guard",
+    submitted_by_name: "Bob",
+    action_type: "update",
+    base_version_no: 1,
+    base_snapshot: { name: "Guard", summary: "Old summary" },
+    proposed_snapshot: { name: "Guard", summary: "New summary" },
+    changed_fields: ["summary"],
+    conflicting_fields: [],
+    status: "pending",
+    submitted_at: "2026-01-01T00:00:00Z",
+  };
+
+  it("lists pull requests and shows field changes for the selected one", async () => {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+
+    expect(await screen.findByText(/entity · update Guard/)).toBeInTheDocument();
+    expect(screen.getByText(/Summary:/)).toBeInTheDocument();
+  });
+
+  it("filters pull requests by status tab", async () => {
+    const user = userEvent.setup();
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([
+      pendingProposal,
+      { ...pendingProposal, id: "p2", status: "rejected" },
+    ]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await screen.findByText(/entity · update Guard/);
+
+    await user.click(screen.getByRole("button", { name: "Declined" }));
+    expect(screen.getAllByText(/entity · update Guard/)).toHaveLength(1);
+  });
+
+  it("an owner approves a pending proposal", async () => {
+    const user = userEvent.setup();
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal]);
+    vi.mocked(proposalsApi.reviewProposal).mockResolvedValue({ ...pendingProposal, status: "approved" });
+    const { onRefresh } = renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await user.click(await screen.findByText(/entity · update Guard/));
+
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    expect(await screen.findByText("Proposal approved and merged.")).toBeInTheDocument();
+    expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it("an owner rejects a pending proposal", async () => {
+    const user = userEvent.setup();
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal]);
+    vi.mocked(proposalsApi.reviewProposal).mockResolvedValue({ ...pendingProposal, status: "rejected" });
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await user.click(await screen.findByText(/entity · update Guard/));
+
+    await user.click(screen.getByRole("button", { name: "Reject" }));
+
+    expect(await screen.findByText("Proposal rejected.")).toBeInTheDocument();
+  });
+
+  it("an editor can edit their own pending proposal", async () => {
+    const user = userEvent.setup();
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal]);
+    vi.mocked(proposalsApi.updateEntityProposal).mockResolvedValue({ ...pendingProposal, proposed_snapshot: { summary: "Edited" } });
+    renderWorkspace({ world: makeWorld({ role: "editor" }) });
+    await goToTab("Pull Request");
+    await user.click(await screen.findByText(/entity · update Guard/));
+
+    await user.click(screen.getByRole("button", { name: "Edit request" }));
+    await user.clear(screen.getByLabelText("Summary"));
+    await user.type(screen.getByLabelText("Summary"), "Edited");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText("Pull request updated.")).toBeInTheDocument();
+  });
+
+  it("an owner resolves a conflicted proposal", async () => {
+    const user = userEvent.setup();
+    const conflicted: EntityProposal = {
+      ...pendingProposal,
+      status: "conflict",
+      conflicting_fields: ["summary"],
+      current_snapshot: { summary: "Live summary" },
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([conflicted]);
+    vi.mocked(proposalsApi.resolveProposal).mockResolvedValue({ ...conflicted, status: "resolved" });
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await user.click(await screen.findByText(/entity · update Guard/));
+
+    await user.click(screen.getByRole("button", { name: "Save Resolution" }));
+
+    expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
+  });
+
+  it("shows an empty state when there are no pull requests", async () => {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+
+    expect(await screen.findByText("No pull requests")).toBeInTheDocument();
+  });
+});
+
+describe("WorldWorkspace version control tab", () => {
+  const version: WorldVersion = {
+    id: "v2",
+    world_id: "w1",
+    version_label: "1.1.0",
+    version_major: 1,
+    version_minor: 1,
+    version_patch: 0,
+    title: "Added Guard",
+    description: "",
+    change_level: "object",
+    commit_source: "direct",
+    submitted_by_name: "Alice",
+    approved_by_name: "Alice",
+    committed_by_name: "Alice",
+    committed_at: "2026-01-02T00:00:00Z",
+    changes: [
+      { id: "c1", target_type: "entity", target_id: entityA.id, target_name: "Guard", action_type: "create", change_level: "object" },
+    ],
+  };
+  const latestVersion: WorldVersion = { ...version, id: "v1", version_label: "1.0.0", title: "Initial world", change_level: "structure", changes: [] };
+
+  it("lists versions and shows the selected version's changes", async () => {
+    const user = userEvent.setup();
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Version Control");
+
+    await user.click(await screen.findByText("Added Guard"));
+
+    expect(screen.getByText(/Created entity "Guard"/)).toBeInTheDocument();
+  });
+
+  it("offers rollback only for a non-latest, non-rollback version", async () => {
+    const user = userEvent.setup();
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Version Control");
+
+    // The list is sorted newest-first by the API; latestVersion is selected by default.
+    expect(screen.queryByRole("button", { name: /Rollback/ })).not.toBeInTheDocument();
+    await user.click(screen.getByText("Added Guard"));
+    expect(screen.getByRole("button", { name: /Rollback/ })).toBeInTheDocument();
+  });
+
+  it("rolls back through the confirm dialog", async () => {
+    const user = userEvent.setup();
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
+    vi.mocked(worldVersionsApi.rollbackWorldVersion).mockResolvedValue({ restored_version: { ...latestVersion, id: "v3" } });
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Version Control");
+    await user.click(await screen.findByText("Added Guard"));
+    await user.click(screen.getByRole("button", { name: /Rollback/ }));
+
+    expect(screen.getByRole("heading", { name: /Rollback to 1.1.0/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Rollback world" }));
+
+    expect(await screen.findByText("Rolled back to 1.1.0.")).toBeInTheDocument();
+  });
+});
+
+describe("WorldWorkspace settings tab", () => {
+  it("opens access settings and can delete the world for an owner", async () => {
+    const user = userEvent.setup();
+    const { onOpenAccessSettings, onDeleteWorld } = renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Settings");
+
+    await user.click(screen.getByRole("button", { name: /Manage access/ }));
+    expect(onOpenAccessSettings).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: /Delete World/ }));
+    expect(onDeleteWorld).toHaveBeenCalledTimes(1);
+  });
+});

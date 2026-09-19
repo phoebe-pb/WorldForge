@@ -3,9 +3,14 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc && vite build",
     "test": "pnpm test:unit && pnpm test:components",
-    "test:unit": "node --test src/ai-assistant/*.test.mjs src/api/*.test.mjs src/components/knowledge-graph/*.test.mjs src/utils/*.test.mjs",
-    "test:components": "vitest run",
-    "test:components:watch": "vitest",
+    "test:unit": "vitest run tests/unit",
+    "test:components": "vitest run tests/components",
+    "test:components:ci": "vitest run tests/components --coverage --reporter=default --reporter=json --outputFile.json=coverage/vitest-results.json",
+    "test:coverage": "vitest run --coverage --coverage.reportsDirectory=../docs/test-coverage/frontend",
+    "test:components:watch": "vitest tests/components",
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report ../docs/test-coverage/e2e",
+    "test:e2e:install": "playwright install --with-deps chromium firefox",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
@@ -18,6 +23,7 @@
     "vite": "^6.0.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",

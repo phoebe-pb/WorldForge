@@ -1,0 +1,21 @@
+{
+  "recorded_at_utc": "2026-09-17T12:39:00.622888+00:00",
+  "target": "http://127.0.0.1:8000/api/health",
+  "account_mode": "anonymous",
+  "requests": 50,
+  "concurrency": 5,
+  "duration_seconds": 0.57,
+  "p50_ms": 29.66,
+  "p95_ms": 301.99,
+  "max_ms": 310.43,
+  "error_count": 0,
+  "error_rate": 0.0,
+  "status_counts": {
+    "200": 50
+  },
+  "criteria": {
+    "p95_ms_at_most": 1000.0,
+    "error_rate_at_most": 0.01
+  },
+  "passed": true
+}
