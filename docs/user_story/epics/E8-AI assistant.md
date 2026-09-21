@@ -1,136 +1,89 @@
 # E8 — AI Assistant
 
-The AI assistant creates context-aware drafts for worldbuilding text and agreed illustrations/images. It uses only relevant, accessible information from the same world. AI output never changes canonical content automatically.
-
-The latest three AI-generated draft results are retained. Automated contradiction detection, conversational Character.AI-style characters, and required 3D generation are outside scope.
-
-Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
+The AI Assistant helps users create text drafts for new entities or improve existing entities, AI assistant can also be used for generating an image for entity. Owners save directly, while Editors and collaborative Co-owners submit a proposal for review under E7.
 
 ---
 
-## US-E8-01 — Generate a worldbuilding draft
+## US-E8-01 —  Create an entity with an AI draft 
 
-**Priority:** Must | **Source:** Functionality Alignment Checklist §16
+**Priority:** Must | **Source:** Functionality Alignment Checklist §16-17
 **Status:** Completed
 
-**As an authorised user, I want to generate worldbuilding content with the AI assistant, so that I can develop lore, characters, locations, descriptions, and related elements more efficiently.**
+**As a world collaborator , I want the AI Assistant to draft content for a new entity , so that I can develop the entity before creating it.**
 
 ### Acceptance criteria
 
-- [x] **AC-E8-01-01** — Given I have appropriate access, when I request a supported type of worldbuilding content, then the AI returns a draft rather than directly changing canonical content.
-- [x] **AC-E8-01-02** — Given relevant canonical information exists in the active world, when generation runs, then that information may be used as context.
-- [x] **AC-E8-01-03** — Given information belongs to another world, is unapproved, or is inaccessible to me, when generation runs, then it is not used as authoritative context.
-- [x] **AC-E8-01-04** — Given generation fails, when the error is shown, then no failed or partial output is committed to world content.
+- [x] **AC-E8-01-01** — Given I enter a prompt for a new entity, when the AI generates the content successfully, then I receive an editable draft.
+- [x] **AC-E8-01-02** — Given I select entities from the current world as references, when the AI generates the draft, then it uses those selected entities as context.
+- [x] **AC-E8-01-03** — Given I edit the draft’s Name or Summary, when I use the draft to create an entity, then my edited values are used for the draft.
+- [x] **AC-E8-01-04** — Given I discard the draft, when the action completes, then no entity is created.
 
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E8-01-01 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
-| AC-E8-01-02 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
-| AC-E8-01-03 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
-| AC-E8-01-04 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/unit/test_ai_assistant_services.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
 ---
 
-## US-E8-02 — Generate an illustration or image draft
+## US-E8-02 — Improve an existing entity with an AI draft 
 
-**Priority:** Must | **Source:** Functionality Alignment Checklist §16–17
+**Priority:** Must | **Source:** Functionality Alignment Checklist §16-17 
+**Status:** Completed
+
+**As a world collaborator, I want the AI Assistant to suggest improvements for an existing entity,  so that I can refine its content before changing it.**
+
+### Acceptance criteria
+
+- [x] **AC-E8-02-01** — Given I select an entity and enter an improvement request, when the AI generates the draft, then I receive an editable draft.
+- [x] **AC-E8-02-02** — Given I request improvements for an entity, when the AI generates the draft, then it uses the selected entity and accessible context from the current world.
+- [x] **AC-E8-02-03** — Given I change the draft’s Name, Summary, or other supported fields, when I apply the draft,  then my edited values are retained.
+- [x] **AC-E8-02-04** — Given I have AI drafts in the current world, when I discard it, then the entity for improvement remains unchanged.
+
+---
+
+## US-E8-03 — Use AI assistant to generate a image draft
+
+**Priority:** Must | **Source:** Functionality Alignment Checklist §8, §16-17
 **Status:** Not started
 
-**As an authorised user, I want to generate an agreed illustration or image with the AI assistant, so that I can consider a visual resource for my world or entity.**
+**As a world collaborator,  I want  the AI Assistant to generate an image for an entity , so that I can review it before adding it to the entity’s Resources.**
 
 ### Acceptance criteria
 
-- [ ] **AC-E8-02-01** — Given I request an image for a world or entity, when generation runs, then relevant accessible context from the same world informs the request.
-- [ ] **AC-E8-02-02** — Given image generation succeeds, when the result appears, then it is a preview/draft and is not automatically added to canonical resources.
-- [ ] **AC-E8-02-03** — Given I reject the image, when the action completes, then canonical world and entity resources remain unchanged.
-- [ ] **AC-E8-02-04** — Given I accept the image, when the normal permission workflow completes, then it can be stored in the applicable resource bank.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E8-02-01 | — | Not started |
-| AC-E8-02-02 | — | Not started |
-| AC-E8-02-03 | — | Not started |
-| AC-E8-02-04 | — | Not started |
+- [ ] **AC-E8-03-01** — Given I request an image for an entity, when the AI generates it, then it uses only accessible context from the current world.
+- [ ] **AC-E8-03-02** — Given the AI generates an image successfully, when the result appears, then I can preview it before deciding whether to keep it.
+- [ ] **AC-E8-03-03** — Given an image preview is available, when I discard it, then it is not added to the entity’s Resources.
+- [ ] **AC-E8-03-04** —Given an image preview is available, when I accept and save it, then it is added to the selected entity’s Resources.
 
 ---
 
-## US-E8-03 — Review, edit, accept, or reject an AI draft
+## US-E8-04 — View and manage my AI drafts
 
-**Priority:** Must | **Source:** Functionality Alignment Checklist §17
-**Status:** Completed
-
-**As an authorised user, I want to review and optionally edit an AI draft before deciding, so that I retain human control over generated content.**
-
-### Acceptance criteria
-
-- [x] **AC-E8-03-01** — Given generation succeeds, when I view the result, then I can preview it before any adoption action.
-- [x] **AC-E8-03-02** — Given the draft is editable text, when I revise it, then my revised draft is the content considered for acceptance.
-- [x] **AC-E8-03-03** — Given I reject a draft, when the action completes, then canonical world content remains unchanged.
-- [x] **AC-E8-03-04** — Given I accept a draft, when I continue, then I must choose or confirm its destination before it enters the normal entity/version/proposal workflow.
-- [x] **AC-E8-03-05** — Given I do not explicitly accept a draft, when I leave the assistant, then it is not automatically committed.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E8-03-01 | `backend/tests/integration/test_ai_assistant.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx`<br>`frontend/src/ai-assistant/api.test.mjs` | Passed |
-| AC-E8-03-02 | `backend/tests/integration/test_ai_assistant.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx`<br>`frontend/src/ai-assistant/api.test.mjs` | Passed |
-| AC-E8-03-03 | `backend/tests/integration/test_ai_assistant.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx`<br>`frontend/src/ai-assistant/api.test.mjs` | Passed |
-| AC-E8-03-04 | `backend/tests/integration/test_ai_assistant.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx`<br>`frontend/src/ai-assistant/api.test.mjs` | Passed |
-| AC-E8-03-05 | `backend/tests/integration/test_ai_assistant.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx`<br>`frontend/src/ai-assistant/api.test.mjs` | Passed |
-
----
-
-## US-E8-04 — Retain the latest three AI results
-
-**Priority:** Must | **Source:** Functionality Alignment Checklist §17
+**Priority:** Must | **Source:** Functionality Alignment Checklist §16-17
 **Status:** Partial
 
-**As an authorised user, I want to retain the latest three AI-generated results, so that I can compare or return to recent drafts without keeping an unlimited history.**
+**As a world collaborator, I want to access my previous AI drafts for the active world, so that I can review or continue working on them.**
 
 ### Acceptance criteria
 
-- [x] **AC-E8-04-01** — Given fewer than three results exist in the applicable draft history, when a new result is generated, then it is added to that history.
-- [ ] **AC-E8-04-02** — Given three results already exist, when a fourth result is generated, then the retained history contains only the latest three results.
-- [x] **AC-E8-04-03** — Given a retained result is still a draft, when I view it, then its presence in history does not imply canonical acceptance.
-- [x] **AC-E8-04-04** — Given a draft belongs to one world, when another world is active, then the draft is not exposed as that other world's AI result.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E8-04-01 | `backend/tests/integration/test_ai_assistant.py` | Passed |
-| AC-E8-04-02 | `backend/tests/integration/test_ai_assistant.py` | Met partial criteria |
-| AC-E8-04-03 | `backend/tests/integration/test_ai_assistant.py`<br>`frontend/src/ai-assistant/AssistantPanel.component.test.tsx` | Passed |
-| AC-E8-04-04 | `backend/tests/integration/test_ai_assistant.py` | Passed |
+- [x] **AC-E8-04-01** — Given I have AI drafts in the current world, when I open My Drafts, then I can see my available drafts and whether each one has been adopted. 
+- [x] **AC-E8-04-02** — Given a draft belongs to another world or another user, when I open My Drafts, then I do not see that draft. 
+- [x] **AC-E8-04-03** — Given a retained draft has not been adopted, when it is opened, then it is identified as a draft and does not imply canonical acceptance.
+- [x] **AC-E8-04-04** — Given I no longer need a draft, when I discard it, then it is removed without changing any saved entity or relationship. 
+- [ ] **AC-E8-04-05** — Given I am reviewing the draft, when I open the Relationship section, then I can manually choose the related entity, relationship label, and direction. 
+- [ ] **AC-E8-04-06** — Given I do not select any relationships, when I create the entity, then no relationships are added automatically.
 
 ---
 
 ## US-E8-05 — Adopt AI output through normal permissions
 
-**Priority:** Must | **Source:** Functionality Alignment Checklist §17
+**Priority:** Must | **Source:** Functionality Alignment Checklist §12-13, §17
 **Status:** Partial
 
-**As an authorised world contributor, I want to adopt accepted AI output through the normal content workflow, so that AI-assisted changes receive the same versioning and review as human-written changes.**
+**As a world collaborator, I want to apply a reviewed AI draft, so that its content enters the normal entity save or proposal workflow according to my role.**
 
 ### Acceptance criteria
-
-- [x] **AC-E8-05-01** — Given I accept AI output as an Owner with direct-save permission, when I confirm the destination and save modified content, then the result is recorded through normal version control.
-- [ ] **AC-E8-05-02** — Given I accept AI output as an Editor or collaborative Co-owner, when I confirm the destination, then a proposal is created and canonical content remains unchanged until approval.
-- [x] **AC-E8-05-03** — Given an AI-assisted proposal conflicts with a newer entity version, when it is reviewed, then the normal base-version conflict workflow applies.
-- [x] **AC-E8-05-04** — Given I lack permission to change the destination, when I attempt adoption, then the backend refuses it.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E8-05-01 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/integration/test_world_versions.py` | Passed |
-| AC-E8-05-02 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/integration/test_entity_proposals.py` | Met partial criteria |
-| AC-E8-05-03 | `backend/tests/integration/test_ai_assistant.py`<br>`backend/tests/integration/test_entity_proposals.py` | Passed |
-| AC-E8-05-04 | `backend/tests/integration/test_ai_assistant.py` | Passed |
+- [x] **AC-E8-05-01** — Given I am the Owner and apply a valid new-entity draft, when I save it, then one new entity is created with the draft values and a version record is saved.
+- [ ] **AC-E8-05-02** — Given I am an Editor or collaborative Co-owner and apply a valid new-entity draft, when I submit it, then an entity-creation proposal is created and no entity is created until the proposal is approved.
+- [x] **AC-E8-05-03** — Given I am the Owner and apply a draft to an existing entity, when I save it, then the selected entity is updated with the draft values, a new version is saved, and no second entity is created.
+- [ ] **AC-E8-05-04** — Given I am an Editor or collaborative Co-owner and apply a draft to an existing entity, when I submit it, then an entity-update proposal is created and the selected entity remains unchanged until the proposal is approved.
+- [ ] **AC-E8-05-05** — Given an Editor or collaborative Co-owner’s AI-draft proposal is pending, when an eligible Owner or Co-owner other than the proposer approves it under the E7 workflow, then the proposed entity change is applied and the corresponding version is recorded.
+- [ ] **AC-E8-05-06** — Given an Editor or collaborative Co-owner’s AI-draft proposal is pending, when an eligible Owner or Co-owner other than the proposer rejects it under the E7 workflow, then the proposal is marked rejected and canonical entity content remains unchanged.
 
 ### Explicit non-requirements
 

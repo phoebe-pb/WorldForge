@@ -4,13 +4,13 @@ Entity types categorise a world's entities. They form a flat list rather than a 
 
 The predefined schemas are:
 
-- **Character:** Name (required), Age, Gender, Species, Occupation / Role, Summary.
-- **Location:** Name (required), Type, Region, Climate, Terrain, Summary.
-- **Faction:** Name (required), Type, Ideology / Values, Goals / Agenda, Status, Summary.
-- **Organisation:** Name (required), Type, Purpose / Function, Structure, Status, Summary.
-- **Custom type:** Name (required), Summary.
+- **Character:** Name (required); Age, Gender, Species, Occupation / Role, and Summary (optional).
+- **Location:** Name (required); Type, Region, Climate, Terrain, and Summary (optional).
+- **Faction:** Name (required); Type, Ideology / Values, Goals / Agenda, Status, and Summary (optional).
+- **Organisation:** Name (required); Type, Purpose / Function, Structure, Status, and Summary (optional).
+- **Custom type:** Name (required) and Summary (optional).
 
-Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
+The completed stories in this epic describe the present frontend and backend implementation.
 
 ---
 
@@ -19,27 +19,17 @@ Acceptance criteria in this epic describe the target functionality from the late
 **Priority:** Must | **Source:** Functionality Alignment Checklist §7
 **Status:** Completed
 
-**As a world contributor, I want to use predefined entity types with relevant fields, so that common worldbuilding information can be recorded consistently.**
+**As an Owner, Co-owner, or Editor, I want to create entities using the predefined type schemas, so that each entity captures the information required for its type.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-01-01** — Given I work with a Character, when its form opens, then it provides the Character fields defined above and requires only Name.
-- [x] **AC-E3-01-02** — Given I work with a Location, when its form opens, then it provides the Location fields defined above and requires only Name.
-- [x] **AC-E3-01-03** — Given I work with a Faction, when its form opens, then it provides the Faction fields defined above and requires only Name.
-- [x] **AC-E3-01-04** — Given I work with an Organisation, when its form opens, then it provides the Organisation fields defined above and requires only Name.
-- [x] **AC-E3-01-05** — Given an optional field is blank, when I save valid content through the applicable workflow, then the blank field does not prevent submission.
-- [x] **AC-E3-01-06** — Given an example is shown for a field, when I enter a different free-text value, then the system does not restrict me to the example values.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-01-01 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/unit/test_entity_model_properties.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
-| AC-E3-01-02 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/unit/test_entity_model_properties.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
-| AC-E3-01-03 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/unit/test_entity_model_properties.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
-| AC-E3-01-04 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/unit/test_entity_model_properties.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
-| AC-E3-01-05 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/unit/test_entity_model_properties.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
-| AC-E3-01-06 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/unit/test_entity_model_properties.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
+- [x] **AC-E3-01-01** —Given Character is selected, when the form opens, then it shows required Name and optional Age, Gender, Species, Occupation / Role, and Summary.
+- [x] **AC-E3-01-02** — Given Location is selected, when the form opens, then it shows required Name and optional Type, Region, Climate, Terrain, and Summary.
+- [x] **AC-E3-01-03** — Given Faction is selected, when the form opens, then it shows required Name and optional Type, Ideology / Values, Goals / Agenda, Status, and Summary.
+- [x] **AC-E3-01-04** — Given Organisation is selected, when the form opens, then it shows required Name and optional Type, Purpose / Function, Structure, Status, and Summary.
+- [x] **AC-E3-01-05** — Given Name is blank or whitespace-only, when an entity or proposal is submitted, then it is rejected and nothing is created.
+- [x] **AC-E3-01-06** —  Given a predefined Type is selected, when I enter a custom text value, then the value is accepted.
+- [x] **AC-E3-01-07** — Given a predefined entity payload contains an attribute not declared for its selected type, or contains a non-text attribute value, when it is submitted, then the backend rejects the request.
 
 ---
 
@@ -48,52 +38,28 @@ Acceptance criteria in this epic describe the target functionality from the late
 **Priority:** Must | **Source:** Functionality Alignment Checklist §7
 **Status:** Completed
 
-**As an authorised world manager, I want to create a limited custom entity type, so that I can categorise setting-specific entities without creating a complex schema.**
+**As an Owner or Co-owner, I want to create a custom entity type with its graph appearance, so that I can categorise setting-specific entities and recognise them in the knowledge graph.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-02-01** — Given I am authorised to manage entity types, when I create a custom type with a valid name, then it appears in that world's flat type list.
-- [x] **AC-E3-02-02** — Given an entity uses a custom type, when its form opens, then the only content fields are required Name and optional Summary.
-- [x] **AC-E3-02-03** — Given I omit the custom type name, when I submit the form, then creation is rejected and I am told the name is required.
-- [x] **AC-E3-02-04** — Given a custom type is created in World A, when World B is opened, then that type is not available in World B.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-02-01 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/integration/test_editor_requests.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-02-02 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/integration/test_editor_requests.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-02-03 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/integration/test_editor_requests.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-02-04 | `backend/tests/integration/test_entity_type_management.py`<br>`backend/tests/integration/test_editor_requests.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-
-### To be confirmed
-
-- Whether an MVP user chooses a custom entity type's graph colour from a constrained colour picker/palette, or the system assigns a colour from a predefined palette.
+- [x] **AC-E3-02-01** —Given an Owner or Co-owner enters a Name, hex colour, when they create the Type, then it is saved in the current world.
+- [x] **AC-E3-02-02** — Given a custom Type is selected, when the entity form opens, then it shows required Name and optional Summary only.
+- [x] **AC-E3-02-03** — Given the Type name is blank or whitespace-only, when it is submitted, then it is rejected.
+- [x] **AC-E3-02-04** — Given a custom Type belongs to World A, when World B loads its Types, then that Type is not returned.
+- [x] **AC-E3-02-05** — Given a Type name duplicates an existing name ignoring case, when it is submitted, then it is rejected.
 
 ---
 
-## US-E3-03 — Manage entity types
+## US-E3-03 — View available entity types
 
 **Priority:** Must | **Source:** Functionality Alignment Checklist §4, §7
-**Status:** Partial
+**Status:** Completed
 
-**As an authorised world manager, I want to manage the entity types in my world, so that the available categories remain appropriate to the setting.**
+**As a signed-in user who can access a world, I want to view that world's predefined and custom entity types, so that I can identify how its entities are categorised.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-03-01** — Given I am authorised, when I view entity types, then predefined and custom types are shown as a flat list with no parent-child nesting.
-- [ ] **AC-E3-03-02** — Given I update supported metadata for a custom type, when I save, then the change applies only within the current world.
-- [x] **AC-E3-03-03** — Given I am not authorised to manage entity types, when I submit a management request, then the backend refuses it.
-- [ ] **AC-E3-03-04** — Given a type management action could affect existing entities, when I initiate it, then the system explains the impact before applying it.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-03-01 | `backend/tests/integration/test_entity_type_management.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-03-02 | — | Not started |
-| AC-E3-03-03 | `backend/tests/integration/test_editor_requests.py`<br>`frontend/src/App.component.test.tsx` | Passed |
-| AC-E3-03-04 | — | Not started |
+- [x] **AC-E3-03-01** — Given I am an Owner, Co-owner, Editor, Viewer, or signed-in public-world visitor, when I load a world I can access, then its predefined and custom entity types are returned as one flat list.
 
 ---
 
@@ -102,25 +68,16 @@ Acceptance criteria in this epic describe the target functionality from the late
 **Priority:** Must | **Source:** Functionality Alignment Checklist §8, §11–12
 **Status:** Completed
 
-**As an authorised world contributor, I want to create an entity, so that I can add a character, place, group, or other concept to the world.**
+**As an Owner, Co-owner, or Editor, I want to submit a new entity using one of the current world's entity types, so that it is either added directly or reviewed as a proposal according to my role.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-04-01** — Given I choose an entity type and provide its required Name, when I submit the entity, then it enters the applicable direct-save or proposal workflow.
-- [x] **AC-E3-04-02** — Given I choose a predefined type, when I create the entity, then its type-specific fields are available.
-- [x] **AC-E3-04-03** — Given I choose a custom type, when I create the entity, then only Name and Summary are available.
-- [x] **AC-E3-04-04** — Given I omit Name, when I submit the form, then submission is rejected and I am told Name is required.
-- [x] **AC-E3-04-05** — Given I lack contribution permission, when I submit an entity creation request, then the backend refuses it.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-04-01 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_entity_type_management.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-04-02 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_entity_type_management.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-04-03 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_entity_type_management.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-04-04 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_entity_type_management.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-04-05 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_entity_type_management.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
+- [x] **AC-E3-04-01** — Given a current-world Entity Type and non-empty Name, when I attempt to create an entity, then the entity is created and saved in world content.
+- [x] **AC-E3-04-02** — Given an Editor submits a valid entity, when submission succeeds, then a pending proposal is created and owner or co-owner review is reported.
+- [x] **AC-E3-04-03** —  Given Owner or Co-owner approves the proposal, when approval completes, then the entity is created and appears in the entity list.
+- [x] **AC-E3-04-04** — Given Name is missing, blank, or whitespace-only, when creation is submitted, then it is rejected, nothing is created and an error message appears.
+- [x] **AC-E3-04-05** — Given a Viewer or Guest, when entity or proposal creation is requested, then the backend refuses it. 
+- [x] **AC-E3-04-06** — Given I attempt to set the Entity Type to one that’s not in the current world, when creation is submitted, then the action is rejected and nothing is created.
 
 ---
 
@@ -129,23 +86,15 @@ Acceptance criteria in this epic describe the target functionality from the late
 **Priority:** Must | **Source:** Functionality Alignment Checklist §8
 **Status:** Completed
 
-**As a user with access to a world, I want to browse its entities and open their details, so that I can understand the world's content.**
+**As a  Owner, Co-owner, or Editor, I want to browse its entities and open their details, so that I can understand the world's content.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-05-01** — Given a world contains entities, when I open its entity area, then I can browse entities and identify their types.
-- [x] **AC-E3-05-02** — Given I select an entity, when its detail view opens, then I can see its Name, Summary, type-specific attributes, and relationships that I am allowed to view.
-- [x] **AC-E3-05-03** — Given version history or resources exist and I have access to them, when I open the relevant section, then they are associated with the selected entity.
-- [x] **AC-E3-05-04** — Given the world contains no entities, when I open its entity area, then I see an appropriate empty state.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-05-01 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_relationships.py`<br>`backend/tests/integration/test_entity_resources.py`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-05-02 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_relationships.py`<br>`backend/tests/integration/test_entity_resources.py`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-05-03 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_relationships.py`<br>`backend/tests/integration/test_entity_resources.py`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-05-04 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_relationships.py`<br>`backend/tests/integration/test_entity_resources.py`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
+- [x] **AC-E3-05-01** — Given a world contains entities, when I open its Entities page, then each entity shows its Name, Type, and available actions.
+- [x] **AC-E3-05-02** —Given an entity is selected, when Overview opens, then it shows its metadata, Summary or empty state, and stored attributes.
+- [x] **AC-E3-05-03** — Given the world contains no entities, when I open its entity area, then I see an appropriate empty state.
+- [x] **AC-E3-05-04** — Given Resource opens, when images exist, then only this entity's images support preview and download; otherwise the empty message appears 
+- [x] **AC-E3-05-06** — Given no entities had been created, when the entities page opens, then the page shows “No entity found”. 
 
 ---
 
@@ -154,70 +103,49 @@ Acceptance criteria in this epic describe the target functionality from the late
 **Priority:** Must | **Source:** Functionality Alignment Checklist §8, §10–14
 **Status:** Partial
 
-**As an authorised world contributor, I want to edit an entity, so that I can correct or expand the world's canonical information.**
+**As an  Owner, Co-owner, or Editor, I want to edit an entity, so that I can correct or expand the world's canonical information.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-06-01** — Given I am authorised to contribute, when I edit permitted fields and press Save, then the change enters the applicable direct-save or proposal workflow.
-- [ ] **AC-E3-06-02** — Given pressing Save produces no modified information, when the request is processed, then no new entity version is created.
-- [x] **AC-E3-06-03** — Given I remove the required Name, when I submit the edit, then it is rejected and the canonical entity remains unchanged.
-- [x] **AC-E3-06-04** — Given I am not authorised to contribute, when I submit an edit request, then the backend refuses it.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-06-01 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`frontend/src/components/EntityEditModal.component.test.tsx` | Passed |
-| AC-E3-06-02 | `backend/tests/integration/test_proposal_edge_cases.py`<br>`backend/tests/integration/test_entities.py` | Met partial criteria |
-| AC-E3-06-03 | `backend/tests/integration/test_entities_edge_cases.py`<br>`backend/tests/integration/test_proposal_edge_cases.py` | Passed |
-| AC-E3-06-04 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py` | Passed |
+- [x] **AC-E3-06-01** — Given I am an Owner and submit valid changes, when the edit succeeds, then the updated details are shown for the entity. 
+- [ ] **AC-E3-06-02** — Given an Editor or collaborative Co-owner submits a valid edit, when it succeeds, then a pending proposal is created and the entity stays unchanged until approval.
+- [x] **AC-E3-06-03** —  Given Name is missing, blank, or whitespace-only, when the user attempts to save the changes, then an error message is displayed and the entity remains unchanged. 
+- [x] **AC-E3-06-04** — Given a Viewer or Guest, when they attempt to edit an entity, then the system denies the request and the entity remains unchanged.
+- [x] **AC-E3-06-05** — Given a proposal matches the current Name, Summary, Type, and attributes, when submitted, then it is rejected as unchanged. 
 
 ---
 
-## US-E3-07 — Remove an entity through version control
+## US-E3-07 —  Remove an entity through version control
 
 **Priority:** Must | **Source:** Functionality Alignment Checklist §8, §12
-**Status:** Completed
+**Status:** Partial
 
-**As an authorised world contributor, I want to remove an entity through the normal change workflow, so that obsolete content can be taken out without bypassing review and history.**
+**As an Owner, Co-owner, or Editor, I want to remove an obsolete entity, so that Owners and Co-owners can delete directly while Editors request deletion for review.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-07-01** — Given I request entity removal, when I confirm the action, then it follows the direct-save or proposal rules for my role.
-- [x] **AC-E3-07-02** — Given a removal proposal is pending, when other users view the world, then the canonical entity remains unchanged.
-- [x] **AC-E3-07-03** — Given an authorised reviewer approves removal, when the change is saved, then the entity is removed from current canonical views and the change is represented in version history.
-- [x] **AC-E3-07-04** — Given removal is rejected, when the decision is recorded, then the canonical entity remains available.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-07-01 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_proposal_edge_cases.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-07-02 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_proposal_edge_cases.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-07-03 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_proposal_edge_cases.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
-| AC-E3-07-04 | `backend/tests/integration/test_entities.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_proposal_edge_cases.py`<br>`frontend/src/views/WorldWorkspace.component.test.tsx` | Passed |
+- [ ] **AC-E3-07-01** — Given an Owner, Co-owner, or Editor selects the remove icon for an entity, when the confirmation dialog appears, then it displays the entity name and shows “Delete entity” for Owners/Co-owners or “Submit request” for Editors.
+- [x] **AC-E3-07-02** — Given the deletion confirmation is open, when it is cancelled, then no deletion or proposal is submitted and the entity remains available.
+- [x] **AC-E3-07-03** — Given I am an Owner, when I confirm deletion, then the entity and its relationships are permanently removed.
+- [x] **AC-E3-07-04** — Given an Editor, when deletion is confirmed, then a pending delete proposal is created and the canonical entity and its relationships remain unchanged.
+- [ ] **AC-E3-07-05** — Given a pending delete proposal, when an Owner or Co-owner other than the proposer approves it, then the entity and its relationships are removed.
+- [ ] **AC-E3-07-06** — Given a pending delete proposal, when an Owner or Co-owner other than the proposer rejects it, then the proposal is no longer pending and the canonical entity and its relationships remain available. 
 
 ---
 
-## US-E3-08 — Manage an entity resource bank
+## US-E3-08 —  Manage an entity resource bank
 
 **Priority:** Must | **Source:** Functionality Alignment Checklist §8, §16–17
-**Status:** Partial
+**Status:** Completed
 
-**As an authorised world contributor, I want to use an entity resource bank for uploaded and AI-generated images, so that its visual references stay with the entity.**
+**As an Owner or Co-owner, I want to attach images to an entity as visual references.**
 
 ### Acceptance criteria
 
-- [x] **AC-E3-08-01** — Given I upload a supported image to an entity, when it is accepted, then it appears in that entity's resource bank.
-- [ ] **AC-E3-08-02** — Given I accept an AI-generated image through the applicable workflow, when adoption completes, then it appears in the destination entity's resource bank.
-- [x] **AC-E3-08-03** — Given a resource belongs to Entity A, when Entity B is opened, then the resource is not presented as Entity B's resource.
-- [ ] **AC-E3-08-04** — Given I lack permission to add or remove resources, when I submit the request, then the backend refuses it.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E3-08-01 | `backend/tests/integration/test_entity_resources.py`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/App.component.test.tsx` | Passed |
-| AC-E3-08-02 | — | Not started |
-| AC-E3-08-03 | `backend/tests/integration/test_entity_resources.py` | Passed |
-| AC-E3-08-04 | `backend/tests/integration/test_entity_resources.py`<br>`backend/tests/integration/test_entities.py` | Met partial criteria |
+- [x] **AC-E3-08-01** — Given an Owner or Co-owner selects a non-empty PNG/JPEG up to 5 MB, when create/edit succeeds, then it becomes the titled profile image in Resource.
+- [x] **AC-E3-08-02** — Given an entity already has a profile image, when a new profile image is uploaded, then the new image becomes the profile image while the previous image remains in the resource bank.
+- [x] **AC-E3-08-03** —  Given an image belongs to one entity, when another entity’s resource bank is viewed, then that image is not displayed.
+- [x] **AC-E3-08-04** — Given a user does not have permission to upload images, when they attempt to upload an image to an entity’s resource bank, then the request is rejected and no image is added.
+- [x] **AC-E3-08-05** — Given a file is empty, non-PNG/JPEG, or content-type-spoofed, when the user attempts to upload it, then the file is rejected and no image is added. 
+- [x] **AC-E3-08-06** — Given an image exceeds 5 MB, when it is unloaded, then the upload is rejected and an error message indicates that images must be 5 MB or smaller.
+- [x] **AC-E3-08-07** — Given an entity is successfully saved but its image upload fails, when the operation is completed, then the entity remains saved and an error message is displayed for the failed image upload.

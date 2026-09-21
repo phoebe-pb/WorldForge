@@ -10,8 +10,6 @@ Notifications are lightweight awareness of important collaboration events; a ful
 - Multilingual support.
 - A separate graph database.
 
-Acceptance criteria in this epic describe the target functionality from the latest Functionality Alignment Checklist. They are left unchecked until the implementation is verified against them.
-
 ---
 
 ## US-E10-01 — Navigate the dashboard and a world
@@ -19,25 +17,17 @@ Acceptance criteria in this epic describe the target functionality from the late
 **Priority:** Must | **Source:** Functionality Alignment Checklist §19
 **Status:** Completed
 
-**As a registered user, I want to use a dashboard and consistent world navigation, so that I can reach my work, collaboration tasks, and major world areas.**
+**As a registered user, I want to use the dashboard and world navigation, so that I can reach my worlds, collaboration tasks, and permitted world areas.**
 
 ### Acceptance criteria
 
-- [x] **AC-E10-01-01** — Given I open my dashboard, when data loads, then I can access worlds I own and worlds I collaborate on.
-- [x] **AC-E10-01-02** — Given I have relevant Editor requests or Private Group invitations, when I open the dashboard, then I can access them from an appropriate area.
-- [x] **AC-E10-01-03** — Given I enter a world, when I use its navigation, then I can reach the World Overview, Entities, AI Assistant, Forum, Pull Requests, and Settings areas that my role permits.
-- [x] **AC-E10-01-04** — Given the World Overview contains a Knowledge Graph preview, when I choose to expand it, then I can open the full graph.
-- [x] **AC-E10-01-05** — Given I open an entity detail, when I navigate its content, then I can reach its relationships/local graph and other permitted entity information.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E10-01-01 | `frontend/src/views/Dashboard.component.test.tsx`<br>`frontend/src/views/WorldManagement.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/Notifications.component.test.tsx`<br>`frontend/src/App.component.test.tsx` | Passed |
-| AC-E10-01-02 | `frontend/src/views/Dashboard.component.test.tsx`<br>`frontend/src/views/WorldManagement.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/Notifications.component.test.tsx`<br>`frontend/src/App.component.test.tsx` | Passed |
-| AC-E10-01-03 | `frontend/src/views/Dashboard.component.test.tsx`<br>`frontend/src/views/WorldManagement.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/Notifications.component.test.tsx`<br>`frontend/src/App.component.test.tsx` | Passed |
-| AC-E10-01-04 | `frontend/src/views/Dashboard.component.test.tsx`<br>`frontend/src/views/WorldManagement.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/Notifications.component.test.tsx`<br>`frontend/src/App.component.test.tsx` | Passed |
-| AC-E10-01-05 | `frontend/src/views/Dashboard.component.test.tsx`<br>`frontend/src/views/WorldManagement.component.test.tsx`<br>`frontend/src/views/WorldWorkspace.component.test.tsx`<br>`frontend/src/components/EntityDetailCard.component.test.tsx`<br>`frontend/src/views/Notifications.component.test.tsx`<br>`frontend/src/App.component.test.tsx` | Passed |
+- [x] **AC-E10-01-01** — Given a registered user opens the dashboard, when Dashboard loads, then owned and collaborative world cards show each world's Name, Description, access mode, and my world-specific role and can open that world.
+- [x] **AC-E10-01-02** — Given I have a Pending Editor request or Pending world invitation, when the user opens Notifications from the dashboard sidebar, then the request or invitation can be viewed and acted on there.
+- [x] **AC-E10-01-03** — Given I am an Owner/Co-owner of a world, when I enter that world, then I can reach World Overview, Entities, Relationships, AI Assistant, Forum, Pull Requests, Version Control and Settings.
+- [x] **AC-E10-01-04** — Given the World Overview shows a Knowledge Graph preview, when I select Open Full Graph, then the full interactive graph opens for the same world rather than a different or example world.
+- [x] **AC-E10-01-05** — Given I open an entity detail, when I navigate its content, then I can reach its Overview, Relationships, History and Resource information.
+- [x] **AC-E10-01-06** — Given I am a Viewer, when I enter that world, then I can reach World Overview, Entities, Relationships and Forum, while controls forbidden to my role are hidden/disabled and still protected by the backend
+- [x] **AC-E10-01-07** — Given I am a Editor, when I enter that world, then I can reach World Overview, Entities, Relationships, AI Assistant and Forum, while controls forbidden to my role are hidden/disabled and still protected by the backend
 
 ---
 
@@ -50,20 +40,7 @@ Acceptance criteria in this epic describe the target functionality from the late
 
 ### Acceptance criteria
 
-- [x] **AC-E10-02-01** — Given an Editor request is received, approved, or rejected, when notifications for that event are implemented, then the relevant user is informed.
-- [x] **AC-E10-02-02** — Given a world invitation is sent, when notifications for invitations are implemented, then the invitee is informed and can reach the invitation.
-- [x] **AC-E10-02-03** — Given a proposal is submitted, approved, or rejected, when notifications for that event are implemented, then the relevant proposer or reviewer is informed.
-- [x] **AC-E10-02-04** — Given a merge conflict is detected, when notifications for conflicts are implemented, then an authorised reviewer can identify the affected proposal/entity.
-- [x] **AC-E10-02-05** — Given accepted changes are saved, when notifications for accepted changes are implemented, then the relevant participants can identify the affected world content.
-- [x] **AC-E10-02-06** — Given notifications are not implemented for an optional event, when the core workflow runs, then the absence of an advanced social-notification system does not block the underlying action.
-
-### Verification
-
-| AC ID | Test file | Result |
-|---|---|---|
-| AC-E10-02-01 | `backend/tests/integration/test_editor_requests.py`<br>`backend/tests/integration/test_notifications.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_relationship_proposals.py`<br>`frontend/src/views/Notifications.component.test.tsx` | Passed |
-| AC-E10-02-02 | `backend/tests/integration/test_editor_requests.py`<br>`backend/tests/integration/test_notifications.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_relationship_proposals.py`<br>`frontend/src/views/Notifications.component.test.tsx` | Passed |
-| AC-E10-02-03 | `backend/tests/integration/test_editor_requests.py`<br>`backend/tests/integration/test_notifications.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_relationship_proposals.py`<br>`frontend/src/views/Notifications.component.test.tsx` | Passed |
-| AC-E10-02-04 | `backend/tests/integration/test_editor_requests.py`<br>`backend/tests/integration/test_notifications.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_relationship_proposals.py`<br>`frontend/src/views/Notifications.component.test.tsx` | Passed |
-| AC-E10-02-05 | `backend/tests/integration/test_editor_requests.py`<br>`backend/tests/integration/test_notifications.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_relationship_proposals.py`<br>`frontend/src/views/Notifications.component.test.tsx` | Passed |
-| AC-E10-02-06 | `backend/tests/integration/test_editor_requests.py`<br>`backend/tests/integration/test_notifications.py`<br>`backend/tests/integration/test_entity_proposals.py`<br>`backend/tests/integration/test_relationship_proposals.py`<br>`frontend/src/views/Notifications.component.test.tsx` | Passed |
+- [x] **AC-E10-02-01** — Given a Viewer submits Request to Edit, when the request is created, then the world's Owner/Co-owners receive an notification and the Pending request shows information of the requester and world; when it is Approved/Rejected, the requester receives the decision.
+- [x] **AC-E10-02-02** — Given a world invitation is sent, when it is created, then the invitee receives a Notification with information identifying the world, inviter, proposed role, and Accept/Reject actions.
+- [x] **AC-E10-02-03** — Given an Editor or Co-owner submits a change / rollback, when the action becomes a Pending proposal, then the world’s Owner / other Co-owner receive a Notification and can identify the proposer, world, action, and target; when decided, the proposer receives Approved/Rejected status notification.
+- [x] **AC-E10-02-04** — Given notifications are not implemented for an optional event, when the core workflow runs, then the absence of an advanced social-notification system does not block the underlying action.
