@@ -2,7 +2,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
@@ -778,12 +778,14 @@ def get_world_workspace(
     require_world_role(world_id, current_user.id, set(WorldRole), db)
     entity_types = (
         db.query(EntityType)
+        .options(selectinload(EntityType.template).selectinload(EntityTypeTemplate.fields))
         .filter(EntityType.world_id == world_id)
         .order_by(EntityType.created_at)
         .all()
     )
     entities = (
         db.query(Entity)
+        .options(selectinload(Entity.created_by))
         .filter(Entity.world_id == world_id, Entity.is_deleted.is_(False))
         .order_by(Entity.updated_at.desc())
         .all()
@@ -803,6 +805,7 @@ def list_entity_types(
     require_world_role(world_id, current_user.id, set(WorldRole), db)
     return (
         db.query(EntityType)
+        .options(selectinload(EntityType.template).selectinload(EntityTypeTemplate.fields))
         .filter(EntityType.world_id == world_id)
         .order_by(EntityType.created_at)
         .all()
