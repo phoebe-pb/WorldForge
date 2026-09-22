@@ -165,7 +165,7 @@ test("viewer requests Editor access and owner approves", async ({ browser, reque
   }
 });
 
-test("a relationship created in the browser refreshes the real graph", async ({ page, request }) => {
+test("a relationship created in the browser is persisted in the real graph", async ({ page, request }) => {
   const owner = await register(request, "GraphOwner");
   const token = await tokenFor(request, owner.email);
   const headers = { Authorization: `Bearer ${token}` };
@@ -203,7 +203,7 @@ test("a relationship created in the browser refreshes the real graph", async ({ 
   const label = `knows ${Date.now()}`;
   await form.getByLabel("Relationship label").fill(label);
   await form.getByRole("button", { name: "Create relationship" }).click();
-  await expect(form.getByText("Relationship created. The graph has been refreshed.")).toBeVisible();
+  await expect(form.getByText("Relationship created.", { exact: true })).toBeVisible();
 
   const graphResponse = await request.get(`${apiBase}/worlds/${worldId}/graph`, { headers });
   expect(graphResponse.ok()).toBeTruthy();

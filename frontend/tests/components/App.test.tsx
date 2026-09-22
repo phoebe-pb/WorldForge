@@ -236,10 +236,31 @@ describe("App entity mutation outcomes", () => {
       target: { files: [new File(["bytes"], "portrait.png", { type: "image/png" })] },
     });
     fireEvent.submit(screen.getByRole("form", { name: "Create entity" }));
-    expect(await screen.findByRole("status")).toHaveTextContent('Added entity "New artifact".');
+    expect(await screen.findByRole("status")).toHaveTextContent('Added entity "New artifact" and its image.');
     const upload = vi.mocked(apiClient.requestApi).mock.calls.find(([path]) => path === "/entities/e2/resources")?.[2]?.body as FormData;
     expect(upload.get("title")).toBe("portrait.png");
     expect(upload.get("is_profile_image")).toBe("true");
+  });
+
+  it("shows a created entity without waiting for its image upload", async () => {
+    let resolveUpload!: (value: unknown) => void;
+    const pendingUpload = new Promise(resolve => { resolveUpload = resolve; });
+    await openWorkspace({
+      "POST /entities": { ...entity, id: "e2", name: "New artifact" },
+      "POST /entities/e2/resources": () => pendingUpload,
+    });
+    fireEvent.change(screen.getByLabelText("Entity image"), {
+      target: { files: [new File(["bytes"], "portrait.png", { type: "image/png" })] },
+    });
+
+    fireEvent.submit(screen.getByRole("form", { name: "Create entity" }));
+
+    await waitFor(() => expect(screen.getByTestId("workspace-entities")).toHaveTextContent("New artifact,Old artifact"));
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+    expect(screen.getByRole("status")).toHaveTextContent("Uploading its image");
+
+    await act(async () => resolveUpload({}));
+    expect(await screen.findByRole("status")).toHaveTextContent("and its image");
   });
 
   it("keeps the original entity after update fails", async () => {
@@ -371,13 +392,9 @@ describe("App world isolation during delayed loads", () => {
   it.each(["resolve", "reject"] as const)("does not let an older world request that %ss overwrite the current world", async (outcome) => {
     let resolveOld!: (value: unknown) => void;
     let rejectOld!: (reason: Error) => void;
-    let firstWorldRequests = 0;
     await renderLoggedIn({
       "GET /worlds": { worlds: [makeWorld(), makeWorld({ id: "w2", name: "Second world" })], total_world_count: 2, owned_world_count: 2, collaborator_count: 0 },
-      "GET /worlds/w1/workspace": () => {
-        if (++firstWorldRequests === 1) return { entity_types: [], entities: [] };
-        return new Promise((resolve, reject) => { resolveOld = resolve; rejectOld = reject; });
-      },
+      "GET /worlds/w1/workspace": () => new Promise((resolve, reject) => { resolveOld = resolve; rejectOld = reject; }),
       "GET /worlds/w2/workspace": { entity_types: [], entities: [{ id: "e2", name: "Second-world entity" }] },
     });
     await userEvent.click(screen.getByText("Open Elyria"));
@@ -690,12 +707,11 @@ describe("App permission boundaries and failure recovery", () => {
     let attempts = 0;
     await renderLoggedIn({
       "GET /worlds/w1/workspace": () => {
-        // The initial dashboard load preloads the first world's workspace.
-        if (++attempts === 2) throw new Error("Workspace unavailable");
+        if (++attempts === 1) throw new Error("Workspace unavailable");
         return { entity_types: [{ id: "t1", name: "Character" }], entities: [] };
       },
     });
-    await waitFor(() => expect(attempts).toBe(1));
+    expect(attempts).toBe(0);
     await userEvent.click(screen.getByText("Open Elyria"));
     expect(await screen.findByRole("status")).toHaveTextContent("Workspace unavailable");
     await screen.findByTestId("world-workspace");

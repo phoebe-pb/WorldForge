@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
 import { submitEntityProposal } from "./api/proposals";
+import { invalidateWorldGraphCache } from "./api/relationships";
 import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
@@ -71,6 +72,7 @@ export function App() {
   const [worldInitialTab, setWorldInitialTab] = useState<"requests" | undefined>();
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
+  const [entityResourceRevision, setEntityResourceRevision] = useState(0);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
   const [isWorldLoading, setIsWorldLoading] = useState(() => Boolean(localStorage.getItem("access_token")));
   const [message, setMessage] = useState("");
@@ -355,12 +357,11 @@ export function App() {
         setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
         setOwnedWorldCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "owner").length : result.owned_world_count);
         setCollaboratorCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "editor" || world.role === "co_owner").length : result.collaborator_count);
+        setSelectedWorld(current => current
+          ? visibleWorlds.find(world => world.id === current.id) ?? visibleWorlds[0] ?? null
+          : visibleWorlds[0] ?? null);
         setWorkspaceMessage("");
-        if (visibleWorlds.length && !selectedWorld) {
-          await loadWorldDetails(visibleWorlds[0]);
-        } else {
-          setIsWorldLoading(false);
-        }
+        setIsWorldLoading(false);
         return;
       } catch (error) {
         lastError = error;
@@ -544,6 +545,7 @@ export function App() {
       upload.append("title", image.name);
       upload.append("is_profile_image", "true");
       await api(`/entities/${entityId}/resources`, { method: "POST", body: upload });
+      setEntityResourceRevision(current => current + 1);
       return "";
     } catch (error) {
       return error instanceof Error ? error.message : "the image could not be uploaded";
@@ -582,14 +584,19 @@ export function App() {
         method: "POST",
         body: JSON.stringify(payload),
       });
-      const imageError = await uploadEntityImage(entity.id, image);
       form.reset();
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
+      invalidateWorldGraphCache(selectedWorld.id);
       setEntities((current) => [entity, ...current]);
-      showWorkspaceMessage(
-        imageError ? `Added entity "${entity.name}", but ${imageError}` : `Added entity "${entity.name}".`,
-        imageError ? "error" : "success",
-      );
+      showWorkspaceMessage(`Added entity "${entity.name}".${image ? " Uploading its image…" : ""}`);
+      if (image) {
+        void uploadEntityImage(entity.id, image).then(imageError => {
+          showWorkspaceMessage(
+            imageError ? `Added entity "${entity.name}", but ${imageError}` : `Added entity "${entity.name}" and its image.`,
+            imageError ? "error" : "success",
+          );
+        });
+      }
       return entity;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity", "error");
@@ -623,25 +630,47 @@ export function App() {
         showWorkspaceMessage(`Submitted proposed changes for "${entity.name}" for owner review.`);
         return entity;
       }
-      const updatedEntity = await api<Entity>(`/entities/${entity.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          entity_type_id: entityTypeId,
-          name: String(data.get("name")),
-          summary: String(data.get("summary") || ""),
-          body: "",
-          attributes: isCustomType ? {} : attributesFromForm(data),
-        }),
-      });
-      const imageError = await uploadEntityImage(entity.id, image);
+      const payload = {
+        entity_type_id: entityTypeId,
+        name: String(data.get("name")),
+        summary: String(data.get("summary") || ""),
+        body: "",
+        attributes: isCustomType ? {} : attributesFromForm(data),
+      };
+      const optimisticEntity: Entity = {
+        ...entity,
+        ...payload,
+        current_version: entity.current_version + 1,
+        updated_at: new Date().toISOString(),
+      };
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
-      setEntities((current) => current.map((item) => (item.id === updatedEntity.id ? updatedEntity : item)));
-      setEditingEntity(updatedEntity);
-      showWorkspaceMessage(
-        imageError ? `Updated entity "${updatedEntity.name}", but ${imageError}` : `Updated entity "${updatedEntity.name}".`,
-        imageError ? "error" : "success",
-      );
-      return updatedEntity;
+      invalidateWorldGraphCache(selectedWorld.id);
+      setEntities((current) => current.map((item) => (item.id === entity.id ? optimisticEntity : item)));
+      setEditingEntity(optimisticEntity);
+      setIsSubmitting(false);
+      void (async () => {
+        try {
+          const updatedEntity = await api<Entity>(`/entities/${entity.id}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          });
+          setEntities((current) => current.map((item) => (item.id === updatedEntity.id ? updatedEntity : item)));
+          setEditingEntity(current => current?.id === updatedEntity.id ? updatedEntity : current);
+          showWorkspaceMessage(`Updated entity "${updatedEntity.name}".${image ? " Uploading its image…" : ""}`);
+          if (image) {
+            const imageError = await uploadEntityImage(entity.id, image);
+            showWorkspaceMessage(
+              imageError ? `Updated entity "${updatedEntity.name}", but ${imageError}` : `Updated entity "${updatedEntity.name}" and its image.`,
+              imageError ? "error" : "success",
+            );
+          }
+        } catch (error) {
+          setEntities((current) => current.map((item) => (item.id === entity.id ? entity : item)));
+          setEditingEntity(current => current?.id === entity.id ? entity : current);
+          showWorkspaceMessage(error instanceof Error ? error.message : "Could not update entity", "error");
+        }
+      })();
+      return optimisticEntity;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not update entity", "error");
       return null;
@@ -740,10 +769,16 @@ export function App() {
         showWorkspaceMessage(`Submitted delete request for "${entity.name}" for owner review.`);
         return true;
       }
-      await api(`/entities/${entity.id}`, { method: "DELETE" });
       delete worldWorkspaceCacheRef.current[selectedWorld.id];
+      invalidateWorldGraphCache(selectedWorld.id);
       setEntities((current) => current.filter((item) => item.id !== entity.id));
       setEditingEntity(null);
+      try {
+        await api(`/entities/${entity.id}`, { method: "DELETE" });
+      } catch (error) {
+        setEntities((current) => current.some(item => item.id === entity.id) ? current : [entity, ...current]);
+        throw error;
+      }
       showWorkspaceMessage(`Deleted entity "${entity.name}".`);
       return true;
     } catch (error) {
@@ -1019,6 +1054,7 @@ export function App() {
             world={selectedWorld}
             entities={entities}
             entityTypes={entityTypes}
+            entityResourceRevision={entityResourceRevision}
             isLoading={isWorldLoading}
             isSubmitting={isSubmitting}
             onCreateEntity={createEntity}

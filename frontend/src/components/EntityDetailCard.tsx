@@ -112,14 +112,14 @@ export function EntityDetailCard({
         ))}
       </div>
       <div className="entity-detail-content">
-        {isLoading && (
+        {isLoading && activeTab !== "overview" && activeTab !== "resources" && (
           <section className="entity-detail-loading" role="status">
             <h4>{LOADING_COPY[activeTab]}</h4>
             <p>Fetching the latest entity information.</p>
           </section>
         )}
         {message && <p className="entity-detail-message" role="alert">{message}</p>}
-        {!isLoading && activeTab === "overview" && (
+        {activeTab === "overview" && (
           <section>
             <h4>Summary</h4><p>{entity.summary || "No summary has been added yet."}</p>
             {Object.keys(entity.attributes).length > 0 && (
@@ -162,7 +162,7 @@ export function EntityDetailCard({
             )) : <p>No saved versions are available.</p>}
           </section>
         )}
-        {!isLoading && activeTab === "resources" && (
+        {activeTab === "resources" && (
           <section className="entity-resource-bank">
             <h4>Image resources</h4>
             {previewResource && resourceUrls[previewResource.id] && (

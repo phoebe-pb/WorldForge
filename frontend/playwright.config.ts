@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
+import { existsSync } from "node:fs";
 
 const frontendURL = process.env.E2E_FRONTEND_URL ?? "http://127.0.0.1:5173";
 const backendURL = process.env.E2E_BACKEND_URL ?? "http://127.0.0.1:8000";
 const frontendPort = new URL(frontendURL).port || "5173";
 const backendPort = new URL(backendURL).port || "8000";
+const backendPython = process.env.E2E_PYTHON ??
+  (existsSync("../backend/.venv/bin/python") ? ".venv/bin/python" : "python");
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -26,7 +29,7 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_USE_RUNNING_SERVERS ? undefined : [
     {
-      command: `python -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
+      command: `${backendPython} -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
       cwd: "../backend",
       url: `${backendURL}/api/health`,
       reuseExistingServer: !process.env.CI,
