@@ -5,13 +5,13 @@ import anyio
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, require_world_role
 from app.api.routes.entities import create_entity, update_entity
 from app.api.routes.proposals import create_entity_proposal
 from app.db.session import get_db, SessionLocal
-from app.models import (AiGeneration, AiGenerationStatus, AiGenerationType, Entity, EntityType,
+from app.models import (AiGeneration, AiGenerationStatus, AiGenerationType, Entity, EntityType, EntityTypeTemplate,
                         EntityRelationship, EntityChangeProposal, User, World, WorldRole)
 from app.schemas import EntityCreate, EntityUpdate, EntityProposalCreate
 from .config import settings
@@ -37,7 +37,13 @@ class DeferredCommit:
 
 def world_records(db: Session, world_id: str, lock=False):
     world_query = db.query(World).filter(World.id == world_id)
-    entities_query = db.query(Entity).filter(Entity.world_id == world_id, Entity.is_deleted.is_(False)).order_by(Entity.id)
+    entities_query = (
+        db.query(Entity)
+        .options(selectinload(Entity.entity_type).selectinload(EntityType.template)
+                 .selectinload(EntityTypeTemplate.fields))
+        .filter(Entity.world_id == world_id, Entity.is_deleted.is_(False))
+        .order_by(Entity.id)
+    )
     edges_query = db.query(EntityRelationship).filter(EntityRelationship.world_id == world_id, EntityRelationship.is_deleted.is_(False)).order_by(EntityRelationship.id)
     if lock:
         world_query, entities_query, edges_query = (q.with_for_update() for q in (world_query, entities_query, edges_query))

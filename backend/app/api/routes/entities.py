@@ -3,7 +3,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import String, cast, func, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
@@ -122,7 +122,7 @@ def list_entities(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, set(WorldRole), db)
-    query = db.query(Entity).join(EntityType).filter(
+    query = db.query(Entity).options(selectinload(Entity.created_by)).join(EntityType).filter(
         Entity.world_id == world_id,
         Entity.is_deleted.is_(False),
     )
