@@ -585,7 +585,7 @@ describe("App notifications actions", () => {
     };
   }
 
-  it("polls notifications every 30 seconds and still refreshes on focus", async () => {
+  it("polls notifications every 5 seconds and still refreshes on focus", async () => {
     const intervalSpy = vi.spyOn(window, "setInterval");
     let notificationRequests = 0;
     try {
@@ -596,7 +596,7 @@ describe("App notifications actions", () => {
         },
       });
       await waitFor(() => expect(notificationRequests).toBe(1));
-      expect(intervalSpy).toHaveBeenCalledWith(expect.any(Function), 30000);
+      expect(intervalSpy).toHaveBeenCalledWith(expect.any(Function), 5000);
 
       fireEvent.focus(window);
       await waitFor(() => expect(notificationRequests).toBe(2));
