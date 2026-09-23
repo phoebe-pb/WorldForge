@@ -585,6 +585,26 @@ describe("App notifications actions", () => {
     };
   }
 
+  it("polls notifications every 30 seconds and still refreshes on focus", async () => {
+    const intervalSpy = vi.spyOn(window, "setInterval");
+    let notificationRequests = 0;
+    try {
+      await renderLoggedIn({
+        "GET /notifications": () => {
+          notificationRequests += 1;
+          return [];
+        },
+      });
+      await waitFor(() => expect(notificationRequests).toBe(1));
+      expect(intervalSpy).toHaveBeenCalledWith(expect.any(Function), 30000);
+
+      fireEvent.focus(window);
+      await waitFor(() => expect(notificationRequests).toBe(2));
+    } finally {
+      intervalSpy.mockRestore();
+    }
+  });
+
   it("marks a notification read and responds to an invitation", async () => {
     const user = userEvent.setup();
     await renderLoggedIn({

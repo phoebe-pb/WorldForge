@@ -116,7 +116,7 @@ export function App() {
     const refreshVisibleNotifications = () => {
       if (document.visibilityState === "visible") void loadNotifications(true);
     };
-    const intervalId = window.setInterval(refreshVisibleNotifications, 5000);
+    const intervalId = window.setInterval(refreshVisibleNotifications, 30000);
     window.addEventListener("focus", refreshVisibleNotifications);
     document.addEventListener("visibilitychange", refreshVisibleNotifications);
 

@@ -183,10 +183,51 @@ application. AI embedding/model loading and generation still need separate live
 stage timings. Compare browser request timings and cold/warm AI requests on the
 deployment before choosing the next optimization.
 
+## Notification inbox follow-up
+
+The notification inbox previously serialized up to 50 notifications one at a
+time. Each item could independently read its world, invitation or access
+request, user, proposal target, and requester statistics. The frontend also
+requested the complete inbox every five seconds while the page was visible.
+
+Notification serialization now collects the referenced identifiers first and
+batch-loads each related table. The two requester statistics use grouped queries
+instead of two count queries per access request. The response schema, ordering,
+50-item limit, permissions, and notification actions are unchanged.
+
+The regression fixture contains 50 mixed notifications: ten invitations, ten
+editor access requests, ten entity proposals, ten relationship proposals, and
+ten ordinary world updates. It uses ten distinct related users, entities, and
+relationships. With an artificial 10 ms delay on every SELECT, the measured
+inbox request changed as follows:
+
+| Read path | SELECTs before -> after | Local elapsed time before -> after |
+| --- | --- | --- |
+| 50 mixed notifications | 152 -> 12 | 2264.9 -> 217.1 ms |
+
+For this fixture, that is 92.1% fewer SELECTs and about 90.4% less elapsed time,
+or approximately 10.4 times as fast in the simulated database-read stage. These
+timings are illustrative and are not a production or whole-page speed claim.
+
+The visible-page polling interval is now 30 seconds instead of five seconds,
+reducing scheduled inbox reads from about 12 to two per minute. Focus,
+visibility-change, and successful-action refreshes remain immediate, and the
+existing in-flight guard still prevents overlapping notification requests.
+
+The notification regression can be repeated from `backend/` with:
+
+```bash
+READ_QUERY_DELAY_MS=10 python -m pytest \
+  tests/integration/test_read_query_counts.py::test_mixed_notification_inbox_has_bounded_query_count -s
+```
+
 ## Validation
 
 - All four query-count regressions failed against the original lazy-loading code
   and passed after the fix; response-content assertions passed in both runs.
+- The mixed-notification regression measured 152 SELECTs with per-item loading
+  and 12 after batching; all 40 notification and read-query integration tests
+  passed after the change.
 - Full backend suite: **596 passed** in 448.76 seconds using Python 3.12 and the
   pinned backend requirements (`python -m pytest tests --disable-warnings`).
 - `git diff --check` passed.
