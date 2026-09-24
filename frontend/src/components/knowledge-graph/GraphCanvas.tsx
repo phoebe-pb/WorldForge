@@ -7,6 +7,26 @@ import { getEdgeVisualCurve } from "./relationshipVisuals";
 
 const FIT_PADDING = 34;
 const DEFAULT_FIT_ZOOM = 1.25;
+const NEW_NODE_SPREAD = 90;
+// Golden angle keeps successive new nodes from stacking without using randomness,
+// which would reintroduce the jitter this placement exists to avoid.
+const GOLDEN_ANGLE_RADIANS = 2.399963;
+
+const LAYOUT_OPTIONS = {
+  name: "cose",
+  animate: false,
+  fit: true,
+  padding: FIT_PADDING,
+  componentSpacing: 100,
+  edgeElasticity: () => 80,
+  gravity: 0.35,
+  idealEdgeLength: () => 145,
+  nodeDimensionsIncludeLabels: true,
+  nodeOverlap: 28,
+  nodeRepulsion: () => 20000,
+  numIter: 1500,
+  spacingFactor: 1.2,
+} as const;
 
 function fitGraph(graph: Core) {
   graph.fit(undefined, FIT_PADDING);
@@ -14,6 +34,11 @@ function fitGraph(graph: Core) {
     graph.zoom(DEFAULT_FIT_ZOOM);
     graph.center();
   }
+}
+
+function runFullLayout(graph: Core) {
+  graph.layout({ ...LAYOUT_OPTIONS }).run();
+  fitGraph(graph);
 }
 
 export type GraphSizeMode = "connections" | "uniform";
@@ -53,6 +78,59 @@ function getNodeSize(nodeId: string, edges: GraphEdge[], sizeMode: GraphSizeMode
   if (degree <= 2) return 34;
   if (degree <= 5) return 48;
   return 68;
+}
+
+function buildNodeData(node: GraphNode, edges: GraphEdge[]) {
+  return {
+    id: node.id,
+    label: node.name,
+    degree: getNodeDegree(node.id, edges),
+    type: node.entity_type_name,
+    colour: getEntityTypeColor(node.entity_type_name, node.color),
+  };
+}
+
+function buildEdgeData(edge: GraphEdge) {
+  return {
+    id: edge.id,
+    source: edge.source_entity_id,
+    target: edge.target_entity_id,
+    label: edge.label,
+  };
+}
+
+/**
+ * Anchors each added node to its already-placed neighbours so the rest of the
+ * graph keeps the positions the user has been looking at. A full re-layout
+ * would move every node, which is what makes a periodic refresh feel like the
+ * graph is jumping around.
+ */
+function placeAddedNodes(graph: Core, addedNodeIds: string[]) {
+  const addedIdSet = new Set(addedNodeIds);
+  const settledNodes = graph.nodes().filter((node) => !addedIdSet.has(node.id()));
+  const fallbackCentre = settledNodes.nonempty()
+    ? { x: settledNodes.boundingBox().x1 + settledNodes.boundingBox().w / 2, y: settledNodes.boundingBox().y1 + settledNodes.boundingBox().h / 2 }
+    : { x: 0, y: 0 };
+
+  addedNodeIds.forEach((nodeId, index) => {
+    const node = graph.getElementById(nodeId);
+    if (node.empty()) return;
+    const anchorPositions: cytoscape.Position[] = [];
+    node.neighborhood().nodes().forEach((neighbour) => {
+      if (!addedIdSet.has(neighbour.id())) anchorPositions.push(neighbour.position());
+    });
+    const anchor = anchorPositions.length
+      ? {
+          x: anchorPositions.reduce((total, position) => total + position.x, 0) / anchorPositions.length,
+          y: anchorPositions.reduce((total, position) => total + position.y, 0) / anchorPositions.length,
+        }
+      : fallbackCentre;
+    const angle = index * GOLDEN_ANGLE_RADIANS;
+    node.position({
+      x: anchor.x + Math.cos(angle) * NEW_NODE_SPREAD,
+      y: anchor.y + Math.sin(angle) * NEW_NODE_SPREAD,
+    });
+  });
 }
 
 function applyGraphVisualState(
@@ -254,6 +332,8 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   onNodeSelectRef.current = onNodeSelect;
   const onEdgeSelectRef = useRef(onEdgeSelect);
   onEdgeSelectRef.current = onEdgeSelect;
+  const onHoveredNodeChangeRef = useRef(onHoveredNodeChange);
+  onHoveredNodeChangeRef.current = onHoveredNodeChange;
 
   useImperativeHandle(ref, () => ({
     fit: () => {
@@ -264,7 +344,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       const graph = cytoscapeRef.current;
       if (!graph) return;
       graph.reset();
-      fitGraph(graph);
+      runFullLayout(graph);
     },
     zoomIn: () => {
       const graph = cytoscapeRef.current;
@@ -279,43 +359,9 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   useEffect(() => {
     if (!containerRef.current) return;
 
-    cytoscapeRef.current?.destroy();
     const graph = cytoscape({
       container: containerRef.current,
-      elements: [
-        ...nodes.map((node) => ({
-          data: {
-            id: node.id,
-            label: node.name,
-            degree: getNodeDegree(node.id, edges),
-            type: node.entity_type_name,
-            colour: getEntityTypeColor(node.entity_type_name, node.color),
-          },
-        })),
-        ...edges.map((edge) => ({
-          data: {
-            id: edge.id,
-            source: edge.source_entity_id,
-            target: edge.target_entity_id,
-            label: edge.label,
-          },
-        })),
-      ],
-      layout: {
-        name: "cose",
-        animate: false,
-        fit: true,
-        padding: FIT_PADDING,
-        componentSpacing: 100,
-        edgeElasticity: () => 80,
-        gravity: 0.35,
-        idealEdgeLength: () => 145,
-        nodeDimensionsIncludeLabels: true,
-        nodeOverlap: 28,
-        nodeRepulsion: () => 20000,
-        numIter: 1500,
-        spacingFactor: 1.2,
-      },
+      elements: [],
       minZoom: 0.25,
       maxZoom: 2.5,
       style: [
@@ -374,23 +420,70 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       }
     });
     graph.on("mouseover", "node", (event) => {
-      onHoveredNodeChange?.(event.target.id());
+      onHoveredNodeChangeRef.current?.(event.target.id());
     });
     graph.on("mouseout", "node", () => {
-      onHoveredNodeChange?.(null);
+      onHoveredNodeChangeRef.current?.(null);
     });
 
     const resizeObserver = new ResizeObserver(() => graph.resize());
     resizeObserver.observe(containerRef.current);
     cytoscapeRef.current = graph;
-    const fitFrame = window.requestAnimationFrame(() => fitGraph(graph));
 
     return () => {
-      window.cancelAnimationFrame(fitFrame);
       resizeObserver.disconnect();
       graph.destroy();
       if (cytoscapeRef.current === graph) cytoscapeRef.current = null;
     };
+  }, []);
+
+  // Patches the existing graph rather than rebuilding it, so nodes that are
+  // already on screen keep their positions across refreshes. Only a graph with
+  // no surviving nodes (first load, or switching world) earns a full layout.
+  useEffect(() => {
+    const graph = cytoscapeRef.current;
+    if (!graph) return;
+
+    const incomingNodeIds = new Set(nodes.map((node) => node.id));
+    const incomingEdgeIds = new Set(edges.map((edge) => edge.id));
+    const existingNodeIds = new Set(graph.nodes().map((node) => node.id()));
+
+    graph.batch(() => {
+      graph
+        .elements()
+        .filter((element) =>
+          element.isNode() ? !incomingNodeIds.has(element.id()) : !incomingEdgeIds.has(element.id()),
+        )
+        .remove();
+
+      nodes.forEach((node) => {
+        const data = buildNodeData(node, edges);
+        const existing = graph.getElementById(node.id);
+        if (existing.empty()) {
+          graph.add({ group: "nodes", data });
+          return;
+        }
+        existing.data(data);
+      });
+
+      edges.forEach((edge) => {
+        const existing = graph.getElementById(edge.id);
+        if (existing.empty()) {
+          graph.add({ group: "edges", data: buildEdgeData(edge) });
+          return;
+        }
+        existing.data({ label: edge.label });
+      });
+    });
+
+    const retainedNodeCount = nodes.filter((node) => existingNodeIds.has(node.id)).length;
+    const addedNodeIds = nodes.filter((node) => !existingNodeIds.has(node.id)).map((node) => node.id);
+
+    if (retainedNodeCount === 0) {
+      if (nodes.length) runFullLayout(graph);
+      return;
+    }
+    if (addedNodeIds.length) placeAddedNodes(graph, addedNodeIds);
   }, [edges, nodes]);
 
   useEffect(() => {
