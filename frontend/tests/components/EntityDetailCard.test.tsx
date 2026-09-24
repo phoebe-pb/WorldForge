@@ -88,11 +88,11 @@ describe("EntityDetailCard header and overview", () => {
     expect(screen.getByText("No summary has been added yet.")).toBeInTheDocument();
   });
 
-  it("shows a loading state instead of the overview content", () => {
+  it("shows known overview content while related details are loading", () => {
     renderCard({ isLoading: true });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading overview...");
-    expect(screen.queryByText("Watches the gate.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.getByText("Watches the gate.")).toBeInTheDocument();
   });
 
   it("shows a server message as an alert", () => {

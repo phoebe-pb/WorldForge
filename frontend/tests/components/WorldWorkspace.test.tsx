@@ -7,6 +7,7 @@ import {
   BinaryApiClient,
   Entity,
   EntityProposal,
+  EntityResource,
   EntityType,
   Relationship,
   World,
@@ -142,6 +143,7 @@ function renderWorkspace(overrides: Partial<Parameters<typeof WorldWorkspace>[0]
     world: makeWorld(),
     entities: [entityA, entityB],
     entityTypes: [entityType],
+    entityResourceRevision: 0,
     isLoading: false,
     isSubmitting: false,
     unreadNotificationCount: 0,
@@ -157,6 +159,8 @@ async function goToTab(name: string) {
 }
 
 beforeEach(() => {
+  vi.mocked(fakeApi).mockReset().mockResolvedValue([]);
+  vi.mocked(fakeBinaryApi).mockReset();
   vi.mocked(relationshipsApi.getWorldGraph).mockResolvedValue({ world_id: "w1", nodes: [], edges: [] });
   vi.mocked(relationshipsApi.listEntityRelationships).mockResolvedValue([]);
   vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([]);
@@ -220,6 +224,15 @@ describe("WorldWorkspace overview tab", () => {
 });
 
 describe("WorldWorkspace entities tab", () => {
+  it("uses the workspace entity cache instead of refetching when opened", async () => {
+    const { onRefresh } = renderWorkspace();
+
+    await goToTab("Entities");
+
+    expect(onRefresh).not.toHaveBeenCalled();
+    expect(screen.getByText("Guard")).toBeInTheDocument();
+  });
+
   it("lists entities and filters them by search", async () => {
     const user = userEvent.setup();
     renderWorkspace();
@@ -242,6 +255,47 @@ describe("WorldWorkspace entities tab", () => {
     await user.click(screen.getByText("Guard"));
 
     expect(await screen.findByRole("heading", { name: "Guard" })).toBeInTheDocument();
+  });
+
+  it("renders entity details before resource images finish downloading", async () => {
+    const user = userEvent.setup();
+    const resource: EntityResource = {
+      id: "res-1",
+      entity_id: entityA.id,
+      resource_url: "/entities/e1/resources/res-1/content",
+      title: "Guard portrait",
+      is_profile_image: true,
+      display_order: 0,
+      created_at: "2026-01-01T00:00:00Z",
+    };
+    let resolveImage!: (blob: Blob) => void;
+    const pendingImage = new Promise<Blob>(resolve => { resolveImage = resolve; });
+    let resolveRelationships!: (relationships: Relationship[]) => void;
+    const pendingRelationships = new Promise<Relationship[]>(resolve => { resolveRelationships = resolve; });
+    vi.mocked(fakeApi).mockImplementation(async path => path.endsWith("/resources") ? [resource] : []);
+    vi.mocked(fakeBinaryApi).mockReturnValue(pendingImage);
+    vi.mocked(relationshipsApi.listEntityRelationships).mockReturnValue(pendingRelationships);
+
+    renderWorkspace();
+    await goToTab("Entities");
+    await user.click(screen.getByText("Guard"));
+
+    expect(await screen.findByText("Watches the gate.")).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await waitFor(() => expect(fakeBinaryApi).toHaveBeenCalledWith(resource.resource_url));
+
+    await user.click(screen.getByRole("tab", { name: "Resource (1)" }));
+    expect(screen.getByText("Guard portrait")).toBeInTheDocument();
+    expect(screen.queryByAltText("Guard portrait")).not.toBeInTheDocument();
+
+    resolveRelationships([]);
+    resolveImage(new Blob(["image"], { type: "image/png" }));
+    expect(await screen.findAllByAltText("Guard portrait")).toHaveLength(2);
+
+    await user.click(screen.getByRole("button", { name: "Close entity details" }));
+    await user.click(screen.getByText("Guard"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Resource (1)" })).toBeInTheDocument());
+    expect(fakeBinaryApi).toHaveBeenCalledTimes(1);
   });
 
   it("opens the create-entity form and submits it", async () => {
@@ -323,6 +377,19 @@ describe("WorldWorkspace relationships tab", () => {
     updated_at: "2026-01-01T00:00:00Z",
   };
 
+  it("prefetches once and reuses the relationship list when revisiting the tab", async () => {
+    vi.mocked(relationshipsApi.listWorldRelationships).mockClear().mockResolvedValue([relationship]);
+    renderWorkspace();
+
+    await waitFor(() => expect(relationshipsApi.listWorldRelationships).toHaveBeenCalledTimes(1));
+    await goToTab("Relationships");
+    expect((await screen.findAllByText("supplies")).length).toBeGreaterThan(0);
+    await goToTab("Entities");
+    await goToTab("Relationships");
+
+    expect(relationshipsApi.listWorldRelationships).toHaveBeenCalledTimes(1);
+  });
+
   it("lists relationships resolved to entity names and filters by search", async () => {
     const user = userEvent.setup();
     vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
@@ -337,7 +404,10 @@ describe("WorldWorkspace relationships tab", () => {
 
   it("an owner creates a relationship directly", async () => {
     const user = userEvent.setup();
-    vi.mocked(relationshipsApi.createRelationship).mockResolvedValue(relationship);
+    let finishCreate!: (value: Relationship) => void;
+    vi.mocked(relationshipsApi.createRelationship).mockReturnValue(new Promise(resolve => {
+      finishCreate = resolve;
+    }));
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Relationships");
 
@@ -347,10 +417,14 @@ describe("WorldWorkspace relationships tab", () => {
     await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
     await user.click(screen.getByRole("button", { name: "Create Relationship" }));
 
+    expect(screen.queryByRole("button", { name: "Create Relationship" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Creating relationship…")).not.toBeInTheDocument();
     await waitFor(() => expect(relationshipsApi.createRelationship).toHaveBeenCalledWith(
       fakeApi,
       expect.objectContaining({ world_id: "w1", source_entity_id: entityA.id, target_entity_id: entityB.id, label: "supplies" }),
     ));
+    finishCreate(relationship);
+    await waitFor(() => expect(screen.getAllByText("supplies").length).toBeGreaterThan(0));
   });
 
   it("an editor submits a relationship proposal instead of creating directly", async () => {
@@ -370,6 +444,10 @@ describe("WorldWorkspace relationships tab", () => {
 
   it("removes a relationship through the confirm dialog", async () => {
     const user = userEvent.setup();
+    let finishDelete!: () => void;
+    vi.mocked(relationshipsApi.deleteRelationship).mockReturnValue(new Promise(resolve => {
+      finishDelete = () => resolve(undefined);
+    }));
     vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Relationships");
@@ -380,7 +458,9 @@ describe("WorldWorkspace relationships tab", () => {
     expect(screen.getByRole("heading", { name: /Remove "supplies"/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove relationship" }));
 
+    expect(screen.getByText("No relationships found")).toBeInTheDocument();
     await waitFor(() => expect(relationshipsApi.deleteRelationship).toHaveBeenCalledWith(fakeApi, relationship.id));
+    finishDelete();
   });
 
   it("duplicates a relationship", async () => {

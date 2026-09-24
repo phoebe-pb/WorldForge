@@ -8,6 +8,7 @@ import {
 
 const WORLD_GRAPH_CACHE_TTL_MS = 60_000;
 const worldGraphCache = new Map<string, { expiresAt: number; data: WorldGraph }>();
+const worldGraphRequests = new Map<string, Promise<WorldGraph>>();
 
 export function getWorldGraph(api: ApiClient, worldId: string) {
   const cached = worldGraphCache.get(worldId);
@@ -16,22 +17,35 @@ export function getWorldGraph(api: ApiClient, worldId: string) {
     return Promise.resolve(cached.data);
   }
 
-  return api<WorldGraph>(`/worlds/${worldId}/graph`).then((data) => {
-    worldGraphCache.set(worldId, {
-      expiresAt: Date.now() + WORLD_GRAPH_CACHE_TTL_MS,
-      data,
+  const pendingRequest = worldGraphRequests.get(worldId);
+  if (pendingRequest) return pendingRequest;
+
+  const request = api<WorldGraph>(`/worlds/${worldId}/graph`)
+    .then((data) => {
+      if (worldGraphRequests.get(worldId) === request) {
+        worldGraphCache.set(worldId, {
+          expiresAt: Date.now() + WORLD_GRAPH_CACHE_TTL_MS,
+          data,
+        });
+      }
+      return data;
+    })
+    .finally(() => {
+      if (worldGraphRequests.get(worldId) === request) worldGraphRequests.delete(worldId);
     });
-    return data;
-  });
+  worldGraphRequests.set(worldId, request);
+  return request;
 }
 
 export function invalidateWorldGraphCache(worldId?: string) {
   if (!worldId) {
     worldGraphCache.clear();
+    worldGraphRequests.clear();
     return;
   }
 
   worldGraphCache.delete(worldId);
+  worldGraphRequests.delete(worldId);
 }
 
 export function listWorldRelationships(api: ApiClient, worldId: string) {

@@ -43,7 +43,6 @@ export function KnowledgeGraphPanel({
   const [loadError, setLoadError] = useState("");
   const [fallbackNotice, setFallbackNotice] = useState("");
   const [isUsingFallback, setIsUsingFallback] = useState(false);
-  const [refreshVersion, setRefreshVersion] = useState(0);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(entityId ?? null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(relationshipId ?? null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
@@ -56,7 +55,6 @@ export function KnowledgeGraphPanel({
   const [targetEntityId, setTargetEntityId] = useState("");
   const [relationshipLabel, setRelationshipLabel] = useState("");
   const [relationshipDescription, setRelationshipDescription] = useState("");
-  const [isCreating, setIsCreating] = useState(false);
   const [createMessage, setCreateMessage] = useState("");
   const [createMessageType, setCreateMessageType] = useState<"success" | "error">("success");
 
@@ -107,7 +105,7 @@ export function KnowledgeGraphPanel({
     return () => {
       isCancelled = true;
     };
-  }, [data, fallbackData, refreshVersion, worldId]);
+  }, [data, fallbackData, worldId]);
 
   const scopedData = useMemo(() => {
     if (variant !== "entity" || !entityId || !graphData.nodes.some((node) => node.id === entityId)) {
@@ -197,27 +195,51 @@ export function KnowledgeGraphPanel({
       return;
     }
 
+    const pendingId = `pending-${Date.now()}`;
+    const submittedLabel = relationshipLabel;
+    const submittedDescription = relationshipDescription;
+    const pendingEdge: GraphEdge = {
+      id: pendingId,
+      source_entity_id: sourceEntityId,
+      target_entity_id: targetEntityId,
+      label: submittedLabel,
+      description: submittedDescription,
+    };
+    setRemoteData(current => current ? { ...current, edges: [...current.edges, pendingEdge] } : current);
+    setRelationshipLabel("");
+    setRelationshipDescription("");
+    setCreateMessage("");
+
     try {
-      setIsCreating(true);
-      setCreateMessage("");
-      await createRelationship(apiRef.current, {
+      const saved = await createRelationship(apiRef.current, {
         world_id: worldId,
         source_entity_id: sourceEntityId,
         target_entity_id: targetEntityId,
-        label: relationshipLabel,
-        description: relationshipDescription,
+        label: submittedLabel,
+        description: submittedDescription,
       });
-      setRelationshipLabel("");
-      setRelationshipDescription("");
+      setRemoteData(current => current ? {
+        ...current,
+        edges: current.edges.map(edge => edge.id === pendingId ? {
+          id: saved.id,
+          source_entity_id: saved.source_entity_id,
+          target_entity_id: saved.target_entity_id,
+          label: saved.label,
+          description: saved.description,
+        } : edge),
+      } : current);
       setCreateMessageType("success");
-      setCreateMessage("Relationship created. The graph has been refreshed.");
+        setCreateMessage("Relationship created.");
       invalidateWorldGraphCache(worldId);
-      setRefreshVersion((current) => current + 1);
     } catch (error) {
+      setRemoteData(current => current ? {
+        ...current,
+        edges: current.edges.filter(edge => edge.id !== pendingId),
+      } : current);
+      setRelationshipLabel(submittedLabel);
+      setRelationshipDescription(submittedDescription);
       setCreateMessageType("error");
       setCreateMessage(error instanceof Error ? error.message : "Could not create the relationship.");
-    } finally {
-      setIsCreating(false);
     }
   }
 
@@ -363,7 +385,7 @@ export function KnowledgeGraphPanel({
                 value={sourceEntityId}
                 onChange={(event) => setSourceEntityId(event.target.value)}
                 required
-                disabled={isCreating || scopedData.nodes.length < 2}
+                disabled={scopedData.nodes.length < 2}
               >
                 <option value="">Select source</option>
                 {scopedData.nodes.map((node) => (
@@ -379,7 +401,7 @@ export function KnowledgeGraphPanel({
                 value={targetEntityId}
                 onChange={(event) => setTargetEntityId(event.target.value)}
                 required
-                disabled={isCreating || scopedData.nodes.length < 2}
+                disabled={scopedData.nodes.length < 2}
               >
                 <option value="">Select target</option>
                 {scopedData.nodes.map((node) => (
@@ -397,7 +419,7 @@ export function KnowledgeGraphPanel({
                 placeholder="e.g. member of"
                 maxLength={150}
                 required
-                disabled={isCreating || scopedData.nodes.length < 2}
+                disabled={scopedData.nodes.length < 2}
               />
             </label>
             <label>
@@ -406,7 +428,7 @@ export function KnowledgeGraphPanel({
                 value={relationshipDescription}
                 onChange={(event) => setRelationshipDescription(event.target.value)}
                 placeholder="Add context for this connection"
-                disabled={isCreating || scopedData.nodes.length < 2}
+                disabled={scopedData.nodes.length < 2}
               />
             </label>
           </div>
@@ -416,8 +438,8 @@ export function KnowledgeGraphPanel({
                 {createMessage}
               </p>
             )}
-            <button type="submit" disabled={isCreating || scopedData.nodes.length < 2}>
-              {isCreating ? "Creating…" : "Create relationship"}
+            <button type="submit" disabled={scopedData.nodes.length < 2}>
+              Create relationship
             </button>
           </div>
         </form>

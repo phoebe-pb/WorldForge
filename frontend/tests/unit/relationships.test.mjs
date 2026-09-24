@@ -25,6 +25,26 @@ test("world graph requests are cached per world until explicitly invalidated", a
   assert.equal(calls.length, 2);
 });
 
+test("concurrent world graph consumers share one in-flight request", async () => {
+  let resolveGraph;
+  const pendingGraph = new Promise((resolve) => {
+    resolveGraph = resolve;
+  });
+  let calls = 0;
+  const api = () => {
+    calls += 1;
+    return pendingGraph;
+  };
+
+  const first = graphApi.getWorldGraph(api, "world-1");
+  const second = graphApi.getWorldGraph(api, "world-1");
+
+  assert.equal(first, second);
+  assert.equal(calls, 1);
+  resolveGraph({ world_id: "world-1", nodes: [], edges: [] });
+  await first;
+});
+
 test("an expired world graph cache entry is refreshed", async () => {
   let now = 1_000;
   Date.now = () => now;

@@ -24,6 +24,7 @@ type Props = {
   world: World;
   entities: Entity[];
   entityTypes: EntityType[];
+  entityResourceRevision: number;
   isLoading: boolean;
   isSubmitting: boolean;
   onRefresh: () => void;
@@ -53,7 +54,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const mode = defaultWorkspaceMode(world.role);
@@ -67,6 +68,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [entityResources, setEntityResources] = useState<EntityResource[]>([]);
   const [resourceUrls, setResourceUrls] = useState<Record<string, string>>({});
   const resourceUrlsRef = useRef<Record<string, string>>({});
+  const resourceUrlCacheRef = useRef<Record<string, string>>({});
   const entityDetailRequestRef = useRef(0);
   const entitySubmitInFlightRef = useRef(false);
   const [entityDetailLoading, setEntityDetailLoading] = useState(false);
@@ -78,6 +80,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [customTypeSize, setCustomTypeSize] = useState(28);
   const [customTypeMessage, setCustomTypeMessage] = useState("");
   const [relationships, setRelationships] = useState<Relationship[]>([]);
+  const relationshipsWorldIdRef = useRef<string | null>(null);
+  const relationshipLoadPromiseRef = useRef<Promise<void> | null>(null);
   const [relationshipSearch, setRelationshipSearch] = useState("");
   const [selectedRelationship, setSelectedRelationship] = useState<Relationship | null>(null);
   const [showRelationshipForm, setShowRelationshipForm] = useState(false);
@@ -88,6 +92,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
   const [selectedGraphEdge, setSelectedGraphEdge] = useState<GraphEdge | null>(null);
   const [worldGraph, setWorldGraph] = useState<WorldGraph | null>(null);
+  const localGraphEdgesRef = useRef<Map<string, GraphEdge>>(new Map());
+  const entitiesRef = useRef(entities);
+  const entityTypesRef = useRef(entityTypes);
+  entitiesRef.current = entities;
+  entityTypesRef.current = entityTypes;
   const [proposals, setProposals] = useState<EntityProposal[]>([]);
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [editingProposalId, setEditingProposalId] = useState<string | null>(null);
@@ -193,28 +202,101 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }, [selectedProposal?.id, selectedProposal?.status]);
 
   useEffect(() => {
-    if (activeTab === "entities" || activeTab === "relationships") onRefresh();
-    if (activeTab === "relationships") void loadRelationships();
+    if (activeTab === "relationships" && relationshipsWorldIdRef.current !== world.id) void loadRelationships();
     if (activeTab === "requests" && canEditContent) void loadProposals();
     if (activeTab === "versions" && canUseOwnerFeatures) void loadWorldVersions();
   }, [activeTab]);
 
   useEffect(() => {
+    if (!isLoading && relationshipsWorldIdRef.current !== world.id) void loadRelationships();
+  }, [isLoading, world.id]);
+
+  useEffect(() => {
     if (!selectedEntityTypeId && orderedEntityTypes[0]) setSelectedEntityTypeId(orderedEntityTypes[0].id);
   }, [orderedEntityTypes, selectedEntityTypeId]);
+
+  useEffect(() => {
+    const entityIds = new Set(entities.map(entity => entity.id));
+    const entityTypesById = new Map(entityTypes.map(entityType => [entityType.id, entityType]));
+    const relationshipStillExists = (relationship: Relationship) =>
+      entityIds.has(relationship.source_entity_id) && entityIds.has(relationship.target_entity_id);
+    setRelationships(current => current.filter(relationshipStillExists));
+    setSelectedRelationship(current => current && relationshipStillExists(current) ? current : null);
+    setWorldGraph(current => current ? {
+      ...current,
+      nodes: entities.map(entity => {
+        const entityType = entityTypesById.get(entity.entity_type_id);
+        return {
+          id: entity.id,
+          name: entity.name,
+          summary: entity.summary,
+          entity_type_id: entity.entity_type_id,
+          entity_type_name: entityType?.name ?? "Entity",
+          color: entityType?.color,
+          display_size: entityType?.display_size,
+        };
+      }),
+      edges: current.edges.filter(edge =>
+        entityIds.has(edge.source_entity_id) && entityIds.has(edge.target_entity_id)
+      ),
+    } : current);
+    setSelectedGraphNode(current => current && entityIds.has(current.id) ? current : null);
+    setSelectedGraphEdge(current => current &&
+      entityIds.has(current.source_entity_id) && entityIds.has(current.target_entity_id) ? current : null);
+  }, [entities, entityTypes]);
+
+  useEffect(() => {
+    if (entityResourceRevision && selectedEntityId && entityPanelMode === "detail") {
+      void loadEntityDetail(selectedEntityId);
+    }
+  }, [entityResourceRevision]);
+
+  function reconcileGraphEntities(graph: WorldGraph): WorldGraph {
+    const latestEntities = entitiesRef.current;
+    const entityIds = new Set(latestEntities.map(entity => entity.id));
+    const typesById = new Map(entityTypesRef.current.map(entityType => [entityType.id, entityType]));
+    const serverEdgeIds = new Set(graph.edges.map(edge => edge.id));
+    const localEdges = [...localGraphEdgesRef.current.values()].filter(edge =>
+      !serverEdgeIds.has(edge.id) &&
+      entityIds.has(edge.source_entity_id) &&
+      entityIds.has(edge.target_entity_id)
+    );
+    return {
+      ...graph,
+      nodes: latestEntities.map(entity => {
+        const entityType = typesById.get(entity.entity_type_id);
+        return {
+          id: entity.id,
+          name: entity.name,
+          summary: entity.summary,
+          entity_type_id: entity.entity_type_id,
+          entity_type_name: entityType?.name ?? "Entity",
+          color: entityType?.color,
+          display_size: entityType?.display_size,
+        };
+      }),
+      edges: [
+        ...graph.edges.filter(edge =>
+          entityIds.has(edge.source_entity_id) && entityIds.has(edge.target_entity_id)
+        ),
+        ...localEdges,
+      ],
+    };
+  }
 
   async function refreshWorldGraph() {
     invalidateWorldGraphCache(world.id);
     try {
       const graph = await getWorldGraph(api, world.id);
-      setWorldGraph(graph);
+      const reconciledGraph = reconcileGraphEntities(graph);
+      setWorldGraph(reconciledGraph);
       setSelectedGraphNode(current => {
         if (!current) return null;
-        return graph.nodes.find(node => node.id === current.id) ?? null;
+        return reconciledGraph.nodes.find(node => node.id === current.id) ?? null;
       });
       setSelectedGraphEdge(current => {
         if (!current) return null;
-        return graph.edges.find(edge => edge.id === current.id) ?? null;
+        return reconciledGraph.edges.find(edge => edge.id === current.id) ?? null;
       });
     } catch {
       setWorldGraph({ world_id: world.id, nodes: [], edges: [] });
@@ -229,7 +311,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     async function loadWorldGraph() {
       try {
         const graph = await getWorldGraph(api, world.id);
-        if (!isCancelled) setWorldGraph(graph);
+        if (!isCancelled) setWorldGraph(reconcileGraphEntities(graph));
       } catch {
         if (!isCancelled) setWorldGraph({ world_id: world.id, nodes: [], edges: [] });
       }
@@ -261,6 +343,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setSelectedGraphNode(null);
     setSelectedGraphEdge(null);
     setWorldGraph(null);
+    localGraphEdgesRef.current.clear();
     setProposals([]);
     setSelectedProposalId(null);
     setEditingProposalId(null);
@@ -300,13 +383,49 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }, [pendingImageUrl]);
 
   useEffect(() => () => {
-    Object.values(resourceUrlsRef.current).forEach(url => URL.revokeObjectURL(url));
+    entityDetailRequestRef.current += 1;
+    Object.values(resourceUrlCacheRef.current).forEach(url => URL.revokeObjectURL(url));
   }, []);
 
   function replaceResourceUrls(nextUrls: Record<string, string>) {
-    Object.values(resourceUrlsRef.current).forEach(url => URL.revokeObjectURL(url));
     resourceUrlsRef.current = nextUrls;
     setResourceUrls(nextUrls);
+  }
+
+  function loadResourceImages(requestId: number, resources: EntityResource[]) {
+    async function loadResourceImage(resource: EntityResource) {
+      const cachedUrl = resourceUrlCacheRef.current[resource.id];
+      if (cachedUrl) {
+        if (requestId === entityDetailRequestRef.current) {
+          const nextUrls = { ...resourceUrlsRef.current, [resource.id]: cachedUrl };
+          resourceUrlsRef.current = nextUrls;
+          setResourceUrls(nextUrls);
+        }
+        return;
+      }
+      try {
+        const blob = await binaryApi(resource.resource_url);
+        const url = URL.createObjectURL(blob);
+        if (requestId !== entityDetailRequestRef.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        resourceUrlCacheRef.current[resource.id] = url;
+        const nextUrls = { ...resourceUrlsRef.current, [resource.id]: url };
+        resourceUrlsRef.current = nextUrls;
+        setResourceUrls(nextUrls);
+      } catch {
+        // A failed image must not prevent the rest of the entity detail from rendering.
+      }
+    }
+
+    const primaryResource = resources.find(resource => resource.is_profile_image) ?? resources[0];
+    const remainingResources = resources.filter(resource => resource.id !== primaryResource?.id);
+    void (async () => {
+      if (primaryResource) await loadResourceImage(primaryResource);
+      if (requestId !== entityDetailRequestRef.current) return;
+      remainingResources.forEach(resource => void loadResourceImage(resource));
+    })();
   }
 
   async function loadEntityDetail(entityId: string) {
@@ -320,28 +439,30 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setPreviewResourceId(null);
     replaceResourceUrls({});
     try {
-      const [related, versions, resources] = await Promise.all([
-        listEntityRelationships(api, entityId),
-        api<EntityVersion[]>(`/entities/${entityId}/versions`),
-        api<EntityResource[]>(`/entities/${entityId}/resources`),
+      const relationshipsPromise = listEntityRelationships(api, entityId);
+      const versionsPromise = api<EntityVersion[]>(`/entities/${entityId}/versions`);
+      const resourcesPromise = api<EntityResource[]>(`/entities/${entityId}/resources`);
+
+      void resourcesPromise.then(resources => {
+        if (requestId !== entityDetailRequestRef.current) return;
+        setEntityResources(resources);
+        setPreviewResourceId(current => current && resources.some(item => item.id === current) ? current : resources[0]?.id ?? null);
+        loadResourceImages(requestId, resources);
+      }).catch(() => {
+        // The main Promise.all below reports resource metadata failures.
+      });
+
+      const [related, versions] = await Promise.all([
+        relationshipsPromise,
+        versionsPromise,
+        resourcesPromise,
       ]);
-      const loadedUrls = await Promise.all(resources.map(async resource => {
-        try {
-          const blob = await binaryApi(resource.resource_url);
-          return [resource.id, URL.createObjectURL(blob)] as const;
-        } catch {
-          return null;
-        }
-      }));
       if (requestId !== entityDetailRequestRef.current) {
-        loadedUrls.forEach(item => item && URL.revokeObjectURL(item[1]));
         return;
       }
       setEntityDetailRelationships(related);
       setEntityVersions(versions);
-      setEntityResources(resources);
-      replaceResourceUrls(Object.fromEntries(loadedUrls.filter((item): item is readonly [string, string] => Boolean(item))));
-      setPreviewResourceId(current => current && resources.some(item => item.id === current) ? current : resources[0]?.id ?? null);
+      setEntityDetailLoading(false);
     } catch (error) {
       if (requestId === entityDetailRequestRef.current) {
         setEntityDetailMessage(error instanceof Error ? error.message : "Could not load entity details.");
@@ -367,7 +488,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       setPendingImage(null);
       setEntityPanelMode("detail");
       setEntityDetailTab("overview");
-      await loadEntityDetail(saved.id);
+      void loadEntityDetail(saved.id);
     } finally {
       entitySubmitInFlightRef.current = false;
     }
@@ -511,18 +632,28 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     }, 700);
   }
 
-  async function loadRelationships() {
-    setIsRelationshipLoading(true);
-    setRelationshipMessage("");
-    try {
-      const list = await listWorldRelationships(api, world.id);
-      setRelationships(list);
-      setSelectedRelationship(current => current ? list.find(item => item.id === current.id) ?? null : list[0] ?? null);
-    } catch (error) {
-      setRelationshipMessage(error instanceof Error ? error.message : "Could not load relationships.");
-    } finally {
-      setIsRelationshipLoading(false);
-    }
+  function loadRelationships(force = false): Promise<void> {
+    if (!force && relationshipsWorldIdRef.current === world.id) return Promise.resolve();
+    if (relationshipLoadPromiseRef.current) return relationshipLoadPromiseRef.current;
+
+    const requestedWorldId = world.id;
+    const request = (async () => {
+      setIsRelationshipLoading(true);
+      setRelationshipMessage("");
+      try {
+        const list = await listWorldRelationships(api, requestedWorldId);
+        relationshipsWorldIdRef.current = requestedWorldId;
+        setRelationships(list);
+        setSelectedRelationship(current => current ? list.find(item => item.id === current.id) ?? null : list[0] ?? null);
+      } catch (error) {
+        setRelationshipMessage(error instanceof Error ? error.message : "Could not load relationships.");
+      } finally {
+        setIsRelationshipLoading(false);
+        relationshipLoadPromiseRef.current = null;
+      }
+    })();
+    relationshipLoadPromiseRef.current = request;
+    return request;
   }
 
   async function handleRelationshipSubmit(event: FormEvent<HTMLFormElement>) {
@@ -536,6 +667,70 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     };
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
+
+    if (world.role !== "editor" && !editingRelationship) {
+      const now = new Date().toISOString();
+      const pendingId = `pending-${Date.now()}`;
+      const pendingRelationship: Relationship = {
+        id: pendingId,
+        world_id: world.id,
+        ...payload,
+        current_version: 1,
+        created_at: now,
+        updated_at: now,
+      };
+      const pendingEdge: GraphEdge = {
+        id: pendingId,
+        source_entity_id: payload.source_entity_id,
+        target_entity_id: payload.target_entity_id,
+        label: payload.label,
+        description: payload.description,
+      };
+      localGraphEdgesRef.current.set(pendingId, pendingEdge);
+      setRelationships(current => [pendingRelationship, ...current]);
+      setWorldGraph(current => current ? {
+        ...current,
+        edges: [...current.edges.filter(edge => edge.id !== pendingId), pendingEdge],
+      } : current);
+      setSelectedRelationship(pendingRelationship);
+      setShowRelationshipForm(false);
+      setIsRelationshipLoading(false);
+      setRelationshipMessage("");
+
+      try {
+        const saved = await createRelationship(api, { world_id: world.id, ...payload });
+        const savedEdge: GraphEdge = {
+          id: saved.id,
+          source_entity_id: saved.source_entity_id,
+          target_entity_id: saved.target_entity_id,
+          label: saved.label,
+          description: saved.description,
+        };
+        localGraphEdgesRef.current.delete(pendingId);
+        localGraphEdgesRef.current.set(saved.id, savedEdge);
+        setRelationships(current => current.map(item => item.id === pendingId ? saved : item));
+        setWorldGraph(current => current ? {
+          ...current,
+          edges: [...current.edges.filter(edge => edge.id !== pendingId && edge.id !== saved.id), savedEdge],
+        } : current);
+        setSelectedRelationship(current => current?.id === pendingId ? saved : current);
+        relationshipsWorldIdRef.current = world.id;
+        invalidateWorldGraphCache(world.id);
+        setRelationshipMessage("");
+      } catch (error) {
+        localGraphEdgesRef.current.delete(pendingId);
+        setRelationships(current => current.filter(item => item.id !== pendingId));
+        setWorldGraph(current => current ? {
+          ...current,
+          edges: current.edges.filter(edge => edge.id !== pendingId),
+        } : current);
+        setSelectedRelationship(current => current?.id === pendingId ? null : current);
+        setShowRelationshipForm(true);
+        setRelationshipMessage(error instanceof Error ? error.message : "Could not create the relationship.");
+      }
+      return;
+    }
+
     try {
       if (world.role === "editor") {
         const proposal = await submitRelationshipProposal(api, {
@@ -550,14 +745,67 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         setIsRelationshipLoading(false);
         return;
       }
-      const saved = editingRelationship
-        ? await updateRelationship(api, editingRelationship.id, payload)
-        : await createRelationship(api, { world_id: world.id, ...payload });
-      setSelectedRelationship(saved);
+      const original = editingRelationship!;
+      const optimistic: Relationship = {
+        ...original,
+        ...payload,
+        current_version: original.current_version + 1,
+        updated_at: new Date().toISOString(),
+      };
+      const optimisticEdge: GraphEdge = {
+        id: optimistic.id,
+        source_entity_id: optimistic.source_entity_id,
+        target_entity_id: optimistic.target_entity_id,
+        label: optimistic.label,
+        description: optimistic.description,
+      };
+      localGraphEdgesRef.current.set(optimistic.id, optimisticEdge);
+      setSelectedRelationship(optimistic);
       setShowRelationshipForm(false);
       setEditingRelationship(null);
-      await refreshWorldGraph();
-      await loadRelationships();
+      setRelationships(current => [optimistic, ...current.filter(item => item.id !== optimistic.id)]);
+      setWorldGraph(current => current ? {
+        ...current,
+        edges: [...current.edges.filter(edge => edge.id !== optimistic.id), optimisticEdge],
+      } : current);
+      relationshipsWorldIdRef.current = world.id;
+      invalidateWorldGraphCache(world.id);
+      setIsRelationshipLoading(false);
+      try {
+        const saved = await updateRelationship(api, original.id, payload);
+        const savedEdge: GraphEdge = {
+          id: saved.id,
+          source_entity_id: saved.source_entity_id,
+          target_entity_id: saved.target_entity_id,
+          label: saved.label,
+          description: saved.description,
+        };
+        localGraphEdgesRef.current.set(saved.id, savedEdge);
+        setSelectedRelationship(current => current?.id === saved.id ? saved : current);
+        setRelationships(current => [saved, ...current.filter(item => item.id !== saved.id)]);
+        setWorldGraph(current => current ? {
+          ...current,
+          edges: [...current.edges.filter(edge => edge.id !== saved.id), savedEdge],
+        } : current);
+      } catch (error) {
+        const originalEdge: GraphEdge = {
+          id: original.id,
+          source_entity_id: original.source_entity_id,
+          target_entity_id: original.target_entity_id,
+          label: original.label,
+          description: original.description,
+        };
+        localGraphEdgesRef.current.set(original.id, originalEdge);
+        setSelectedRelationship(original);
+        setRelationships(current => [original, ...current.filter(item => item.id !== original.id)]);
+        setWorldGraph(current => current ? {
+          ...current,
+          edges: [...current.edges.filter(edge => edge.id !== original.id), originalEdge],
+        } : current);
+        setEditingRelationship(original);
+        setShowRelationshipForm(true);
+        throw error;
+      }
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not save the relationship.");
       setIsRelationshipLoading(false);
@@ -594,11 +842,40 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         setIsRelationshipLoading(false);
         return;
       }
-      await deleteRelationship(api, pendingRemoveRelationship.id);
+      const removed = pendingRemoveRelationship;
+      const removedLocalEdge = localGraphEdgesRef.current.get(removed.id);
+      localGraphEdgesRef.current.delete(removed.id);
       setPendingRemoveRelationship(null);
       setSelectedRelationship(null);
-      await refreshWorldGraph();
-      await loadRelationships();
+      setRelationships(current => current.filter(item => item.id !== removed.id));
+      setWorldGraph(current => current ? {
+        ...current,
+        edges: current.edges.filter(edge => edge.id !== removed.id),
+      } : current);
+      setSelectedGraphEdge(current => current?.id === removed.id ? null : current);
+      invalidateWorldGraphCache(world.id);
+      setIsRelationshipLoading(false);
+      try {
+        await deleteRelationship(api, removed.id);
+      } catch (error) {
+        if (removedLocalEdge) localGraphEdgesRef.current.set(removed.id, removedLocalEdge);
+        setRelationships(current => current.some(item => item.id === removed.id) ? current : [removed, ...current]);
+        setWorldGraph(current => current ? {
+          ...current,
+          edges: current.edges.some(edge => edge.id === removed.id) ? current.edges : [
+            ...current.edges,
+            {
+              id: removed.id,
+              source_entity_id: removed.source_entity_id,
+              target_entity_id: removed.target_entity_id,
+              label: removed.label,
+              description: removed.description,
+            },
+          ],
+        } : current);
+        setSelectedRelationship(removed);
+        throw error;
+      }
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not remove the relationship.");
       setPendingRemoveRelationship(null);
@@ -632,7 +909,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         description: selectedRelationship.description,
       });
       await refreshWorldGraph();
-      await loadRelationships();
+      await loadRelationships(true);
     } catch (error) {
       setRelationshipMessage(error instanceof Error ? error.message : "Could not duplicate the relationship.");
       setIsRelationshipLoading(false);

@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ApiClient, GraphEdge, GraphNode, WorldGraph } from "../../src/types";
+import { ApiClient, GraphEdge, GraphNode, Relationship, WorldGraph } from "../../src/types";
 import { KnowledgeGraphPanel } from "../../src/components/knowledge-graph/KnowledgeGraphPanel";
 import * as relationshipsApi from "../../src/api/relationships";
 
@@ -198,9 +198,12 @@ describe("KnowledgeGraphPanel relationship creation", () => {
     expect(targetOption).toBeDisabled();
   });
 
-  it("creates a relationship and refreshes the graph", async () => {
+  it("shows a relationship immediately without a creating banner", async () => {
     const user = userEvent.setup();
-    vi.mocked(relationshipsApi.createRelationship).mockResolvedValue({} as any);
+    let finishCreate!: (value: Relationship) => void;
+    vi.mocked(relationshipsApi.createRelationship).mockReturnValue(new Promise(resolve => {
+      finishCreate = resolve;
+    }));
     vi.mocked(relationshipsApi.getWorldGraph).mockResolvedValue(graph);
     render(<KnowledgeGraphPanel worldId="w1" api={fakeApi} canCreateRelationships />);
     await waitFor(() => expect(screen.getByText("node:Guard")).toBeInTheDocument());
@@ -210,11 +213,17 @@ describe("KnowledgeGraphPanel relationship creation", () => {
     await user.type(screen.getByLabelText("Relationship label"), "guards");
     await user.click(screen.getByRole("button", { name: "Create relationship" }));
 
-    expect(await screen.findByText("Relationship created. The graph has been refreshed.")).toBeInTheDocument();
+    expect(screen.queryByText("Creating relationship…")).not.toBeInTheDocument();
+    expect(screen.getAllByText("edge:guards")).toHaveLength(2);
     expect(relationshipsApi.createRelationship).toHaveBeenCalledWith(
       fakeApi,
       expect.objectContaining({ world_id: "w1", source_entity_id: nodeA.id, target_entity_id: nodeB.id, label: "guards" }),
     );
+    finishCreate({
+      id: "r2", world_id: "w1", source_entity_id: nodeA.id, target_entity_id: nodeB.id,
+      label: "guards", description: "", current_version: 1, created_at: "2026-01-01", updated_at: "2026-01-01",
+    });
+    expect(await screen.findByText("Relationship created.")).toBeInTheDocument();
     expect(relationshipsApi.invalidateWorldGraphCache).toHaveBeenCalledWith("w1");
   });
 
