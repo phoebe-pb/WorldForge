@@ -11,11 +11,18 @@ vi.mock("../../src/api/relationships", async (importOriginal) => {
   return { ...actual, getWorldGraph: vi.fn(), createRelationship: vi.fn(), invalidateWorldGraphCache: vi.fn() };
 });
 
+const canvasHandle = vi.hoisted(() => ({
+  fit: vi.fn(),
+  reset: vi.fn(),
+  zoomIn: vi.fn(),
+  zoomOut: vi.fn(),
+}));
+
 vi.mock("../../src/components/knowledge-graph/GraphCanvas", async () => {
   const React = await import("react");
   return {
     GraphCanvas: React.forwardRef((props: any, ref: any) => {
-      React.useImperativeHandle(ref, () => ({ fit: vi.fn(), reset: vi.fn(), zoomIn: vi.fn(), zoomOut: vi.fn() }));
+      React.useImperativeHandle(ref, () => canvasHandle);
       return (
         <div data-testid="graph-canvas">
           {props.nodes.map((node: GraphNode) => (
@@ -137,15 +144,18 @@ describe("KnowledgeGraphPanel selection", () => {
 });
 
 describe("KnowledgeGraphPanel toolbar, settings, and legend", () => {
-  it("wires zoom and fit buttons to the canvas ref", async () => {
+  it("wires zoom, fit, and re-arrange buttons to the canvas ref", async () => {
     const user = userEvent.setup();
     render(<KnowledgeGraphPanel worldId="w1" data={graph} />);
 
-    // These call into the mocked GraphCanvas ref handle; simply confirming
-    // they're clickable without throwing exercises the wiring.
     await user.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(canvasHandle.zoomIn).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Zoom out" }));
+    expect(canvasHandle.zoomOut).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Fit graph to view" }));
+    expect(canvasHandle.fit).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Re-arrange layout" }));
+    expect(canvasHandle.reset).toHaveBeenCalled();
   });
 
   it("toggles the display settings panel and its options", async () => {

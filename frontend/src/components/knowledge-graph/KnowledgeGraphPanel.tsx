@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Maximize2, Minus, Plus, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Maximize2, Minus, Plus, Shuffle, SlidersHorizontal } from "lucide-react";
 
 import { createRelationship, getWorldGraph, invalidateWorldGraphCache } from "../../api/relationships";
 import { ApiClient, GraphEdge, GraphNode, WorldGraph } from "../../types";
@@ -274,6 +274,7 @@ export function KnowledgeGraphPanel({
       <div className="knowledge-graph-surface">
         <GraphCanvas
           ref={graphRef}
+          layoutKey={worldId}
           nodes={scopedData.nodes}
           edges={scopedData.edges}
           selectedNodeId={selectedNodeId}
@@ -292,6 +293,14 @@ export function KnowledgeGraphPanel({
               <button type="button" onClick={() => graphRef.current?.zoomIn()} aria-label="Zoom in"><Plus size={15} /></button>
               <button type="button" onClick={() => graphRef.current?.zoomOut()} aria-label="Zoom out"><Minus size={15} /></button>
               <button type="button" onClick={() => graphRef.current?.fit()} aria-label="Fit graph to view"><Maximize2 size={14} /></button>
+              <button
+                type="button"
+                onClick={() => graphRef.current?.reset()}
+                aria-label="Re-arrange layout"
+                title="Re-arrange layout"
+              >
+                <Shuffle size={14} />
+              </button>
             </div>
             <div className="knowledge-graph-settings-panel" data-open={isSettingsOpen}>
               <button

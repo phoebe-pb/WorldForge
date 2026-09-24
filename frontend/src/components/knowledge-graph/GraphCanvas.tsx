@@ -3,6 +3,7 @@ import cytoscape, { Core } from "cytoscape";
 
 import { GraphEdge, GraphNode } from "../../types";
 import { getEntityTypeColor } from "./entityTypeColors";
+import { clearGraphPositions, GraphPositions, loadGraphPositions, saveGraphPositions } from "./graphLayoutStore";
 import { getEdgeVisualCurve } from "./relationshipVisuals";
 
 const FIT_PADDING = 34;
@@ -41,6 +42,15 @@ function runFullLayout(graph: Core) {
   fitGraph(graph);
 }
 
+function readPositions(graph: Core): GraphPositions {
+  const positions: GraphPositions = {};
+  graph.nodes().forEach((node) => {
+    const { x, y } = node.position();
+    positions[node.id()] = { x, y };
+  });
+  return positions;
+}
+
 export type GraphSizeMode = "connections" | "uniform";
 
 export type GraphCanvasHandle = {
@@ -56,6 +66,8 @@ export type GraphCanvasProps = {
   edges: GraphEdge[];
   fadeUnrelated?: boolean;
   hoveredNodeId?: string | null;
+  /** Scopes saved node positions, so every view of one world reopens the same layout. */
+  layoutKey?: string;
   nodes: GraphNode[];
   onEdgeSelect?: (edgeId: string | null) => void;
   onHoveredNodeChange?: (nodeId: string | null) => void;
@@ -316,6 +328,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     edges,
     fadeUnrelated = true,
     hoveredNodeId = null,
+    layoutKey,
     nodes,
     onEdgeSelect,
     onHoveredNodeChange,
@@ -334,6 +347,18 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   onEdgeSelectRef.current = onEdgeSelect;
   const onHoveredNodeChangeRef = useRef(onHoveredNodeChange);
   onHoveredNodeChangeRef.current = onHoveredNodeChange;
+  const layoutKeyRef = useRef(layoutKey);
+  layoutKeyRef.current = layoutKey;
+  // Node ids this instance has already positioned. Once a node is in here its
+  // position is the user's to change, never something a refresh overwrites.
+  const placedNodeIdsRef = useRef(new Set<string>());
+  const activeLayoutKeyRef = useRef<string | undefined>(undefined);
+  const hasFramedRef = useRef(false);
+
+  const persistPositions = () => {
+    const graph = cytoscapeRef.current;
+    if (graph && layoutKeyRef.current) saveGraphPositions(layoutKeyRef.current, readPositions(graph));
+  };
 
   useImperativeHandle(ref, () => ({
     fit: () => {
@@ -343,8 +368,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     reset: () => {
       const graph = cytoscapeRef.current;
       if (!graph) return;
+      if (layoutKeyRef.current) clearGraphPositions(layoutKeyRef.current);
       graph.reset();
       runFullLayout(graph);
+      persistPositions();
     },
     zoomIn: () => {
       const graph = cytoscapeRef.current;
@@ -425,6 +452,9 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     graph.on("mouseout", "node", () => {
       onHoveredNodeChangeRef.current?.(null);
     });
+    graph.on("dragfree", "node", () => {
+      if (layoutKeyRef.current) saveGraphPositions(layoutKeyRef.current, readPositions(graph));
+    });
 
     const resizeObserver = new ResizeObserver(() => graph.resize());
     resizeObserver.observe(containerRef.current);
@@ -476,15 +506,46 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       });
     });
 
-    const retainedNodeCount = nodes.filter((node) => existingNodeIds.has(node.id)).length;
-    const addedNodeIds = nodes.filter((node) => !existingNodeIds.has(node.id)).map((node) => node.id);
-
-    if (retainedNodeCount === 0) {
-      if (nodes.length) runFullLayout(graph);
-      return;
+    if (activeLayoutKeyRef.current !== layoutKey) {
+      activeLayoutKeyRef.current = layoutKey;
+      placedNodeIdsRef.current = new Set();
+      hasFramedRef.current = false;
     }
-    if (addedNodeIds.length) placeAddedNodes(graph, addedNodeIds);
-  }, [edges, nodes]);
+    placedNodeIdsRef.current.forEach((nodeId) => {
+      if (!incomingNodeIds.has(nodeId)) placedNodeIdsRef.current.delete(nodeId);
+    });
+
+    const savedPositions = layoutKey ? loadGraphPositions(layoutKey) : {};
+    const unplacedNodeIds: string[] = [];
+    nodes.forEach((node) => {
+      if (placedNodeIdsRef.current.has(node.id)) return;
+      const saved = savedPositions[node.id];
+      if (saved) {
+        graph.getElementById(node.id).position({ ...saved });
+        placedNodeIdsRef.current.add(node.id);
+        return;
+      }
+      unplacedNodeIds.push(node.id);
+    });
+
+    if (unplacedNodeIds.length) {
+      if (unplacedNodeIds.length === nodes.length) {
+        runFullLayout(graph);
+        hasFramedRef.current = true;
+      } else {
+        placeAddedNodes(graph, unplacedNodeIds);
+      }
+      unplacedNodeIds.forEach((nodeId) => placedNodeIdsRef.current.add(nodeId));
+      persistPositions();
+    }
+
+    // Frame a restored layout once per instance; afterwards the viewport is the
+    // user's, so a refresh must not pan or zoom it.
+    if (!hasFramedRef.current && nodes.length) {
+      fitGraph(graph);
+      hasFramedRef.current = true;
+    }
+  }, [edges, nodes, layoutKey]);
 
   useEffect(() => {
     const graph = cytoscapeRef.current;

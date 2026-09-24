@@ -12,7 +12,15 @@ type FakeElement = {
   target?: string;
 };
 
-const layoutRuns = vi.fn();
+// Stands in for cose: it moves every node, which is exactly what must not
+// happen on a refresh.
+const layoutRuns = vi.fn(() => {
+  elements
+    .filter((element) => element.isNode)
+    .forEach((element, index) => {
+      element.position = { x: 1000 + index * 50, y: 2000 + index * 50 };
+    });
+});
 const fitCalls = vi.fn();
 let elements: FakeElement[] = [];
 
@@ -67,7 +75,10 @@ function collection(items: FakeElement[]): any {
 }
 
 vi.mock("cytoscape", () => ({
-  default: vi.fn(() => ({
+  default: vi.fn(() => {
+    // A fresh instance starts empty, the way a real remount does.
+    elements = [];
+    return {
     on: () => undefined,
     resize: () => undefined,
     destroy: () => undefined,
@@ -92,10 +103,14 @@ vi.mock("cytoscape", () => ({
     reset: () => undefined,
     zoom: () => 1,
     extent: () => ({ x1: 0, y1: 0, x2: 0, y2: 0 }),
-  })),
+    };
+  }),
 }));
 
 const { GraphCanvas } = await import("../../src/components/knowledge-graph/GraphCanvas");
+const { saveGraphPositions, loadGraphPositions } = await import(
+  "../../src/components/knowledge-graph/graphLayoutStore"
+);
 const cytoscape = (await import("cytoscape")).default;
 
 const nodeA: GraphNode = { id: "n1", name: "Guard", summary: "", entity_type_id: "t1", entity_type_name: "Character" };
@@ -119,6 +134,7 @@ beforeEach(() => {
   layoutRuns.mockClear();
   fitCalls.mockClear();
   vi.mocked(cytoscape).mockClear();
+  window.localStorage.clear();
   global.ResizeObserver = class {
     observe() {}
     unobserve() {}
@@ -188,6 +204,71 @@ describe("GraphCanvas layout stability", () => {
     rerender(<GraphCanvas nodes={[otherWorldNode]} edges={[]} />);
 
     expect(layoutRuns).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores a saved layout instead of laying the graph out again", () => {
+    // A layout saved by an earlier visit to this world.
+    saveGraphPositions("world-restore", { n1: { x: 120, y: 240 }, n2: { x: 360, y: 80 } });
+
+    render(<GraphCanvas layoutKey="world-restore" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+
+    expect(layoutRuns).not.toHaveBeenCalled();
+    expect(positionOf("n1")).toEqual({ x: 120, y: 240 });
+    expect(positionOf("n2")).toEqual({ x: 360, y: 80 });
+  });
+
+  it("reopens the same layout after the canvas is unmounted and mounted again", () => {
+    const { unmount } = render(<GraphCanvas layoutKey="world-roundtrip" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+
+    // Stands in for the user dragging nodes, which persists through the same store.
+    saveGraphPositions("world-roundtrip", { n1: { x: 15, y: 25 }, n2: { x: 35, y: 45 } });
+    unmount();
+    layoutRuns.mockClear();
+
+    // Reopening the full graph, or coming back to this world, builds a new canvas.
+    render(<GraphCanvas layoutKey="world-roundtrip" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+
+    expect(layoutRuns).not.toHaveBeenCalled();
+    expect(positionOf("n1")).toEqual({ x: 15, y: 25 });
+    expect(positionOf("n2")).toEqual({ x: 35, y: 45 });
+  });
+
+  it("keeps each world's layout under its own key", () => {
+    saveGraphPositions("world-one", { n1: { x: 11, y: 22 }, n2: { x: 33, y: 44 } });
+    const { unmount } = render(<GraphCanvas layoutKey="world-one" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+    unmount();
+    layoutRuns.mockClear();
+
+    render(<GraphCanvas layoutKey="world-two" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+
+    // A different world has no saved layout, so it earns a fresh one.
+    expect(layoutRuns).toHaveBeenCalledTimes(1);
+    expect(loadGraphPositions("world-one")).toEqual({ n1: { x: 11, y: 22 }, n2: { x: 33, y: 44 } });
+  });
+
+  it("keeps positions for nodes outside a scoped view", () => {
+    saveGraphPositions("world-scoped", {
+      n1: { x: 1, y: 2 },
+      n2: { x: 3, y: 4 },
+      "off-screen": { x: 999, y: 888 },
+    });
+
+    // An entity-scoped graph only ever sees part of the world.
+    render(<GraphCanvas layoutKey="world-scoped" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+
+    expect(loadGraphPositions("world-scoped")["off-screen"]).toEqual({ x: 999, y: 888 });
+  });
+
+  it("re-tidies and forgets the saved layout when reset is requested", () => {
+    saveGraphPositions("world-reset", { n1: { x: 70, y: 90 }, n2: { x: 10, y: 10 } });
+    const handle = { current: null as { reset: () => void } | null };
+    render(<GraphCanvas ref={handle as never} layoutKey="world-reset" nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+    expect(layoutRuns).not.toHaveBeenCalled();
+
+    handle.current?.reset();
+
+    expect(layoutRuns).toHaveBeenCalledTimes(1);
+    expect(loadGraphPositions("world-reset")).not.toEqual({ n1: { x: 70, y: 90 }, n2: { x: 10, y: 10 } });
   });
 
   it("refreshes a renamed entity in place without moving it", () => {
