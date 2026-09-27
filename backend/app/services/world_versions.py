@@ -87,6 +87,8 @@ def world_snapshot(db: Session, world_id: str) -> dict:
 
 
 def classify_change(action_type: ProposalAction, before_snapshot: dict | None, after_snapshot: dict | None) -> WorldVersionChangeLevel:
+    if action_type == ProposalAction.ROLLBACK:
+        return WorldVersionChangeLevel.ROLLBACK
     if action_type in OBJECT_ACTIONS:
         return WorldVersionChangeLevel.OBJECT
     return WorldVersionChangeLevel.FIELD

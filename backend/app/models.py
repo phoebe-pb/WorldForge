@@ -476,6 +476,7 @@ class EntityVersion(Base):
         UniqueConstraint("entity_id", "version_no", name="uq_entity_versions_entity_version_no"),
         Index("ix_entity_versions_entity_id_saved_at", "entity_id", "saved_at"),
         Index("ix_entity_versions_approved_proposal_id", "approved_proposal_id"),
+        Index("ix_entity_versions_rollback_target", "rollback_target_version_id"),
         Index("ix_entity_versions_saved_by", "saved_by"),
     )
 
@@ -488,6 +489,11 @@ class EntityVersion(Base):
     approved_proposal_id: Mapped[str | None] = mapped_column(
         UuidType,
         ForeignKey("entity_change_proposals.id"),
+        nullable=True,
+    )
+    rollback_target_version_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("entity_versions.id", ondelete="SET NULL"),
         nullable=True,
     )
     saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
@@ -535,6 +541,7 @@ class RelationshipVersion(Base):
         ),
         Index("ix_relationship_versions_relationship_id_saved_at", "relationship_id", "saved_at"),
         Index("ix_relationship_versions_approved_proposal_id", "approved_proposal_id"),
+        Index("ix_relationship_versions_rollback_target", "rollback_target_version_id"),
         Index("ix_relationship_versions_saved_by", "saved_by"),
     )
 
@@ -549,8 +556,15 @@ class RelationshipVersion(Base):
         ForeignKey("relationship_change_proposals.id"),
         nullable=True,
     )
+    rollback_target_version_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("relationship_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    saved_by: Mapped["User"] = relationship(foreign_keys=[saved_by_id])
 
 
 class EntityChangeProposal(Base):

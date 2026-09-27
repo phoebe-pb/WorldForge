@@ -19,11 +19,11 @@ from app.schemas import (
     RelationshipCreate,
     RelationshipRead,
     RelationshipUpdate,
+    RelationshipVersionRead,
 )
 from app.services.world_versions import (
     build_relationship_change,
     create_world_version,
-    detach_world_version_change_references,
     relationship_snapshot as world_relationship_snapshot,
 )
 
@@ -31,7 +31,6 @@ from app.services.world_versions import (
 router = APIRouter()
 graph_router = APIRouter()
 DIRECT_WRITE_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
-MAX_RELATIONSHIP_VERSIONS = 3
 
 
 def relationship_snapshot(relationship: EntityRelationship) -> dict:
@@ -59,25 +58,7 @@ def relationship_read(relationship: EntityRelationship) -> dict:
 
 
 def prune_relationship_versions(db: Session, relationship_id: str) -> None:
-    stale_version_ids = [
-        version_id
-        for (version_id,) in (
-            db.query(RelationshipVersion.id)
-            .filter(RelationshipVersion.relationship_id == relationship_id)
-            .order_by(
-                RelationshipVersion.version_no.desc(),
-                RelationshipVersion.saved_at.desc(),
-                RelationshipVersion.id.desc(),
-            )
-            .offset(MAX_RELATIONSHIP_VERSIONS)
-            .all()
-        )
-    ]
-    if stale_version_ids:
-        detach_world_version_change_references(db, relationship_version_ids=stale_version_ids)
-        db.query(RelationshipVersion).filter(RelationshipVersion.id.in_(stale_version_ids)).delete(
-            synchronize_session=False
-        )
+    """Retain the full object history so every recorded version remains rollbackable."""
 
 
 def get_relationship_or_404(relationship_id: str, db: Session) -> EntityRelationship:
@@ -255,6 +236,110 @@ def get_relationship(
 ):
     relationship = get_relationship_or_404(relationship_id, db)
     require_world_role(relationship.world_id, current_user.id, set(WorldRole), db)
+    return relationship_read(relationship)
+
+
+@router.get("/{relationship_id}/versions", response_model=list[RelationshipVersionRead])
+def list_relationship_versions(
+    relationship_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    relationship = get_relationship_or_404(relationship_id, db)
+    require_world_role(relationship.world_id, current_user.id, set(WorldRole), db)
+    versions = (
+        db.query(RelationshipVersion)
+        .filter(RelationshipVersion.relationship_id == relationship_id)
+        .order_by(RelationshipVersion.version_no.desc())
+        .all()
+    )
+    return [
+        {
+            "id": version.id,
+            "relationship_id": version.relationship_id,
+            "version_no": version.version_no,
+            "snapshot": version.snapshot_json,
+            "action_type": version.action_type.value,
+            "commit_source": version.commit_source.value,
+            "rollback_target_version_id": version.rollback_target_version_id,
+            "saved_by_name": version.saved_by.display_name,
+            "saved_at": version.saved_at,
+        }
+        for version in versions
+    ]
+
+
+@router.post("/{relationship_id}/versions/{version_id}/rollback", response_model=RelationshipRead)
+def rollback_relationship_version(
+    relationship_id: str,
+    version_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    relationship = get_relationship_or_404(relationship_id, db)
+    require_world_role(relationship.world_id, current_user.id, DIRECT_WRITE_ROLES, db)
+    target_version = db.get(RelationshipVersion, version_id)
+    if not target_version or target_version.relationship_id != relationship.id:
+        raise HTTPException(status_code=404, detail="Relationship version not found")
+    if target_version.version_no == relationship.current_version_no:
+        raise HTTPException(status_code=400, detail="The current relationship version cannot be rolled back")
+
+    snapshot = dict(target_version.snapshot_json or {})
+    source_entity_id = str(snapshot.get("source_entity_id") or "")
+    target_entity_id = str(snapshot.get("target_entity_id") or "")
+    label = str(snapshot.get("label") or "").strip()
+    if not label:
+        raise HTTPException(status_code=409, detail="The selected version has no valid relationship label")
+    validate_endpoints(relationship.world_id, source_entity_id, target_entity_id, db)
+    ensure_not_duplicate(
+        relationship.world_id,
+        source_entity_id,
+        target_entity_id,
+        label,
+        db,
+        excluding_id=relationship.id,
+    )
+
+    before_snapshot = world_relationship_snapshot(relationship)
+    relationship.source_entity_id = source_entity_id
+    relationship.target_entity_id = target_entity_id
+    relationship.label = label
+    relationship.description = str(snapshot.get("description") or "")
+    relationship.updated_by_id = current_user.id
+    relationship.current_version_no += 1
+    restored_version = RelationshipVersion(
+        relationship_id=relationship.id,
+        version_no=relationship.current_version_no,
+        snapshot_json=relationship_snapshot(relationship),
+        action_type=ProposalAction.ROLLBACK,
+        commit_source=CommitSource.ROLLBACK,
+        rollback_target_version_id=target_version.id,
+        saved_by_id=current_user.id,
+    )
+    db.add(restored_version)
+    db.flush()
+    create_world_version(
+        db,
+        world_id=relationship.world_id,
+        title=f"Rolled back relationship {relationship.label} to v{target_version.version_no}",
+        description=f"Restored only this relationship to object version {target_version.version_no}.",
+        commit_source=CommitSource.ROLLBACK,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_relationship_change(
+                action_type=ProposalAction.ROLLBACK,
+                relationship_id=relationship.id,
+                target_name=relationship.label,
+                before_snapshot=before_snapshot,
+                after_snapshot=world_relationship_snapshot(relationship),
+                relationship_version_id=restored_version.id,
+            )
+        ],
+    )
+    db.commit()
+    db.refresh(relationship)
     return relationship_read(relationship)
 
 

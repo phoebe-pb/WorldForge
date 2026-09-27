@@ -400,6 +400,19 @@ class EntityVersionRead(BaseModel):
     snapshot: dict
     action_type: str
     commit_source: str
+    rollback_target_version_id: str | None = None
+    saved_by_name: str
+    saved_at: datetime
+
+
+class RelationshipVersionRead(BaseModel):
+    id: str
+    relationship_id: str
+    version_no: int
+    snapshot: dict
+    action_type: str
+    commit_source: str
+    rollback_target_version_id: str | None = None
     saved_by_name: str
     saved_at: datetime
 

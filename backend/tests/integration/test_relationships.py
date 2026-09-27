@@ -529,7 +529,7 @@ def test_patch_records_a_new_version(alice, cast):
         db.close()
 
 
-def test_version_pruning_releases_world_history_reference(alice, cast):
+def test_complete_relationship_history_keeps_world_history_reference(alice, cast):
     from app.db.session import SessionLocal
     from app.models import RelationshipVersion, WorldVersionChange
 
@@ -554,13 +554,13 @@ def test_version_pruning_releases_world_history_reference(alice, cast):
         assert response.status_code == 200, response.text
 
     with SessionLocal() as db:
-        assert db.get(RelationshipVersion, first_version_id) is None
+        assert db.get(RelationshipVersion, first_version_id) is not None
         assert db.query(RelationshipVersion).filter_by(
             relationship_id=relationship["id"]
-        ).count() == 3
+        ).count() == 4
         first_change = db.get(WorldVersionChange, first_change_id)
         assert first_change is not None
-        assert first_change.relationship_version_id is None
+        assert first_change.relationship_version_id == first_version_id
         assert first_change.after_snapshot_json["label"] == "married to"
 
 

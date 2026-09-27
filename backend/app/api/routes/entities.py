@@ -35,7 +35,6 @@ from app.services.world_versions import (
 
 router = APIRouter()
 DIRECT_COMMIT_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
-MAX_ENTITY_VERSIONS = 3
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 IMAGE_SIGNATURES = {
     "image/png": lambda content: content.startswith(b"\x89PNG\r\n\x1a\n"),
@@ -54,25 +53,7 @@ def entity_snapshot(entity: Entity) -> dict:
 
 
 def prune_entity_versions(db: Session, entity_id: str) -> None:
-    stale_version_ids = [
-        version_id
-        for (version_id,) in (
-            db.query(EntityVersion.id)
-            .filter(EntityVersion.entity_id == entity_id)
-            .order_by(
-                EntityVersion.version_no.desc(),
-                EntityVersion.saved_at.desc(),
-                EntityVersion.id.desc(),
-            )
-            .offset(MAX_ENTITY_VERSIONS)
-            .all()
-        )
-    ]
-    if stale_version_ids:
-        detach_world_version_change_references(db, entity_version_ids=stale_version_ids)
-        db.query(EntityVersion).filter(EntityVersion.id.in_(stale_version_ids)).delete(
-            synchronize_session=False
-        )
+    """Retain the full object history so every recorded version remains rollbackable."""
 
 
 def entity_read(entity: Entity) -> dict:
@@ -237,11 +218,85 @@ def list_entity_versions(
             "snapshot": version.snapshot_json,
             "action_type": version.action_type.value,
             "commit_source": version.commit_source.value,
+            "rollback_target_version_id": version.rollback_target_version_id,
             "saved_by_name": version.saved_by.display_name,
             "saved_at": version.saved_at,
         }
         for version in versions
     ]
+
+
+@router.post("/{entity_id}/versions/{version_id}/rollback", response_model=EntityRead)
+def rollback_entity_version(
+    entity_id: str,
+    version_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    entity = db.get(Entity, entity_id)
+    if not entity or entity.is_deleted:
+        raise HTTPException(status_code=404, detail="Entity not found")
+    require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
+    target_version = db.get(EntityVersion, version_id)
+    if not target_version or target_version.entity_id != entity.id:
+        raise HTTPException(status_code=404, detail="Entity version not found")
+    if target_version.version_no == entity.current_version_no:
+        raise HTTPException(status_code=400, detail="The current entity version cannot be rolled back")
+
+    snapshot = dict(target_version.snapshot_json or {})
+    entity_type = db.get(EntityType, snapshot.get("entity_type_id"))
+    if not entity_type or entity_type.world_id != entity.world_id:
+        raise HTTPException(status_code=409, detail="The version uses an entity type that is no longer available")
+    attributes = validate_entity_fields(entity_type, dict(snapshot.get("attributes") or {}))
+    body = str(snapshot.get("body") or "")
+    if entity_type.type_kind == EntityTypeKind.CUSTOM and body:
+        raise HTTPException(status_code=409, detail="The version is no longer valid for this entity type")
+    if body:
+        attributes["_body"] = body
+
+    before_snapshot = world_entity_snapshot(entity)
+    entity.entity_type_id = entity_type.id
+    entity.name = str(snapshot.get("name") or "").strip()
+    if not entity.name:
+        raise HTTPException(status_code=409, detail="The selected version has no valid entity name")
+    entity.summary = str(snapshot.get("summary") or "")
+    entity.attributes_json = attributes
+    entity.updated_by_id = current_user.id
+    entity.current_version_no += 1
+    restored_version = EntityVersion(
+        entity_id=entity.id,
+        version_no=entity.current_version_no,
+        snapshot_json=entity_snapshot(entity),
+        action_type=ProposalAction.ROLLBACK,
+        commit_source=CommitSource.ROLLBACK,
+        rollback_target_version_id=target_version.id,
+        saved_by_id=current_user.id,
+    )
+    db.add(restored_version)
+    db.flush()
+    create_world_version(
+        db,
+        world_id=entity.world_id,
+        title=f"Rolled back entity {entity.name} to v{target_version.version_no}",
+        description=f"Restored only this entity to object version {target_version.version_no}.",
+        commit_source=CommitSource.ROLLBACK,
+        submitted_by_id=current_user.id,
+        approved_by_id=current_user.id,
+        committed_by_id=current_user.id,
+        changes=[
+            build_entity_change(
+                action_type=ProposalAction.ROLLBACK,
+                entity_id=entity.id,
+                target_name=entity.name,
+                before_snapshot=before_snapshot,
+                after_snapshot=world_entity_snapshot(entity),
+                entity_version_id=restored_version.id,
+            )
+        ],
+    )
+    db.commit()
+    db.refresh(entity)
+    return entity_read(entity)
 
 
 @router.get("/{entity_id}/resources", response_model=list[EntityResourceRead])

@@ -1,6 +1,6 @@
 # E7 — Version Control, Proposals & Conflict Resolution
 
-Canonical world content changes through explicit saves. A saved entity version represents the modified information at the moment Save is pressed; saving without any modification does not create a version. At most the latest three versions of an entity are retained in the database.
+Canonical world content changes through explicit saves. A saved entity or relationship version represents the modified information at the moment Save is pressed. Object histories are retained independently so an owner can compare or roll back one object without restoring the whole world.
 
 There is no long-lived entity locking and no real-time Google-Docs-style co-editing. Concurrent work is managed through proposals, recorded base versions, version comparison, and conflict resolution.
 
@@ -18,7 +18,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 - [x] **AC-E7-01-01** — Given I am the Owner and modify an entity, when I press Save, then the canonical entity is updated and a new version is created without a self-proposal.
 - [x] **AC-E7-01-02** — Given the world has a single Owner and no Co-owner(s), when that Owner edits, then no proposal workflow is required.
 - [ ] **AC-E7-01-03** — Given I open an entity and make no field changes, when I select Save changes, then the entity remains unchanged and no new version with duplicate snapshot is stored.
-- [ ] **AC-E7-01-04** — Given an entity already retains Versions 1, 2, and 3, when a modified save creates Version 4, then Versions 2, 3, and 4 remain available and Version 1 is removed under the three-version limit.
+- [x] **AC-E7-01-04** — Given an entity already retains Versions 1, 2, and 3, when a modified save creates Version 4, then all four object versions remain available for comparison and rollback.
 
 ---
 
@@ -49,7 +49,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 ### Acceptance criteria
 
 - [x] **AC-E7-03-01** — Given a proposal is Pending, when I open it, then the review shows proposer, action type, entity/relationship name, base version, current canonical values, proposed values, and changed fields before Approve/Reject.
-- [x] **AC-E7-03-02** — Given another user submitted a non-conflicting Pending proposal, when I select Approve and Save, then the accepted values become canonical, one new version is created (and oldest version is deleted if exceeding 3 version limit), and the Pending proposal becomes Approved.
+- [x] **AC-E7-03-02** — Given another user submitted a non-conflicting Pending proposal, when I select Approve and Save, then the accepted values become canonical, one new retained object version is created, and the Pending proposal becomes Approved.
 - [x] **AC-E7-03-03** — Given I select Reject for another user's Pending proposal, when the decision is saved, then canonical content is unchanged and the proposal becomes Rejected and leaves the Pending queue.
 - [x] **AC-E7-03-04** — Given I submitted a proposal as an Editor or Co-owner, when I attempt to approve my own proposal through the interface or backend, then approval is refused and the proposal remains Pending.
 - [x] **AC-E7-03-05** — Given I am not an Owner or eligible Co-owner in the proposal's world, when I attempt a decision, then the backend rejects the decision and does not change canonical content.
@@ -103,7 +103,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 - [x] **AC-E7-06-01** — Given an entity/relationship has saved versions, when I open its History tab, then those versions are listed newest-to-oldest or oldest-to-newest with clear version numbers and save times.
 - [ ] **AC-E7-06-02** — Given I open a retained version, when its details load, then I can see the full details of each field and understand how it differs from the relevant later/current version.
 - [ ] **AC-E7-06-03** — Given a version came from an Owner save or an approved Editor/Co-owner proposal, when I inspect it, then the history identifies who submitted/saved the change and who approved it where approval applied.
-- [ ] **AC-E7-06-04** — Given an entity has produced four or more versions, when I open its History or request stored versions, then only the latest three version snapshots are available.
+- [x] **AC-E7-06-04** — Given an entity or relationship has produced four or more versions, when I open its History, then every recorded object snapshot remains available for comparison and object-scoped rollback.
 
 ---
 
