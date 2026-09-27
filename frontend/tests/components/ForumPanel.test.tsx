@@ -62,6 +62,18 @@ function fakeApi(overrides: {
 }
 
 describe("ForumPanel", () => {
+  it("requests the forum list only once on mount", async () => {
+    const onList = vi.fn();
+    const api = fakeApi({ onList });
+    render(<ForumPanel api={api} worldId="w1" canCreateThreads />);
+
+    await screen.findByText("Origins of the guard");
+    await new Promise((resolve) => window.setTimeout(resolve, 300));
+
+    expect(onList).toHaveBeenCalledTimes(1);
+    expect(onList).toHaveBeenCalledWith("");
+  });
+
   it("shows a loading state and then the thread list", async () => {
     const api = fakeApi();
     render(<ForumPanel api={api} worldId="w1" canCreateThreads />);

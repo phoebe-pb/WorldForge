@@ -26,6 +26,7 @@ export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const listRequestRef = useRef(0);
+  const skipNextSearchLoadRef = useRef(true);
 
   async function loadThreads(query = searchQuery) {
     const requestId = ++listRequestRef.current;
@@ -48,12 +49,17 @@ export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
 
   useEffect(() => {
     setSelectedThread(null);
+    if (searchQuery) skipNextSearchLoadRef.current = true;
     setSearchQuery("");
     setShowCreateForm(false);
     void loadThreads("");
   }, [worldId]);
 
   useEffect(() => {
+    if (skipNextSearchLoadRef.current) {
+      skipNextSearchLoadRef.current = false;
+      return;
+    }
     const timeout = window.setTimeout(() => void loadThreads(searchQuery), 250);
     return () => window.clearTimeout(timeout);
   }, [searchQuery]);

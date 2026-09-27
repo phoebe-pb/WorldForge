@@ -220,11 +220,16 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     const entityTypesById = new Map(entityTypes.map(entityType => [entityType.id, entityType]));
     const relationshipStillExists = (relationship: Relationship) =>
       entityIds.has(relationship.source_entity_id) && entityIds.has(relationship.target_entity_id);
-    setRelationships(current => current.filter(relationshipStillExists));
+    setRelationships(current => {
+      const next = current.filter(relationshipStillExists);
+      return next.length === current.length ? current : next;
+    });
     setSelectedRelationship(current => current && relationshipStillExists(current) ? current : null);
-    setWorldGraph(current => current ? {
-      ...current,
-      nodes: entities.map(entity => {
+    // Returning `current` when nothing changed keeps the graph props referentially
+    // stable, so a refresh that found no edits does not re-render the canvas.
+    setWorldGraph(current => {
+      if (!current) return current;
+      const nextNodes = entities.map(entity => {
         const entityType = entityTypesById.get(entity.entity_type_id);
         return {
           id: entity.id,
@@ -235,11 +240,26 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           color: entityType?.color,
           display_size: entityType?.display_size,
         };
-      }),
-      edges: current.edges.filter(edge =>
+      });
+      const nextEdges = current.edges.filter(edge =>
         entityIds.has(edge.source_entity_id) && entityIds.has(edge.target_entity_id)
-      ),
-    } : current);
+      );
+      const nodesUnchanged =
+        nextNodes.length === current.nodes.length &&
+        nextNodes.every((node, index) => {
+          const previous = current.nodes[index];
+          return previous
+            && previous.id === node.id
+            && previous.name === node.name
+            && previous.summary === node.summary
+            && previous.entity_type_id === node.entity_type_id
+            && previous.entity_type_name === node.entity_type_name
+            && previous.color === node.color
+            && previous.display_size === node.display_size;
+        });
+      if (nodesUnchanged && nextEdges.length === current.edges.length) return current;
+      return { ...current, nodes: nextNodes, edges: nextEdges };
+    });
     setSelectedGraphNode(current => current && entityIds.has(current.id) ? current : null);
     setSelectedGraphEdge(current => current &&
       entityIds.has(current.source_entity_id) && entityIds.has(current.target_entity_id) ? current : null);
