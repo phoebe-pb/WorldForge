@@ -93,12 +93,9 @@ export function App() {
   const [accessMembers, setAccessMembers] = useState<WorldMember[]>([]);
   const [accessEditorEmails, setAccessEditorEmails] = useState<string[]>([]);
   const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState<string[]>([]);
-  const [inviteSearchQuery, setInviteSearchQuery] = useState("");
-  const [inviteCandidates, setInviteCandidates] = useState<UserSearchResult[]>([]);
   const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
-  const inviteSearchRequestRef = useRef(0);
   const notificationRequestInFlightRef = useRef(false);
   const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
   const deleteWorldConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
@@ -133,14 +130,6 @@ export function App() {
     const timeoutId = window.setTimeout(() => setWorkspaceMessage(""), 10000);
     return () => window.clearTimeout(timeoutId);
   }, [workspaceMessage]);
-
-  useEffect(() => {
-    if (!token || !accessWorld || !["private_group", "public_collaborate"].includes(accessVisibility)) return;
-    const timeoutId = window.setTimeout(() => {
-      loadInviteCandidates(inviteSearchQuery);
-    }, 200);
-    return () => window.clearTimeout(timeoutId);
-  }, [accessVisibility, accessWorld, inviteSearchQuery, token]);
 
   const filteredWorlds = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -244,33 +233,6 @@ export function App() {
       setCurrentUser(user);
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not load the current user", "error");
-    }
-  }
-
-  async function loadInviteCandidates(query: string) {
-    const normalizedQuery = query.trim().toLowerCase();
-    const requestId = inviteSearchRequestRef.current + 1;
-    inviteSearchRequestRef.current = requestId;
-    if (!normalizedQuery) {
-      setInviteCandidates([]);
-      return;
-    }
-    try {
-      const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
-      if (requestId !== inviteSearchRequestRef.current) {
-        return;
-      }
-      setInviteCandidates(
-        users.filter(
-          (user) =>
-            user.email.toLowerCase().includes(normalizedQuery) ||
-            user.display_name.toLowerCase().includes(normalizedQuery),
-        ),
-      );
-    } catch (error) {
-      if (requestId === inviteSearchRequestRef.current) {
-        showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
-      }
     }
   }
 
@@ -497,17 +459,12 @@ export function App() {
   async function searchRegisteredUsers(query: string) {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery) return [];
-    try {
-      const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
-      return users.filter(
-        (user) =>
-          user.email.toLowerCase().includes(normalizedQuery) ||
-          user.display_name.toLowerCase().includes(normalizedQuery),
-      );
-    } catch (error) {
-      showWorkspaceMessage(error instanceof Error ? error.message : "Could not load registered users", "error");
-      return [];
-    }
+    const users = await api<UserSearchResult[]>(`/auth/users/search?q=${encodeURIComponent(query)}`);
+    return users.filter(
+      (user) =>
+        user.email.toLowerCase().includes(normalizedQuery) ||
+        user.display_name.toLowerCase().includes(normalizedQuery),
+    );
   }
 
   async function deleteWorld(world: World) {
@@ -799,8 +756,6 @@ export function App() {
       setAccessMembers(access.members ?? []);
       setAccessEditorEmails([]);
       setAccessCoOwnerEmails([]);
-      setInviteSearchQuery("");
-      setInviteCandidates([]);
       setPendingInvitations(access.pending_invitations ?? []);
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access", "error");
@@ -813,8 +768,6 @@ export function App() {
     setAccessMembers([]);
     setAccessEditorEmails([]);
     setAccessCoOwnerEmails([]);
-    setInviteSearchQuery("");
-    setInviteCandidates([]);
     setPendingInvitations([]);
   }
 
@@ -1104,8 +1057,6 @@ export function App() {
         <AccessModal
           coOwnerEmails={accessCoOwnerEmails}
           editorEmails={accessEditorEmails}
-          inviteCandidates={inviteCandidates}
-          inviteSearchQuery={inviteSearchQuery}
           members={accessMembers}
           isSubmitting={isSubmitting}
           pendingInvitations={pendingInvitations}
@@ -1114,7 +1065,7 @@ export function App() {
           onClose={closeAccessSettings}
           onAddInviteEmail={addInviteEmail}
           onRemoveInviteEmail={removeInviteEmail}
-          onSetInviteSearchQuery={setInviteSearchQuery}
+          onSearchUsers={searchRegisteredUsers}
           onSetVisibility={setAccessVisibility}
           onSubmit={updateWorldAccess}
         />

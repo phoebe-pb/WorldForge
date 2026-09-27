@@ -1,7 +1,8 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Clock, Globe2, Mail, Plus, ShieldCheck, Users, X } from "lucide-react";
+import { FormEvent, useMemo, useState } from "react";
+import { Clock, Globe2, ShieldCheck, Users, X } from "lucide-react";
 
 import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
+import { UserSearchCombobox } from "./UserSearchCombobox";
 import {
   ROLE_PRIORITY,
   WorldCollaborationSetting,
@@ -17,8 +18,6 @@ import {
 type AccessModalProps = {
   coOwnerEmails: string[];
   editorEmails: string[];
-  inviteCandidates: UserSearchResult[];
-  inviteSearchQuery: string;
   isSubmitting: boolean;
   members: WorldMember[];
   pendingInvitations: PendingInvitation[];
@@ -27,7 +26,7 @@ type AccessModalProps = {
   onAddInviteEmail: (role: WorldRole, email: string) => void;
   onClose: () => void;
   onRemoveInviteEmail: (role: WorldRole, email: string) => void;
-  onSetInviteSearchQuery: (value: string) => void;
+  onSearchUsers: (query: string) => Promise<UserSearchResult[]>;
   onSetVisibility: (value: WorldVisibility) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
@@ -35,8 +34,6 @@ type AccessModalProps = {
 export function AccessModal({
   coOwnerEmails,
   editorEmails,
-  inviteCandidates,
-  inviteSearchQuery,
   isSubmitting,
   members,
   pendingInvitations,
@@ -45,7 +42,7 @@ export function AccessModal({
   onAddInviteEmail,
   onClose,
   onRemoveInviteEmail,
-  onSetInviteSearchQuery,
+  onSearchUsers,
   onSetVisibility,
   onSubmit,
 }: AccessModalProps) {
@@ -81,15 +78,14 @@ export function AccessModal({
     return priorities;
   }, [members, pendingInvitations, editorEmails, coOwnerEmails]);
 
-  const editorCandidates = useMemo(
-    () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.editor),
-    [inviteCandidates, highestKnownPriority],
-  );
-  const coOwnerCandidates = useMemo(
-    () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.co_owner),
-    [inviteCandidates, highestKnownPriority],
-  );
-  const invitationCandidates = invitationRole === "editor" ? editorCandidates : coOwnerCandidates;
+  const invitationExcludedEmails = useMemo(() => {
+    const minimumPriority = ROLE_PRIORITY[invitationRole];
+    return new Set(
+      Array.from(highestKnownPriority.entries())
+        .filter(([, priority]) => priority >= minimumPriority)
+        .map(([email]) => email),
+    );
+  }, [highestKnownPriority, invitationRole]);
   const invitationEmails = invitationRole === "editor" ? editorEmails : coOwnerEmails;
 
   return (
@@ -190,15 +186,12 @@ export function AccessModal({
                 </select>
                 <small>Choose the permission level new collaborators receive after accepting.</small>
               </label>
-              <label className="access-search-field">
-                <Mail size={16} />
-                <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
-              </label>
               <div className="invite-grid invite-grid-single">
                 <InvitePicker
-                  candidates={invitationCandidates}
+                  excludedEmails={invitationExcludedEmails}
                   label={invitationRole === "editor" ? "Invite editors" : "Invite co-owners"}
                   role={invitationRole}
+                  searchUsers={onSearchUsers}
                   selectedEmails={invitationEmails}
                   onAddInviteEmail={onAddInviteEmail}
                   onRemoveInviteEmail={onRemoveInviteEmail}
@@ -230,48 +223,32 @@ export function AccessModal({
 }
 
 function InvitePicker({
-  candidates,
+  excludedEmails,
   label,
   role,
+  searchUsers,
   selectedEmails,
   onAddInviteEmail,
   onRemoveInviteEmail,
 }: {
-  candidates: UserSearchResult[];
+  excludedEmails: Set<string>;
   label: string;
   role: WorldRole;
+  searchUsers: (query: string) => Promise<UserSearchResult[]>;
   selectedEmails: string[];
   onAddInviteEmail: (role: WorldRole, email: string) => void;
   onRemoveInviteEmail: (role: WorldRole, email: string) => void;
 }) {
-  const [selectedEmail, setSelectedEmail] = useState("");
-
-  useEffect(() => {
-    if (selectedEmail && !candidates.some((candidate) => candidate.email === selectedEmail)) {
-      setSelectedEmail("");
-    }
-  }, [candidates, selectedEmail]);
-
   return (
     <div className="invite-picker">
-      <label>
-        {label}
-        <span className="invite-control">
-          <select value={selectedEmail} onChange={(event) => setSelectedEmail(event.target.value)}>
-            <option value="" disabled>
-              {candidates.length ? "Select a registered user" : "No matching users"}
-            </option>
-            {candidates.map((user) => (
-              <option key={user.id} value={user.email}>
-                {user.email}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={() => selectedEmail && onAddInviteEmail(role, selectedEmail)} disabled={!selectedEmail}>
-            <Plus size={16} /> Add
-          </button>
-        </span>
-      </label>
+      <span className="invite-picker-label">{label}</span>
+      <UserSearchCombobox
+        ariaLabel={label}
+        excludedEmails={excludedEmails}
+        placeholder="Search and select a registered user"
+        searchUsers={searchUsers}
+        onSelect={(email) => onAddInviteEmail(role, email)}
+      />
       {!!selectedEmails.length && (
         <div className="invite-chip-list">
           {selectedEmails.map((email) => (

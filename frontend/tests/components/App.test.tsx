@@ -103,22 +103,42 @@ vi.mock("../../src/views/KnowledgeGraph", () => ({
   ),
 }));
 
-vi.mock("../../src/components/AccessModal", () => ({
-  AccessModal: (props: any) => (
-    <div data-testid="access-modal">
-      <span>Access for {props.world.name}</span>
-      <input aria-label="Invite search" value={props.inviteSearchQuery} onChange={(event) => props.onSetInviteSearchQuery(event.target.value)} />
-      <select aria-label="Access visibility" value={props.visibility} onChange={(event) => props.onSetVisibility(event.target.value)}>
-        <option value="private">Private</option>
-        <option value="private_group">Private group</option>
-        <option value="public_collaborate">Public collaborate</option>
-      </select>
-      <span data-testid="invite-candidates">{props.inviteCandidates.map((candidate: any) => candidate.email).join(",")}</span>
-      <button onClick={props.onClose}>Access-Close</button>
-      <button onClick={(event: any) => props.onSubmit(event)}>Access-Save</button>
-    </div>
-  ),
-}));
+vi.mock("../../src/components/AccessModal", async () => {
+  const { useRef, useState } = await import("react");
+  return {
+    AccessModal: (props: any) => {
+      const [query, setQuery] = useState("");
+      const [candidates, setCandidates] = useState<any[]>([]);
+      const requestRef = useRef(0);
+      const collaborationEnabled = ["private_group", "public_collaborate"].includes(props.visibility);
+      async function search(value: string) {
+        setQuery(value);
+        const requestId = requestRef.current + 1;
+        requestRef.current = requestId;
+        try {
+          const results = await props.onSearchUsers(value);
+          if (requestId === requestRef.current) setCandidates(results);
+        } catch {
+          if (requestId === requestRef.current) setCandidates([]);
+        }
+      }
+      return (
+        <div data-testid="access-modal">
+          <span>Access for {props.world.name}</span>
+          {collaborationEnabled && <input aria-label="Invite search" value={query} onChange={(event) => void search(event.target.value)} />}
+          <select aria-label="Access visibility" value={props.visibility} onChange={(event) => props.onSetVisibility(event.target.value)}>
+            <option value="private">Private</option>
+            <option value="private_group">Private group</option>
+            <option value="public_collaborate">Public collaborate</option>
+          </select>
+          <span data-testid="invite-candidates">{candidates.map((candidate: any) => candidate.email).join(",")}</span>
+          <button onClick={props.onClose}>Access-Close</button>
+          <button onClick={(event: any) => props.onSubmit(event)}>Access-Save</button>
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock("../../src/components/EntityEditModal", () => ({
   EntityEditModal: (props: any) => (
@@ -334,27 +354,24 @@ describe("App invitation search isolation", () => {
     expect(screen.queryByText("Obsolete search failed")).not.toBeInTheDocument();
   });
 
-  it("reports a current search failure and recovers on a new query", async () => {
+  it("shows no matches for a failed search and recovers on a new query", async () => {
     await openAccess({ "GET /auth/users/search?q=bad": new Error("Search unavailable"),
       "GET /auth/users/search?q=good": [{ email: "good@example.com", display_name: "Good" }] });
     fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "bad" } });
-    expect(await screen.findByRole("status")).toHaveTextContent("Search unavailable");
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement());
+    expect(screen.queryByText("Search unavailable")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "good" } });
     await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("good@example.com"));
   });
 
   it("does not search users for private visibility and searches when collaboration is enabled", async () => {
     await openAccess({ "GET /auth/users/search?q=alice": [{ email: "alice@example.com", display_name: "Alice" }] }, "private");
-    vi.useFakeTimers();
-    try {
-      fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "alice" } });
-      await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-      expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement();
-      expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path]) => path.startsWith("/auth/users/search"))).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(screen.queryByLabelText("Invite search")).not.toBeInTheDocument();
+    expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement();
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path]) => path.startsWith("/auth/users/search"))).toBe(false);
+
     await userEvent.selectOptions(screen.getByLabelText("Access visibility"), "public_collaborate");
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "alice" } });
     await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("alice@example.com"));
     expect(vi.mocked(apiClient.requestApi).mock.calls.filter(([path]) => path.startsWith("/auth/users/search"))).toHaveLength(1);
   });

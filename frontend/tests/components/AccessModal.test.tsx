@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,7 +19,7 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
     onAddInviteEmail: vi.fn(),
     onClose: vi.fn(),
     onRemoveInviteEmail: vi.fn(),
-    onSetInviteSearchQuery: vi.fn(),
+    onSearchUsers: vi.fn().mockResolvedValue([]),
     onSetVisibility: vi.fn(),
     onSubmit: vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault()),
   };
@@ -27,8 +27,6 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
     <AccessModal
       coOwnerEmails={[]}
       editorEmails={[]}
-      inviteCandidates={[]}
-      inviteSearchQuery=""
       isSubmitting={false}
       members={[{ email: "owner@test.com", role: "owner" }]}
       pendingInvitations={[]}
@@ -41,88 +39,100 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
   return callbacks;
 }
 
-function optionTexts(select: HTMLElement) {
-  return within(select)
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-}
-
 describe("AccessModal invite candidate filtering", () => {
   const editor: UserSearchResult = { id: "u1", email: "editor@test.com", display_name: "Editor" };
   const coOwner: UserSearchResult = { id: "u2", email: "co-owner@test.com", display_name: "CoOwner" };
   const outsider: UserSearchResult = { id: "u3", email: "outsider@test.com", display_name: "Outsider" };
 
+  async function openResults(user: ReturnType<typeof userEvent.setup>, label: string) {
+    await user.type(screen.getByRole("combobox", { name: label }), "test");
+  }
+
+  async function switchToCoOwnerResults(user: ReturnType<typeof userEvent.setup>) {
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
+    await user.click(screen.getByRole("button", { name: "Show matching registered users" }));
+    return screen.getByRole("listbox");
+  }
+
   it("still offers an existing editor as a co-owner promotion candidate", async () => {
     const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([editor, outsider]);
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
         { email: editor.email, role: "editor" },
       ],
-      inviteCandidates: [editor, outsider],
+      onSearchUsers,
     });
-
-    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
 
     // Regression guard: the picker used to exclude every existing member
     // from every role's candidate list, hiding a legitimate promotion.
-    expect(optionTexts(editorSelect)).not.toContain(editor.email);
-    expect(optionTexts(editorSelect)).toContain(outsider.email);
-    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
-    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
-    expect(optionTexts(coOwnerSelect)).toContain(editor.email);
-    expect(optionTexts(coOwnerSelect)).toContain(outsider.email);
+    await openResults(user, "Invite editors");
+    await screen.findByText(outsider.email);
+    let results = screen.getByRole("listbox");
+    expect(within(results).queryByText(editor.email)).not.toBeInTheDocument();
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
+
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).getByText(editor.email)).toBeInTheDocument();
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
   });
 
   it("never offers an existing co-owner to either picker", async () => {
     const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([coOwner, outsider]);
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
         { email: coOwner.email, role: "co_owner" },
       ],
-      inviteCandidates: [coOwner, outsider],
+      onSearchUsers,
     });
 
-    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
+    await openResults(user, "Invite editors");
+    await screen.findByText(outsider.email);
+    let results = screen.getByRole("listbox");
+    expect(within(results).queryByText(coOwner.email)).not.toBeInTheDocument();
 
-    expect(optionTexts(editorSelect)).not.toContain(coOwner.email);
-    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
-    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
-    expect(optionTexts(coOwnerSelect)).not.toContain(coOwner.email);
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).queryByText(coOwner.email)).not.toBeInTheDocument();
   });
 
   it("excludes a candidate already queued in this form for an equal-or-higher role", async () => {
     const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([outsider]);
     renderModal({
-      inviteCandidates: [outsider],
       coOwnerEmails: [outsider.email],
+      onSearchUsers,
     });
 
-    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
+    await openResults(user, "Invite editors");
+    await waitFor(() => expect(onSearchUsers).toHaveBeenCalledWith("test"));
+    let results = screen.getByRole("listbox");
+    expect(within(results).queryByRole("option")).not.toBeInTheDocument();
 
-    expect(optionTexts(editorSelect)).not.toContain(outsider.email);
-    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
-    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
-    expect(optionTexts(coOwnerSelect)).not.toContain(outsider.email);
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).queryByRole("option")).not.toBeInTheDocument();
   });
 
   it("offers a viewer-only member for both invitation roles", async () => {
     const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([outsider]);
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
         { email: outsider.email, role: "viewer" },
       ],
-      inviteCandidates: [outsider],
+      onSearchUsers,
     });
 
-    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
+    await openResults(user, "Invite editors");
+    let results = screen.getByRole("listbox");
+    await waitFor(() => expect(within(results).getByText(outsider.email)).toBeInTheDocument());
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
 
-    expect(optionTexts(editorSelect)).toContain(outsider.email);
-    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
-    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
-    expect(optionTexts(coOwnerSelect)).toContain(outsider.email);
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
   });
 });
 
@@ -168,6 +178,21 @@ describe("AccessModal interactions", () => {
     expect(screen.getByText("Invite editors")).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
     expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
+  });
+
+  it("searches and selects a collaborator from the same combobox", async () => {
+    const user = userEvent.setup();
+    const candidate: UserSearchResult = { id: "u3", email: "outsider@test.com", display_name: "Outsider" };
+    const onSearchUsers = vi.fn().mockResolvedValue([candidate]);
+    const { onAddInviteEmail } = renderModal({ onSearchUsers });
+
+    const inviteBox = screen.getByRole("combobox", { name: "Invite editors" });
+    await user.type(inviteBox, "outside");
+    await user.click(await screen.findByRole("option", { name: /outsider@test.com/i }));
+
+    expect(onSearchUsers).toHaveBeenCalledWith("outside");
+    expect(onAddInviteEmail).toHaveBeenCalledWith("editor", candidate.email);
+    expect(inviteBox).toHaveValue("");
   });
 
   it("shows no invitation controls when collaboration is disabled", () => {

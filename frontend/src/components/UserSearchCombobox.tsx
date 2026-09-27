@@ -4,13 +4,14 @@ import { ChevronDown } from "lucide-react";
 import { UserSearchResult } from "../types";
 
 type Props = {
+  ariaLabel?: string;
   excludedEmails: Set<string>;
   placeholder: string;
   searchUsers: (query: string) => Promise<UserSearchResult[]>;
   onSelect: (email: string) => void;
 };
 
-export function UserSearchCombobox({ excludedEmails, placeholder, searchUsers, onSelect }: Props) {
+export function UserSearchCombobox({ ariaLabel, excludedEmails, placeholder, searchUsers, onSelect }: Props) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
@@ -92,6 +93,7 @@ export function UserSearchCombobox({ excludedEmails, placeholder, searchUsers, o
     <div className="user-combobox" ref={rootRef}>
       <div className="user-combobox-field">
         <input
+          aria-label={ariaLabel}
           aria-autocomplete="list"
           aria-controls={listId}
           aria-expanded={isOpen}

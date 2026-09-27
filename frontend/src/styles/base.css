@@ -145,19 +145,17 @@ input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:1
 .access-setting-field>span svg { color:#17654f; }
 .access-setting-field select { background:#fff; font-size:15px; width:100%; }
 .access-setting-field small { color:#6d7973; font-size:13px; line-height:1.4; }
-.access-invitation-role { max-width:440px; }
+.access-invitation-role { max-width:none; width:100%; }
 .member-list { display:grid; gap:8px; }
 .member-row { align-items:center; background:#f8faf8; border:1px solid #e4ebe6; border-radius:8px; display:flex; gap:12px; justify-content:space-between; padding:11px 12px; }
 .member-row span { align-items:center; color:#33423c; display:flex; font-size:15px; gap:8px; min-width:0; overflow-wrap:anywhere; }
 .member-row span svg { color:#17654f; flex:0 0 auto; }
 .member-row small { background:#fff; border:1px solid #dce5df; border-radius:999px; color:#65736c; font-size:13px; padding:4px 8px; text-transform:capitalize; white-space:nowrap; }
-.access-search-field { align-items:center; background:#fff; border:1px solid #d6dfd9; border-radius:8px; display:flex; gap:8px; padding:0 11px; }
-.access-search-field svg { color:#69766f; flex:0 0 auto; }
-.access-search-field input { border:0; font-size:15px; outline:0; padding:11px 0; }
 .invite-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .invite-grid-single { grid-template-columns:minmax(0,1fr); }
 .invite-picker { background:#f8faf8; border:1px solid #e1e8e3; border-radius:8px; display:grid; gap:10px; padding:13px; }
-.invite-picker label { color:#415049; display:grid; font-size:14px; font-weight:700; gap:8px; }
+.invite-picker-label { color:#415049; font-size:14px; font-weight:700; }
+.access-modal .user-combobox-field input { background:#fff; font-size:14px; width:100%; }
 .invite-control { display:grid; gap:10px; grid-template-columns:minmax(220px,1fr) minmax(92px,auto); }
 .invite-control select { background:#fff; font-size:14px; min-width:0; }
 .invite-control button { align-items:center; background:#fff; border:1px solid #d5dfd8; border-radius:7px; color:#17654f; display:flex; font-size:14px; font-weight:700; gap:5px; justify-content:center; min-width:92px; padding:0 14px; }
