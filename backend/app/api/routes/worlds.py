@@ -315,13 +315,16 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
             if user.id not in protected_user_ids:
                 previous_role = member.role
                 member.role = role
-                if role == WorldRole.VIEWER and ROLE_PRIORITY[previous_role] > ROLE_PRIORITY[WorldRole.VIEWER]:
+                if previous_role != role:
                     actor_name = actor.display_name if actor else "A world manager"
+                    direction = "promoted" if ROLE_PRIORITY[role] > ROLE_PRIORITY[previous_role] else "downgraded"
+                    previous_label = previous_role.value.replace("_", "-")
+                    role_label = role.value.replace("_", "-")
                     notify_user(
                         db,
                         user.id,
-                        "You've been downgraded to viewer access",
-                        f"{actor_name} downgraded your access to viewer for {world.name}.",
+                        f"You've been {direction} to {role_label} access",
+                        f"{actor_name} {direction} your access from {previous_label} to {role_label} for {world.name}.",
                         "world_access_changed",
                         world.id,
                     )

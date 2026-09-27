@@ -336,7 +336,7 @@ def test_demoting_a_collaborator_to_viewer_sends_a_read_only_notification(alice,
     notification = notifications[0]
     assert notification["type"] == "world_access_changed"
     assert notification["title"] == "You've been downgraded to viewer access"
-    assert alice.display_name in notification["body"]
+    assert notification["body"] == "Alice downgraded your access from co-owner to viewer for Elyria."
     assert "Elyria" in notification["body"]
     assert notification["world_name"] == "Elyria"
     assert notification["created_at"]
@@ -350,6 +350,23 @@ def test_demoting_a_collaborator_to_viewer_sends_a_read_only_notification(alice,
     )
     assert marked_read.status_code == 200
     assert marked_read.json()["is_read"] is True
+
+
+def test_promoting_an_existing_member_sends_an_access_update_not_an_invitation(alice, bob):
+    world = alice.create_world(name="Elyria", visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.VIEWER)
+
+    response = put_access(alice, world, visibility="private_group", co_owner_emails=[bob.email])
+
+    assert response.status_code == 200, response.text
+    notifications = bob.client.get("/api/notifications", headers=bob.headers).json()
+    assert len(notifications) == 1
+    notification = notifications[0]
+    assert notification["type"] == "world_access_changed"
+    assert notification["title"] == "You've been promoted to co-owner access"
+    assert notification["body"] == "Alice promoted your access from viewer to co-owner for Elyria."
+    assert notification["invitation_id"] is None
+    assert get_access(alice, world).json()["pending_invitations"] == []
 
 
 def test_demoting_a_non_member_to_viewer_is_rejected(alice, bob):

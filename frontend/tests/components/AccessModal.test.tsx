@@ -79,6 +79,11 @@ describe("AccessModal invite candidate filtering", () => {
     results = await switchToCoOwnerResults(user);
     expect(within(results).getByText(editor.email)).toBeInTheDocument();
     expect(within(results).getByText(outsider.email)).toBeInTheDocument();
+    const existingEditor = within(results).getByRole("option", { name: /editor@test.com/i });
+    const autoApprovedBadge = within(existingEditor).getByText("Auto-approved");
+    expect(autoApprovedBadge).toBeInTheDocument();
+    await user.hover(autoApprovedBadge);
+    expect(within(existingEditor).getByRole("tooltip")).toHaveTextContent("already has editor access");
   });
 
   it("never offers an existing co-owner to either picker", async () => {

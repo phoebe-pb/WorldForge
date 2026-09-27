@@ -58,6 +58,10 @@ export function AccessModal({
   const collaboration = getWorldCollaborationSetting(visibility);
   const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
   const memberEmails = useMemo(() => new Set(members.map((member) => member.email)), [members]);
+  const memberRoles = useMemo(
+    () => new Map(members.map((member) => [member.email.toLowerCase(), member.role])),
+    [members],
+  );
 
   function setWorldVisibility(value: WorldVisibilitySetting) {
     onSetVisibility(toWorldAccessMode(value, collaboration));
@@ -238,6 +242,7 @@ export function AccessModal({
               <div className="invite-grid invite-grid-single">
                 <InvitePicker
                   excludedEmails={invitationExcludedEmails}
+                  memberRoles={memberRoles}
                   label={invitationRole === "editor" ? "Invite editors" : "Invite co-owners"}
                   role={invitationRole}
                   searchUsers={onSearchUsers}
@@ -278,6 +283,7 @@ function formatInvitationDate(value: string) {
 function InvitePicker({
   excludedEmails,
   label,
+  memberRoles,
   role,
   searchUsers,
   selectedEmails,
@@ -286,6 +292,7 @@ function InvitePicker({
 }: {
   excludedEmails: Set<string>;
   label: string;
+  memberRoles: Map<string, WorldRole>;
   role: WorldRole;
   searchUsers: (query: string) => Promise<UserSearchResult[]>;
   selectedEmails: string[];
@@ -298,6 +305,14 @@ function InvitePicker({
       <UserSearchCombobox
         ariaLabel={label}
         excludedEmails={excludedEmails}
+        getCandidateBadge={(user) => {
+          const currentRole = memberRoles.get(user.email.toLowerCase());
+          if (!currentRole) return null;
+          return {
+            label: "Auto-approved",
+            description: `${user.email} already has ${formatRole(currentRole)} access. Saving applies this role change immediately without sending an invitation.`,
+          };
+        }}
         placeholder="Search and select a registered user"
         searchUsers={searchUsers}
         onSelect={(email) => onAddInviteEmail(role, email)}

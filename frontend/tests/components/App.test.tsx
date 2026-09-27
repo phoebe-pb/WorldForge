@@ -133,6 +133,7 @@ vi.mock("../../src/components/AccessModal", async () => {
           </select>
           <span data-testid="invite-candidates">{candidates.map((candidate: any) => candidate.email).join(",")}</span>
           <button onClick={() => props.onAddInviteEmail("editor", "new-editor@test.com")}>Queue editor invitation</button>
+          <button onClick={() => props.onAddInviteEmail("co_owner", "viewer@test.com")}>Promote existing viewer</button>
           <button onClick={() => props.onSetMemberRole("editor@test.com", "viewer")}>Demote editor</button>
           <button onClick={() => props.onSetMemberRole("co-owner@test.com", "editor")}>Demote co-owner</button>
           <button onClick={() => props.onSetMemberRole("remove@test.com", "remove")}>Remove collaborator</button>
@@ -634,6 +635,40 @@ describe("App world management actions", () => {
     await userEvent.click(screen.getByText("Access-Save"));
 
     expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria" and sent 1 invitation.');
+  });
+
+  it("auto-approves an existing member promotion without reporting an invitation", async () => {
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private_group",
+        members: [
+          { email: "alice@test.com", role: "owner" },
+          { email: "viewer@test.com", role: "viewer" },
+        ],
+        viewer_emails: ["viewer@test.com"],
+        editor_emails: [],
+        co_owner_emails: [],
+        pending_invitations: [],
+        invitations: [],
+      },
+      "PUT /worlds/w1/access": makeWorld({ visibility: "private_group" }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await userEvent.click(screen.getByText("Promote existing viewer"));
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    const updateCall = vi.mocked(apiClient.requestApi).mock.calls.find(([path, , options]) =>
+      path === "/worlds/w1/access" && options?.method === "PUT"
+    );
+    expect(JSON.parse(updateCall?.[2]?.body as string)).toEqual({
+      visibility: "private_group",
+      viewer_emails: [],
+      editor_emails: [],
+      co_owner_emails: ["viewer@test.com"],
+    });
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria".');
+    expect(screen.getByRole("status")).not.toHaveTextContent("invitation");
   });
 });
 
