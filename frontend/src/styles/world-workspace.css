@@ -101,6 +101,7 @@
 
 .relationship-inspector-heading,
 .relationship-actions{flex-shrink:0}
+.relationship-version-history{padding:18px 22px}.relationship-version-history>p{color:#6d7973;margin:0}
 
 /* Desktop: the world workspace fills the viewport and never scrolls the page.
    The topbar / world header / tab bar stay put; only the tab body scrolls. */

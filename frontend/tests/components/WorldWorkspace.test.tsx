@@ -10,6 +10,7 @@ import {
   EntityResource,
   EntityType,
   Relationship,
+  RelationshipVersion,
   World,
   WorldVersion,
 } from "../../src/types";
@@ -17,6 +18,7 @@ import { WorldWorkspace } from "../../src/views/WorldWorkspace";
 import * as proposalsApi from "../../src/api/proposals";
 import * as relationshipsApi from "../../src/api/relationships";
 import * as worldVersionsApi from "../../src/api/worldVersions";
+import * as objectVersionsApi from "../../src/api/objectVersions";
 
 vi.mock("../../src/api/proposals", async (importOriginal) => {
   const actual = await importOriginal<typeof proposalsApi>();
@@ -48,6 +50,17 @@ vi.mock("../../src/api/relationships", async (importOriginal) => {
 vi.mock("../../src/api/worldVersions", async (importOriginal) => {
   const actual = await importOriginal<typeof worldVersionsApi>();
   return { ...actual, listWorldVersions: vi.fn(), rollbackWorldVersion: vi.fn() };
+});
+
+vi.mock("../../src/api/objectVersions", async (importOriginal) => {
+  const actual = await importOriginal<typeof objectVersionsApi>();
+  return {
+    ...actual,
+    listEntityVersions: vi.fn().mockResolvedValue([]),
+    listRelationshipVersions: vi.fn().mockResolvedValue([]),
+    rollbackEntityVersion: vi.fn(),
+    rollbackRelationshipVersion: vi.fn(),
+  };
 });
 
 vi.mock("../../src/ai-assistant/AssistantPanel", () => ({
@@ -164,6 +177,8 @@ beforeEach(() => {
   vi.mocked(relationshipsApi.getWorldGraph).mockResolvedValue({ world_id: "w1", nodes: [], edges: [] });
   vi.mocked(relationshipsApi.listEntityRelationships).mockResolvedValue([]);
   vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([]);
+  vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([]);
+  vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([]);
 });
 
 describe("WorldWorkspace tab visibility", () => {
@@ -477,6 +492,35 @@ describe("WorldWorkspace relationships tab", () => {
       fakeApi,
       expect.objectContaining({ label: "supplies copy" }),
     ));
+  });
+
+  it("compares and rolls back one relationship from its history", async () => {
+    const user = userEvent.setup();
+    const oldVersion: RelationshipVersion = {
+      id: "rv1",
+      relationship_id: relationship.id,
+      version_no: 1,
+      snapshot: { ...relationship, label: "trades with", description: "Older route" },
+      action_type: "create",
+      commit_source: "direct",
+      saved_by_name: "Alice",
+      saved_at: "2026-01-01T00:00:00Z",
+    };
+    const currentRelationship = { ...relationship, current_version: 2 };
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([currentRelationship]);
+    vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([oldVersion]);
+    vi.mocked(objectVersionsApi.rollbackRelationshipVersion).mockResolvedValue({ ...currentRelationship, label: "trades with", current_version: 3 });
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Relationships");
+    const table = (await screen.findByText("Source Entity")).closest(".relationship-table") as HTMLElement;
+    await user.click(within(table).getByText("supplies"));
+    await user.click(screen.getByRole("button", { name: "Version History" }));
+
+    expect(await screen.findByText("Older route")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Roll back only this relationship" }));
+    expect(screen.getByRole("heading", { name: /relationship version 1/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Roll back relationship" }));
+    await waitFor(() => expect(objectVersionsApi.rollbackRelationshipVersion).toHaveBeenCalledWith(fakeApi, relationship.id, oldVersion.id));
   });
 });
 
