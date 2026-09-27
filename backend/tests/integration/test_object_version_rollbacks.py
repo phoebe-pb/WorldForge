@@ -181,3 +181,119 @@ def test_relationship_rollback_rejects_a_missing_endpoint(alice, world_with_type
     )
     assert response.status_code == 400
     assert response.json()["detail"] == "Source and target entities must exist"
+
+
+def test_deleted_entity_and_its_relationship_can_be_restored_from_history(
+    alice, world_with_type
+):
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, "Aragorn")
+    target = create_entity(alice, world, entity_type, "Arwen")
+    relationship_response = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "protects",
+            "description": "original",
+        },
+    )
+    assert relationship_response.status_code == 201, relationship_response.text
+    relationship = relationship_response.json()
+
+    deleted = alice.client.delete(
+        f"/api/entities/{source['id']}", headers=alice.headers
+    )
+    assert deleted.status_code == 204, deleted.text
+
+    active_entities = alice.client.get(
+        f"/api/entities?world_id={world['id']}", headers=alice.headers
+    ).json()
+    deleted_entities = alice.client.get(
+        f"/api/entities?world_id={world['id']}&deleted_only=true",
+        headers=alice.headers,
+    ).json()
+    deleted_relationships = alice.client.get(
+        f"/api/relationships?world_id={world['id']}&deleted_only=true",
+        headers=alice.headers,
+    ).json()
+    assert source["id"] not in {entity["id"] for entity in active_entities}
+    assert deleted_entities[0]["id"] == source["id"]
+    assert deleted_entities[0]["is_deleted"] is True
+    assert deleted_relationships[0]["id"] == relationship["id"]
+    assert deleted_relationships[0]["is_deleted"] is True
+
+    entity_versions = alice.client.get(
+        f"/api/entities/{source['id']}/versions", headers=alice.headers
+    )
+    relationship_versions = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    )
+    assert entity_versions.status_code == 200, entity_versions.text
+    assert relationship_versions.status_code == 200, relationship_versions.text
+    assert entity_versions.json()[0]["action_type"] == "delete"
+    assert relationship_versions.json()[0]["action_type"] == "delete"
+
+    entity_target = next(
+        version for version in entity_versions.json() if not version["snapshot"].get("is_deleted", False)
+    )
+    entity_restored = alice.client.post(
+        f"/api/entities/{source['id']}/versions/{entity_target['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert entity_restored.status_code == 200, entity_restored.text
+    assert entity_restored.json()["is_deleted"] is False
+
+    relationship_target = next(
+        version
+        for version in relationship_versions.json()
+        if not version["snapshot"].get("is_deleted", False)
+    )
+    relationship_restored = alice.client.post(
+        f"/api/relationships/{relationship['id']}/versions/{relationship_target['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert relationship_restored.status_code == 200, relationship_restored.text
+    assert relationship_restored.json()["is_deleted"] is False
+
+    active_relationships = alice.client.get(
+        f"/api/relationships?world_id={world['id']}", headers=alice.headers
+    ).json()
+    assert relationship["id"] in {item["id"] for item in active_relationships}
+
+
+def test_directly_deleted_relationship_can_be_restored(alice, world_with_type):
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, "Aragorn")
+    target = create_entity(alice, world, entity_type, "Arwen")
+    relationship = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "knows",
+            "description": "original",
+        },
+    ).json()
+    deleted = alice.client.delete(
+        f"/api/relationships/{relationship['id']}", headers=alice.headers
+    )
+    assert deleted.status_code == 204, deleted.text
+
+    versions = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()
+    target_version = next(
+        version for version in versions if not version["snapshot"].get("is_deleted", False)
+    )
+    restored = alice.client.post(
+        f"/api/relationships/{relationship['id']}/versions/{target_version['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["is_deleted"] is False
+    assert restored.json()["current_version"] == 3

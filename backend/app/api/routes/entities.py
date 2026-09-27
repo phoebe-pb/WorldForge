@@ -8,18 +8,14 @@ from sqlalchemy.orm import Session, selectinload
 from app.api.deps import get_current_user, require_world_role
 from app.db.session import get_db
 from app.models import (
-    AiGeneration,
     CommitSource,
     Entity,
-    EntityChangeProposal,
     EntityRelationship,
     EntityResource,
     EntityType,
     EntityTypeKind,
     EntityVersion,
-    Notification,
     ProposalAction,
-    RelationshipChangeProposal,
     RelationshipVersion,
     User,
     WorldRole,
@@ -27,9 +23,10 @@ from app.models import (
 from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpdate, EntityVersionRead
 from app.services.world_versions import (
     build_entity_change,
+    build_relationship_change,
     create_world_version,
-    detach_world_version_change_references,
     entity_snapshot as world_entity_snapshot,
+    relationship_snapshot as world_relationship_snapshot,
 )
 
 
@@ -49,6 +46,7 @@ def entity_snapshot(entity: Entity) -> dict:
         "body": entity.body,
         "attributes": entity.attributes,
         "entity_type_id": entity.entity_type_id,
+        "is_deleted": entity.is_deleted,
     }
 
 
@@ -66,6 +64,7 @@ def entity_read(entity: Entity) -> dict:
         "body": entity.body,
         "attributes": entity.attributes,
         "current_version": entity.current_version,
+        "is_deleted": entity.is_deleted,
         "created_by_name": entity.created_by_name,
         "created_at": entity.created_at,
         "updated_at": entity.updated_at,
@@ -99,13 +98,14 @@ def escape_like(value: str) -> str:
 def list_entities(
     world_id: str,
     q: str | None = None,
+    deleted_only: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, set(WorldRole), db)
     query = db.query(Entity).options(selectinload(Entity.created_by)).join(EntityType).filter(
         Entity.world_id == world_id,
-        Entity.is_deleted.is_(False),
+        Entity.is_deleted.is_(deleted_only),
     )
     if q and q.strip():
         needle = f"%{escape_like(q.strip())}%"
@@ -201,7 +201,7 @@ def list_entity_versions(
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
-    if not entity or entity.is_deleted:
+    if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
     require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
     versions = (
@@ -234,7 +234,7 @@ def rollback_entity_version(
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
-    if not entity or entity.is_deleted:
+    if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
     require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
     target_version = db.get(EntityVersion, version_id)
@@ -261,6 +261,7 @@ def rollback_entity_version(
         raise HTTPException(status_code=409, detail="The selected version has no valid entity name")
     entity.summary = str(snapshot.get("summary") or "")
     entity.attributes_json = attributes
+    entity.is_deleted = bool(snapshot.get("is_deleted", False))
     entity.updated_by_id = current_user.id
     entity.current_version_no += 1
     restored_version = EntityVersion(
@@ -472,72 +473,71 @@ def delete_entity(
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
-    if not entity:
+    if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
     require_world_role(entity.world_id, current_user.id, DIRECT_COMMIT_ROLES, db)
     before_snapshot = world_entity_snapshot(entity)
     world_id = entity.world_id
     target_name = entity.name
-    db.query(AiGeneration).filter(AiGeneration.entity_id == entity_id).delete(synchronize_session=False)
-    relationship_query = db.query(EntityRelationship).filter(
+    relationships = db.query(EntityRelationship).filter(
         or_(
             EntityRelationship.source_entity_id == entity_id,
             EntityRelationship.target_entity_id == entity_id,
+        ),
+        EntityRelationship.is_deleted.is_(False),
+    ).all()
+    changes = []
+    for relationship in relationships:
+        relationship_before = world_relationship_snapshot(relationship)
+        relationship.is_deleted = True
+        relationship.updated_by_id = current_user.id
+        relationship.current_version_no += 1
+        relationship_version = RelationshipVersion(
+            relationship_id=relationship.id,
+            version_no=relationship.current_version_no,
+            snapshot_json={
+                "source_entity_id": relationship.source_entity_id,
+                "target_entity_id": relationship.target_entity_id,
+                "label": relationship.label,
+                "description": relationship.description,
+                "is_deleted": True,
+            },
+            action_type=ProposalAction.DELETE,
+            commit_source=CommitSource.DIRECT,
+            saved_by_id=current_user.id,
         )
+        db.add(relationship_version)
+        db.flush()
+        changes.append(build_relationship_change(
+            action_type=ProposalAction.DELETE,
+            relationship_id=relationship.id,
+            target_name=relationship.label,
+            before_snapshot=relationship_before,
+            after_snapshot=world_relationship_snapshot(relationship),
+            relationship_version_id=relationship_version.id,
+        ))
+
+    entity.is_deleted = True
+    entity.updated_by_id = current_user.id
+    entity.current_version_no += 1
+    deleted_version = EntityVersion(
+        entity_id=entity.id,
+        version_no=entity.current_version_no,
+        snapshot_json=entity_snapshot(entity),
+        action_type=ProposalAction.DELETE,
+        commit_source=CommitSource.DIRECT,
+        saved_by_id=current_user.id,
     )
-    relationship_ids = [item.id for item in relationship_query.all()]
-    if relationship_ids:
-        relationship_version_ids = [
-            row[0]
-            for row in db.query(RelationshipVersion.id)
-            .filter(RelationshipVersion.relationship_id.in_(relationship_ids))
-            .all()
-        ]
-        detach_world_version_change_references(
-            db, relationship_version_ids=relationship_version_ids
-        )
-        if relationship_version_ids:
-            db.query(RelationshipVersion).filter(
-                RelationshipVersion.id.in_(relationship_version_ids)
-            ).delete(synchronize_session=False)
-        relationship_proposal_ids = [
-            row[0]
-            for row in db.query(RelationshipChangeProposal.id)
-            .filter(RelationshipChangeProposal.relationship_id.in_(relationship_ids))
-            .all()
-        ]
-        if relationship_proposal_ids:
-            db.query(Notification).filter(
-                Notification.relationship_proposal_id.in_(relationship_proposal_ids)
-            ).delete(synchronize_session=False)
-        db.query(RelationshipChangeProposal).filter(
-            RelationshipChangeProposal.relationship_id.in_(relationship_ids)
-        ).delete(synchronize_session=False)
-    relationship_query.delete(synchronize_session=False)
-    entity_version_ids = [
-        row[0]
-        for row in db.query(EntityVersion.id).filter(EntityVersion.entity_id == entity_id).all()
-    ]
-    detach_world_version_change_references(db, entity_version_ids=entity_version_ids)
-    if entity_version_ids:
-        db.query(EntityVersion).filter(EntityVersion.id.in_(entity_version_ids)).delete(
-            synchronize_session=False
-        )
-    entity_proposal_ids = [
-        row[0]
-        for row in db.query(EntityChangeProposal.id)
-        .filter(EntityChangeProposal.entity_id == entity_id)
-        .all()
-    ]
-    if entity_proposal_ids:
-        db.query(Notification).filter(
-            Notification.entity_proposal_id.in_(entity_proposal_ids)
-        ).delete(synchronize_session=False)
-        db.query(EntityChangeProposal).filter(
-            EntityChangeProposal.id.in_(entity_proposal_ids)
-        ).delete(synchronize_session=False)
-    db.delete(entity)
+    db.add(deleted_version)
     db.flush()
+    changes.insert(0, build_entity_change(
+        action_type=ProposalAction.DELETE,
+        entity_id=entity_id,
+        target_name=target_name,
+        before_snapshot=before_snapshot,
+        after_snapshot=world_entity_snapshot(entity),
+        entity_version_id=deleted_version.id,
+    ))
     create_world_version(
         db,
         world_id=world_id,
@@ -546,15 +546,7 @@ def delete_entity(
         submitted_by_id=current_user.id,
         approved_by_id=current_user.id,
         committed_by_id=current_user.id,
-        changes=[
-            build_entity_change(
-                action_type=ProposalAction.DELETE,
-                entity_id=entity_id,
-                target_name=target_name,
-                before_snapshot=before_snapshot,
-                after_snapshot=None,
-            )
-        ],
+        changes=changes,
     )
     db.commit()
     return None

@@ -50,6 +50,7 @@ export type Entity = {
   body: string;
   attributes: Record<string, unknown>;
   current_version: number;
+  is_deleted?: boolean;
   created_by_name: string;
   created_at: string;
   updated_at: string;
@@ -145,6 +146,7 @@ export type Relationship = {
   label: string;
   description: string;
   current_version: number;
+  is_deleted?: boolean;
   created_at: string;
   updated_at: string;
 };

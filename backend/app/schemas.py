@@ -371,6 +371,7 @@ class EntityRead(BaseModel):
     body: str
     attributes: dict
     current_version: int
+    is_deleted: bool = False
     created_by_name: str
     created_at: datetime
     updated_at: datetime
@@ -481,6 +482,7 @@ class RelationshipRead(BaseModel):
     label: str
     description: str
     current_version: int
+    is_deleted: bool = False
     created_at: datetime
     updated_at: datetime
 

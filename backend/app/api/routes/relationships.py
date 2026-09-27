@@ -52,6 +52,7 @@ def relationship_read(relationship: EntityRelationship) -> dict:
         "label": relationship.label,
         "description": relationship.description,
         "current_version": relationship.current_version_no,
+        "is_deleted": relationship.is_deleted,
         "created_at": relationship.created_at,
         "updated_at": relationship.updated_at,
     }
@@ -61,9 +62,11 @@ def prune_relationship_versions(db: Session, relationship_id: str) -> None:
     """Retain the full object history so every recorded version remains rollbackable."""
 
 
-def get_relationship_or_404(relationship_id: str, db: Session) -> EntityRelationship:
+def get_relationship_or_404(
+    relationship_id: str, db: Session, *, include_deleted: bool = False
+) -> EntityRelationship:
     relationship = db.get(EntityRelationship, relationship_id)
-    if not relationship or relationship.is_deleted:
+    if not relationship or (relationship.is_deleted and not include_deleted):
         raise HTTPException(status_code=404, detail="Relationship not found")
     return relationship
 
@@ -119,6 +122,7 @@ def ensure_not_duplicate(
 @router.get("", response_model=list[RelationshipRead])
 def list_relationships(
     world_id: str,
+    deleted_only: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -127,7 +131,7 @@ def list_relationships(
         db.query(EntityRelationship)
         .filter(
             EntityRelationship.world_id == world_id,
-            EntityRelationship.is_deleted.is_(False),
+            EntityRelationship.is_deleted.is_(deleted_only),
         )
         .order_by(EntityRelationship.updated_at.desc())
         .all()
@@ -245,7 +249,7 @@ def list_relationship_versions(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    relationship = get_relationship_or_404(relationship_id, db)
+    relationship = get_relationship_or_404(relationship_id, db, include_deleted=True)
     require_world_role(relationship.world_id, current_user.id, set(WorldRole), db)
     versions = (
         db.query(RelationshipVersion)
@@ -276,7 +280,7 @@ def rollback_relationship_version(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    relationship = get_relationship_or_404(relationship_id, db)
+    relationship = get_relationship_or_404(relationship_id, db, include_deleted=True)
     require_world_role(relationship.world_id, current_user.id, DIRECT_WRITE_ROLES, db)
     target_version = db.get(RelationshipVersion, version_id)
     if not target_version or target_version.relationship_id != relationship.id:
@@ -305,6 +309,7 @@ def rollback_relationship_version(
     relationship.target_entity_id = target_entity_id
     relationship.label = label
     relationship.description = str(snapshot.get("description") or "")
+    relationship.is_deleted = bool(snapshot.get("is_deleted", False))
     relationship.updated_by_id = current_user.id
     relationship.current_version_no += 1
     restored_version = RelationshipVersion(

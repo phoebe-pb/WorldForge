@@ -1,9 +1,9 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { listWorldVersions } from "../api/worldVersions";
-import { listEntityVersions, listRelationshipVersions, rollbackEntityVersion, rollbackRelationshipVersion } from "../api/objectVersions";
+import { listDeletedEntities, listDeletedRelationships, listEntityVersions, listRelationshipVersions, rollbackEntityVersion, rollbackRelationshipVersion } from "../api/objectVersions";
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
@@ -115,6 +115,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [selectedWorldVersionId, setSelectedWorldVersionId] = useState<string | null>(null);
   const [isWorldVersionLoading, setIsWorldVersionLoading] = useState(false);
   const [worldVersionMessage, setWorldVersionMessage] = useState("");
+  const [deletedEntities, setDeletedEntities] = useState<Entity[]>([]);
+  const [deletedRelationships, setDeletedRelationships] = useState<Relationship[]>([]);
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -1047,8 +1049,14 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setIsWorldVersionLoading(true);
     setWorldVersionMessage("");
     try {
-      const list = await listWorldVersions(api, world.id);
+      const [list, removedEntities, removedRelationships] = await Promise.all([
+        listWorldVersions(api, world.id),
+        listDeletedEntities(api, world.id),
+        listDeletedRelationships(api, world.id),
+      ]);
       setWorldVersions(list);
+      setDeletedEntities(removedEntities);
+      setDeletedRelationships(removedRelationships);
       setSelectedWorldVersionId(current => current && list.some(item => item.id === current) ? current : list[0]?.id ?? null);
     } catch (error) {
       setWorldVersionMessage(error instanceof Error ? error.message : "Could not load world versions.");
@@ -1132,6 +1140,43 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       setProposalMessage(error instanceof Error ? error.message : "Could not save conflict resolution.");
     } finally {
       setIsProposalLoading(false);
+    }
+  }
+
+  async function restoreDeletedEntity(entity: Entity) {
+    setIsWorldVersionLoading(true);
+    setWorldVersionMessage("");
+    try {
+      const versions = await listEntityVersions(api, entity.id);
+      const target = versions.find(version => !Boolean(version.snapshot.is_deleted));
+      if (!target) throw new Error("No active version is available for this entity.");
+      await rollbackEntityVersion(api, entity.id, target.id);
+      onRefresh();
+      await refreshWorldGraph();
+      await loadWorldVersions();
+      setWorldVersionMessage(`Restored ${entity.name} as a new entity version.`);
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not restore this entity.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
+  async function restoreDeletedRelationship(relationship: Relationship) {
+    setIsWorldVersionLoading(true);
+    setWorldVersionMessage("");
+    try {
+      const versions = await listRelationshipVersions(api, relationship.id);
+      const target = versions.find(version => !Boolean(version.snapshot.is_deleted));
+      if (!target) throw new Error("No active version is available for this relationship.");
+      await rollbackRelationshipVersion(api, relationship.id, target.id);
+      await refreshWorldGraph();
+      await loadWorldVersions();
+      setWorldVersionMessage(`Restored relationship ${relationship.label} as a new version.`);
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not restore this relationship.");
+    } finally {
+      setIsWorldVersionLoading(false);
     }
   }
 
@@ -1853,6 +1898,28 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <button type="button" className="world-primary-outline" onClick={() => void loadWorldVersions()}><GitBranch size={16}/>Refresh</button>
             </div>
             {worldVersionMessage && <p className="relationship-message" role="alert">{worldVersionMessage}</p>}
+            {canUseOwnerFeatures && (deletedEntities.length > 0 || deletedRelationships.length > 0) && (
+              <section className="deleted-object-recovery" aria-labelledby="deleted-object-recovery-title">
+                <header>
+                  <div><span>Recovery</span><h3 id="deleted-object-recovery-title">Deleted objects</h3></div>
+                  <p>Restore an object from its last active version. This creates a new version instead of rewriting history.</p>
+                </header>
+                <div className="deleted-object-recovery-list">
+                  {deletedEntities.map(entity => (
+                    <article key={entity.id}>
+                      <div><span>Entity</span><strong>{entity.name}</strong><small>Deleted at object version {entity.current_version}</small></div>
+                      <button type="button" disabled={isWorldVersionLoading} onClick={() => void restoreDeletedEntity(entity)}><RotateCcw size={15}/>Restore</button>
+                    </article>
+                  ))}
+                  {deletedRelationships.map(relationship => (
+                    <article key={relationship.id}>
+                      <div><span>Relationship</span><strong>{relationship.label}</strong><small>Deleted at object version {relationship.current_version}</small></div>
+                      <button type="button" disabled={isWorldVersionLoading} onClick={() => void restoreDeletedRelationship(relationship)}><RotateCcw size={15}/>Restore</button>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
             <div className="world-versions-layout">
               <div className="world-version-timeline">
                 {isWorldVersionLoading && !worldVersions.length ? (
