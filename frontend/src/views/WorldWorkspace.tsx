@@ -12,6 +12,7 @@ import { RelationshipThumbnail } from "../components/knowledge-graph/Relationshi
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { findReciprocalEdge } from "../components/knowledge-graph/relationshipVisuals";
 import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph, WorldVersion, WorldVersionChange } from "../types";
+import { formatVisibility, isCollaborationEnabled, isWorldPublic } from "../utils/format";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -1245,8 +1246,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             <div className="world-title-row">
             <h1>{world.name}</h1>
             <span className={`world-header-visibility ${world.visibility}`}>
-              {world.visibility !== "private" ? <Globe2 size={13}/> : <Lock size={13}/>}
-              {world.visibility}
+              {isWorldPublic(world.visibility) ? <Globe2 size={13}/> : <Lock size={13}/>}
+              {formatVisibility(world.visibility)}
             </span>
             </div>
           </div>
@@ -1820,8 +1821,15 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <div className="settings-field">
                 <span>Visibility</span>
                 <div className="visibility-option active">
-                  {world.visibility !== "private" ? <Globe2 size={18}/> : <Lock size={18}/>}
-                  <div><strong>{world.visibility}</strong><p>{world.visibility !== "private" ? "Anyone on the platform can view this world." : "Only invited collaborators can view this world."}</p></div>
+                  {isWorldPublic(world.visibility) ? <Globe2 size={18}/> : <Lock size={18}/>}
+                  <div><strong>{formatVisibility(world.visibility)}</strong><p>{isWorldPublic(world.visibility) ? "Anyone on the platform can view this world." : "Only invited collaborators can view this world."}</p></div>
+                </div>
+              </div>
+              <div className="settings-field">
+                <span>Collaboration</span>
+                <div className="visibility-option active">
+                  <Users size={18}/>
+                  <div><strong>{isCollaborationEnabled(world.visibility) ? "Enabled" : "Disabled"}</strong><p>{isCollaborationEnabled(world.visibility) ? "Editors and co-owners can contribute." : "Collaborator invitations and contribution requests are closed."}</p></div>
                 </div>
               </div>
               <div className="settings-field">

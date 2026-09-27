@@ -52,7 +52,8 @@ describe("AccessModal invite candidate filtering", () => {
   const coOwner: UserSearchResult = { id: "u2", email: "co-owner@test.com", display_name: "CoOwner" };
   const outsider: UserSearchResult = { id: "u3", email: "outsider@test.com", display_name: "Outsider" };
 
-  it("still offers an existing editor as a co-owner promotion candidate", () => {
+  it("still offers an existing editor as a co-owner promotion candidate", async () => {
+    const user = userEvent.setup();
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
@@ -61,17 +62,20 @@ describe("AccessModal invite candidate filtering", () => {
       inviteCandidates: [editor, outsider],
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
 
     // Regression guard: the picker used to exclude every existing member
     // from every role's candidate list, hiding a legitimate promotion.
-    expect(optionTexts(coOwnerSelect)).toContain(editor.email);
     expect(optionTexts(editorSelect)).not.toContain(editor.email);
     expect(optionTexts(editorSelect)).toContain(outsider.email);
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
+    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
+    expect(optionTexts(coOwnerSelect)).toContain(editor.email);
     expect(optionTexts(coOwnerSelect)).toContain(outsider.email);
   });
 
-  it("never offers an existing co-owner to either picker", () => {
+  it("never offers an existing co-owner to either picker", async () => {
+    const user = userEvent.setup();
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
@@ -80,25 +84,31 @@ describe("AccessModal invite candidate filtering", () => {
       inviteCandidates: [coOwner, outsider],
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
 
     expect(optionTexts(editorSelect)).not.toContain(coOwner.email);
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
+    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
     expect(optionTexts(coOwnerSelect)).not.toContain(coOwner.email);
   });
 
-  it("excludes a candidate already queued in this form for an equal-or-higher role", () => {
+  it("excludes a candidate already queued in this form for an equal-or-higher role", async () => {
+    const user = userEvent.setup();
     renderModal({
       inviteCandidates: [outsider],
       coOwnerEmails: [outsider.email],
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
 
     expect(optionTexts(editorSelect)).not.toContain(outsider.email);
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
+    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
     expect(optionTexts(coOwnerSelect)).not.toContain(outsider.email);
   });
 
-  it("offers a viewer-only member to both editor and co-owner pickers", () => {
+  it("offers a viewer-only member for both invitation roles", async () => {
+    const user = userEvent.setup();
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
@@ -107,28 +117,30 @@ describe("AccessModal invite candidate filtering", () => {
       inviteCandidates: [outsider],
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    const editorSelect = screen.getByRole("combobox", { name: /Invite editors/i });
 
     expect(optionTexts(editorSelect)).toContain(outsider.email);
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
+    const coOwnerSelect = screen.getByRole("combobox", { name: /Invite co-owners/i });
     expect(optionTexts(coOwnerSelect)).toContain(outsider.email);
   });
 });
 
 describe("AccessModal interactions", () => {
-  it("calls onSetVisibility when a visibility option is chosen", async () => {
+  it("combines the independent visibility and collaboration settings for the API", async () => {
     const user = userEvent.setup();
     const { onSetVisibility } = renderModal();
 
-    await user.click(screen.getByRole("button", { name: /Public View/i }));
+    await user.selectOptions(screen.getByLabelText(/World Visibility/i), "public");
 
-    expect(onSetVisibility).toHaveBeenCalledWith("public_view");
+    expect(onSetVisibility).toHaveBeenCalledWith("public_collaborate");
   });
 
-  it("disables making the world private for a non-owner", () => {
+  it("prevents a co-owner from turning a private collaborative world into owner-only access", () => {
     renderModal({ world: { ...world, role: "co_owner" } });
 
-    const privateOption = screen.getByText("Private", { selector: "strong" }).closest("button");
-    expect(privateOption).toBeDisabled();
+    const collaborationSelect = screen.getByLabelText(/Collaboration/i);
+    expect(within(collaborationSelect).getByRole("option", { name: "Disabled" })).toBeDisabled();
   });
 
   it("submits the form", async () => {
@@ -149,17 +161,19 @@ describe("AccessModal interactions", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("only shows the co-owner picker for a public collaborate world", () => {
+  it("lets public collaborative worlds choose either invitation role", async () => {
+    const user = userEvent.setup();
     renderModal({ visibility: "public_collaborate", world: { ...world, visibility: "public_collaborate" } });
 
-    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.getByText("Invite editors")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
     expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
-    expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
   });
 
-  it("shows no invite section for a private or public-view world", () => {
+  it("shows no invitation controls when collaboration is disabled", () => {
     renderModal({ visibility: "public_view", world: { ...world, visibility: "public_view" } });
 
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Invitation role/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Collaboration disabled")).toBeInTheDocument();
   });
 });

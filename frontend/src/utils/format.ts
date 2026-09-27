@@ -1,5 +1,8 @@
 import { WorldRole, WorldVisibility } from "../types";
 
+export type WorldVisibilitySetting = "private" | "public";
+export type WorldCollaborationSetting = "disabled" | "enabled";
+
 export function formatRole(role?: WorldRole) {
   if (!role) return "unknown";
   return role.replace("_", " ");
@@ -15,8 +18,34 @@ export const ROLE_PRIORITY: Record<WorldRole, number> = {
 };
 
 export function formatVisibility(visibility: WorldVisibility) {
-  if (visibility === "public_view") return "Public View";
-  if (visibility === "public_collaborate") return "Public Collaborate";
-  if (visibility === "private_group") return "Private Group";
-  return "Private World";
+  return isWorldPublic(visibility) ? "Public" : "Private";
+}
+
+export function isWorldPublic(visibility: WorldVisibility) {
+  return visibility === "public_view" || visibility === "public_collaborate";
+}
+
+export function isCollaborationEnabled(visibility: WorldVisibility) {
+  return visibility === "private_group" || visibility === "public_collaborate";
+}
+
+export function getWorldVisibilitySetting(visibility: WorldVisibility): WorldVisibilitySetting {
+  return isWorldPublic(visibility) ? "public" : "private";
+}
+
+export function getWorldCollaborationSetting(visibility: WorldVisibility): WorldCollaborationSetting {
+  return isCollaborationEnabled(visibility) ? "enabled" : "disabled";
+}
+
+// The API still stores the two access settings in one legacy field. Keep the
+// conversion in one place so users only work with the clearer independent
+// controls throughout the UI.
+export function toWorldAccessMode(
+  visibility: WorldVisibilitySetting,
+  collaboration: WorldCollaborationSetting,
+): WorldVisibility {
+  if (visibility === "public") {
+    return collaboration === "enabled" ? "public_collaborate" : "public_view";
+  }
+  return collaboration === "enabled" ? "private_group" : "private";
 }

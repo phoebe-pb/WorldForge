@@ -30,6 +30,7 @@ import {
   WorldVisibility,
 } from "./types";
 import { getPasswordError } from "./utils/forms";
+import { isCollaborationEnabled } from "./utils/format";
 import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
 import { UserProfile } from "./views/UserProfile";
@@ -473,8 +474,8 @@ export function App() {
           cover_page_image_url: String(data.get("cover_page_image_url") || "").trim() || null,
           visibility,
           viewer_emails: [],
-          editor_emails: visibility === "private_group" ? invites.editorEmails : [],
-          co_owner_emails: ["private_group", "public_collaborate"].includes(visibility) ? invites.coOwnerEmails : [],
+          editor_emails: isCollaborationEnabled(visibility) ? invites.editorEmails : [],
+          co_owner_emails: isCollaborationEnabled(visibility) ? invites.coOwnerEmails : [],
         }),
       });
       const ownedWorld = { ...world, role: world.role ?? "owner" };
@@ -847,8 +848,8 @@ export function App() {
         body: JSON.stringify({
           visibility: accessVisibility,
           viewer_emails: [],
-          editor_emails: accessVisibility === "private_group" ? accessEditorEmails : [],
-          co_owner_emails: ["private_group", "public_collaborate"].includes(accessVisibility) ? accessCoOwnerEmails : [],
+          editor_emails: isCollaborationEnabled(accessVisibility) ? accessEditorEmails : [],
+          co_owner_emails: isCollaborationEnabled(accessVisibility) ? accessCoOwnerEmails : [],
         }),
       });
       setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));

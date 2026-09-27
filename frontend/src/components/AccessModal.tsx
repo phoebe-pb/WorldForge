@@ -1,8 +1,18 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Clock, Globe2, Lock, Mail, Plus, ShieldCheck, UserCheck, Users, X } from "lucide-react";
+import { Clock, Globe2, Mail, Plus, ShieldCheck, Users, X } from "lucide-react";
 
 import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
-import { ROLE_PRIORITY, formatRole, formatVisibility } from "../utils/format";
+import {
+  ROLE_PRIORITY,
+  WorldCollaborationSetting,
+  WorldVisibilitySetting,
+  formatRole,
+  formatVisibility,
+  getWorldCollaborationSetting,
+  getWorldVisibilitySetting,
+  isWorldPublic,
+  toWorldAccessMode,
+} from "../utils/format";
 
 type AccessModalProps = {
   coOwnerEmails: string[];
@@ -39,6 +49,18 @@ export function AccessModal({
   onSetVisibility,
   onSubmit,
 }: AccessModalProps) {
+  const [invitationRole, setInvitationRole] = useState<"editor" | "co_owner">("editor");
+  const worldVisibility = getWorldVisibilitySetting(visibility);
+  const collaboration = getWorldCollaborationSetting(visibility);
+
+  function setWorldVisibility(value: WorldVisibilitySetting) {
+    onSetVisibility(toWorldAccessMode(value, collaboration));
+  }
+
+  function setCollaboration(value: WorldCollaborationSetting) {
+    onSetVisibility(toWorldAccessMode(worldVisibility, value));
+  }
+
   // A user already at or above a given role (as a current member, a pending
   // invitee, or already queued in this form) is not a useful candidate for
   // that role's picker: inviting them again would be a no-op, mirroring the
@@ -67,33 +89,8 @@ export function AccessModal({
     () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.co_owner),
     [inviteCandidates, highestKnownPriority],
   );
-  const visibilityOptions: { value: WorldVisibility; title: string; description: string; icon: typeof Lock; disabled?: boolean }[] = [
-    {
-      value: "private",
-      title: "Private",
-      description: "Only the original owner can access this world.",
-      icon: Lock,
-      disabled: world.role !== "owner",
-    },
-    {
-      value: "private_group",
-      title: "Private Group",
-      description: "Invite editors and co-owners by registered email.",
-      icon: Users,
-    },
-    {
-      value: "public_view",
-      title: "Public View",
-      description: "Everyone can view. Contributions stay closed.",
-      icon: Globe2,
-    },
-    {
-      value: "public_collaborate",
-      title: "Public Collaborate",
-      description: "Everyone can view. Viewers may request editor access; co-owners can be invited.",
-      icon: UserCheck,
-    },
-  ];
+  const invitationCandidates = invitationRole === "editor" ? editorCandidates : coOwnerCandidates;
+  const invitationEmails = invitationRole === "editor" ? editorEmails : coOwnerEmails;
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -111,44 +108,43 @@ export function AccessModal({
           <div className="access-hero">
             <div className="access-hero-icon"><ShieldCheck size={22} /></div>
             <div>
-              <strong>{formatVisibility(visibility)}</strong>
+              <strong>{formatVisibility(visibility)} · Collaboration {collaboration}</strong>
               <span>{members.length} direct member{members.length === 1 ? "" : "s"} · {pendingInvitations.length} pending invitation{pendingInvitations.length === 1 ? "" : "s"}</span>
             </div>
           </div>
 
           <section className="access-panel access-visibility-panel">
             <div className="access-panel-heading">
-              <h3>Visibility</h3>
-              <span>{formatVisibility(visibility)}</span>
+              <h3>Access settings</h3>
+              <span>Configured independently</span>
             </div>
-            <div className="access-visibility-grid">
-              {visibilityOptions.map((option) => {
-                const Icon = option.icon;
-                const isActive = visibility === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`access-visibility-option${isActive ? " active" : ""}`}
-                    disabled={option.disabled}
-                    onClick={() => onSetVisibility(option.value)}
-                  >
-                    <Icon size={18} />
-                    <strong>{option.title}</strong>
-                    <span>{option.description}</span>
-                  </button>
-                );
-              })}
+            <div className="access-setting-grid">
+              <label className="access-setting-field">
+                <span><Globe2 size={16} />World Visibility</span>
+                <select value={worldVisibility} onChange={(event) => setWorldVisibility(event.target.value as WorldVisibilitySetting)}>
+                  <option value="public">Public</option>
+                  <option value="private" disabled={world.role !== "owner" && collaboration === "disabled"}>Private</option>
+                </select>
+                <small>{worldVisibility === "public" ? "Anyone on the platform can view this world." : "Only the owner and invited collaborators can view this world."}</small>
+              </label>
+              <label className="access-setting-field">
+                <span><Users size={16} />Collaboration</span>
+                <select value={collaboration} onChange={(event) => setCollaboration(event.target.value as WorldCollaborationSetting)}>
+                  <option value="enabled">Enabled</option>
+                  <option value="disabled" disabled={world.role !== "owner" && worldVisibility === "private"}>Disabled</option>
+                </select>
+                <small>{collaboration === "enabled" ? "Editors and co-owners can contribute to this world." : "Contribution and collaborator invitations are closed."}</small>
+              </label>
             </div>
           </section>
 
           <section className="access-panel">
             <div className="access-panel-heading">
               <h3>Current access</h3>
-              <span>{visibility === "public_view" || visibility === "public_collaborate" ? "Public viewers included" : "Direct members"}</span>
+              <span>{isWorldPublic(visibility) ? "Public viewers included" : "Direct members"}</span>
             </div>
             <div className="member-list">
-              {(visibility === "public_view" || visibility === "public_collaborate") && (
+              {isWorldPublic(visibility) && (
                 <div className="member-row">
                   <span><Globe2 size={15} />Everyone</span>
                   <small>viewer</small>
@@ -180,35 +176,30 @@ export function AccessModal({
             </section>
           )}
 
-          {visibility === "private_group" || visibility === "public_collaborate" ? (
+          {collaboration === "enabled" ? (
             <section className="access-panel">
               <div className="access-panel-heading">
-                <h3>Invite collaborators</h3>
-                <span>{visibility === "private_group" ? "Editors and co-owners" : "Co-owners"}</span>
+                <h3>Collaborator invitation</h3>
+                <span>{editorEmails.length + coOwnerEmails.length} queued</span>
               </div>
-              {visibility === "public_collaborate" && (
-                <p className="access-note">Viewers request editor access themselves. Owners and co-owners can directly invite new co-owners.</p>
-              )}
+              <label className="access-setting-field access-invitation-role">
+                <span>Invitation role</span>
+                <select value={invitationRole} onChange={(event) => setInvitationRole(event.target.value as "editor" | "co_owner")}>
+                  <option value="editor">Invite Editor</option>
+                  <option value="co_owner">Invite Co-owner</option>
+                </select>
+                <small>Choose the permission level new collaborators receive after accepting.</small>
+              </label>
               <label className="access-search-field">
                 <Mail size={16} />
                 <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
               </label>
-              <div className={`invite-grid${visibility === "public_collaborate" ? " invite-grid-single" : ""}`}>
-                {visibility === "private_group" && (
-                  <InvitePicker
-                    candidates={editorCandidates}
-                    label="Invite editors"
-                    role="editor"
-                    selectedEmails={editorEmails}
-                    onAddInviteEmail={onAddInviteEmail}
-                    onRemoveInviteEmail={onRemoveInviteEmail}
-                  />
-                )}
+              <div className="invite-grid invite-grid-single">
                 <InvitePicker
-                  candidates={coOwnerCandidates}
-                  label="Invite co-owners"
-                  role="co_owner"
-                  selectedEmails={coOwnerEmails}
+                  candidates={invitationCandidates}
+                  label={invitationRole === "editor" ? "Invite editors" : "Invite co-owners"}
+                  role={invitationRole}
+                  selectedEmails={invitationEmails}
                   onAddInviteEmail={onAddInviteEmail}
                   onRemoveInviteEmail={onRemoveInviteEmail}
                 />
@@ -217,13 +208,13 @@ export function AccessModal({
           ) : (
             <section className="access-panel">
               <div className="access-panel-heading">
-                <h3>{formatVisibility(visibility)}</h3>
-                <span>Access rule</span>
+                <h3>Collaboration disabled</h3>
+                <span>Invitations closed</span>
               </div>
               <p className="access-note">
-                {visibility === "private"
-                  ? "Only the original owner can access this world."
-                  : "Everyone can view this world, but contribution requests are disabled."}
+                Enable collaboration to invite an editor or co-owner. {worldVisibility === "public"
+                  ? "Anyone can still view this world."
+                  : "Only the original owner can currently access it."}
               </p>
             </section>
           )}

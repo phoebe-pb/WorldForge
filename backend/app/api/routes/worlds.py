@@ -162,11 +162,11 @@ def apply_membership(db: Session, world_id: str, user_id: str, role: WorldRole) 
 
 def invitation_role_is_allowed(visibility: WorldVisibility | str, role: WorldRole) -> bool:
     visibility_value = visibility.value if isinstance(visibility, WorldVisibility) else visibility
-    if visibility_value == WorldVisibility.PRIVATE_GROUP.value:
-        return role in {WorldRole.EDITOR, WorldRole.CO_OWNER}
-    if visibility_value == WorldVisibility.PUBLIC_COLLABORATE.value:
-        return role == WorldRole.CO_OWNER
-    return False
+    collaboration_enabled = visibility_value in {
+        WorldVisibility.PRIVATE_GROUP.value,
+        WorldVisibility.PUBLIC_COLLABORATE.value,
+    }
+    return collaboration_enabled and role in {WorldRole.EDITOR, WorldRole.CO_OWNER}
 
 
 def users_by_email(db: Session, emails: list[str]) -> dict[str, User]:
@@ -286,12 +286,12 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
     if payload.editor_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.EDITOR):
         raise HTTPException(
             status_code=400,
-            detail="Editor invitations are only available for private group worlds",
+            detail="Editor invitations require collaboration to be enabled",
         )
     if payload.co_owner_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.CO_OWNER):
         raise HTTPException(
             status_code=400,
-            detail="Co-owner invitations are only available for private group and public collaborate worlds",
+            detail="Co-owner invitations require collaboration to be enabled",
         )
 
     invited_emails = [*payload.editor_emails, *payload.co_owner_emails]

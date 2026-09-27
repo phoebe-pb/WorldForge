@@ -120,7 +120,7 @@ def test_public_collaborate_world_can_invite_and_accept_a_co_owner(alice, bob):
     assert detail.json()["role"] == WorldRole.CO_OWNER.value
 
 
-def test_public_collaborate_world_rejects_direct_editor_invitations(alice, bob):
+def test_public_collaborate_world_can_invite_an_editor(alice, bob):
     response = alice.client.post(
         "/api/worlds",
         headers=alice.headers,
@@ -134,8 +134,10 @@ def test_public_collaborate_world_rejects_direct_editor_invitations(alice, bob):
         },
     )
 
-    assert response.status_code == 400
-    assert "Editor invitations are only available for private group worlds" in response.json()["detail"]
+    assert response.status_code == 201
+    invitation = get_access(alice, response.json()).json()["pending_invitations"][0]
+    assert invitation["email"] == bob.email
+    assert invitation["role"] == WorldRole.EDITOR.value
 
 
 def test_public_view_world_rejects_co_owner_invitations(alice, bob):
@@ -153,7 +155,7 @@ def test_public_view_world_rejects_co_owner_invitations(alice, bob):
     )
 
     assert response.status_code == 400
-    assert "Co-owner invitations are only available" in response.json()["detail"]
+    assert "Co-owner invitations require collaboration" in response.json()["detail"]
 
 
 # --- GET /access separates members from invitations -------------------------
