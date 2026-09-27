@@ -28,7 +28,7 @@ type EntityDetailCardProps = {
   resources: EntityResource[];
   resourceUrls: Record<string, string>;
   versions: EntityVersion[];
-  canRollback: boolean;
+  canRollback: false | "direct" | "proposal";
 };
 
 const LOADING_COPY: Record<EntityDetailTab, string> = {
@@ -208,7 +208,7 @@ export function EntityDetailCard({
                 </div> : <p className="object-version-match">This snapshot matches the current entity.</p>}
                 {canRollback && selectedVersion.version_no !== entity.current_version && (
                   <button type="button" className="object-rollback-button" onClick={() => onRollbackVersion(selectedVersion)}>
-                    <RotateCcw size={15}/>Roll back only this entity
+                    <RotateCcw size={15}/>{canRollback === "proposal" ? "Propose rollback of this entity" : "Roll back only this entity"}
                   </button>
                 )}
               </div>}

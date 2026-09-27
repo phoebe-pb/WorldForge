@@ -12,7 +12,7 @@ export function submitEntityProposal(api: ApiClient, payload: {
   summary: string;
   body: string;
   attributes: Record<string, unknown>;
-  action_type?: "create" | "update" | "delete";
+  action_type?: "create" | "update" | "delete" | "rollback";
 }) {
   return api<EntityProposal>("/proposals/entities", {
     method: "POST",
@@ -34,7 +34,7 @@ export function submitRelationshipProposal(api: ApiClient, payload: {
   target_entity_id: string;
   label: string;
   description?: string;
-  action_type: "create" | "update" | "delete";
+  action_type: "create" | "update" | "delete" | "rollback";
 }) {
   return api<EntityProposal>("/proposals/relationships", {
     method: "POST",
@@ -50,7 +50,7 @@ export function updateEntityProposal(api: ApiClient, proposalId: string, payload
   summary: string;
   body: string;
   attributes: Record<string, unknown>;
-  action_type?: "create" | "update" | "delete";
+  action_type?: "create" | "update" | "delete" | "rollback";
 }) {
   return api<EntityProposal>(`/proposals/entities/${proposalId}`, {
     method: "PATCH",
@@ -65,7 +65,7 @@ export function updateRelationshipProposal(api: ApiClient, proposalId: string, p
   target_entity_id: string;
   label: string;
   description?: string;
-  action_type: "create" | "update" | "delete";
+  action_type: "create" | "update" | "delete" | "rollback";
 }) {
   return api<EntityProposal>(`/proposals/relationships/${proposalId}`, {
     method: "PATCH",

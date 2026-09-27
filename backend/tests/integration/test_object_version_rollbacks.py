@@ -297,3 +297,116 @@ def test_directly_deleted_relationship_can_be_restored(alice, world_with_type):
     assert restored.status_code == 200, restored.text
     assert restored.json()["is_deleted"] is False
     assert restored.json()["current_version"] == 3
+
+
+def test_editor_entity_rollback_is_reviewed_as_a_proposal(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, "Aragorn", "first")
+    original = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()[0]
+    current = update_entity(alice, entity, entity_type, "second")
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = bob.client.post(
+        "/api/proposals/entities",
+        headers=bob.headers,
+        json={
+            "world_id": world["id"],
+            "entity_id": entity["id"],
+            "entity_type_id": original["snapshot"]["entity_type_id"],
+            "name": original["snapshot"]["name"],
+            "summary": original["snapshot"]["summary"],
+            "body": original["snapshot"].get("body", ""),
+            "attributes": original["snapshot"].get("attributes", {}),
+            "action_type": "rollback",
+        },
+    )
+    assert response.status_code == 201, response.text
+    proposal = response.json()
+    assert proposal["status"] == "pending"
+    assert proposal["action_type"] == "rollback"
+    assert proposal["base_version_no"] == current["current_version"]
+    assert proposal["changed_fields"] == ["summary"]
+
+    unchanged = alice.client.get(
+        f"/api/entities/{entity['id']}", headers=alice.headers
+    ).json()
+    assert unchanged["summary"] == "second"
+
+    approved = alice.client.post(
+        f"/api/proposals/entities/{proposal['id']}/review",
+        headers=alice.headers,
+        json={"decision": "approved"},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    restored = alice.client.get(
+        f"/api/entities/{entity['id']}", headers=alice.headers
+    ).json()
+    assert restored["summary"] == "first"
+    latest = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()[0]
+    assert latest["action_type"] == "rollback"
+    assert latest["commit_source"] == "approved_proposal"
+
+
+def test_editor_relationship_rollback_is_reviewed_as_a_proposal(
+    alice, bob, world_with_type
+):
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, "Aragorn")
+    target = create_entity(alice, world, entity_type, "Arwen")
+    relationship = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "knows",
+            "description": "first",
+        },
+    ).json()
+    original = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()[0]
+    alice.client.patch(
+        f"/api/relationships/{relationship['id']}",
+        headers=alice.headers,
+        json={"label": "trusts", "description": "second"},
+    )
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    response = bob.client.post(
+        "/api/proposals/relationships",
+        headers=bob.headers,
+        json={
+            "world_id": world["id"],
+            "relationship_id": relationship["id"],
+            **original["snapshot"],
+            "action_type": "rollback",
+        },
+    )
+    assert response.status_code == 201, response.text
+    proposal = response.json()
+    assert proposal["status"] == "pending"
+    assert proposal["action_type"] == "rollback"
+
+    approved = alice.client.post(
+        f"/api/proposals/relationships/{proposal['id']}/review",
+        headers=alice.headers,
+        json={"decision": "approved"},
+    )
+    assert approved.status_code == 200, approved.text
+    restored = alice.client.get(
+        f"/api/relationships/{relationship['id']}", headers=alice.headers
+    ).json()
+    assert restored["label"] == "knows"
+    assert restored["description"] == "first"
+    latest = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()[0]
+    assert latest["action_type"] == "rollback"
+    assert latest["commit_source"] == "approved_proposal"

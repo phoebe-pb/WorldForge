@@ -109,6 +109,7 @@ def snapshot_from_entity_payload(payload: EntityProposalCreate, entity_type: Ent
         "body": payload.body,
         "attributes": {key: value for key, value in attributes.items() if key != "_body"},
         "entity_type_id": payload.entity_type_id,
+        "is_deleted": False,
     }
 
 
@@ -274,7 +275,7 @@ def create_relationship_proposal(
     db: Session = Depends(get_db),
 ):
     membership = require_world_role(payload.world_id, current_user.id, SUBMIT_ROLES, db)
-    if payload.action_type in {ProposalAction.UPDATE, ProposalAction.DELETE}:
+    if payload.action_type in {ProposalAction.UPDATE, ProposalAction.DELETE, ProposalAction.ROLLBACK}:
         if not payload.relationship_id:
             raise HTTPException(status_code=400, detail="Relationship id is required")
         relationship = db.get(EntityRelationship, payload.relationship_id)
@@ -432,7 +433,7 @@ def update_relationship_proposal(
         raise HTTPException(status_code=400, detail="Only pending proposals can be edited")
     if payload.world_id != proposal.world_id or payload.action_type != proposal.action_type:
         raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
-    if proposal.action_type in {ProposalAction.UPDATE, ProposalAction.DELETE}:
+    if proposal.action_type in {ProposalAction.UPDATE, ProposalAction.DELETE, ProposalAction.ROLLBACK}:
         if payload.relationship_id != proposal.relationship_id:
             raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
         relationship = db.get(EntityRelationship, proposal.relationship_id)
@@ -713,7 +714,7 @@ def apply_entity_proposal(
         entity_id=entity.id,
         version_no=entity.current_version_no,
         snapshot_json=entity_snapshot(entity),
-        action_type=ProposalAction.UPDATE,
+        action_type=proposal.action_type,
         commit_source=CommitSource.APPROVED_PROPOSAL,
         approved_proposal_id=proposal.id,
         saved_by_id=current_user.id,
@@ -724,7 +725,7 @@ def apply_entity_proposal(
     create_world_version(
         db,
         world_id=proposal.world_id,
-        title=f"Approved update to {entity.name}",
+        title=f"Approved {proposal.action_type.value} of {entity.name}",
         commit_source=CommitSource.APPROVED_PROPOSAL,
         submitted_by_id=proposal.submitted_by_id,
         approved_by_id=current_user.id,
@@ -732,7 +733,7 @@ def apply_entity_proposal(
         committed_at=committed_at,
         changes=[
             build_entity_change(
-                action_type=ProposalAction.UPDATE,
+                action_type=proposal.action_type,
                 entity_id=entity.id,
                 target_name=entity.name,
                 before_snapshot=current_world_snapshot,

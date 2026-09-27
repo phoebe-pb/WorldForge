@@ -332,8 +332,8 @@ class EntityProposalCreate(BaseModel):
     @field_validator("action_type")
     @classmethod
     def action_must_be_entity_change(cls, value: ProposalAction) -> ProposalAction:
-        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
-            raise ValueError("Action must be create, update, or delete")
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE, ProposalAction.ROLLBACK}:
+            raise ValueError("Action must be create, update, delete, or rollback")
         return value
 
 
@@ -469,8 +469,8 @@ class RelationshipProposalCreate(BaseModel):
     @field_validator("action_type")
     @classmethod
     def action_must_be_relationship_change(cls, value: ProposalAction) -> ProposalAction:
-        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
-            raise ValueError("Action must be create, update, or delete")
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE, ProposalAction.ROLLBACK}:
+            raise ValueError("Action must be create, update, delete, or rollback")
         return value
 
 

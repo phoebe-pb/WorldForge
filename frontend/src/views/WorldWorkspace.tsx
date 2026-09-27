@@ -1,6 +1,6 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
-import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
+import { listWorldProposals, resolveProposal, reviewProposal, submitEntityProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { listWorldVersions } from "../api/worldVersions";
 import { listDeletedEntities, listDeletedRelationships, listEntityVersions, listRelationshipVersions, rollbackEntityVersion, rollbackRelationshipVersion } from "../api/objectVersions";
@@ -515,11 +515,26 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   async function confirmRollbackEntityVersion() {
-    if (!selectedEntityId || !entityRollbackTarget) return;
+    if (!selectedEntityId || !selectedEntity || !entityRollbackTarget) return;
     const target = entityRollbackTarget;
     setEntityDetailLoading(true);
     setEntityDetailMessage("");
     try {
+      if (world.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: world.id,
+          entity_id: selectedEntity.id,
+          entity_type_id: String(target.snapshot.entity_type_id || selectedEntity.entity_type_id),
+          name: String(target.snapshot.name || selectedEntity.name),
+          summary: String(target.snapshot.summary || ""),
+          body: String(target.snapshot.body || ""),
+          attributes: (target.snapshot.attributes as Record<string, unknown>) || {},
+          action_type: "rollback",
+        });
+        setEntityRollbackTarget(null);
+        setEntityDetailMessage(`Rollback to version ${target.version_no} was submitted for owner review.`);
+        return;
+      }
       await rollbackEntityVersion(api, selectedEntityId, target.id);
       setEntityRollbackTarget(null);
       onRefresh();
@@ -1006,6 +1021,20 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
     try {
+      if (world.role === "editor") {
+        await submitRelationshipProposal(api, {
+          world_id: world.id,
+          relationship_id: selectedRelationship.id,
+          source_entity_id: String(target.snapshot.source_entity_id),
+          target_entity_id: String(target.snapshot.target_entity_id),
+          label: String(target.snapshot.label),
+          description: String(target.snapshot.description || ""),
+          action_type: "rollback",
+        });
+        setRelationshipRollbackTarget(null);
+        setRelationshipMessage(`Rollback to version ${target.version_no} was submitted for owner review.`);
+        return;
+      }
       const restored = await rollbackRelationshipVersion(api, selectedRelationship.id, target.id);
       setRelationshipRollbackTarget(null);
       setSelectedRelationship(restored);
@@ -1103,7 +1132,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             target_entity_id: String(data.get("target_entity_id")),
             label: String(data.get("label")).trim(),
             description: String(data.get("description") || "").trim(),
-            action_type: proposal.action_type as "create" | "update" | "delete",
+            action_type: proposal.action_type as "create" | "update" | "delete" | "rollback",
           })
         : await updateEntityProposal(api, proposal.id, {
             world_id: proposal.world_id,
@@ -1113,7 +1142,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             summary: String(data.get("summary") || "").trim(),
             body: "",
             attributes: proposalEntityAttributesFromForm(data, String(data.get("entity_type_id"))),
-            action_type: proposal.action_type as "create" | "update" | "delete",
+            action_type: proposal.action_type as "create" | "update" | "delete" | "rollback",
           });
       setProposals(current => current.map(item => item.id === updated.id ? updated : item));
       setSelectedProposalId(updated.id);
@@ -1517,7 +1546,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 ) : selectedGraphNode && selectedGraphEntity ? (
                   <EntityDetailCard
                     activeTab={entityDetailTab}
-                    canRollback={canUseOwnerFeatures}
+                    canRollback={world.role === "editor" ? "proposal" : canUseOwnerFeatures ? "direct" : false}
                     canEdit={canEditContent}
                     entity={selectedGraphEntity}
                     entityNames={entityNames}
@@ -1627,7 +1656,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               {entityPanelMode === "detail" && selectedEntity && <aside className="entity-detail-panel">
                 <EntityDetailCard
                   activeTab={entityDetailTab}
-                  canRollback={canUseOwnerFeatures}
+                  canRollback={world.role === "editor" ? "proposal" : canUseOwnerFeatures ? "direct" : false}
                   canEdit={canEditContent}
                   entity={selectedEntity}
                   entityNames={entityNames}
@@ -1783,7 +1812,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                           {selectedRelationshipVersion && <div className="object-version-compare">
                             <header><div><span>Compare with current</span><h5>Version {selectedRelationshipVersion.version_no}</h5></div><GitBranch size={19}/></header>
                             {relationshipVersionChanges.length ? <div className="object-version-diffs">{relationshipVersionChanges.map(change => <article key={change.field}><strong>{change.field.replace(/_id$/, "").replace(/_/g, " ")}</strong><div><span>Current</span><p>{relationshipVersionValue(change.field, change.current)}</p></div><ArrowRight size={15}/><div><span>Version {selectedRelationshipVersion.version_no}</span><p>{relationshipVersionValue(change.field, change.selected)}</p></div></article>)}</div> : <p className="object-version-match">This snapshot matches the current relationship.</p>}
-                            {canUseOwnerFeatures && selectedRelationshipVersion.version_no !== selectedRelationship.current_version && <button type="button" className="object-rollback-button" onClick={() => setRelationshipRollbackTarget(selectedRelationshipVersion)}>Roll back only this relationship</button>}
+                            {canEditContent && selectedRelationshipVersion.version_no !== selectedRelationship.current_version && <button type="button" className="object-rollback-button" onClick={() => setRelationshipRollbackTarget(selectedRelationshipVersion)}>{world.role === "editor" ? "Propose rollback of this relationship" : "Roll back only this relationship"}</button>}
                           </div>}
                         </div> : <p>No saved versions are available.</p>}
                       </section>
@@ -2074,20 +2103,20 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       )}
       {entityRollbackTarget && selectedEntityId && (
         <ConfirmDialog
-          confirmLabel="Roll back entity"
+          confirmLabel={world.role === "editor" ? "Submit rollback proposal" : "Roll back entity"}
           isSubmitting={entityDetailLoading}
-          message={`Only this entity will be restored to version ${entityRollbackTarget.version_no}. Other entities and relationships will not change, and the rollback will be saved as a new version.`}
-          title={`Roll back to entity version ${entityRollbackTarget.version_no}?`}
+          message={world.role === "editor" ? `The owner will review a proposal to restore only this entity to version ${entityRollbackTarget.version_no}. Nothing changes until it is approved.` : `Only this entity will be restored to version ${entityRollbackTarget.version_no}. Other entities and relationships will not change, and the rollback will be saved as a new version.`}
+          title={world.role === "editor" ? `Propose entity version ${entityRollbackTarget.version_no}?` : `Roll back to entity version ${entityRollbackTarget.version_no}?`}
           onCancel={() => setEntityRollbackTarget(null)}
           onConfirm={() => void confirmRollbackEntityVersion()}
         />
       )}
       {relationshipRollbackTarget && selectedRelationship && (
         <ConfirmDialog
-          confirmLabel="Roll back relationship"
+          confirmLabel={world.role === "editor" ? "Submit rollback proposal" : "Roll back relationship"}
           isSubmitting={isRelationshipLoading}
-          message={`Only this relationship will be restored to version ${relationshipRollbackTarget.version_no}. No entities or other relationships will change, and the rollback will be saved as a new version.`}
-          title={`Roll back to relationship version ${relationshipRollbackTarget.version_no}?`}
+          message={world.role === "editor" ? `The owner will review a proposal to restore only this relationship to version ${relationshipRollbackTarget.version_no}. Nothing changes until it is approved.` : `Only this relationship will be restored to version ${relationshipRollbackTarget.version_no}. No entities or other relationships will change, and the rollback will be saved as a new version.`}
+          title={world.role === "editor" ? `Propose relationship version ${relationshipRollbackTarget.version_no}?` : `Roll back to relationship version ${relationshipRollbackTarget.version_no}?`}
           onCancel={() => setRelationshipRollbackTarget(null)}
           onConfirm={() => void confirmRollbackRelationshipVersion()}
         />
