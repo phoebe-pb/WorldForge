@@ -1,8 +1,9 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
-import { listWorldVersions, rollbackWorldVersion } from "../api/worldVersions";
+import { listWorldVersions } from "../api/worldVersions";
+import { listEntityVersions, rollbackEntityVersion } from "../api/objectVersions";
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
@@ -66,6 +67,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [selectedEntityTypeId, setSelectedEntityTypeId] = useState("");
   const [entityDetailRelationships, setEntityDetailRelationships] = useState<Relationship[]>([]);
   const [entityVersions, setEntityVersions] = useState<EntityVersion[]>([]);
+  const [entityRollbackTarget, setEntityRollbackTarget] = useState<EntityVersion | null>(null);
   const [entityResources, setEntityResources] = useState<EntityResource[]>([]);
   const [resourceUrls, setResourceUrls] = useState<Record<string, string>>({});
   const resourceUrlsRef = useRef<Record<string, string>>({});
@@ -109,7 +111,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [selectedWorldVersionId, setSelectedWorldVersionId] = useState<string | null>(null);
   const [isWorldVersionLoading, setIsWorldVersionLoading] = useState(false);
   const [worldVersionMessage, setWorldVersionMessage] = useState("");
-  const [rollbackTarget, setRollbackTarget] = useState<WorldVersion | null>(null);
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -189,7 +190,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     () => worldVersions.find(version => version.id === selectedWorldVersionId) ?? worldVersions[0] ?? null,
     [selectedWorldVersionId, worldVersions],
   );
-  const latestWorldVersionId = worldVersions[0]?.id ?? null;
 
   useEffect(() => {
     if (!selectedProposal || selectedProposal.status !== "conflict") {
@@ -374,7 +374,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setWorldVersions([]);
     setSelectedWorldVersionId(null);
     setWorldVersionMessage("");
-    setRollbackTarget(null);
+    setEntityRollbackTarget(null);
   }, [world.id, world.role, initialTab]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
@@ -461,7 +461,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     replaceResourceUrls({});
     try {
       const relationshipsPromise = listEntityRelationships(api, entityId);
-      const versionsPromise = api<EntityVersion[]>(`/entities/${entityId}/versions`);
+      const versionsPromise = listEntityVersions(api, entityId);
       const resourcesPromise = api<EntityResource[]>(`/entities/${entityId}/resources`);
 
       void resourcesPromise.then(resources => {
@@ -490,6 +490,25 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       }
     } finally {
       if (requestId === entityDetailRequestRef.current) setEntityDetailLoading(false);
+    }
+  }
+
+  async function confirmRollbackEntityVersion() {
+    if (!selectedEntityId || !entityRollbackTarget) return;
+    const target = entityRollbackTarget;
+    setEntityDetailLoading(true);
+    setEntityDetailMessage("");
+    try {
+      await rollbackEntityVersion(api, selectedEntityId, target.id);
+      setEntityRollbackTarget(null);
+      onRefresh();
+      await loadEntityDetail(selectedEntityId);
+      await refreshWorldGraph();
+      setEntityDetailMessage(`Rolled back only this entity to version ${target.version_no}. A new version was recorded.`);
+    } catch (error) {
+      setEntityDetailMessage(error instanceof Error ? error.message : "Could not roll back this entity.");
+    } finally {
+      setEntityDetailLoading(false);
     }
   }
 
@@ -976,25 +995,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     }
   }
 
-  async function confirmRollbackWorldVersion() {
-    if (!rollbackTarget) return;
-    setIsWorldVersionLoading(true);
-    setWorldVersionMessage("");
-    try {
-      const result = await rollbackWorldVersion(api, world.id, rollbackTarget.id);
-      setRollbackTarget(null);
-      setSelectedWorldVersionId(result.restored_version.id);
-      await loadWorldVersions();
-      await refreshWorldGraph();
-      onRefresh();
-      setWorldVersionMessage(`Rolled back to ${rollbackTarget.version_label}.`);
-    } catch (error) {
-      setWorldVersionMessage(error instanceof Error ? error.message : "Could not roll back this world.");
-    } finally {
-      setIsWorldVersionLoading(false);
-    }
-  }
-
   async function handleReviewProposal(proposal: EntityProposal, decision: Extract<ProposalStatus, "approved" | "rejected">) {
     setIsProposalLoading(true);
     setProposalMessage("");
@@ -1357,6 +1357,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 ) : selectedGraphNode && selectedGraphEntity ? (
                   <EntityDetailCard
                     activeTab={entityDetailTab}
+                    canRollback={canUseOwnerFeatures}
                     canEdit={canEditContent}
                     entity={selectedGraphEntity}
                     entityNames={entityNames}
@@ -1370,6 +1371,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     onEdit={openSelectedGraphEntityEditor}
                     onPreviewResource={setPreviewResourceId}
                     onRemove={() => void removeSelectedGraphEntity()}
+                    onRollbackVersion={setEntityRollbackTarget}
                     onTabSelect={setEntityDetailTab}
                     previewResource={previewResource}
                     previewResourceId={previewResourceId}
@@ -1465,6 +1467,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               {entityPanelMode === "detail" && selectedEntity && <aside className="entity-detail-panel">
                 <EntityDetailCard
                   activeTab={entityDetailTab}
+                  canRollback={canUseOwnerFeatures}
                   canEdit={canEditContent}
                   entity={selectedEntity}
                   entityNames={entityNames}
@@ -1478,6 +1481,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                   onEdit={() => openEntityEditor(selectedEntity)}
                   onPreviewResource={setPreviewResourceId}
                   onRemove={() => void removeSelectedEntity()}
+                  onRollbackVersion={setEntityRollbackTarget}
                   onTabSelect={setEntityDetailTab}
                   previewResource={previewResource}
                   previewResourceId={previewResourceId}
@@ -1740,7 +1744,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         {activeTab === "versions" && (
           <section className="world-versions-page">
             <div className="world-section-heading">
-              <div><h2>Version Control</h2><p>Major records world baselines, middle adds/removes entities or relationships, patch records content edits.</p></div>
+              <div><h2>World Activity</h2><p>A read-only audit timeline across the world. Rollbacks now live in each entity or relationship's Version History.</p></div>
               <button type="button" className="world-primary-outline" onClick={() => void loadWorldVersions()}><GitBranch size={16}/>Refresh</button>
             </div>
             {worldVersionMessage && <p className="relationship-message" role="alert">{worldVersionMessage}</p>}
@@ -1794,16 +1798,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         </article>
                       ))}
                     </section>
-                    {selectedWorldVersion.id !== latestWorldVersionId && selectedWorldVersion.change_level !== "rollback" && <div className="relationship-actions">
-                      <button
-                        type="button"
-                        className="world-primary-outline"
-                        disabled={isWorldVersionLoading}
-                        onClick={() => setRollbackTarget(selectedWorldVersion)}
-                      >
-                        <RotateCcw size={16}/>Rollback
-                      </button>
-                    </div>}
                   </>
                 ) : (
                   <div className="world-entity-inspector-empty"><GitBranch size={30}/><h2>Select a version</h2><p>Choose a world version to inspect its author, approval time, and changes.</p></div>
@@ -1863,15 +1857,14 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           onConfirm={() => void confirmRemoveRelationship()}
         />
       )}
-      {rollbackTarget && (
+      {entityRollbackTarget && selectedEntityId && (
         <ConfirmDialog
-          confirmLabel="Rollback world"
-          isSubmitting={isWorldVersionLoading}
-          message={`This will restore the whole world to version ${rollbackTarget.version_label} and record the rollback as a new world version.`}
-          title={`Rollback to ${rollbackTarget.version_label}?`}
-          tone="danger"
-          onCancel={() => setRollbackTarget(null)}
-          onConfirm={() => void confirmRollbackWorldVersion()}
+          confirmLabel="Roll back entity"
+          isSubmitting={entityDetailLoading}
+          message={`Only this entity will be restored to version ${entityRollbackTarget.version_no}. Other entities and relationships will not change, and the rollback will be saved as a new version.`}
+          title={`Roll back to entity version ${entityRollbackTarget.version_no}?`}
+          onCancel={() => setEntityRollbackTarget(null)}
+          onConfirm={() => void confirmRollbackEntityVersion()}
         />
       )}
     </div>

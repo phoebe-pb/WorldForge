@@ -76,6 +76,7 @@ export type EntityVersion = {
   snapshot: Record<string, unknown>;
   action_type: string;
   commit_source: string;
+  rollback_target_version_id?: string | null;
   saved_by_name: string;
   saved_at: string;
 };
@@ -229,6 +230,18 @@ export type WorldAccess = {
   co_owner_emails: string[];
   pending_invitations: PendingInvitation[];
   invitations: PendingInvitation[];
+};
+
+export type RelationshipVersion = {
+  id: string;
+  relationship_id: string;
+  version_no: number;
+  snapshot: Record<string, unknown>;
+  action_type: string;
+  commit_source: string;
+  rollback_target_version_id?: string | null;
+  saved_by_name: string;
+  saved_at: string;
 };
 
 export type WorldMember = {

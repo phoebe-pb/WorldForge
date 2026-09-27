@@ -649,31 +649,16 @@ describe("WorldWorkspace version control tab", () => {
     expect(screen.getByText(/Created entity "Guard"/)).toBeInTheDocument();
   });
 
-  it("offers rollback only for a non-latest, non-rollback version", async () => {
+  it("keeps world activity read-only", async () => {
     const user = userEvent.setup();
     vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Version Control");
 
-    // The list is sorted newest-first by the API; latestVersion is selected by default.
     expect(screen.queryByRole("button", { name: /Rollback/ })).not.toBeInTheDocument();
     await user.click(screen.getByText("Added Guard"));
-    expect(screen.getByRole("button", { name: /Rollback/ })).toBeInTheDocument();
-  });
-
-  it("rolls back through the confirm dialog", async () => {
-    const user = userEvent.setup();
-    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
-    vi.mocked(worldVersionsApi.rollbackWorldVersion).mockResolvedValue({ restored_version: { ...latestVersion, id: "v3" } });
-    renderWorkspace({ world: makeWorld({ role: "owner" }) });
-    await goToTab("Version Control");
-    await user.click(await screen.findByText("Added Guard"));
-    await user.click(screen.getByRole("button", { name: /Rollback/ }));
-
-    expect(screen.getByRole("heading", { name: /Rollback to 1.1.0/ })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Rollback world" }));
-
-    expect(await screen.findByText("Rolled back to 1.1.0.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rollback/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/read-only audit timeline/i)).toBeInTheDocument();
   });
 });
 

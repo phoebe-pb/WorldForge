@@ -1,4 +1,5 @@
-import { Copy, Download, Image as ImageIcon, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Copy, Download, GitCompare, Image as ImageIcon, RotateCcw, X } from "lucide-react";
 
 import { Entity, EntityResource, EntityType, EntityVersion, Relationship } from "../types";
 
@@ -19,6 +20,7 @@ type EntityDetailCardProps = {
   onEdit: () => void;
   onPreviewResource: (resourceId: string) => void;
   onRemove: () => void;
+  onRollbackVersion: (version: EntityVersion) => void;
   onTabSelect: (tab: EntityDetailTab) => void;
   previewResource: EntityResource | null;
   previewResourceId: string | null;
@@ -26,6 +28,7 @@ type EntityDetailCardProps = {
   resources: EntityResource[];
   resourceUrls: Record<string, string>;
   versions: EntityVersion[];
+  canRollback: boolean;
 };
 
 const LOADING_COPY: Record<EntityDetailTab, string> = {
@@ -62,6 +65,7 @@ export function EntityDetailCard({
   onEdit,
   onPreviewResource,
   onRemove,
+  onRollbackVersion,
   onTabSelect,
   previewResource,
   previewResourceId,
@@ -69,7 +73,36 @@ export function EntityDetailCard({
   resources,
   resourceUrls,
   versions,
+  canRollback,
 }: EntityDetailCardProps) {
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+  useEffect(() => {
+    setSelectedVersionId(current => current && versions.some(version => version.id === current)
+      ? current
+      : versions[0]?.id ?? null);
+  }, [versions]);
+  const selectedVersion = versions.find(version => version.id === selectedVersionId) ?? null;
+  const versionChanges = useMemo(() => {
+    if (!selectedVersion) return [];
+    const snapshot = selectedVersion.snapshot;
+    const currentValues: Record<string, unknown> = {
+      name: entity.name,
+      summary: entity.summary,
+      body: entity.body,
+      entity_type_id: entity.entity_type_id,
+      ...Object.fromEntries(Object.entries(entity.attributes).map(([key, value]) => [`attributes.${key}`, value])),
+    };
+    const versionValues: Record<string, unknown> = {
+      name: snapshot.name,
+      summary: snapshot.summary,
+      body: snapshot.body,
+      entity_type_id: snapshot.entity_type_id,
+      ...Object.fromEntries(Object.entries((snapshot.attributes as Record<string, unknown> | undefined) ?? {}).map(([key, value]) => [`attributes.${key}`, value])),
+    };
+    return [...new Set([...Object.keys(currentValues), ...Object.keys(versionValues)])]
+      .filter(field => JSON.stringify(currentValues[field] ?? "") !== JSON.stringify(versionValues[field] ?? ""))
+      .map(field => ({ field, current: currentValues[field], selected: versionValues[field] }));
+  }, [entity, selectedVersion]);
   const profileResource = resources.find(resource => resource.is_profile_image) ?? null;
   const tabs: Array<[EntityDetailTab, string]> = [
     ["overview", "Overview"],
@@ -151,15 +184,35 @@ export function EntityDetailCard({
           </section>
         )}
         {!isLoading && activeTab === "history" && (
-          <section className="entity-detail-list">
+          <section className="object-history">
             <h4>Version history</h4>
-            {versions.length ? versions.map(version => (
-              <article key={version.id}>
-                <strong>Version {version.version_no} · {version.action_type}</strong>
-                <span>{formatDateTime(version.saved_at)} by {version.saved_by_name}</span>
-                <p>{String(version.snapshot.summary || "No summary in this version.")}</p>
-              </article>
-            )) : <p>No saved versions are available.</p>}
+            {versions.length ? <div className="object-history-layout">
+              <div className="object-history-list">
+                {versions.map(version => (
+                  <button key={version.id} type="button" className={selectedVersion?.id === version.id ? "active" : ""} onClick={() => setSelectedVersionId(version.id)}>
+                    <strong>Version {version.version_no}</strong>
+                    <span>{version.action_type}{version.rollback_target_version_id ? ` · restored from an earlier version` : ""}</span>
+                    <small>{formatDateTime(version.saved_at)} by {version.saved_by_name}</small>
+                  </button>
+                ))}
+              </div>
+              {selectedVersion && <div className="object-version-compare">
+                <header><div><span>Compare with current</span><h5>Version {selectedVersion.version_no}</h5></div><GitCompare size={19}/></header>
+                {versionChanges.length ? <div className="object-version-diffs">
+                  {versionChanges.map(change => <article key={change.field}>
+                    <strong>{change.field.replace(/^attributes\./, "").replace(/_/g, " ")}</strong>
+                    <div><span>Current</span><p>{String(change.current || "Empty")}</p></div>
+                    <ArrowRight size={15}/>
+                    <div><span>Version {selectedVersion.version_no}</span><p>{String(change.selected || "Empty")}</p></div>
+                  </article>)}
+                </div> : <p className="object-version-match">This snapshot matches the current entity.</p>}
+                {canRollback && selectedVersion.version_no !== entity.current_version && (
+                  <button type="button" className="object-rollback-button" onClick={() => onRollbackVersion(selectedVersion)}>
+                    <RotateCcw size={15}/>Roll back only this entity
+                  </button>
+                )}
+              </div>}
+            </div> : <p>No saved versions are available.</p>}
           </section>
         )}
         {activeTab === "resources" && (
