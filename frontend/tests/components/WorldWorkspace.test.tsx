@@ -646,9 +646,17 @@ describe("WorldWorkspace pull requests tab", () => {
     await goToTab("Pull Request");
     await user.click(await screen.findByText(/entity · update Guard/));
 
-    await user.click(screen.getByRole("button", { name: "Save Resolution" }));
+    expect(screen.getByText("Three-way merge")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Current world Live summary Use current/ }));
+    await user.click(screen.getByRole("button", { name: "Save resolution" }));
 
     expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
+    expect(proposalsApi.resolveProposal).toHaveBeenCalledWith(
+      fakeApi,
+      conflicted,
+      expect.objectContaining({ summary: "Live summary" }),
+    );
   });
 
   it("shows an empty state when there are no pull requests", async () => {

@@ -128,6 +128,7 @@ export type EntityProposal = {
   current_snapshot?: Record<string, unknown> | null;
   proposed_snapshot: Record<string, unknown>;
   resolved_snapshot?: Record<string, unknown> | null;
+  resolved_against_version_no?: number | null;
   changed_fields: string[];
   conflicting_fields: string[];
   status: ProposalStatus;

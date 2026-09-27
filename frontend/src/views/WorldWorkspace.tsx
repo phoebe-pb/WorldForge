@@ -110,7 +110,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [proposalFilter, setProposalFilter] = useState<ProposalFilter>("pending");
   const [proposalMessage, setProposalMessage] = useState("");
   const [isProposalLoading, setIsProposalLoading] = useState(false);
-  const [resolutionValues, setResolutionValues] = useState<Record<string, string>>({});
+  const [resolutionValues, setResolutionValues] = useState<Record<string, unknown>>({});
   const [worldVersions, setWorldVersions] = useState<WorldVersion[]>([]);
   const [selectedWorldVersionId, setSelectedWorldVersionId] = useState<string | null>(null);
   const [isWorldVersionLoading, setIsWorldVersionLoading] = useState(false);
@@ -212,9 +212,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       setResolutionValues({});
       return;
     }
-    const sourceSnapshot = selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot;
     setResolutionValues(Object.fromEntries(
-      selectedProposal.conflicting_fields.map(field => [field, formatProposalValue(readSnapshotPath(sourceSnapshot, field), field)]),
+      selectedProposal.conflicting_fields.map(field => [field, readSnapshotPath(selectedProposal.proposed_snapshot, field)]),
     ));
   }, [selectedProposal?.id, selectedProposal?.status]);
 
@@ -1136,6 +1135,21 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     }
   }
 
+  function setAllConflictValues(proposal: EntityProposal, source: "current" | "proposal") {
+    const snapshot = source === "current" ? proposal.current_snapshot ?? {} : proposal.proposed_snapshot;
+    setResolutionValues(Object.fromEntries(
+      proposal.conflicting_fields.map(field => [field, readSnapshotPath(snapshot, field)]),
+    ));
+  }
+
+  function conflictValueSelected(field: string, value: unknown) {
+    return JSON.stringify(resolutionValues[field] ?? "") === JSON.stringify(value ?? "");
+  }
+
+  function isEditableConflictField(field: string) {
+    return !["entity_type_id", "source_entity_id", "target_entity_id", "is_deleted"].includes(field);
+  }
+
   function readSnapshotPath(snapshot: Record<string, unknown>, path: string): unknown {
     return path.split(".").reduce<unknown>((current, key) => {
       if (current && typeof current === "object" && key in current) {
@@ -1799,21 +1813,31 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         : <span>{selectedProposal.status === "pending" ? "Delete requests are ready for owner review." : "Reviewed requests are locked."}</span>}
                     </div>
                   )}
-                  {canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel">
-                    <h4>Resolve conflicts</h4>
+                  {canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel proposal-merge-workspace">
+                    <div className="proposal-merge-heading">
+                      <div><span>Three-way merge</span><h4>Resolve {selectedProposal.conflicting_fields.length} conflict{selectedProposal.conflicting_fields.length === 1 ? "" : "s"}</h4><p>Compare the shared base with the current world and this proposal. Choose a final value for every field.</p></div>
+                      <div><button type="button" onClick={() => setAllConflictValues(selectedProposal, "current")}>Use all current</button><button type="button" onClick={() => setAllConflictValues(selectedProposal, "proposal")}>Use all proposal</button></div>
+                    </div>
                     {selectedProposal.conflicting_fields.map(field => (
-                      <label key={field}>
-                        <span>{proposalFieldLabel(field)}</span>
-                        <small>Base: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</small>
-                        <small>Current: {formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)}</small>
-                        <small>Proposed: {formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)}</small>
-                        <input value={resolutionValues[field] ?? ""} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} />
-                      </label>
+                      <article key={field} className="proposal-merge-conflict">
+                        <header><strong>{proposalFieldLabel(field)}</strong><span>Conflict</span></header>
+                        <div className="proposal-merge-base"><span>Base · version {selectedProposal.base_version_no}</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</p></div>
+                        <div className="proposal-merge-sides">
+                          <button type="button" className={`proposal-merge-side current${conflictValueSelected(field, readSnapshotPath(selectedProposal.current_snapshot ?? {}, field)) ? " selected" : ""}`} onClick={() => setResolutionValues(current => ({ ...current, [field]: readSnapshotPath(selectedProposal.current_snapshot ?? {}, field) }))}>
+                            <span>Current world</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)}</p><small>Use current</small>
+                          </button>
+                          <button type="button" className={`proposal-merge-side proposed${conflictValueSelected(field, readSnapshotPath(selectedProposal.proposed_snapshot, field)) ? " selected" : ""}`} onClick={() => setResolutionValues(current => ({ ...current, [field]: readSnapshotPath(selectedProposal.proposed_snapshot, field) }))}>
+                            <span>This proposal</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)}</p><small>Use proposal</small>
+                          </button>
+                        </div>
+                        {isEditableConflictField(field) && <label className="proposal-merge-custom"><span>Or edit the merged value</span><input aria-label={`Merged ${proposalFieldLabel(field)}`} value={String(resolutionValues[field] ?? "")} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} /></label>}
+                      </article>
                     ))}
-                    <button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => void handleResolveProposal(selectedProposal)}>Save Resolution</button>
+                    <button type="button" className="world-primary-button proposal-save-resolution" disabled={isProposalLoading} onClick={() => void handleResolveProposal(selectedProposal)}>Save resolution</button>
                   </section>}
+                  {selectedProposal.status === "resolved" && <div className="proposal-editor-panel"><strong>Resolved</strong><span>Resolved against object version {selectedProposal.resolved_against_version_no ?? "current"}. Approval will check the latest version once more before merging.</span></div>}
                   {canUseOwnerFeatures && (selectedProposal.status === "pending" || selectedProposal.status === "conflict" || selectedProposal.status === "resolved") && <div className="relationship-actions">
-                    <button type="button" className="world-primary-button" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "approved")}>Approve</button>
+                    {selectedProposal.status !== "conflict" && <button type="button" className="world-primary-button" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "approved")}>Approve</button>}
                     <button type="button" className="danger" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "rejected")}>Reject</button>
                   </div>}
                 </> : <div className="world-entity-inspector-empty"><GitPullRequest size={30}/><h2>Select a pull request</h2><p>Choose a proposal from the list to review its field changes.</p></div>}
