@@ -36,8 +36,9 @@ export function WorldManagement({ editableWorlds, entities, entityTypes, isSubmi
     const map = new Map<string, World>();
     [...ownedWorlds, ...editableWorlds, ...viewOnlyWorlds].forEach((world) => map.set(world.id, world));
     let list = Array.from(map.values());
+    if (tab === "all") list = list.filter((world) => world.is_member !== false);
     if (tab === "owned") list = list.filter((world) => world.role === "owner" || world.role === "co_owner");
-    if (tab === "collaborating") list = list.filter((world) => world.role === "editor" || world.role === "viewer");
+    if (tab === "collaborating") list = list.filter((world) => world.is_member !== false && (world.role === "editor" || world.role === "viewer"));
     if (tab === "public") list = list.filter((world) => isWorldPublic(world.visibility));
     if (sort === "name-asc") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     if (sort === "name-desc") list = [...list].sort((a, b) => b.name.localeCompare(a.name));

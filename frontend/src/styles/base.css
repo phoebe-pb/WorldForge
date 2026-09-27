@@ -151,6 +151,15 @@ input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:1
 .member-row span { align-items:center; color:#33423c; display:flex; font-size:15px; gap:8px; min-width:0; overflow-wrap:anywhere; }
 .member-row span svg { color:#17654f; flex:0 0 auto; }
 .member-row small { background:#fff; border:1px solid #dce5df; border-radius:999px; color:#65736c; font-size:13px; padding:4px 8px; text-transform:capitalize; white-space:nowrap; }
+.member-role-select { background:#fff; font-size:13px; min-width:132px; padding:7px 30px 7px 9px; width:auto; }
+.invitation-list { display:grid; gap:8px; }
+.invitation-row { align-items:center; background:#f8faf8; border:1px solid #e4ebe6; border-radius:8px; display:grid; gap:8px 12px; grid-template-columns:minmax(180px,1fr) auto auto auto; padding:11px 12px; }
+.invitation-recipient { align-items:center; color:#33423c; display:flex; gap:8px; min-width:0; overflow-wrap:anywhere; }
+.invitation-recipient svg { color:#17654f; flex:0 0 auto; }
+.invitation-sent-at { color:#6d7973; font-size:13px; white-space:nowrap; }
+.invitation-row small { background:#fff; border:1px solid #dce5df; border-radius:999px; color:#65736c; font-size:12px; padding:4px 8px; text-transform:capitalize; white-space:nowrap; }
+.invitation-row .invitation-status.pending { background:#fff7dd; border-color:#ead89c; color:#765d12; }
+.invitation-row .invitation-status.rejected { background:#fff0ef; border-color:#efc6c2; color:#9b3e37; }
 .invite-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .invite-grid-single { grid-template-columns:minmax(0,1fr); }
 .invite-picker { background:#f8faf8; border:1px solid #e1e8e3; border-radius:8px; display:grid; gap:10px; padding:13px; }
@@ -166,7 +175,7 @@ input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:1
 .access-modal .modal-actions { border-top:1px solid #e5ebe7; margin:4px -24px -24px; padding:16px 24px; }
 .access-modal .modal-actions button { border-radius:7px; font-weight:700; padding:9px 16px; }
 .access-modal .modal-actions button[type="submit"] { background:#17654f; border:1px solid #17654f; color:#fff; }
-@media(max-width:760px){.access-visibility-grid,.access-setting-grid,.invite-grid{grid-template-columns:1fr}.access-panel-heading{align-items:flex-start;flex-direction:column}.invite-control{grid-template-columns:1fr}.access-modal .modal-actions{align-items:stretch;flex-direction:column}.access-modal .modal-actions button{width:100%}}
+@media(max-width:760px){.access-visibility-grid,.access-setting-grid,.invite-grid{grid-template-columns:1fr}.access-panel-heading{align-items:flex-start;flex-direction:column}.invite-control{grid-template-columns:1fr}.invitation-row{grid-template-columns:1fr auto}.invitation-sent-at{grid-column:1 / -1;grid-row:2}.access-modal .modal-actions{align-items:stretch;flex-direction:column}.access-modal .modal-actions button{width:100%}}
 .world-layout { display:grid; gap:20px; grid-template-columns:320px 1fr; }
 .world-card { background:#fff; border:1px solid #e1e5e1; border-radius:8px; display:grid; padding:14px; }
 .world-card.active { background:#edf5f0; }

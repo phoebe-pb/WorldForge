@@ -20,6 +20,7 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
     onClose: vi.fn(),
     onRemoveInviteEmail: vi.fn(),
     onSearchUsers: vi.fn().mockResolvedValue([]),
+    onSetMemberRole: vi.fn(),
     onSetVisibility: vi.fn(),
     onSubmit: vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault()),
   };
@@ -27,9 +28,10 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
     <AccessModal
       coOwnerEmails={[]}
       editorEmails={[]}
+      viewerEmails={[]}
       isSubmitting={false}
       members={[{ email: "owner@test.com", role: "owner" }]}
-      pendingInvitations={[]}
+      invitations={[]}
       visibility="private_group"
       world={world}
       {...callbacks}
@@ -200,5 +202,42 @@ describe("AccessModal interactions", () => {
 
     expect(screen.queryByLabelText(/Invitation role/i)).not.toBeInTheDocument();
     expect(screen.getByText("Collaboration disabled")).toBeInTheDocument();
+  });
+
+  it("shows pending and rejected invitation activity with sent times", () => {
+    renderModal({
+      invitations: [
+        { id: "i1", email: "pending@test.com", role: "editor", status: "pending", created_at: "2026-09-27T01:30:00Z" },
+        { id: "i2", email: "rejected@test.com", role: "co_owner", status: "rejected", created_at: "2026-09-26T02:15:00Z" },
+      ],
+    });
+
+    expect(screen.getByText("Invitation activity")).toBeInTheDocument();
+    expect(screen.getByText("pending@test.com")).toBeInTheDocument();
+    expect(screen.getByText("rejected@test.com")).toBeInTheDocument();
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("rejected")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Sent /)).toHaveLength(2);
+  });
+
+  it("lets an owner downgrade or remove a collaborator", async () => {
+    const user = userEvent.setup();
+    const { onSetMemberRole } = renderModal({
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "co-owner@test.com", role: "co_owner" },
+      ],
+      coOwnerEmails: ["co-owner@test.com"],
+    });
+
+    const roleSelect = screen.getByRole("combobox", { name: "Role for co-owner@test.com" });
+    await user.selectOptions(roleSelect, "editor");
+    await user.selectOptions(roleSelect, "remove");
+
+    expect(onSetMemberRole).toHaveBeenNthCalledWith(1, "co-owner@test.com", "editor");
+    expect(onSetMemberRole).toHaveBeenNthCalledWith(2, "co-owner@test.com", "remove");
+    expect(screen.getByText("owner@test.com").closest(".member-row")).not.toContainElement(
+      screen.queryByLabelText("Role for owner@test.com"),
+    );
   });
 });

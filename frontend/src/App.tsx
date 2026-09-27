@@ -30,7 +30,7 @@ import {
   WorldVisibility,
 } from "./types";
 import { getPasswordError } from "./utils/forms";
-import { isCollaborationEnabled } from "./utils/format";
+import { isCollaborationEnabled, isWorldPublic } from "./utils/format";
 import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
 import { UserProfile } from "./views/UserProfile";
@@ -91,9 +91,10 @@ export function App() {
   const [accessWorld, setAccessWorld] = useState<World | null>(null);
   const [accessVisibility, setAccessVisibility] = useState<WorldVisibility>("private");
   const [accessMembers, setAccessMembers] = useState<WorldMember[]>([]);
+  const [accessViewerEmails, setAccessViewerEmails] = useState<string[]>([]);
   const [accessEditorEmails, setAccessEditorEmails] = useState<string[]>([]);
   const [accessCoOwnerEmails, setAccessCoOwnerEmails] = useState<string[]>([]);
-  const [pendingInvitations, setPendingInvitations] = useState<PendingInvitation[]>([]);
+  const [accessInvitations, setAccessInvitations] = useState<PendingInvitation[]>([]);
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
   const notificationRequestInFlightRef = useRef(false);
@@ -754,9 +755,10 @@ export function App() {
       setAccessWorld(world);
       setAccessVisibility(access.visibility);
       setAccessMembers(access.members ?? []);
-      setAccessEditorEmails([]);
-      setAccessCoOwnerEmails([]);
-      setPendingInvitations(access.pending_invitations ?? []);
+      setAccessViewerEmails(access.viewer_emails ?? []);
+      setAccessEditorEmails(access.editor_emails ?? []);
+      setAccessCoOwnerEmails(access.co_owner_emails ?? []);
+      setAccessInvitations(access.invitations ?? access.pending_invitations ?? []);
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not load world access", "error");
     }
@@ -766,19 +768,38 @@ export function App() {
     setAccessWorld(null);
     setAccessVisibility("private");
     setAccessMembers([]);
+    setAccessViewerEmails([]);
     setAccessEditorEmails([]);
     setAccessCoOwnerEmails([]);
-    setPendingInvitations([]);
+    setAccessInvitations([]);
   }
 
   function addInviteEmail(role: WorldRole, email: string) {
     if (!email) return;
+    setAccessViewerEmails((current) => current.filter((item) => item !== email));
+    setAccessEditorEmails((current) => current.filter((item) => item !== email));
+    setAccessCoOwnerEmails((current) => current.filter((item) => item !== email));
+    setAccessMembers((current) => current.map((member) => member.email === email ? { ...member, role } : member));
     if (role === "editor") {
       setAccessEditorEmails((current) => (current.includes(email) ? current : [...current, email]));
     }
     if (role === "co_owner") {
       setAccessCoOwnerEmails((current) => (current.includes(email) ? current : [...current, email]));
     }
+  }
+
+  function setMemberRole(email: string, role: WorldRole | "remove") {
+    setAccessViewerEmails((current) => current.filter((item) => item !== email));
+    setAccessEditorEmails((current) => current.filter((item) => item !== email));
+    setAccessCoOwnerEmails((current) => current.filter((item) => item !== email));
+    if (role === "remove") {
+      setAccessMembers((current) => current.filter((member) => member.email !== email));
+      return;
+    }
+    setAccessMembers((current) => current.map((member) => member.email === email ? { ...member, role } : member));
+    if (role === "viewer") setAccessViewerEmails((current) => [...current, email]);
+    if (role === "editor") setAccessEditorEmails((current) => [...current, email]);
+    if (role === "co_owner") setAccessCoOwnerEmails((current) => [...current, email]);
   }
 
   function removeInviteEmail(role: WorldRole, email: string) {
@@ -796,13 +817,17 @@ export function App() {
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
+      const collaborationEnabled = isCollaborationEnabled(accessVisibility);
+      const memberEmails = accessMembers.filter((member) => member.role !== "owner").map((member) => member.email);
       const world = await api<World>(`/worlds/${accessWorld.id}/access`, {
         method: "PUT",
         body: JSON.stringify({
           visibility: accessVisibility,
-          viewer_emails: [],
-          editor_emails: isCollaborationEnabled(accessVisibility) ? accessEditorEmails : [],
-          co_owner_emails: isCollaborationEnabled(accessVisibility) ? accessCoOwnerEmails : [],
+          viewer_emails: collaborationEnabled
+            ? accessViewerEmails
+            : isWorldPublic(accessVisibility) ? memberEmails : [],
+          editor_emails: collaborationEnabled ? accessEditorEmails : [],
+          co_owner_emails: collaborationEnabled ? accessCoOwnerEmails : [],
         }),
       });
       setWorlds((current) => current.map((item) => (item.id === world.id ? world : item)));
@@ -1057,15 +1082,17 @@ export function App() {
         <AccessModal
           coOwnerEmails={accessCoOwnerEmails}
           editorEmails={accessEditorEmails}
+          viewerEmails={accessViewerEmails}
           members={accessMembers}
           isSubmitting={isSubmitting}
-          pendingInvitations={pendingInvitations}
+          invitations={accessInvitations}
           visibility={accessVisibility}
           world={accessWorld}
           onClose={closeAccessSettings}
           onAddInviteEmail={addInviteEmail}
           onRemoveInviteEmail={removeInviteEmail}
           onSearchUsers={searchRegisteredUsers}
+          onSetMemberRole={setMemberRole}
           onSetVisibility={setAccessVisibility}
           onSubmit={updateWorldAccess}
         />

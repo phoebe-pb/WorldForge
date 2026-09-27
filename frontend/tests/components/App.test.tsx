@@ -132,6 +132,9 @@ vi.mock("../../src/components/AccessModal", async () => {
             <option value="public_collaborate">Public collaborate</option>
           </select>
           <span data-testid="invite-candidates">{candidates.map((candidate: any) => candidate.email).join(",")}</span>
+          <button onClick={() => props.onSetMemberRole("editor@test.com", "viewer")}>Demote editor</button>
+          <button onClick={() => props.onSetMemberRole("co-owner@test.com", "editor")}>Demote co-owner</button>
+          <button onClick={() => props.onSetMemberRole("remove@test.com", "remove")}>Remove collaborator</button>
           <button onClick={props.onClose}>Access-Close</button>
           <button onClick={(event: any) => props.onSubmit(event)}>Access-Save</button>
         </div>
@@ -571,6 +574,42 @@ describe("App world management actions", () => {
 
     await user.click(screen.getByText("Access-Close"));
     expect(screen.queryByTestId("access-modal")).not.toBeInTheDocument();
+  });
+
+  it("submits collaborator downgrades and removals as the desired member roles", async () => {
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private_group",
+        members: [
+          { email: "alice@test.com", role: "owner" },
+          { email: "editor@test.com", role: "editor" },
+          { email: "co-owner@test.com", role: "co_owner" },
+          { email: "remove@test.com", role: "editor" },
+        ],
+        viewer_emails: [],
+        editor_emails: ["editor@test.com", "remove@test.com"],
+        co_owner_emails: ["co-owner@test.com"],
+        pending_invitations: [],
+        invitations: [],
+      },
+      "PUT /worlds/w1/access": makeWorld({ visibility: "private_group" }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await userEvent.click(screen.getByText("Demote editor"));
+    await userEvent.click(screen.getByText("Demote co-owner"));
+    await userEvent.click(screen.getByText("Remove collaborator"));
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    const updateCall = vi.mocked(apiClient.requestApi).mock.calls.find(([path, , options]) =>
+      path === "/worlds/w1/access" && options?.method === "PUT"
+    );
+    expect(JSON.parse(updateCall?.[2]?.body as string)).toEqual({
+      visibility: "private_group",
+      viewer_emails: ["editor@test.com"],
+      editor_emails: ["co-owner@test.com"],
+      co_owner_emails: [],
+    });
   });
 });
 

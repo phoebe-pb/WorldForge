@@ -20,6 +20,7 @@ export type World = {
   cover_page_image_url?: string | null;
   visibility: WorldVisibility;
   role?: WorldRole;
+  is_member?: boolean;
   updated_at: string;
 };
 
@@ -227,6 +228,7 @@ export type WorldAccess = {
   editor_emails: string[];
   co_owner_emails: string[];
   pending_invitations: PendingInvitation[];
+  invitations: PendingInvitation[];
 };
 
 export type WorldMember = {

@@ -100,6 +100,7 @@ class WorldRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     role: WorldRole | None = None
+    is_member: bool = True
 
     model_config = {"from_attributes": True}
 
@@ -168,6 +169,7 @@ class WorldAccessRead(BaseModel):
     editor_emails: list[EmailStr]
     co_owner_emails: list[EmailStr]
     pending_invitations: list[PendingInvitationRead] = Field(default_factory=list)
+    invitations: list[PendingInvitationRead] = Field(default_factory=list)
 
 
 class EditorAccessRequestRead(BaseModel):

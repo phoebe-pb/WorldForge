@@ -236,7 +236,7 @@ export function Dashboard({
               <span>Worlds</span>
 
               <strong>
-                {worlds.length}
+                {worlds.filter((world) => world.is_member !== false).length}
               </strong>
             </div>
 

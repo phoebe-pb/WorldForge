@@ -89,6 +89,27 @@ describe("WorldManagement listing", () => {
     expect(screen.getByRole("heading", { name: "Duskmere" })).toBeInTheDocument();
   });
 
+  it("keeps discovery-only public worlds out of My Worlds until the Public tab is selected", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      ownedWorlds: [world({ id: "w1", name: "My Real World" })],
+      viewOnlyWorlds: [world({
+        id: "w2",
+        name: "Public editable 123456",
+        description: "Editor access browser test",
+        visibility: "public_collaborate",
+        role: "viewer",
+        is_member: false,
+      })],
+    });
+
+    expect(screen.getByRole("heading", { name: "My Real World" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Public editable 123456" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Public world" }));
+    expect(screen.getByRole("heading", { name: "Public editable 123456" })).toBeInTheDocument();
+  });
+
   it("deduplicates a world that appears in more than one list", () => {
     const shared = world({ id: "w1", name: "Elyria", role: "owner" });
     renderPage({ ownedWorlds: [shared], editableWorlds: [shared] });

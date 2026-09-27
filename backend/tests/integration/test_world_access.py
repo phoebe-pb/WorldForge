@@ -155,7 +155,7 @@ def test_public_view_world_rejects_co_owner_invitations(alice, bob):
     )
 
     assert response.status_code == 400
-    assert "Co-owner invitations require collaboration" in response.json()["detail"]
+    assert "Co-owner roles require collaboration" in response.json()["detail"]
 
 
 # --- GET /access separates members from invitations -------------------------
@@ -170,6 +170,35 @@ def test_access_lists_members_and_invitations_separately(alice, bob, make_user):
     assert member_emails(body) == sorted([alice.email, bob.email])
     assert pending_emails(body) == [invited.email]
     assert invited.email not in member_emails(body)
+
+
+def test_access_invitation_activity_includes_pending_and_rejected_but_not_accepted(alice, make_user):
+    pending_user = make_user()
+    rejected_user = make_user()
+    accepted_user = make_user()
+    world = alice.create_world(
+        visibility="private_group",
+        editor_emails=[pending_user.email, rejected_user.email, accepted_user.email],
+    )
+    invitations = {item["email"]: item for item in get_access(alice, world).json()["pending_invitations"]}
+
+    assert rejected_user.client.post(
+        f"/api/notifications/invitations/{invitations[rejected_user.email]['id']}/respond",
+        headers=rejected_user.headers,
+        json={"decision": "rejected"},
+    ).status_code == 204
+    assert accepted_user.client.post(
+        f"/api/notifications/invitations/{invitations[accepted_user.email]['id']}/respond",
+        headers=accepted_user.headers,
+        json={"decision": "accepted"},
+    ).status_code == 204
+
+    body = get_access(alice, world).json()
+    by_email = {item["email"]: item for item in body["invitations"]}
+    assert by_email[pending_user.email]["status"] == "pending"
+    assert by_email[rejected_user.email]["status"] == "rejected"
+    assert accepted_user.email not in by_email
+    assert all(item["created_at"] for item in body["invitations"])
 
 
 def test_role_email_lists_reflect_members_not_invitations(alice, bob, make_user):
@@ -243,14 +272,15 @@ def test_reinviting_at_a_higher_role_upgrades_the_pending_invitation(alice, bob)
     assert body["pending_invitations"][0]["role"] == WorldRole.CO_OWNER.value
 
 
-def test_inviting_an_existing_member_at_a_lower_role_is_a_no_op(alice, bob):
+def test_assigning_an_existing_member_a_lower_role_demotes_them_without_an_invitation(alice, bob):
     world = alice.create_world(visibility="private_group")
     add_member(world["id"], bob.id, WorldRole.CO_OWNER)
 
     put_access(alice, world, visibility="private_group", editor_emails=[bob.email])
     body = get_access(alice, world).json()
-    assert body["pending_invitations"] == [], "no invitation for an already-higher role"
-    assert body["co_owner_emails"] == [bob.email]
+    assert body["pending_invitations"] == []
+    assert body["editor_emails"] == [bob.email]
+    assert body["co_owner_emails"] == []
 
 
 def test_editors_cannot_change_access(alice, bob):
@@ -270,6 +300,15 @@ def test_omitting_an_email_removes_that_member(alice, bob):
     add_member(world["id"], bob.id, WorldRole.EDITOR)
 
     put_access(alice, world, editor_emails=[])
+    assert member_emails(get_access(alice, world).json()) == [alice.email]
+
+
+def test_omitting_an_email_removes_that_member_from_a_collaborative_world(alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+
+    put_access(alice, world, visibility="private_group", editor_emails=[])
+
     assert member_emails(get_access(alice, world).json()) == [alice.email]
 
 

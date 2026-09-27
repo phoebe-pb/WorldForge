@@ -82,7 +82,7 @@ def normalized_visibility(world: World) -> str:
     return world.visibility
 
 
-def serialize_world(world: World, role: WorldRole | None) -> dict:
+def serialize_world(world: World, role: WorldRole | None, *, is_member: bool = True) -> dict:
     return {
         "id": world.id,
         "name": world.name,
@@ -92,6 +92,7 @@ def serialize_world(world: World, role: WorldRole | None) -> dict:
         "created_at": world.created_at,
         "updated_at": world.updated_at,
         "role": role,
+        "is_member": is_member,
     }
 
 
@@ -259,49 +260,65 @@ def invite_user_to_world(
 
 
 def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAccessUpdate, actor_id: str) -> None:
-    if payload.viewer_emails:
-        # Viewer access for someone who isn't already a member is derived from
-        # public visibility, not granted by invitation - there is no one to
-        # invite as a viewer. An existing editor or co-owner, though, can be
-        # directly demoted to viewer here; that needs no invitation/consent
-        # step since it only removes privilege. Every requested email must
-        # already belong to a current member, or none of it is applied.
-        requested_emails = {email.lower() for email in payload.viewer_emails}
-        member_rows = (
-            db.query(WorldMember, User)
-            .join(User, User.id == WorldMember.user_id)
-            .filter(WorldMember.world_id == world.id, User.email.in_(requested_emails))
-            .all()
-        )
-        matched_emails = {user.email.lower() for _member, user in member_rows}
-        if matched_emails != requested_emails:
-            raise HTTPException(
-                status_code=400,
-                detail="Viewer access is derived from public visibility and is not assigned by invitation",
-            )
-        for member, user in member_rows:
-            if user.id == world.created_by_id:
-                continue
-            member.role = WorldRole.VIEWER
+    desired_roles: dict[str, WorldRole] = {}
+    for role, emails in (
+        (WorldRole.VIEWER, payload.viewer_emails),
+        (WorldRole.EDITOR, payload.editor_emails),
+        (WorldRole.CO_OWNER, payload.co_owner_emails),
+    ):
+        for email in emails:
+            normalized_email = email.lower()
+            existing_role = desired_roles.get(normalized_email)
+            if existing_role and existing_role != role:
+                raise HTTPException(status_code=400, detail=f"A collaborator can only have one role: {email}")
+            desired_roles[normalized_email] = role
+
     if payload.editor_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.EDITOR):
         raise HTTPException(
             status_code=400,
-            detail="Editor invitations require collaboration to be enabled",
+            detail="Editor roles require collaboration to be enabled",
         )
     if payload.co_owner_emails and not invitation_role_is_allowed(payload.visibility, WorldRole.CO_OWNER):
         raise HTTPException(
             status_code=400,
-            detail="Co-owner invitations require collaboration to be enabled",
+            detail="Co-owner roles require collaboration to be enabled",
         )
 
-    invited_emails = [*payload.editor_emails, *payload.co_owner_emails]
-    invited_users = users_by_email(db, invited_emails)
+    member_rows = (
+        db.query(WorldMember, User)
+        .join(User, User.id == WorldMember.user_id)
+        .filter(WorldMember.world_id == world.id)
+        .all()
+    )
+    current_members = {user.email.lower(): (member, user) for member, user in member_rows}
+    requested_viewers = {email.lower() for email in payload.viewer_emails}
+    if requested_viewers - set(current_members):
+        raise HTTPException(
+            status_code=400,
+            detail="Viewer access is derived from public visibility and is not assigned by invitation",
+        )
+
+    new_invitee_emails = [
+        email
+        for email, role in desired_roles.items()
+        if email not in current_members and role in {WorldRole.EDITOR, WorldRole.CO_OWNER}
+    ]
+    invited_users = users_by_email(db, new_invitee_emails)
     world.visibility = payload.visibility.value
 
-    for email in payload.editor_emails:
-        invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.EDITOR)
-    for email in payload.co_owner_emails:
-        invite_user_to_world(db, world, invited_users[email.lower()], actor_id, WorldRole.CO_OWNER)
+    protected_user_ids = {world.created_by_id, actor_id}
+    for email, role in desired_roles.items():
+        current = current_members.get(email)
+        if current:
+            member, user = current
+            if user.id not in protected_user_ids:
+                member.role = role
+            continue
+        invite_user_to_world(db, world, invited_users[email], actor_id, role)
+
+    for email, (member, user) in current_members.items():
+        if user.id not in protected_user_ids and email not in desired_roles:
+            db.delete(member)
 
     pending_invitations = (
         db.query(WorldInvitation)
@@ -315,13 +332,6 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
         if not invitation_role_is_allowed(payload.visibility, invitation.role):
             invitation.status = InvitationStatus.REJECTED
             invitation.responded_at = datetime.utcnow()
-
-    if payload.visibility == WorldVisibility.PRIVATE:
-        db.query(WorldMember).filter(
-            WorldMember.world_id == world.id,
-            WorldMember.user_id != world.created_by_id,
-        ).delete(synchronize_session=False)
-
 
 @router.get("", response_model=WorldListResponse)
 def list_worlds(
@@ -347,7 +357,10 @@ def list_worlds(
         .order_by(World.updated_at.desc())
         .all()
     )
-    rows = [*member_rows, *[(world, WorldRole.VIEWER) for world in public_worlds]]
+    rows = [
+        *[(world, role, True) for world, role in member_rows],
+        *[(world, WorldRole.VIEWER, False) for world in public_worlds],
+    ]
     owned_world_count = (
         db.query(World)
         .filter(World.created_by_id == current_user.id)
@@ -361,8 +374,8 @@ def list_worlds(
         or 0
     )
     return {
-        "worlds": [serialize_world(world, role) for world, role in rows],
-        "total_world_count": len(rows),
+        "worlds": [serialize_world(world, role, is_member=is_member) for world, role, is_member in rows],
+        "total_world_count": len(member_rows),
         "owned_world_count": owned_world_count,
         "collaborator_count": collaborator_count,
     }
@@ -434,7 +447,11 @@ def get_world(
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    return serialize_world(world, membership.role)
+    is_member = db.query(WorldMember).filter(
+        WorldMember.world_id == world_id,
+        WorldMember.user_id == current_user.id,
+    ).first() is not None
+    return serialize_world(world, membership.role, is_member=is_member)
 
 
 @router.get("/{world_id}/access", response_model=WorldAccessRead)
@@ -454,13 +471,26 @@ def get_world_access(
         .order_by(User.email)
         .all()
     )
-    pending_rows = (
+    invitation_rows = (
         db.query(WorldInvitation, User.email)
         .join(User, User.id == WorldInvitation.invited_user_id)
-        .filter(WorldInvitation.world_id == world_id, WorldInvitation.status == InvitationStatus.PENDING)
+        .filter(
+            WorldInvitation.world_id == world_id,
+            WorldInvitation.status.in_({InvitationStatus.PENDING, InvitationStatus.REJECTED}),
+        )
         .order_by(WorldInvitation.created_at.desc())
         .all()
     )
+    serialized_invitations = [
+        {
+            "id": invitation.id,
+            "email": email,
+            "role": invitation.role,
+            "status": invitation.status,
+            "created_at": invitation.created_at,
+        }
+        for invitation, email in invitation_rows
+    ]
     return {
         "visibility": normalized_visibility(world),
         "members": [{"email": email, "role": role} for email, role in rows],
@@ -468,15 +498,9 @@ def get_world_access(
         "editor_emails": [email for email, role in rows if role == WorldRole.EDITOR],
         "co_owner_emails": [email for email, role in rows if role == WorldRole.CO_OWNER],
         "pending_invitations": [
-            {
-                "id": invitation.id,
-                "email": email,
-                "role": invitation.role,
-                "status": invitation.status,
-                "created_at": invitation.created_at,
-            }
-            for invitation, email in pending_rows
+            invitation for invitation in serialized_invitations if invitation["status"] == InvitationStatus.PENDING
         ],
+        "invitations": serialized_invitations,
     }
 
 

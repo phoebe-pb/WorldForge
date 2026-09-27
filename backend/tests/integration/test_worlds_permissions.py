@@ -29,6 +29,7 @@ def test_public_world_is_readable_by_non_members(client, alice, bob, visibility)
     detail = client.get(f"/api/worlds/{world['id']}", headers=bob.headers)
     assert detail.status_code == 200
     assert detail.json()["role"] == "viewer"
+    assert detail.json()["is_member"] is False
 
     listing = client.get("/api/worlds", headers=bob.headers).json()
     assert world["id"] in [w["id"] for w in listing["worlds"]]
@@ -52,6 +53,18 @@ def test_public_world_does_not_create_a_real_membership(client, alice, bob):
         assert [m.user_id for m in members] == [alice.id]
     finally:
         db.close()
+
+
+def test_public_discovery_world_is_not_counted_as_the_viewers_own_world(alice, bob):
+    world = alice.create_world(visibility="public_view")
+
+    response = bob.client.get("/api/worlds", headers=bob.headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    discovered = next(item for item in body["worlds"] if item["id"] == world["id"])
+    assert discovered["is_member"] is False
+    assert body["total_world_count"] == 0
 
 
 def test_viewer_on_public_world_cannot_create_entity_types(client, alice, bob):

@@ -18,15 +18,17 @@ import {
 type AccessModalProps = {
   coOwnerEmails: string[];
   editorEmails: string[];
+  viewerEmails: string[];
   isSubmitting: boolean;
   members: WorldMember[];
-  pendingInvitations: PendingInvitation[];
+  invitations: PendingInvitation[];
   visibility: WorldVisibility;
   world: World;
   onAddInviteEmail: (role: WorldRole, email: string) => void;
   onClose: () => void;
   onRemoveInviteEmail: (role: WorldRole, email: string) => void;
   onSearchUsers: (query: string) => Promise<UserSearchResult[]>;
+  onSetMemberRole: (email: string, role: WorldRole | "remove") => void;
   onSetVisibility: (value: WorldVisibility) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
@@ -34,21 +36,25 @@ type AccessModalProps = {
 export function AccessModal({
   coOwnerEmails,
   editorEmails,
+  viewerEmails,
   isSubmitting,
   members,
-  pendingInvitations,
+  invitations,
   visibility,
   world,
   onAddInviteEmail,
   onClose,
   onRemoveInviteEmail,
   onSearchUsers,
+  onSetMemberRole,
   onSetVisibility,
   onSubmit,
 }: AccessModalProps) {
   const [invitationRole, setInvitationRole] = useState<"editor" | "co_owner">("editor");
   const worldVisibility = getWorldVisibilitySetting(visibility);
   const collaboration = getWorldCollaborationSetting(visibility);
+  const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
+  const memberEmails = useMemo(() => new Set(members.map((member) => member.email)), [members]);
 
   function setWorldVisibility(value: WorldVisibilitySetting) {
     onSetVisibility(toWorldAccessMode(value, collaboration));
@@ -73,10 +79,11 @@ export function AccessModal({
     };
     members.forEach((member) => record(member.email, member.role));
     pendingInvitations.forEach((invitation) => record(invitation.email, invitation.role));
+    viewerEmails.forEach((email) => record(email, "viewer"));
     editorEmails.forEach((email) => record(email, "editor"));
     coOwnerEmails.forEach((email) => record(email, "co_owner"));
     return priorities;
-  }, [members, pendingInvitations, editorEmails, coOwnerEmails]);
+  }, [members, pendingInvitations, viewerEmails, editorEmails, coOwnerEmails]);
 
   const invitationExcludedEmails = useMemo(() => {
     const minimumPriority = ROLE_PRIORITY[invitationRole];
@@ -86,7 +93,10 @@ export function AccessModal({
         .map(([email]) => email),
     );
   }, [highestKnownPriority, invitationRole]);
-  const invitationEmails = invitationRole === "editor" ? editorEmails : coOwnerEmails;
+  const invitationEmails = (invitationRole === "editor" ? editorEmails : coOwnerEmails)
+    .filter((email) => !memberEmails.has(email));
+  const queuedInvitationCount = [...editorEmails, ...coOwnerEmails]
+    .filter((email) => !memberEmails.has(email)).length;
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -149,22 +159,38 @@ export function AccessModal({
               {members.map((member) => (
                 <div key={`${member.email}-${member.role}`} className="member-row">
                   <span><Users size={15} />{member.email}</span>
-                  <small>{formatRole(member.role)}</small>
+                  {member.role === "owner" ? (
+                    <small>{formatRole(member.role)}</small>
+                  ) : (
+                    <select
+                      aria-label={`Role for ${member.email}`}
+                      className="member-role-select"
+                      value={member.role}
+                      onChange={(event) => onSetMemberRole(member.email, event.target.value as WorldRole | "remove")}
+                    >
+                      <option value="viewer">Viewer</option>
+                      <option value="editor">Editor</option>
+                      <option value="co_owner">Co-owner</option>
+                      <option value="remove">Remove access</option>
+                    </select>
+                  )}
                 </div>
               ))}
             </div>
           </section>
 
-          {!!pendingInvitations.length && (
+          {!!invitations.length && (
             <section className="access-panel">
               <div className="access-panel-heading">
-                <h3>Pending invitations</h3>
-                <span>{pendingInvitations.length}</span>
+                <h3>Invitation activity</h3>
+                <span>{invitations.length}</span>
               </div>
-              <div className="member-list">
-                {pendingInvitations.map((invitation) => (
-                  <div key={invitation.id} className="member-row">
-                    <span><Clock size={15} />{invitation.email}</span>
+              <div className="invitation-list">
+                {invitations.map((invitation) => (
+                  <div key={invitation.id} className="invitation-row">
+                    <span className="invitation-recipient"><Clock size={15} />{invitation.email}</span>
+                    <span className="invitation-sent-at">Sent {formatInvitationDate(invitation.created_at)}</span>
+                    <small className={`invitation-status ${invitation.status}`}>{invitation.status}</small>
                     <small>{formatRole(invitation.role)}</small>
                   </div>
                 ))}
@@ -176,7 +202,7 @@ export function AccessModal({
             <section className="access-panel">
               <div className="access-panel-heading">
                 <h3>Collaborator invitation</h3>
-                <span>{editorEmails.length + coOwnerEmails.length} queued</span>
+                <span>{queuedInvitationCount} queued</span>
               </div>
               <label className="access-setting-field access-invitation-role">
                 <span>Invitation role</span>
@@ -220,6 +246,10 @@ export function AccessModal({
       </section>
     </div>
   );
+}
+
+function formatInvitationDate(value: string) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
 function InvitePicker({
