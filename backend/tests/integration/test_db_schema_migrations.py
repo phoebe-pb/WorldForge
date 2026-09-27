@@ -74,7 +74,12 @@ def test_ensure_schema_columns_backfills_every_column_a_legacy_database_lacks(mo
         "is_profile_image",
     } <= columns_of(engine, "entity_resources")
     for proposal_table in ("entity_change_proposals", "relationship_change_proposals"):
-        assert {"changed_fields_json", "conflicting_fields_json"} <= columns_of(engine, proposal_table)
+        assert {
+            "changed_fields_json",
+            "conflicting_fields_json",
+            "resolution_base_snapshot_json",
+            "resolved_against_version_no",
+        } <= columns_of(engine, proposal_table)
     assert {"entity_proposal_id", "relationship_proposal_id"} <= columns_of(engine, "notifications")
 
 

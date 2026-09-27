@@ -89,6 +89,7 @@ def proposal_read(proposal: EntityChangeProposal | RelationshipChangeProposal, d
         "current_snapshot": current_snapshot,
         "proposed_snapshot": proposal.proposed_snapshot_json or {},
         "resolved_snapshot": proposal.resolved_snapshot_json,
+        "resolved_against_version_no": proposal.resolved_against_version_no,
         "changed_fields": proposal.changed_fields_json or [],
         "conflicting_fields": proposal.conflicting_fields_json or [],
         "status": proposal.status.value,
@@ -406,6 +407,8 @@ def update_entity_proposal(
         raise HTTPException(status_code=400, detail="Proposal does not change any fields")
     proposal.proposed_snapshot_json = proposed_snapshot
     proposal.resolved_snapshot_json = None
+    proposal.resolution_base_snapshot_json = None
+    proposal.resolved_against_version_no = None
     proposal.changed_fields_json = changed_fields
     proposal.conflicting_fields_json = []
     db.commit()
@@ -449,6 +452,8 @@ def update_relationship_proposal(
         raise HTTPException(status_code=400, detail="Proposal does not change any fields")
     proposal.proposed_snapshot_json = proposed_snapshot
     proposal.resolved_snapshot_json = None
+    proposal.resolution_base_snapshot_json = None
+    proposal.resolved_against_version_no = None
     proposal.changed_fields_json = changed_fields
     proposal.conflicting_fields_json = []
     db.commit()
@@ -460,18 +465,16 @@ def resolve_proposal_conflict(
     proposal: EntityChangeProposal | RelationshipChangeProposal,
     resolved_snapshot: dict,
     current_snapshot: dict,
-    db: Session,
+    current_version_no: int,
 ) -> None:
-    changed_fields = changed_field_paths(proposal.base_snapshot_json or {}, resolved_snapshot)
-    conflicts = conflicting_field_paths(proposal.base_snapshot_json or {}, current_snapshot, resolved_snapshot)
-    if conflicts:
-        proposal.status = ProposalStatus.CONFLICT
-        proposal.resolved_snapshot_json = resolved_snapshot
-        proposal.changed_fields_json = changed_fields
-        proposal.conflicting_fields_json = conflicts
-        raise HTTPException(status_code=409, detail={"conflicting_fields": conflicts})
+    # A reviewer is explicitly selecting the final value for every conflict.
+    # Record the live snapshot used for that decision; approval will compare
+    # against it again so later concurrent writes cannot be overwritten.
+    changed_fields = changed_field_paths(current_snapshot, resolved_snapshot)
     proposal.status = ProposalStatus.RESOLVED
     proposal.resolved_snapshot_json = resolved_snapshot
+    proposal.resolution_base_snapshot_json = current_snapshot
+    proposal.resolved_against_version_no = current_version_no
     proposal.changed_fields_json = changed_fields
     proposal.conflicting_fields_json = []
 
@@ -492,7 +495,12 @@ def resolve_entity_proposal(
     entity = db.get(Entity, proposal.entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
-    resolve_proposal_conflict(proposal, payload.resolved_snapshot, entity_snapshot(entity), db)
+    resolve_proposal_conflict(
+        proposal,
+        payload.resolved_snapshot,
+        entity_snapshot(entity),
+        entity.current_version_no,
+    )
     db.commit()
     db.refresh(proposal)
     return proposal_read(proposal, db)
@@ -515,7 +523,12 @@ def resolve_relationship_proposal(
     if not relationship:
         raise HTTPException(status_code=404, detail="Relationship not found")
     validate_relationship_snapshot(proposal.world_id, payload.resolved_snapshot, db, excluding_id=relationship.id)
-    resolve_proposal_conflict(proposal, payload.resolved_snapshot, relationship_snapshot(relationship), db)
+    resolve_proposal_conflict(
+        proposal,
+        payload.resolved_snapshot,
+        relationship_snapshot(relationship),
+        relationship.current_version_no,
+    )
     db.commit()
     db.refresh(proposal)
     return proposal_read(proposal, db)
@@ -628,14 +641,19 @@ def apply_entity_proposal(
         raise HTTPException(status_code=404, detail="Entity not found")
     current_snapshot = entity_snapshot(entity)
     current_world_snapshot = world_entity_snapshot(entity)
-    conflicts = conflicting_field_paths(proposal.base_snapshot_json or {}, current_snapshot, proposed_snapshot)
+    merge_base = (
+        proposal.resolution_base_snapshot_json
+        if proposal.status == ProposalStatus.RESOLVED and proposal.resolution_base_snapshot_json is not None
+        else proposal.base_snapshot_json or {}
+    )
+    conflicts = conflicting_field_paths(merge_base, current_snapshot, proposed_snapshot)
     if conflicts:
         proposal.status = ProposalStatus.CONFLICT
         proposal.conflicting_fields_json = conflicts
         notify_submitter(db, proposal, "Proposal needs resolution", "Your proposed change has conflicts for review.")
         return False
 
-    changed_fields = proposal.changed_fields_json or changed_field_paths(proposal.base_snapshot_json or {}, proposed_snapshot)
+    changed_fields = proposal.changed_fields_json or changed_field_paths(merge_base, proposed_snapshot)
     final_snapshot = merge_changed_fields(current_snapshot, proposed_snapshot, changed_fields)
     if proposal.action_type == ProposalAction.DELETE:
         entity.is_deleted = True
@@ -755,13 +773,18 @@ def apply_relationship_proposal(
             raise HTTPException(status_code=404, detail="Relationship not found")
         current_snapshot = relationship_snapshot(relationship)
         before_world_snapshot = world_relationship_snapshot(relationship)
-        conflicts = conflicting_field_paths(proposal.base_snapshot_json or {}, current_snapshot, proposed_snapshot)
+        merge_base = (
+            proposal.resolution_base_snapshot_json
+            if proposal.status == ProposalStatus.RESOLVED and proposal.resolution_base_snapshot_json is not None
+            else proposal.base_snapshot_json or {}
+        )
+        conflicts = conflicting_field_paths(merge_base, current_snapshot, proposed_snapshot)
         if conflicts:
             proposal.status = ProposalStatus.CONFLICT
             proposal.conflicting_fields_json = conflicts
             notify_submitter(db, proposal, "Proposal needs resolution", "Your proposed relationship change has conflicts for review.")
             return False
-        changed_fields = proposal.changed_fields_json or changed_field_paths(proposal.base_snapshot_json or {}, proposed_snapshot)
+        changed_fields = proposal.changed_fields_json or changed_field_paths(merge_base, proposed_snapshot)
         final_snapshot = merge_changed_fields(current_snapshot, proposed_snapshot, changed_fields)
         validate_relationship_snapshot(proposal.world_id, final_snapshot, db, excluding_id=relationship.id)
         apply_relationship_snapshot(relationship, final_snapshot, current_user.id)

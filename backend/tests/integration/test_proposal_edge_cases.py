@@ -698,7 +698,7 @@ def test_edit_relationship_proposal_with_no_changes_is_rejected(alice, world_wit
 # --- POST /proposals/entities/{id}/resolve (lines 468-472, 488, 491, 494) -----------------------
 
 
-def test_resolving_an_entity_proposal_that_still_conflicts_returns_409(alice, bob, world_with_type):
+def test_resolving_an_entity_proposal_accepts_an_explicit_custom_value(alice, bob, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
     add_member(world["id"], bob.id, WorldRole.EDITOR)
@@ -718,11 +718,14 @@ def test_resolving_an_entity_proposal_that_still_conflicts_returns_409(alice, bo
 
     response = resolve(alice, proposal_id, still_conflicting)
 
-    assert response.status_code == 409
-    assert "attributes.age" in response.json()["detail"]["conflicting_fields"]
+    assert response.status_code == 200
+    assert response.json()["status"] == "resolved"
+    assert response.json()["resolved_against_version_no"] == 2
     db = SessionLocal()
     try:
-        assert db.get(EntityChangeProposal, proposal_id).status == ProposalStatus.CONFLICT
+        proposal = db.get(EntityChangeProposal, proposal_id)
+        assert proposal.status == ProposalStatus.RESOLVED
+        assert proposal.resolution_base_snapshot_json["attributes"]["age"] == "27"
     finally:
         db.close()
 

@@ -353,6 +353,7 @@ class EntityProposalRead(BaseModel):
     current_snapshot: dict | None = None
     proposed_snapshot: dict
     resolved_snapshot: dict | None = None
+    resolved_against_version_no: int | None = None
     changed_fields: list[str] = Field(default_factory=list)
     conflicting_fields: list[str] = Field(default_factory=list)
     status: str
