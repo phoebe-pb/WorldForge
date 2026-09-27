@@ -189,6 +189,12 @@ export function AccessModal({
                           </button>
                           {openMemberMenuEmail === member.email && (
                             <div className="member-actions-menu" role="menu" aria-label={`Access actions for ${member.email}`}>
+                              {collaboration === "enabled" && member.role === "viewer" && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Upgrade to editor</button>
+                              )}
+                              {collaboration === "enabled" && (member.role === "viewer" || member.role === "editor") && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "co_owner")}>Upgrade to co-owner</button>
+                              )}
                               {member.role === "co_owner" && (
                                 <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Downgrade to editor</button>
                               )}

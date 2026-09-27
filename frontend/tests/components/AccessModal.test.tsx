@@ -269,6 +269,54 @@ describe("AccessModal interactions", () => {
     expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
   });
 
+  it("offers direct upgrades for editors and viewers in Current access", async () => {
+    const user = userEvent.setup();
+    const { onSetMemberRole } = renderModal({
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "editor@test.com", role: "editor" },
+        { email: "viewer@test.com", role: "viewer" },
+      ],
+      viewerEmails: ["viewer@test.com"],
+      editorEmails: ["editor@test.com"],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Manage access for editor@test.com" }));
+    let menu = screen.getByRole("menu", { name: "Access actions for editor@test.com" });
+    expect(within(menu).getByRole("menuitem", { name: "Upgrade to co-owner" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to viewer" })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Upgrade to co-owner" }));
+    expect(onSetMemberRole).toHaveBeenCalledWith("editor@test.com", "co_owner");
+
+    await user.click(screen.getByRole("button", { name: "Manage access for viewer@test.com" }));
+    menu = screen.getByRole("menu", { name: "Access actions for viewer@test.com" });
+    expect(within(menu).getByRole("menuitem", { name: "Upgrade to editor" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Upgrade to co-owner" })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Upgrade to editor" }));
+    expect(onSetMemberRole).toHaveBeenCalledWith("viewer@test.com", "editor");
+  });
+
+  it("hides direct upgrade actions while collaboration is disabled", async () => {
+    const user = userEvent.setup();
+    renderModal({
+      visibility: "public_view",
+      world: { ...world, visibility: "public_view" },
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "viewer@test.com", role: "viewer" },
+      ],
+      viewerEmails: ["viewer@test.com"],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Manage access for viewer@test.com" }));
+    const menu = screen.getByRole("menu", { name: "Access actions for viewer@test.com" });
+    expect(within(menu).queryByRole("menuitem", { name: "Upgrade to editor" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "Upgrade to co-owner" })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
+  });
+
   it("does not let a co-owner change their own access", () => {
     renderModal({
       currentUserEmail: "co-owner@test.com",
