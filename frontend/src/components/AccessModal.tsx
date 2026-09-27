@@ -1,5 +1,5 @@
 import { FormEvent, useMemo, useState } from "react";
-import { Clock, Globe2, ShieldCheck, Users, X } from "lucide-react";
+import { Clock, Globe2, MoreHorizontal, ShieldCheck, Users, X } from "lucide-react";
 
 import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
 import { UserSearchCombobox } from "./UserSearchCombobox";
@@ -17,6 +17,7 @@ import {
 
 type AccessModalProps = {
   coOwnerEmails: string[];
+  currentUserEmail: string;
   editorEmails: string[];
   viewerEmails: string[];
   isSubmitting: boolean;
@@ -35,6 +36,7 @@ type AccessModalProps = {
 
 export function AccessModal({
   coOwnerEmails,
+  currentUserEmail,
   editorEmails,
   viewerEmails,
   isSubmitting,
@@ -51,6 +53,7 @@ export function AccessModal({
   onSubmit,
 }: AccessModalProps) {
   const [invitationRole, setInvitationRole] = useState<"editor" | "co_owner">("editor");
+  const [openMemberMenuEmail, setOpenMemberMenuEmail] = useState<string | null>(null);
   const worldVisibility = getWorldVisibilitySetting(visibility);
   const collaboration = getWorldCollaborationSetting(visibility);
   const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
@@ -62,6 +65,11 @@ export function AccessModal({
 
   function setCollaboration(value: WorldCollaborationSetting) {
     onSetVisibility(toWorldAccessMode(worldVisibility, value));
+  }
+
+  function changeMemberRole(email: string, role: WorldRole | "remove") {
+    onSetMemberRole(email, role);
+    setOpenMemberMenuEmail(null);
   }
 
   // A user already at or above a given role (as a current member, a pending
@@ -159,21 +167,36 @@ export function AccessModal({
               {members.map((member) => (
                 <div key={`${member.email}-${member.role}`} className="member-row">
                   <span><Users size={15} />{member.email}</span>
-                  {member.role === "owner" ? (
-                    <small>{formatRole(member.role)}</small>
-                  ) : (
-                    <select
-                      aria-label={`Role for ${member.email}`}
-                      className="member-role-select"
-                      value={member.role}
-                      onChange={(event) => onSetMemberRole(member.email, event.target.value as WorldRole | "remove")}
-                    >
-                      <option value="viewer">Viewer</option>
-                      <option value="editor">Editor</option>
-                      <option value="co_owner">Co-owner</option>
-                      <option value="remove">Remove access</option>
-                    </select>
-                  )}
+                  <div className="member-access-summary">
+                    <small className="member-role-badge">{formatRole(member.role)}</small>
+                    {member.role !== "owner" &&
+                      member.email.toLowerCase() !== currentUserEmail.toLowerCase() &&
+                      (world.role === "owner" || world.role === "co_owner") && (
+                        <div className="member-role-actions">
+                          <button
+                            type="button"
+                            className="member-actions-button"
+                            aria-label={`Manage access for ${member.email}`}
+                            aria-haspopup="menu"
+                            aria-expanded={openMemberMenuEmail === member.email}
+                            onClick={() => setOpenMemberMenuEmail((current) => current === member.email ? null : member.email)}
+                          >
+                            <MoreHorizontal size={18} />
+                          </button>
+                          {openMemberMenuEmail === member.email && (
+                            <div className="member-actions-menu" role="menu" aria-label={`Access actions for ${member.email}`}>
+                              {member.role === "co_owner" && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Downgrade to editor</button>
+                              )}
+                              {!isWorldPublic(visibility) && member.role !== "viewer" && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "viewer")}>Downgrade to viewer</button>
+                              )}
+                              <button type="button" role="menuitem" className="member-remove-action" onClick={() => changeMemberRole(member.email, "remove")}>Remove access</button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                  </div>
                 </div>
               ))}
             </div>

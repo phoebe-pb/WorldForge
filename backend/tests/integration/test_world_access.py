@@ -343,6 +343,25 @@ def test_the_original_owner_cannot_be_demoted_to_viewer(alice):
     assert body["members"][0]["role"] == WorldRole.OWNER.value
 
 
+def test_a_co_owner_cannot_demote_or_remove_themselves(alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+
+    demote_response = put_access(
+        bob,
+        world,
+        visibility="private_group",
+        viewer_emails=[bob.email],
+    )
+    remove_response = put_access(bob, world, visibility="private_group")
+
+    assert demote_response.status_code == 200, demote_response.text
+    assert remove_response.status_code == 200, remove_response.text
+    body = get_access(alice, world).json()
+    assert body["co_owner_emails"] == [bob.email]
+    assert body["viewer_emails"] == []
+
+
 # --- visibility modes --------------------------------------------------------
 
 

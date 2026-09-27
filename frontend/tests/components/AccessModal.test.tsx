@@ -27,6 +27,7 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
   render(
     <AccessModal
       coOwnerEmails={[]}
+      currentUserEmail="owner@test.com"
       editorEmails={[]}
       viewerEmails={[]}
       isSubmitting={false}
@@ -220,7 +221,7 @@ describe("AccessModal interactions", () => {
     expect(screen.getAllByText(/^Sent /)).toHaveLength(2);
   });
 
-  it("lets an owner downgrade or remove a collaborator", async () => {
+  it("shows roles as status badges and opens collaborator actions on demand", async () => {
     const user = userEvent.setup();
     const { onSetMemberRole } = renderModal({
       members: [
@@ -230,14 +231,50 @@ describe("AccessModal interactions", () => {
       coOwnerEmails: ["co-owner@test.com"],
     });
 
-    const roleSelect = screen.getByRole("combobox", { name: "Role for co-owner@test.com" });
-    await user.selectOptions(roleSelect, "editor");
-    await user.selectOptions(roleSelect, "remove");
+    expect(screen.queryByRole("combobox", { name: "Role for co-owner@test.com" })).not.toBeInTheDocument();
+    expect(screen.getByText("co-owner")).toBeInTheDocument();
 
-    expect(onSetMemberRole).toHaveBeenNthCalledWith(1, "co-owner@test.com", "editor");
-    expect(onSetMemberRole).toHaveBeenNthCalledWith(2, "co-owner@test.com", "remove");
-    expect(screen.getByText("owner@test.com").closest(".member-row")).not.toContainElement(
-      screen.queryByLabelText("Role for owner@test.com"),
-    );
+    await user.click(screen.getByRole("button", { name: "Manage access for co-owner@test.com" }));
+    const menu = screen.getByRole("menu", { name: "Access actions for co-owner@test.com" });
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to editor" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to viewer" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Downgrade to editor" }));
+
+    expect(onSetMemberRole).toHaveBeenCalledWith("co-owner@test.com", "editor");
+    expect(screen.queryByRole("menu", { name: "Access actions for co-owner@test.com" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer a viewer downgrade in a public world", async () => {
+    const user = userEvent.setup();
+    renderModal({
+      visibility: "public_collaborate",
+      world: { ...world, visibility: "public_collaborate" },
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "co-owner@test.com", role: "co_owner" },
+      ],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Manage access for co-owner@test.com" }));
+    const menu = screen.getByRole("menu", { name: "Access actions for co-owner@test.com" });
+    expect(within(menu).queryByRole("menuitem", { name: "Downgrade to viewer" })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to editor" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
+  });
+
+  it("does not let a co-owner change their own access", () => {
+    renderModal({
+      currentUserEmail: "co-owner@test.com",
+      world: { ...world, role: "co_owner" },
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "co-owner@test.com", role: "co_owner" },
+      ],
+    });
+
+    expect(screen.getByText("co-owner")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Manage access for co-owner@test.com" })).not.toBeInTheDocument();
   });
 });

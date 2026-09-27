@@ -1081,6 +1081,7 @@ export function App() {
       {accessWorld && (
         <AccessModal
           coOwnerEmails={accessCoOwnerEmails}
+          currentUserEmail={currentUser?.email ?? ""}
           editorEmails={accessEditorEmails}
           viewerEmails={accessViewerEmails}
           members={accessMembers}

@@ -5,6 +5,7 @@ export type WorldCollaborationSetting = "disabled" | "enabled";
 
 export function formatRole(role?: WorldRole) {
   if (!role) return "unknown";
+  if (role === "co_owner") return "co-owner";
   return role.replace("_", " ");
 }
 
