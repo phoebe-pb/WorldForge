@@ -1370,9 +1370,21 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     return mode === "editor" && proposal.status === "pending";
   }
 
-  function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
-    const before = readSnapshotPath(proposal.base_snapshot, field);
+  function proposalFieldComparison(proposal: EntityProposal, field: string) {
+    const comparisonSnapshot = proposal.status === "resolved" && proposal.current_snapshot
+      ? proposal.current_snapshot
+      : proposal.base_snapshot;
+    const before = readSnapshotPath(comparisonSnapshot, field);
     const after = readSnapshotPath(proposal.resolved_snapshot ?? proposal.proposed_snapshot, field);
+    return {
+      before,
+      after,
+      keptCurrent: proposal.status === "resolved" && JSON.stringify(before ?? "") === JSON.stringify(after ?? ""),
+    };
+  }
+
+  function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
+    const { before, after, keptCurrent } = proposalFieldComparison(proposal, field);
     const beforeText = formatProposalValue(before, field);
     const afterText = formatProposalValue(after, field);
     const targetName = proposal.target_name ?? proposal.entity_name ?? proposal.relationship_label ?? "this item";
@@ -1392,9 +1404,18 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     if (proposal.action_type === "delete") {
       return `Request to remove ${proposal.target_type} "${targetName}".`;
     }
+    if (keptCurrent) return `Keep ${proposalFieldLabel(field).toLowerCase()} as ${afterText}.`;
     if (beforeText === "empty") return `Add ${proposalFieldLabel(field).toLowerCase()}: ${afterText}.`;
     if (afterText === "empty") return `Remove ${proposalFieldLabel(field).toLowerCase()} "${beforeText}".`;
     return `Change ${proposalFieldLabel(field).toLowerCase()} from ${beforeText} to ${afterText}.`;
+  }
+
+  function proposalFieldChangeDetail(proposal: EntityProposal, field: string) {
+    const { before, after, keptCurrent } = proposalFieldComparison(proposal, field);
+    const label = proposalFieldLabel(field);
+    const afterText = formatProposalValue(after, field);
+    if (keptCurrent) return `${label}: ${afterText} (kept current)`;
+    return `${label}: ${formatProposalValue(before, field)} → ${afterText}`;
   }
 
   function visibleProposalFields(proposal: EntityProposal) {
@@ -1931,7 +1952,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     {visibleProposalFields(selectedProposal).map(field => (
                       <article key={field} className={selectedProposal.conflicting_fields.includes(field) ? "proposal-conflict-row" : ""}>
                         <strong>{proposalFieldChangeSummary(selectedProposal, field)}</strong>
-                        <span>{proposalFieldLabel(field)}: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)} → {formatProposalValue(readSnapshotPath(selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot, field), field)}</span>
+                        <span>{proposalFieldChangeDetail(selectedProposal, field)}</span>
                       </article>
                     ))}
                   </section>

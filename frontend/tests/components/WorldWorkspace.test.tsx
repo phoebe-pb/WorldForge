@@ -699,6 +699,26 @@ describe("WorldWorkspace pull requests tab", () => {
     );
   });
 
+  it("describes a resolved field that matches the current world as kept", async () => {
+    const resolved: EntityProposal = {
+      ...pendingProposal,
+      status: "resolved",
+      base_snapshot: { name: "Guard", summary: "Live summary" },
+      proposed_snapshot: { name: "Guard", summary: "Proposed summary" },
+      current_snapshot: { name: "Guard", summary: "Live summary" },
+      resolved_snapshot: { name: "Guard", summary: "Live summary" },
+      resolved_against_version_no: 8,
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([resolved]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await screen.findByText(/entity · update Guard/);
+
+    expect(screen.getByText("Keep summary as Live summary.")).toBeInTheDocument();
+    expect(screen.getByText("Summary: Live summary (kept current)")).toBeInTheDocument();
+    expect(screen.queryByText(/from Live summary to Live summary/)).not.toBeInTheDocument();
+  });
+
   it("shows an empty state when there are no pull requests", async () => {
     vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([]);
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
