@@ -1180,6 +1180,44 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     }
   }
 
+  async function openWorldChangeHistory(change: WorldVersionChange) {
+    setWorldVersionMessage("");
+    if (change.target_type === "entity") {
+      const entity = entities.find(item => item.id === change.target_id);
+      if (!entity) {
+        setWorldVersionMessage(`${change.target_name} is deleted. Restore it from Deleted objects before opening its history.`);
+        document.getElementById("deleted-object-recovery-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      setActiveTab("entities");
+      openEntityDetail(entity, "history");
+      return;
+    }
+    if (change.target_type !== "relationship") return;
+    setIsWorldVersionLoading(true);
+    try {
+      const list = await listWorldRelationships(api, world.id);
+      const relationship = list.find(item => item.id === change.target_id);
+      if (!relationship) {
+        setWorldVersionMessage(`${change.target_name} is deleted. Restore it from Deleted objects before opening its history.`);
+        document.getElementById("deleted-object-recovery-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      const versions = await listRelationshipVersions(api, relationship.id);
+      relationshipsWorldIdRef.current = world.id;
+      setRelationships(list);
+      setSelectedRelationship(relationship);
+      setRelationshipDetailTab("history");
+      setRelationshipVersions(versions);
+      setSelectedRelationshipVersionId(versions[0]?.id ?? null);
+      setActiveTab("relationships");
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not open this object's history.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
   function setAllConflictValues(proposal: EntityProposal, source: "current" | "proposal") {
     const snapshot = source === "current" ? proposal.current_snapshot ?? {} : proposal.proposed_snapshot;
     setResolutionValues(Object.fromEntries(
@@ -1966,6 +2004,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                               <ArrowRight size={15}/>
                               <code>{formatWorldVersionValue(readSnapshotPath(change.after_snapshot ?? {}, change.field_path))}</code>
                             </div>
+                          )}
+                          {(change.target_type === "entity" || change.target_type === "relationship") && (
+                            <button type="button" className="world-version-history-link" onClick={() => void openWorldChangeHistory(change)}>
+                              {Boolean(change.after_snapshot?.is_deleted) ? "Open recovery" : "View object history"}<ArrowRight size={14}/>
+                            </button>
                           )}
                         </article>
                       ))}
