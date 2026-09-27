@@ -247,7 +247,13 @@ def rollback_entity_version(
     entity_type = db.get(EntityType, snapshot.get("entity_type_id"))
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=409, detail="The version uses an entity type that is no longer available")
-    attributes = validate_entity_fields(entity_type, dict(snapshot.get("attributes") or {}))
+    try:
+        attributes = validate_entity_fields(entity_type, dict(snapshot.get("attributes") or {}))
+    except HTTPException as error:
+        raise HTTPException(
+            status_code=409,
+            detail=f"The selected version no longer matches the current {entity_type.name} schema: {error.detail}",
+        ) from error
     body = str(snapshot.get("body") or "")
     if entity_type.type_kind == EntityTypeKind.CUSTOM and body:
         raise HTTPException(status_code=409, detail="The version is no longer valid for this entity type")

@@ -410,3 +410,54 @@ def test_editor_relationship_rollback_is_reviewed_as_a_proposal(
     ).json()[0]
     assert latest["action_type"] == "rollback"
     assert latest["commit_source"] == "approved_proposal"
+
+
+def test_entity_rollback_rejects_attributes_removed_from_the_current_schema(
+    alice, world_with_type
+):
+    from app.db.session import SessionLocal
+    from app.models import EntityType, EntityTypeField
+
+    world, entity_type = world_with_type
+    historical_field = next(
+        field for field in entity_type["field_schema"] if field not in {"name", "summary"}
+    )
+
+    entity_response = alice.client.post(
+        "/api/entities",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "entity_type_id": entity_type["id"],
+            "name": "Palantir",
+            "summary": "first",
+            "body": "",
+            "attributes": {historical_field: "Historical value"},
+        },
+    )
+    assert entity_response.status_code == 201, entity_response.text
+    entity = entity_response.json()
+    original = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()[0]
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json={**entity, "summary": "second", "attributes": {historical_field: "Historical value"}},
+    )
+
+    with SessionLocal() as db:
+        stored_type = db.get(EntityType, entity_type["id"])
+        db.query(EntityTypeField).filter(
+            EntityTypeField.template_id == stored_type.template_id,
+            EntityTypeField.field_key == historical_field,
+        ).delete(synchronize_session=False)
+        db.commit()
+
+    response = alice.client.post(
+        f"/api/entities/{entity['id']}/versions/{original['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert response.status_code == 409
+    assert "no longer matches" in response.json()["detail"]
+    assert historical_field in response.json()["detail"]
