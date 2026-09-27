@@ -819,6 +819,12 @@ export function App() {
       setWorkspaceMessage("");
       const collaborationEnabled = isCollaborationEnabled(accessVisibility);
       const memberEmails = accessMembers.filter((member) => member.role !== "owner").map((member) => member.email);
+      const currentMemberEmails = new Set(accessMembers.map((member) => member.email.toLowerCase()));
+      const newInvitationCount = new Set(
+        [...accessEditorEmails, ...accessCoOwnerEmails]
+          .map((email) => email.toLowerCase())
+          .filter((email) => !currentMemberEmails.has(email)),
+      ).size;
       const world = await api<World>(`/worlds/${accessWorld.id}/access`, {
         method: "PUT",
         body: JSON.stringify({
@@ -836,7 +842,9 @@ export function App() {
       }
       await loadNotifications();
       closeAccessSettings();
-      showWorkspaceMessage(`Updated access for "${world.name}" and sent invitations for new members.`);
+      showWorkspaceMessage(newInvitationCount > 0
+        ? `Updated access for "${world.name}" and sent ${newInvitationCount} invitation${newInvitationCount === 1 ? "" : "s"}.`
+        : `Updated access for "${world.name}".`);
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not update world access", "error");
     } finally {

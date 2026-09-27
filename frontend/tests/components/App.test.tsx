@@ -132,6 +132,7 @@ vi.mock("../../src/components/AccessModal", async () => {
             <option value="public_collaborate">Public collaborate</option>
           </select>
           <span data-testid="invite-candidates">{candidates.map((candidate: any) => candidate.email).join(",")}</span>
+          <button onClick={() => props.onAddInviteEmail("editor", "new-editor@test.com")}>Queue editor invitation</button>
           <button onClick={() => props.onSetMemberRole("editor@test.com", "viewer")}>Demote editor</button>
           <button onClick={() => props.onSetMemberRole("co-owner@test.com", "editor")}>Demote co-owner</button>
           <button onClick={() => props.onSetMemberRole("remove@test.com", "remove")}>Remove collaborator</button>
@@ -610,6 +611,29 @@ describe("App world management actions", () => {
       editor_emails: ["co-owner@test.com"],
       co_owner_emails: [],
     });
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria".');
+    expect(screen.getByRole("status")).not.toHaveTextContent("invitation");
+  });
+
+  it("only mentions invitations when the save actually queues a new collaborator", async () => {
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private_group",
+        members: [{ email: "alice@test.com", role: "owner" }],
+        viewer_emails: [],
+        editor_emails: [],
+        co_owner_emails: [],
+        pending_invitations: [],
+        invitations: [],
+      },
+      "PUT /worlds/w1/access": makeWorld({ visibility: "private_group" }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await userEvent.click(screen.getByText("Queue editor invitation"));
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria" and sent 1 invitation.');
   });
 });
 

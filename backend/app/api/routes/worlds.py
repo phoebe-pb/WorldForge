@@ -307,12 +307,24 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
     world.visibility = payload.visibility.value
 
     protected_user_ids = {world.created_by_id, actor_id}
+    actor = db.get(User, actor_id)
     for email, role in desired_roles.items():
         current = current_members.get(email)
         if current:
             member, user = current
             if user.id not in protected_user_ids:
+                previous_role = member.role
                 member.role = role
+                if role == WorldRole.VIEWER and ROLE_PRIORITY[previous_role] > ROLE_PRIORITY[WorldRole.VIEWER]:
+                    actor_name = actor.display_name if actor else "A world manager"
+                    notify_user(
+                        db,
+                        user.id,
+                        "You've been downgraded to viewer access",
+                        f"{actor_name} downgraded your access to viewer for {world.name}.",
+                        "world_access_changed",
+                        world.id,
+                    )
             continue
         invite_user_to_world(db, world, invited_users[email], actor_id, role)
 

@@ -324,6 +324,34 @@ def test_a_co_owner_can_be_demoted_to_viewer(alice, bob):
     assert body["co_owner_emails"] == []
 
 
+def test_demoting_a_collaborator_to_viewer_sends_a_read_only_notification(alice, bob):
+    world = alice.create_world(name="Elyria", visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+
+    response = put_access(alice, world, visibility="private_group", viewer_emails=[bob.email])
+
+    assert response.status_code == 200, response.text
+    notifications = bob.client.get("/api/notifications", headers=bob.headers).json()
+    assert len(notifications) == 1
+    notification = notifications[0]
+    assert notification["type"] == "world_access_changed"
+    assert notification["title"] == "You've been downgraded to viewer access"
+    assert alice.display_name in notification["body"]
+    assert "Elyria" in notification["body"]
+    assert notification["world_name"] == "Elyria"
+    assert notification["created_at"]
+    assert notification["invitation_id"] is None
+    assert notification["editor_request_id"] is None
+    assert notification["is_read"] is False
+
+    marked_read = bob.client.post(
+        f"/api/notifications/{notification['id']}/read",
+        headers=bob.headers,
+    )
+    assert marked_read.status_code == 200
+    assert marked_read.json()["is_read"] is True
+
+
 def test_demoting_a_non_member_to_viewer_is_rejected(alice, bob):
     world = alice.create_world(visibility="private_group")
 
