@@ -285,10 +285,11 @@ def rollback_relationship_version(
     target_version = db.get(RelationshipVersion, version_id)
     if not target_version or target_version.relationship_id != relationship.id:
         raise HTTPException(status_code=404, detail="Relationship version not found")
-    if target_version.version_no == relationship.current_version_no:
+    snapshot = dict(target_version.snapshot_json or {})
+    is_legacy_restore = relationship.is_deleted and not bool(snapshot.get("is_deleted", False))
+    if target_version.version_no == relationship.current_version_no and not is_legacy_restore:
         raise HTTPException(status_code=400, detail="The current relationship version cannot be rolled back")
 
-    snapshot = dict(target_version.snapshot_json or {})
     source_entity_id = str(snapshot.get("source_entity_id") or "")
     target_entity_id = str(snapshot.get("target_entity_id") or "")
     label = str(snapshot.get("label") or "").strip()

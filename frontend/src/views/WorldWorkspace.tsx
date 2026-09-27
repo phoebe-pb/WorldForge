@@ -1237,6 +1237,14 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setIsWorldVersionLoading(true);
     setWorldVersionMessage("");
     try {
+      const latestDeletedEntities = await listDeletedEntities(api, world.id);
+      setDeletedEntities(latestDeletedEntities);
+      if (!latestDeletedEntities.some(item => item.id === entity.id)) {
+        onRefresh();
+        await refreshWorldGraph();
+        setWorldVersionMessage(`${entity.name} is already active. The recovery list has been refreshed.`);
+        return;
+      }
       const versions = await listEntityVersions(api, entity.id);
       const target = versions.find(version => !Boolean(version.snapshot.is_deleted));
       if (!target) throw new Error("No active version is available for this entity.");
@@ -1256,6 +1264,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setIsWorldVersionLoading(true);
     setWorldVersionMessage("");
     try {
+      const latestDeletedRelationships = await listDeletedRelationships(api, world.id);
+      setDeletedRelationships(latestDeletedRelationships);
+      if (!latestDeletedRelationships.some(item => item.id === relationship.id)) {
+        await refreshWorldGraph();
+        setWorldVersionMessage(`Relationship ${relationship.label} is already active. The recovery list has been refreshed.`);
+        return;
+      }
       const versions = await listRelationshipVersions(api, relationship.id);
       const target = versions.find(version => !Boolean(version.snapshot.is_deleted));
       if (!target) throw new Error("No active version is available for this relationship.");
@@ -2047,7 +2062,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <section className="deleted-object-recovery" aria-labelledby="deleted-object-recovery-title">
                 <header>
                   <div><span>Recovery</span><h3 id="deleted-object-recovery-title">Deleted objects</h3></div>
-                  <p>Restore an object from its last active version. This creates a new version instead of rewriting history.</p>
+                  <p>Restore an object from its last active snapshot. Restoration creates a new version instead of rewriting history. Restore deleted entities before restoring relationships that connect them.</p>
                 </header>
                 <div className="deleted-object-recovery-list">
                   {deletedEntities.map(entity => (

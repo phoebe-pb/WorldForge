@@ -180,6 +180,8 @@ beforeEach(() => {
   vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([]);
   vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([]);
   vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([]);
+  vi.mocked(objectVersionsApi.rollbackEntityVersion).mockReset();
+  vi.mocked(objectVersionsApi.rollbackRelationshipVersion).mockReset();
 });
 
 describe("WorldWorkspace tab visibility", () => {
@@ -734,6 +736,62 @@ describe("WorldWorkspace version control tab", () => {
     await user.click(screen.getByText("Added Guard"));
     expect(screen.queryByRole("button", { name: /Rollback/ })).not.toBeInTheDocument();
     expect(screen.getByText(/read-only audit timeline/i)).toBeInTheDocument();
+  });
+
+  it("explains recovery ordering and restores a legacy deleted entity", async () => {
+    const user = userEvent.setup();
+    const deletedEntity = { ...entityA, is_deleted: true };
+    const legacyActiveVersion = {
+      id: "entity-version-1",
+      entity_id: deletedEntity.id,
+      version_no: deletedEntity.current_version,
+      snapshot: { ...deletedEntity, is_deleted: false },
+      action_type: "create" as const,
+      commit_source: "direct" as const,
+      saved_by_name: "Alice",
+      saved_at: "2026-01-01T00:00:00Z",
+    };
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion]);
+    vi.mocked(fakeApi)
+      .mockResolvedValueOnce([deletedEntity])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([deletedEntity]);
+    vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([legacyActiveVersion]);
+    vi.mocked(objectVersionsApi.rollbackEntityVersion).mockResolvedValue({
+      ...deletedEntity,
+      is_deleted: false,
+      current_version: 2,
+    });
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Version Control");
+
+    expect(await screen.findByText(/restore deleted entities before restoring relationships/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Restore" }));
+
+    await waitFor(() => expect(objectVersionsApi.rollbackEntityVersion).toHaveBeenCalledWith(
+      fakeApi,
+      deletedEntity.id,
+      legacyActiveVersion.id,
+    ));
+    expect(await screen.findByText(/Restored Guard as a new entity version/i)).toBeInTheDocument();
+  });
+
+  it("refreshes a stale recovery row instead of rolling back an active entity", async () => {
+    const user = userEvent.setup();
+    const staleDeletedEntity = { ...entityA, is_deleted: true };
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion]);
+    vi.mocked(fakeApi)
+      .mockResolvedValueOnce([staleDeletedEntity])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Version Control");
+
+    await user.click(await screen.findByRole("button", { name: "Restore" }));
+
+    expect(await screen.findByText(/Guard is already active/i)).toBeInTheDocument();
+    expect(objectVersionsApi.rollbackEntityVersion).not.toHaveBeenCalled();
+    expect(screen.queryByText("Guard")).not.toBeInTheDocument();
   });
 });
 

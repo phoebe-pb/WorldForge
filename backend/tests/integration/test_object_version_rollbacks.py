@@ -299,6 +299,112 @@ def test_directly_deleted_relationship_can_be_restored(alice, world_with_type):
     assert restored.json()["current_version"] == 3
 
 
+def test_legacy_deleted_entity_can_restore_from_its_current_recorded_version(
+    alice, world_with_type
+):
+    from app.db.session import SessionLocal
+    from app.models import Entity
+
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, "Legacy tower")
+    with SessionLocal() as db:
+        stored = db.get(Entity, entity["id"])
+        stored.is_deleted = True
+        db.commit()
+
+    version = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()[0]
+    assert version["version_no"] == entity["current_version"]
+    assert not version["snapshot"].get("is_deleted", False)
+
+    restored = alice.client.post(
+        f"/api/entities/{entity['id']}/versions/{version['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["is_deleted"] is False
+    assert restored.json()["current_version"] == entity["current_version"] + 1
+
+
+def test_legacy_deleted_relationship_can_restore_from_its_current_recorded_version(
+    alice, world_with_type
+):
+    from app.db.session import SessionLocal
+    from app.models import EntityRelationship
+
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, "Legacy source")
+    target = create_entity(alice, world, entity_type, "Legacy target")
+    relationship = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "legacy link",
+            "description": "",
+        },
+    ).json()
+    with SessionLocal() as db:
+        stored = db.get(EntityRelationship, relationship["id"])
+        stored.is_deleted = True
+        db.commit()
+
+    version = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()[0]
+    assert version["version_no"] == relationship["current_version"]
+    assert not version["snapshot"].get("is_deleted", False)
+
+    restored = alice.client.post(
+        f"/api/relationships/{relationship['id']}/versions/{version['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["is_deleted"] is False
+    assert restored.json()["current_version"] == relationship["current_version"] + 1
+
+
+def test_active_objects_still_reject_rollback_to_their_current_version(
+    alice, world_with_type
+):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, "Current entity")
+    entity_version = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()[0]
+    entity_response = alice.client.post(
+        f"/api/entities/{entity['id']}/versions/{entity_version['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert entity_response.status_code == 400
+    assert entity_response.json()["detail"] == "The current entity version cannot be rolled back"
+
+    target = create_entity(alice, world, entity_type, "Current target")
+    relationship = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": entity["id"],
+            "target_entity_id": target["id"],
+            "label": "current link",
+            "description": "",
+        },
+    ).json()
+    relationship_version = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()[0]
+    relationship_response = alice.client.post(
+        f"/api/relationships/{relationship['id']}/versions/{relationship_version['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert relationship_response.status_code == 400
+    assert relationship_response.json()["detail"] == "The current relationship version cannot be rolled back"
+
+
 def test_editor_entity_rollback_is_reviewed_as_a_proposal(alice, bob, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type, "Aragorn", "first")

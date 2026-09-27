@@ -240,10 +240,11 @@ def rollback_entity_version(
     target_version = db.get(EntityVersion, version_id)
     if not target_version or target_version.entity_id != entity.id:
         raise HTTPException(status_code=404, detail="Entity version not found")
-    if target_version.version_no == entity.current_version_no:
+    snapshot = dict(target_version.snapshot_json or {})
+    is_legacy_restore = entity.is_deleted and not bool(snapshot.get("is_deleted", False))
+    if target_version.version_no == entity.current_version_no and not is_legacy_restore:
         raise HTTPException(status_code=400, detail="The current entity version cannot be rolled back")
 
-    snapshot = dict(target_version.snapshot_json or {})
     entity_type = db.get(EntityType, snapshot.get("entity_type_id"))
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=409, detail="The version uses an entity type that is no longer available")
