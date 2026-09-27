@@ -49,7 +49,7 @@ type Props = {
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "versions" | "settings";
 type WorkspaceMode = "viewer" | "editor" | "owner";
 type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
-type ProposalFilter = "pending" | "approved" | "rejected" | "stale" | "all";
+type ProposalFilter = "pending" | "approved" | "rejected" | "all";
 
 function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   if (role === "owner" || role === "co_owner") return "owner";
@@ -1907,27 +1907,27 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           <section>
             <div className="world-section-heading"><div><h2>Pull Requests</h2><p>Review proposed entity and relationship changes with field-level conflict checks.</p></div><button type="button" className="world-primary-outline" onClick={() => void loadProposals()}>Refresh</button></div>
             <div className="request-tabs">
-              {(["pending", "approved", "rejected", "stale", "all"] as ProposalFilter[]).map(filter => (
+              {(["pending", "approved", "rejected", "all"] as ProposalFilter[]).map(filter => (
                 <button key={filter} className={proposalFilter === filter ? "active" : ""} type="button" onClick={() => setProposalFilter(filter)}>
-                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "stale" ? "Stale" : filter === "all" ? "All Pull Requests" : "Pending"}
+                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "all" ? "All Pull Requests" : "Pending"}
                 </button>
               ))}
             </div>
             {proposalMessage && <p className="relationship-message" role="alert">{proposalMessage}</p>}
             <div className="requests-review-layout">
               <div className="request-table">
-                <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Conflicts</span></div>
+                <div className={`request-table-head${proposalFilter === "pending" ? "" : " no-conflict-column"}`}><span>Title</span><span>Author</span><span>Requested</span>{proposalFilter === "pending" && <span>Conflicts</span>}</div>
                 {isProposalLoading && !proposals.length ? <div className="world-empty-state"><GitPullRequest size={34}/><h3>Loading pull requests...</h3></div> : visibleProposals.length ? visibleProposals.map(proposal => {
                   const overlapFields = overlappingProposalFields(proposal);
                   const hasConflicts = proposal.status === "conflict" || proposal.conflicting_fields.length > 0 || (proposal.status === "pending" && overlapFields.length > 0);
                   return <div key={proposal.id} className="request-table-entry">
-                    <button type="button" className={`request-table-row${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
+                    <button type="button" className={`request-table-row${proposalFilter === "pending" ? "" : " no-conflict-column"}${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
                       <span>{proposal.target_type} · {proposalTitle(proposal)}</span>
                       <span>{proposal.submitted_by_name}</span>
                       <time>{formatRelationshipDate(proposal.submitted_at)}</time>
-                      <strong className={`request-conflict-status ${hasConflicts ? "has-conflicts" : "no-conflicts"}`} title={hasConflicts ? `Conflicting fields: ${[...new Set([...proposal.conflicting_fields, ...overlapFields])].map(proposalFieldLabel).join(", ")}` : "No field conflicts detected"}>
+                      {proposalFilter === "pending" && <strong className={`request-conflict-status ${hasConflicts ? "has-conflicts" : "no-conflicts"}`} title={hasConflicts ? `Conflicting fields: ${[...new Set([...proposal.conflicting_fields, ...overlapFields])].map(proposalFieldLabel).join(", ")}` : "No field conflicts detected"}>
                         <span aria-hidden="true"/>{hasConflicts ? "Has conflicts" : "No conflicts"}
-                      </strong>
+                      </strong>}
                     </button>
                   </div>;
                 }) : <div className="world-empty-state"><GitPullRequest size={34}/><h3>No pull requests</h3><p>{proposalFilter === "pending" ? "Pending and conflicted proposals will appear here." : "No proposals match this filter."}</p></div>}
@@ -1977,13 +1977,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       </form>
                     )
                   )}
-                  {selectedProposal.status === "stale" && (
-                    <div className="proposal-editor-panel proposal-editor-panel--stale">
-                      <strong>Stale</strong>
-                      <span>This pull request was based on a world version that has been replaced by rollback. It can no longer be approved or edited.</span>
-                    </div>
-                  )}
-                  {mode === "editor" && editingProposalId !== selectedProposal.id && selectedProposal.status !== "stale" && (
+                  {mode === "editor" && editingProposalId !== selectedProposal.id && (
                     <div className="proposal-editor-panel">
                       <strong>{selectedProposal.status}</strong>
                       {canEditOwnPendingProposal(selectedProposal) && selectedProposal.action_type !== "delete"

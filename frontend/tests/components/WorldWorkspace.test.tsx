@@ -598,9 +598,14 @@ describe("WorldWorkspace pull requests tab", () => {
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Pull Request");
     await screen.findByText(/entity · update Guard/);
+    expect(screen.getByText("Conflicts")).toBeInTheDocument();
+    expect(screen.getByText("No conflicts")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stale" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Declined" }));
     expect(screen.getAllByText(/entity · update Guard/)).toHaveLength(1);
+    expect(screen.queryByText("Conflicts")).not.toBeInTheDocument();
+    expect(screen.queryByText(/conflicts$/i)).not.toBeInTheDocument();
   });
 
   it("an owner approves a pending proposal", async () => {
