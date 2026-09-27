@@ -1898,7 +1898,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Conflicts</span></div>
                 {isProposalLoading && !proposals.length ? <div className="world-empty-state"><GitPullRequest size={34}/><h3>Loading pull requests...</h3></div> : visibleProposals.length ? visibleProposals.map(proposal => {
                   const overlapFields = overlappingProposalFields(proposal);
-                  const hasConflicts = proposal.status === "conflict" || (proposal.status === "pending" && overlapFields.length > 0);
+                  const hasConflicts = proposal.status === "conflict" || proposal.conflicting_fields.length > 0 || (proposal.status === "pending" && overlapFields.length > 0);
                   return <div key={proposal.id} className="request-table-entry">
                     <button type="button" className={`request-table-row${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
                       <span>{proposal.target_type} · {proposalTitle(proposal)}</span>

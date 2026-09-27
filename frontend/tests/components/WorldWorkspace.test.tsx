@@ -578,6 +578,17 @@ describe("WorldWorkspace pull requests tab", () => {
     expect(screen.getByText(/Summary:/)).toBeInTheDocument();
   });
 
+  it("shows a database-previewed conflict before approval", async () => {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([
+      { ...pendingProposal, conflicting_fields: ["summary"] },
+    ]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+
+    expect(await screen.findByText("Has conflicts")).toBeInTheDocument();
+    expect(screen.queryByText("No conflicts")).not.toBeInTheDocument();
+  });
+
   it("filters pull requests by status tab", async () => {
     const user = userEvent.setup();
     vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([

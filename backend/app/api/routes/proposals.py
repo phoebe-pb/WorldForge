@@ -67,6 +67,18 @@ def current_relationship_snapshot(proposal: RelationshipChangeProposal, db: Sess
     return relationship_snapshot(relationship)
 
 
+def live_conflicting_fields(
+    proposal: EntityChangeProposal | RelationshipChangeProposal,
+    current_snapshot: dict | None,
+) -> list[str]:
+    """Preview approval conflicts against the latest persisted object state."""
+    if proposal.status not in {ProposalStatus.PENDING, ProposalStatus.RESOLVED} or current_snapshot is None:
+        return proposal.conflicting_fields_json or []
+    merge_base = proposal.resolution_base_snapshot_json or proposal.base_snapshot_json or {}
+    proposed_snapshot = proposal.resolved_snapshot_json or proposal.proposed_snapshot_json or {}
+    return conflicting_field_paths(merge_base, current_snapshot, proposed_snapshot)
+
+
 def proposal_read(proposal: EntityChangeProposal | RelationshipChangeProposal, db: Session) -> dict:
     submitter = db.get(User, proposal.submitted_by_id)
     reviewer = db.get(User, proposal.reviewed_by_id) if proposal.reviewed_by_id else None
@@ -91,7 +103,7 @@ def proposal_read(proposal: EntityChangeProposal | RelationshipChangeProposal, d
         "resolved_snapshot": proposal.resolved_snapshot_json,
         "resolved_against_version_no": proposal.resolved_against_version_no,
         "changed_fields": proposal.changed_fields_json or [],
-        "conflicting_fields": proposal.conflicting_fields_json or [],
+        "conflicting_fields": live_conflicting_fields(proposal, current_snapshot),
         "status": proposal.status.value,
         "reviewed_by_name": reviewer.display_name if reviewer else None,
         "submitted_at": proposal.submitted_at,

@@ -273,6 +273,13 @@ def test_stale_non_overlapping_proposal_auto_merges(alice, bob, world_with_type)
         json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
     )
 
+    listed = alice.client.get(
+        f"/api/worlds/{world['id']}/proposals", headers=alice.headers
+    ).json()
+    preview = next(item for item in listed if item["id"] == proposal_id)
+    assert preview["status"] == "pending"
+    assert preview["conflicting_fields"] == []
+
     response = review(alice, proposal_id)
 
     assert response.status_code == 200, response.text
@@ -296,6 +303,13 @@ def test_stale_overlapping_proposal_becomes_conflict(alice, bob, world_with_type
         headers=alice.headers,
         json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
     )
+
+    listed = alice.client.get(
+        f"/api/worlds/{world['id']}/proposals", headers=alice.headers
+    ).json()
+    preview = next(item for item in listed if item["id"] == proposal_id)
+    assert preview["status"] == "pending"
+    assert preview["conflicting_fields"] == ["attributes.age"]
 
     response = review(alice, proposal_id)
 

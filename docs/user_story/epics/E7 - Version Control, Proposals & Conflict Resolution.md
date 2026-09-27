@@ -125,7 +125,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 
 Owners and Co-owners open an entity or relationship, select **Version History**, compare any two retained versions, and restore the selected version as a new version. Editors use the same history view, but the action creates a rollback proposal for review. Deleted objects remain listed under **Version Control → Deleted objects** and can be restored from their last active object version.
 
-The pull-request list shows a live green **No conflicts** or red **Has conflicts** indicator by comparing pending changes for the same object and field. Reviewers handle each proposal individually. When an approval is no longer compatible with the current object version, it enters the three-way conflict workspace. The reviewer compares Base, Current world, and Proposal values, chooses or edits the final value, saves the resolution, and then approves it.
+The pull-request list shows a live green **No conflicts** or red **Has conflicts** indicator by comparing each pending proposal's base and proposed snapshots with the latest object state in the database, as well as other pending changes for the same object and field. Reviewers handle each proposal individually. When an approval is no longer compatible with the current object version, it enters the three-way conflict workspace. The reviewer compares Base, Current world, and Proposal values, chooses or edits the final value, saves the resolution, and then approves it.
 
 ### Explicit non-requirements
 
