@@ -554,11 +554,6 @@ def review_change_proposal(
     db: Session,
 ) -> dict:
     require_world_role(proposal.world_id, current_user.id, OWNER_ROLES, db)
-    if proposal.status == ProposalStatus.STALE:
-        raise HTTPException(
-            status_code=400,
-            detail="This pull request is stale after rollback and cannot be approved or rejected",
-        )
     if proposal.status not in {ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED}:
         raise HTTPException(status_code=400, detail="Proposal has already been reviewed")
     if payload.decision == ProposalStatus.REJECTED:

@@ -5,7 +5,7 @@ export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";
 export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
-export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected" | "stale";
+export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected";
 
 export type CurrentUser = {
   id: string;

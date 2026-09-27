@@ -232,51 +232,6 @@ def test_existing_world_versions_are_renumbered_to_current_policy(alice, world_w
     assert [version["change_level"] for version in reversed(body)] == ["structure", "object", "field"]
 
 
-@pytest.mark.skip(reason="Whole-world rollback was retired in favour of object-scoped recovery")
-def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, world_with_type):
-    world, entity_type = world_with_type
-    add_member(world["id"], bob.id, WorldRole.EDITOR)
-    entity = create_entity(alice, world, entity_type, name="Harry", summary="Version A")
-    version_a = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()[0]
-    update_entity(alice, entity, entity_type, summary="Version B")
-
-    proposal = bob.client.post(
-        "/api/proposals/entities",
-        headers=bob.headers,
-        json={
-            "world_id": world["id"],
-            "entity_id": entity["id"],
-            "entity_type_id": entity_type["id"],
-            "name": "Harry",
-            "summary": "Proposal based on B",
-            "body": "",
-            "attributes": {},
-            "action_type": "update",
-        },
-    )
-    assert proposal.status_code == 201, proposal.text
-    proposal_id = proposal.json()["id"]
-
-    rollback = alice.client.post(
-        f"/api/worlds/{world['id']}/versions/{version_a['id']}/rollback",
-        headers=alice.headers,
-    )
-    assert rollback.status_code == 200, rollback.text
-
-    stale_proposal = alice.client.get(f"/api/proposals/entities/{proposal_id}", headers=alice.headers)
-    assert stale_proposal.status_code == 200
-    assert stale_proposal.json()["status"] == "stale"
-
-    approve = alice.client.post(
-        f"/api/proposals/entities/{proposal_id}/review",
-        headers=alice.headers,
-        json={"decision": "approved"},
-    )
-    assert approve.status_code == 400
-    assert approve.json()["detail"] == "This pull request is stale after rollback and cannot be approved or rejected"
-    assert alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()["summary"] == "Version A"
-
-
 # --- rollback restores/removes objects rather than only reverting fields ----
 
 

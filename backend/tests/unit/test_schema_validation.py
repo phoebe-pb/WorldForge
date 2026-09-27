@@ -95,7 +95,7 @@ def test_proposal_review_accepts_only_final_review_decisions(decision):
 
 @pytest.mark.parametrize(
     "decision",
-    [ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED, ProposalStatus.STALE],
+    [ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED],
 )
 def test_proposal_review_rejects_non_final_states(decision):
     with pytest.raises(ValidationError):

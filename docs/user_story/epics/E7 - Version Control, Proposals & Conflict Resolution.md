@@ -87,7 +87,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 - [x] **AC-E7-05-02** — Given a proposal's base version differs from the entity's current version, when I attempt to merge it, then the system identifies overlapping field conflicts while non-overlapping changes auto-merge.
 - [x] **AC-E7-05-03** — Given a Merge Conflict is detected, when I open conflict resolution, then I can compare the original/base version, current version, and proposed changes with word-level red/green differences.
 - [x] **AC-E7-05-04** — Given I manually choose / edit the final field values of an entity/relationship during conflict resolution when I press Save, then resolved values become a new version and the earlier versions/proposal decision remain traceable.
-- [x] **AC-E7-05-05** — Given two contributors open the same entity at the same time, when both continue editing, then neither receives a long-lived lock; any stale proposal is handled later by base-version comparison.
+- [x] **AC-E7-05-05** — Given two contributors open the same entity at the same time, when both continue editing, then neither receives a long-lived lock; any out-of-date proposal is handled later by base-version comparison.
 
 ---
 

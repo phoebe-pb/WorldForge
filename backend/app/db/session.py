@@ -42,7 +42,6 @@ def ensure_schema_columns() -> None:
     world_columns = {column["name"] for column in inspector.get_columns("worlds")}
     with engine.begin() as connection:
         if engine.dialect.name == "postgresql":
-            connection.execute(text("ALTER TYPE proposal_status ADD VALUE IF NOT EXISTS 'STALE'"))
             connection.execute(text("ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK'"))
 
         if "visibility" in world_columns:
@@ -139,6 +138,14 @@ def ensure_schema_columns() -> None:
         for proposal_table in ("entity_change_proposals", "relationship_change_proposals"):
             if proposal_table not in table_names:
                 continue
+            stale_status_filter = (
+                "status::text = 'STALE'"
+                if engine.dialect.name == "postgresql"
+                else "status = 'STALE'"
+            )
+            connection.execute(
+                text(f"UPDATE {proposal_table} SET status = 'REJECTED' WHERE {stale_status_filter}")
+            )
             proposal_columns = {
                 column["name"] for column in inspector.get_columns(proposal_table)
             }
