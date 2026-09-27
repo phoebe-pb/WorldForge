@@ -112,7 +112,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [proposalFilter, setProposalFilter] = useState<ProposalFilter>("pending");
   const [proposalMessage, setProposalMessage] = useState("");
   const [isProposalLoading, setIsProposalLoading] = useState(false);
-  const [selectedMergeProposalIds, setSelectedMergeProposalIds] = useState<string[]>([]);
   const [resolutionValues, setResolutionValues] = useState<Record<string, unknown>>({});
   const [worldVersions, setWorldVersions] = useState<WorldVersion[]>([]);
   const [selectedWorldVersionId, setSelectedWorldVersionId] = useState<string | null>(null);
@@ -213,10 +212,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const selectedProposal = useMemo(
     () => visibleProposals.find(proposal => proposal.id === selectedProposalId) ?? visibleProposals[0] ?? null,
     [selectedProposalId, visibleProposals],
-  );
-  const mergeableProposals = useMemo(
-    () => visibleProposals.filter(proposal => proposal.status === "pending" || proposal.status === "resolved"),
-    [visibleProposals],
   );
   const selectedWorldVersion = useMemo(
     () => worldVersions.find(version => version.id === selectedWorldVersionId) ?? worldVersions[0] ?? null,
@@ -406,7 +401,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setEditingProposalId(null);
     setProposalFilter("pending");
     setProposalMessage("");
-    setSelectedMergeProposalIds([]);
     setResolutionValues({});
     setWorldVersions([]);
     setSelectedWorldVersionId(null);
@@ -1201,38 +1195,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       .flatMap(candidate => visibleProposalFields(candidate).filter(field => fields.has(field)));
   }
 
-  async function mergeSelectedProposals() {
-    const queue = mergeableProposals
-      .filter(proposal => selectedMergeProposalIds.includes(proposal.id))
-      .sort((left, right) => new Date(left.submitted_at).getTime() - new Date(right.submitted_at).getTime());
-    if (!queue.length) return;
-    setIsProposalLoading(true);
-    setProposalMessage("");
-    const reviewed = new Map<string, EntityProposal>();
-    let approvedCount = 0;
-    let conflictCount = 0;
-    try {
-      for (const proposal of queue) {
-        const result = await reviewProposal(api, proposal, "approved");
-        reviewed.set(result.id, result);
-        if (result.status === "approved") approvedCount += 1;
-        if (result.status === "conflict") conflictCount += 1;
-      }
-      setProposals(current => current.map(proposal => reviewed.get(proposal.id) ?? proposal));
-      setSelectedMergeProposalIds([]);
-      onRefresh();
-      void refreshWorldGraph();
-      setProposalMessage(conflictCount
-        ? `Merged ${approvedCount} proposal${approvedCount === 1 ? "" : "s"}. ${conflictCount} overlapping proposal${conflictCount === 1 ? " needs" : "s need"} manual resolution.`
-        : `Merged ${approvedCount} compatible proposal${approvedCount === 1 ? "" : "s"} in submission order.`);
-    } catch (error) {
-      setProposals(current => current.map(proposal => reviewed.get(proposal.id) ?? proposal));
-      setProposalMessage(error instanceof Error ? error.message : "Could not finish the selected merge queue.");
-    } finally {
-      setIsProposalLoading(false);
-    }
-  }
-
   async function restoreDeletedEntity(entity: Entity) {
     setIsWorldVersionLoading(true);
     setWorldVersionMessage("");
@@ -1931,30 +1893,20 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               ))}
             </div>
             {proposalMessage && <p className="relationship-message" role="alert">{proposalMessage}</p>}
-            {canUseOwnerFeatures && proposalFilter === "pending" && mergeableProposals.length > 1 && (
-              <section className="proposal-merge-queue" aria-label="Merge selected proposals">
-                <div><strong>Merge queue</strong><span>Select compatible proposals. They are revalidated and merged oldest first; overlapping fields pause for manual resolution.</span></div>
-                <button type="button" className="world-primary-button" disabled={isProposalLoading || selectedMergeProposalIds.length < 2} onClick={() => void mergeSelectedProposals()}>
-                  Merge selected ({selectedMergeProposalIds.length})
-                </button>
-              </section>
-            )}
             <div className="requests-review-layout">
               <div className="request-table">
-                <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Status</span></div>
+                <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Conflicts</span></div>
                 {isProposalLoading && !proposals.length ? <div className="world-empty-state"><GitPullRequest size={34}/><h3>Loading pull requests...</h3></div> : visibleProposals.length ? visibleProposals.map(proposal => {
                   const overlapFields = overlappingProposalFields(proposal);
-                  const isMergeable = canUseOwnerFeatures && proposalFilter === "pending" && (proposal.status === "pending" || proposal.status === "resolved");
+                  const hasConflicts = proposal.status === "conflict" || (proposal.status === "pending" && overlapFields.length > 0);
                   return <div key={proposal.id} className="request-table-entry">
-                    {isMergeable && <label className="request-merge-select" title={overlapFields.length ? `Overlaps on ${overlapFields.map(proposalFieldLabel).join(", ")}` : "No known field overlap"}>
-                      <input type="checkbox" checked={selectedMergeProposalIds.includes(proposal.id)} onChange={event => setSelectedMergeProposalIds(current => event.target.checked ? [...current, proposal.id] : current.filter(id => id !== proposal.id))}/>
-                      <span>{overlapFields.length ? "Overlap" : "Compatible"}</span>
-                    </label>}
                     <button type="button" className={`request-table-row${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
                       <span>{proposal.target_type} · {proposalTitle(proposal)}</span>
                       <span>{proposal.submitted_by_name}</span>
                       <time>{formatRelationshipDate(proposal.submitted_at)}</time>
-                      <strong>{proposal.status}</strong>
+                      <strong className={`request-conflict-status ${hasConflicts ? "has-conflicts" : "no-conflicts"}`} title={hasConflicts ? `Conflicting fields: ${[...new Set([...proposal.conflicting_fields, ...overlapFields])].map(proposalFieldLabel).join(", ")}` : "No field conflicts detected"}>
+                        <span aria-hidden="true"/>{hasConflicts ? "Has conflicts" : "No conflicts"}
+                      </strong>
                     </button>
                   </div>;
                 }) : <div className="world-empty-state"><GitPullRequest size={34}/><h3>No pull requests</h3><p>{proposalFilter === "pending" ? "Pending and conflicted proposals will appear here." : "No proposals match this filter."}</p></div>}

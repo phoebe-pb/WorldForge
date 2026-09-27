@@ -66,7 +66,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 ### Acceptance criteria
 
 - [ ] **AC-E7-04-01** — Given an entity has multiple proposals, when I open its review workspace, then a split layout shows all proposals related to this entity in the left panel and the entity information in the right panel.
-- [x] **AC-E7-04-02** — Given several proposals changing different fields of an entity / relationship based on the same base version, when I approve and merge selected changes, then they are considered automatically compatible and I can include as many of them as appropriate before saving.
+- [ ] **AC-E7-04-02** — Given several proposals changing different fields of an entity / relationship based on the same base version, when I approve and merge selected changes, then they are considered automatically compatible and I can include as many of them as appropriate before saving.
 - [ ] **AC-E7-04-03** — Given I have selected and merged one or more eligible proposals successfully, when I select Save once, then one new canonical entity version contains the final combined values rather than one version per selected proposal.
 - [x] **AC-E7-04-04** — Given I do not select a proposal for merge, when I save other accepted changes, then the unselected proposal is not silently treated as approved.
 - [x] **AC-E7-04-05** — Given one of the proposals is my own, when I review the entity, then I cannot approve my own proposal even if I may review other eligible proposals.
@@ -125,7 +125,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 
 Owners and Co-owners open an entity or relationship, select **Version History**, compare any two retained versions, and restore the selected version as a new version. Editors use the same history view, but the action creates a rollback proposal for review. Deleted objects remain listed under **Version Control → Deleted objects** and can be restored from their last active object version.
 
-Reviewers can select multiple pending proposals in the merge queue. They are revalidated oldest-first: compatible field changes merge, while overlapping fields enter the three-way conflict workspace. The reviewer compares Base, Current world, and Proposal values, chooses or edits the final value, saves the resolution, and then approves it.
+The pull-request list shows a live green **No conflicts** or red **Has conflicts** indicator by comparing pending changes for the same object and field. Reviewers handle each proposal individually. When an approval is no longer compatible with the current object version, it enters the three-way conflict workspace. The reviewer compares Base, Current world, and Proposal values, chooses or edits the final value, saves the resolution, and then approves it.
 
 ### Explicit non-requirements
 

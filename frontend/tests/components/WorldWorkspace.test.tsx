@@ -619,26 +619,30 @@ describe("WorldWorkspace pull requests tab", () => {
     expect(await screen.findByText("Proposal rejected.")).toBeInTheDocument();
   });
 
-  it("merges a selected proposal queue in submission order", async () => {
-    const user = userEvent.setup();
+  it("shows dynamic conflict indicators without batch merge controls", async () => {
     const secondProposal: EntityProposal = {
       ...pendingProposal,
       id: "p2",
       submitted_at: "2026-01-02T00:00:00Z",
-      proposed_snapshot: { name: "Guard", summary: "Old summary", attributes: { age: "27" } },
-      changed_fields: ["attributes.age"],
+      proposed_snapshot: { name: "Guard", summary: "Another summary" },
+      changed_fields: ["summary"],
     };
-    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal, secondProposal]);
-    vi.mocked(proposalsApi.reviewProposal).mockImplementation(async (_api, proposal) => ({ ...proposal, status: "approved" }));
+    const independentProposal: EntityProposal = {
+      ...pendingProposal,
+      id: "p3",
+      entity_id: entityB.id,
+      entity_name: "Blacksmith",
+      target_name: "Blacksmith",
+      proposed_snapshot: { name: "Blacksmith", summary: "New forge" },
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal, secondProposal, independentProposal]);
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Pull Request");
-    await screen.findByText("Merge queue");
 
-    for (const checkbox of screen.getAllByRole("checkbox")) await user.click(checkbox);
-    await user.click(screen.getByRole("button", { name: "Merge selected (2)" }));
-
-    expect(await screen.findByText("Merged 2 compatible proposals in submission order.")).toBeInTheDocument();
-    expect(vi.mocked(proposalsApi.reviewProposal).mock.calls.map(call => call[1].id)).toEqual(["p1", "p2"]);
+    expect(await screen.findAllByText("Has conflicts")).toHaveLength(2);
+    expect(screen.getByText("No conflicts")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByText("Merge queue")).not.toBeInTheDocument();
   });
 
   it("an editor can edit their own pending proposal", async () => {
