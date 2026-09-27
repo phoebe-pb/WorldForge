@@ -7,6 +7,7 @@ import { listDeletedEntities, listDeletedRelationships, listEntityVersions, list
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
+import { InlineTextDiff } from "../components/InlineTextDiff";
 import { ForumPanel } from "../components/ForumPanel";
 import { AssistantPanel } from "../ai-assistant/AssistantPanel";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
@@ -95,6 +96,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [relationshipDetailTab, setRelationshipDetailTab] = useState<"overview" | "history">("overview");
   const [relationshipVersions, setRelationshipVersions] = useState<RelationshipVersion[]>([]);
   const [selectedRelationshipVersionId, setSelectedRelationshipVersionId] = useState<string | null>(null);
+  const [relationshipCompareVersionId, setRelationshipCompareVersionId] = useState("current");
   const [relationshipRollbackTarget, setRelationshipRollbackTarget] = useState<RelationshipVersion | null>(null);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
   const [selectedGraphEdge, setSelectedGraphEdge] = useState<GraphEdge | null>(null);
@@ -186,14 +188,21 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     () => relationshipVersions.find(version => version.id === selectedRelationshipVersionId) ?? relationshipVersions[0] ?? null,
     [relationshipVersions, selectedRelationshipVersionId],
   );
+  const relationshipCompareVersion = useMemo(
+    () => relationshipVersions.find(version => version.id === relationshipCompareVersionId) ?? null,
+    [relationshipCompareVersionId, relationshipVersions],
+  );
+  useEffect(() => {
+    if (selectedRelationshipVersionId && relationshipCompareVersionId === selectedRelationshipVersionId) setRelationshipCompareVersionId("current");
+  }, [relationshipCompareVersionId, selectedRelationshipVersionId]);
   const relationshipVersionChanges = useMemo(() => {
     if (!selectedRelationship || !selectedRelationshipVersion) return [];
     const fields: Array<keyof Pick<Relationship, "source_entity_id" | "target_entity_id" | "label" | "description">> = [
       "source_entity_id", "target_entity_id", "label", "description",
     ];
-    return fields.filter(field => String(selectedRelationship[field] ?? "") !== String(selectedRelationshipVersion.snapshot[field] ?? ""))
-      .map(field => ({ field, current: selectedRelationship[field], selected: selectedRelationshipVersion.snapshot[field] }));
-  }, [selectedRelationship, selectedRelationshipVersion]);
+    return fields.filter(field => String(relationshipCompareVersion?.snapshot[field] ?? selectedRelationship[field] ?? "") !== String(selectedRelationshipVersion.snapshot[field] ?? ""))
+      .map(field => ({ field, current: relationshipCompareVersion?.snapshot[field] ?? selectedRelationship[field], selected: selectedRelationshipVersion.snapshot[field] }));
+  }, [relationshipCompareVersion, selectedRelationship, selectedRelationshipVersion]);
   const visibleProposals = useMemo(() => {
     if (proposalFilter === "all") return proposals;
     return proposals.filter(proposal => (
@@ -386,6 +395,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setRelationshipDetailTab("overview");
     setRelationshipVersions([]);
     setSelectedRelationshipVersionId(null);
+    setRelationshipCompareVersionId("current");
     setRelationshipRollbackTarget(null);
     setSelectedGraphNode(null);
     setSelectedGraphEdge(null);
@@ -1006,6 +1016,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     try {
       const versions = await listRelationshipVersions(api, selectedRelationship.id);
       setRelationshipVersions(versions);
+      setRelationshipCompareVersionId(current => current !== "current" && versions.some(version => version.id === current) ? current : "current");
       setSelectedRelationshipVersionId(current => current && versions.some(version => version.id === current)
         ? current
         : versions[0]?.id ?? null);
@@ -1860,8 +1871,9 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                             {relationshipVersions.map(version => <button key={version.id} type="button" className={selectedRelationshipVersion?.id === version.id ? "active" : ""} onClick={() => setSelectedRelationshipVersionId(version.id)}><strong>Version {version.version_no}</strong><span>{version.action_type}{version.rollback_target_version_id ? " · restored from an earlier version" : ""}</span><small>{formatVersionDate(version.saved_at)} by {version.saved_by_name}</small></button>)}
                           </div>
                           {selectedRelationshipVersion && <div className="object-version-compare">
-                            <header><div><span>Compare with current</span><h5>Version {selectedRelationshipVersion.version_no}</h5></div><GitBranch size={19}/></header>
-                            {relationshipVersionChanges.length ? <div className="object-version-diffs">{relationshipVersionChanges.map(change => <article key={change.field}><strong>{change.field.replace(/_id$/, "").replace(/_/g, " ")}</strong><div><span>Current</span><p>{relationshipVersionValue(change.field, change.current)}</p></div><ArrowRight size={15}/><div><span>Version {selectedRelationshipVersion.version_no}</span><p>{relationshipVersionValue(change.field, change.selected)}</p></div></article>)}</div> : <p className="object-version-match">This snapshot matches the current relationship.</p>}
+                            <header><div><span>Compare versions</span><h5>Version {selectedRelationshipVersion.version_no}</h5></div><GitBranch size={19}/></header>
+                            <label className="version-compare-select"><span>Compare from</span><select value={relationshipCompareVersionId} onChange={event => setRelationshipCompareVersionId(event.target.value)}><option value="current">Current relationship</option>{relationshipVersions.filter(version => version.id !== selectedRelationshipVersion.id).map(version => <option key={version.id} value={version.id}>Version {version.version_no}</option>)}</select></label>
+                            {relationshipVersionChanges.length ? <div className="object-version-diffs">{relationshipVersionChanges.map(change => { const before = relationshipVersionValue(change.field, change.current); const after = relationshipVersionValue(change.field, change.selected); return <article key={change.field}><strong>{change.field.replace(/_id$/, "").replace(/_/g, " ")}</strong><div><span>{relationshipCompareVersion ? `Version ${relationshipCompareVersion.version_no}` : "Current"}</span><InlineTextDiff before={before} after={after} side="before"/></div><ArrowRight size={15}/><div><span>Version {selectedRelationshipVersion.version_no}</span><InlineTextDiff before={before} after={after} side="after"/></div></article>; })}</div> : <p className="object-version-match">These versions match.</p>}
                             {canEditContent && selectedRelationshipVersion.version_no !== selectedRelationship.current_version && <button type="button" className="object-rollback-button" onClick={() => setRelationshipRollbackTarget(selectedRelationshipVersion)}>{world.role === "editor" ? "Propose rollback of this relationship" : "Roll back only this relationship"}</button>}
                           </div>}
                         </div> : <p>No saved versions are available.</p>}
@@ -2002,10 +2014,10 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         <div className="proposal-merge-base"><span>Base · version {selectedProposal.base_version_no}</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</p></div>
                         <div className="proposal-merge-sides">
                           <button type="button" className={`proposal-merge-side current${conflictValueSelected(field, readSnapshotPath(selectedProposal.current_snapshot ?? {}, field)) ? " selected" : ""}`} onClick={() => setResolutionValues(current => ({ ...current, [field]: readSnapshotPath(selectedProposal.current_snapshot ?? {}, field) }))}>
-                            <span>Current world</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)}</p><small>Use current</small>
+                            <span>Current world</span><InlineTextDiff before={formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)} after={formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)} side="before"/><small>Use current</small>
                           </button>
                           <button type="button" className={`proposal-merge-side proposed${conflictValueSelected(field, readSnapshotPath(selectedProposal.proposed_snapshot, field)) ? " selected" : ""}`} onClick={() => setResolutionValues(current => ({ ...current, [field]: readSnapshotPath(selectedProposal.proposed_snapshot, field) }))}>
-                            <span>This proposal</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)}</p><small>Use proposal</small>
+                            <span>This proposal</span><InlineTextDiff before={formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)} after={formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)} side="after"/><small>Use proposal</small>
                           </button>
                         </div>
                         {isEditableConflictField(field) && <label className="proposal-merge-custom"><span>Or edit the merged value</span><input aria-label={`Merged ${proposalFieldLabel(field)}`} value={String(resolutionValues[field] ?? "")} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} /></label>}

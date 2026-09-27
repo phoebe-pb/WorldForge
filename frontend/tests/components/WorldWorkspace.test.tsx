@@ -517,7 +517,7 @@ describe("WorldWorkspace relationships tab", () => {
     await user.click(within(table).getByText("supplies"));
     await user.click(screen.getByRole("button", { name: "Version History" }));
 
-    expect(await screen.findByText("Older route")).toBeInTheDocument();
+    expect(await screen.findByText("Older", { selector: ".diff-added" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Roll back only this relationship" }));
     expect(screen.getByRole("heading", { name: /relationship version 1/i })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Roll back relationship" }));
@@ -671,7 +671,7 @@ describe("WorldWorkspace pull requests tab", () => {
 
     expect(screen.getByText("Three-way merge")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Current world Live summary Use current/ }));
+    await user.click(screen.getByRole("button", { name: /Current world.*Use current/ }));
     await user.click(screen.getByRole("button", { name: "Save resolution" }));
 
     expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
