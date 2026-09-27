@@ -143,11 +143,29 @@ def ensure_schema_columns() -> None:
                 column["name"] for column in inspector.get_columns(proposal_table)
             }
             json_type = "JSONB" if engine.dialect.name == "postgresql" else "JSON"
-            for column_name in ("changed_fields_json", "conflicting_fields_json"):
+            for column_name in (
+                "changed_fields_json",
+                "conflicting_fields_json",
+                "resolution_base_snapshot_json",
+            ):
                 if column_name not in proposal_columns:
                     connection.execute(
                         text(f"ALTER TABLE {proposal_table} ADD COLUMN {column_name} {json_type}")
                     )
+            if "resolved_against_version_no" not in proposal_columns:
+                connection.execute(
+                    text(f"ALTER TABLE {proposal_table} ADD COLUMN resolved_against_version_no INTEGER")
+                )
+
+        for version_table in ("entity_versions", "relationship_versions"):
+            if version_table not in table_names:
+                continue
+            version_columns = {column["name"] for column in inspector.get_columns(version_table)}
+            if "rollback_target_version_id" not in version_columns:
+                uuid_type = "UUID" if engine.dialect.name == "postgresql" else "VARCHAR(36)"
+                connection.execute(
+                    text(f"ALTER TABLE {version_table} ADD COLUMN rollback_target_version_id {uuid_type}")
+                )
 
         if "notifications" in table_names:
             notification_columns = {
