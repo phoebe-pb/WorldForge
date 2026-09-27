@@ -461,3 +461,59 @@ def test_entity_rollback_rejects_attributes_removed_from_the_current_schema(
     assert response.status_code == 409
     assert "no longer matches" in response.json()["detail"]
     assert historical_field in response.json()["detail"]
+
+
+def test_no_op_entity_save_does_not_create_a_duplicate_version(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, "Aragorn", "unchanged")
+    before = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()
+
+    response = update_entity(alice, entity, entity_type, "unchanged")
+    after = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()
+
+    assert response["current_version"] == entity["current_version"]
+    assert [version["id"] for version in after] == [version["id"] for version in before]
+
+
+def test_no_op_relationship_save_does_not_create_a_duplicate_version(
+    alice, world_with_type
+):
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, "Aragorn")
+    target = create_entity(alice, world, entity_type, "Arwen")
+    relationship = alice.client.post(
+        "/api/relationships",
+        headers=alice.headers,
+        json={
+            "world_id": world["id"],
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "knows",
+            "description": "unchanged",
+        },
+    ).json()
+    before = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()
+
+    response = alice.client.patch(
+        f"/api/relationships/{relationship['id']}",
+        headers=alice.headers,
+        json={
+            "source_entity_id": source["id"],
+            "target_entity_id": target["id"],
+            "label": "knows",
+            "description": "unchanged",
+        },
+    )
+    after = alice.client.get(
+        f"/api/relationships/{relationship['id']}/versions", headers=alice.headers
+    ).json()
+
+    assert response.status_code == 200, response.text
+    assert response.json()["current_version"] == relationship["current_version"]
+    assert [version["id"] for version in after] == [version["id"] for version in before]

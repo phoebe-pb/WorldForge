@@ -431,6 +431,16 @@ def update_entity(
     attributes = validate_entity_fields(entity_type, dict(payload.attributes or {}))
     if payload.body:
         attributes["_body"] = payload.body
+    desired_snapshot = {
+        "name": payload.name,
+        "summary": payload.summary,
+        "body": payload.body,
+        "attributes": {key: value for key, value in attributes.items() if key != "_body"},
+        "entity_type_id": payload.entity_type_id,
+        "is_deleted": False,
+    }
+    if desired_snapshot == entity_snapshot(entity):
+        return entity_read(entity)
     entity.entity_type_id = payload.entity_type_id
     entity.name = payload.name
     entity.summary = payload.summary

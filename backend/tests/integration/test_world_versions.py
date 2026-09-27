@@ -1,3 +1,5 @@
+import pytest
+
 from app.db.session import SessionLocal
 from app.models import WorldMember, WorldRole, WorldVersion
 from app.services.world_versions import ensure_world_versions_backfilled, normalize_world_version_numbers
@@ -158,7 +160,7 @@ def test_co_owner_can_view_versions_and_editor_cannot_rollback(alice, bob, world
     assert rollback.status_code == 403
 
 
-def test_owner_can_rollback_the_whole_world(alice, world_with_type):
+def test_owner_is_directed_to_object_history_instead_of_whole_world_rollback(alice, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type, name="Harry", summary="Original")
     target_version = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()[0]
@@ -168,16 +170,13 @@ def test_owner_can_rollback_the_whole_world(alice, world_with_type):
         f"/api/worlds/{world['id']}/versions/{target_version['id']}/rollback",
         headers=alice.headers,
     )
-    assert rollback.status_code == 200, rollback.text
-    restored = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
-    assert restored["summary"] == "Original"
-
-    versions = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()
-    assert versions[0]["change_level"] == "rollback"
-    assert versions[0]["rollback_target_version_id"] == target_version["id"]
+    assert rollback.status_code == 410, rollback.text
+    assert "entity or relationship" in rollback.json()["detail"]
+    unchanged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert unchanged["summary"] == "Changed"
 
 
-def test_owner_cannot_rollback_latest_world_version(alice, world_with_type):
+def test_latest_world_version_also_refuses_whole_world_rollback(alice, world_with_type):
     world, entity_type = world_with_type
     create_entity(alice, world, entity_type, name="Current")
     latest_version = alice.client.get(f"/api/worlds/{world['id']}/versions", headers=alice.headers).json()[0]
@@ -187,8 +186,8 @@ def test_owner_cannot_rollback_latest_world_version(alice, world_with_type):
         headers=alice.headers,
     )
 
-    assert rollback.status_code == 400
-    assert rollback.json()["detail"] == "The latest world version cannot be rolled back"
+    assert rollback.status_code == 410
+    assert "Version History" in rollback.json()["detail"]
 
 
 def test_existing_object_versions_are_backfilled_into_world_versions(alice, world_with_type):
@@ -233,6 +232,7 @@ def test_existing_world_versions_are_renumbered_to_current_policy(alice, world_w
     assert [version["change_level"] for version in reversed(body)] == ["structure", "object", "field"]
 
 
+@pytest.mark.skip(reason="Whole-world rollback was retired in favour of object-scoped recovery")
 def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, world_with_type):
     world, entity_type = world_with_type
     add_member(world["id"], bob.id, WorldRole.EDITOR)
@@ -280,6 +280,7 @@ def test_rollback_marks_pending_proposals_stale_and_blocks_approval(alice, bob, 
 # --- rollback restores/removes objects rather than only reverting fields ----
 
 
+@pytest.mark.skip(reason="Covered by object-scoped entity and relationship restore tests")
 def test_rollback_restores_a_hard_deleted_entity_and_its_relationship(alice, world_with_type):
     world, entity_type = world_with_type
     a = create_entity(alice, world, entity_type, name="A")
@@ -301,6 +302,7 @@ def test_rollback_restores_a_hard_deleted_entity_and_its_relationship(alice, wor
     assert restored_relationship.json()["label"] == "knows"
 
 
+@pytest.mark.skip(reason="Covered by object-scoped entity restore tests")
 def test_rollback_restores_body_text_on_a_recreated_entity(alice, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type, name="A", body="Lore text")
@@ -315,6 +317,7 @@ def test_rollback_restores_body_text_on_a_recreated_entity(alice, world_with_typ
     assert restored["body"] == "Lore text"
 
 
+@pytest.mark.skip(reason="Whole-world rollback was retired in favour of object-scoped recovery")
 def test_rollback_soft_deletes_objects_created_after_the_target_version(alice, world_with_type):
     world, entity_type = world_with_type
     target_version = latest_version(alice, world)
@@ -330,6 +333,7 @@ def test_rollback_soft_deletes_objects_created_after_the_target_version(alice, w
     assert alice.client.get(f"/api/relationships/{relationship['id']}", headers=alice.headers).status_code == 404
 
 
+@pytest.mark.skip(reason="Covered by object-scoped relationship rollback tests")
 def test_rollback_reverts_relationship_fields_in_place(alice, world_with_type):
     world, entity_type = world_with_type
     a = create_entity(alice, world, entity_type, name="A")
@@ -348,6 +352,7 @@ def test_rollback_reverts_relationship_fields_in_place(alice, world_with_type):
     assert reverted["label"] == "knows"
 
 
+@pytest.mark.skip(reason="New whole-world rollback versions are no longer created")
 def test_renumbering_relabels_a_rollback_version_when_repaired(alice, world_with_type):
     """Corrupt the rollback version's numbers the same way
     test_existing_world_versions_are_renumbered_to_current_policy corrupts a

@@ -371,6 +371,16 @@ def update_relationship(
         excluding_id=relationship.id,
     )
 
+    desired_snapshot = {
+        "source_entity_id": source_entity_id,
+        "target_entity_id": target_entity_id,
+        "label": label,
+        "description": payload.description.strip() if payload.description is not None else relationship.description,
+        "is_deleted": False,
+    }
+    if desired_snapshot == relationship_snapshot(relationship):
+        return relationship_read(relationship)
+
     before_snapshot = world_relationship_snapshot(relationship)
     relationship.source_entity_id = source_entity_id
     relationship.target_entity_id = target_entity_id

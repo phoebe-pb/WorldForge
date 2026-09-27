@@ -143,10 +143,6 @@ class WorldVersionRead(BaseModel):
     changes: list[WorldVersionChangeRead] = Field(default_factory=list)
 
 
-class WorldRollbackRead(BaseModel):
-    restored_version: WorldVersionRead
-
-
 class PendingInvitationRead(BaseModel):
     id: str
     email: EmailStr

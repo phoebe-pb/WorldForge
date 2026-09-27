@@ -23,7 +23,6 @@ from app.models import (
     ForumThread,
     InvitationStatus,
     Notification,
-    ProposalAction,
     RelationshipChangeProposal,
     RelationshipVersion,
     User,
@@ -46,17 +45,14 @@ from app.schemas import (
     WorldAccessUpdate,
     WorldCreate,
     WorldListResponse,
-    WorldRollbackRead,
     WorldRead,
     WorldVersionRead,
     WorldWorkspaceRead,
 )
 from app.services.world_versions import (
-    apply_world_snapshot,
     create_world_version,
     ensure_world_versions_backfilled,
     normalize_world_version_numbers,
-    stale_pending_proposals,
     world_snapshot,
 )
 
@@ -556,7 +552,7 @@ def get_world_version(
     return serialize_world_version(version)
 
 
-@router.post("/{world_id}/versions/{version_id}/rollback", response_model=WorldRollbackRead)
+@router.post("/{world_id}/versions/{version_id}/rollback", status_code=status.HTTP_410_GONE)
 def rollback_world_version(
     world_id: str,
     version_id: str,
@@ -564,52 +560,13 @@ def rollback_world_version(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id, OWNER_ROLES, db)
-    normalize_world_version_numbers(db, world_id)
     target_version = db.get(WorldVersion, version_id)
     if not target_version or target_version.world_id != world_id:
         raise HTTPException(status_code=404, detail="World version not found")
-    latest_version = (
-        db.query(WorldVersion)
-        .filter(WorldVersion.world_id == world_id)
-        .order_by(
-            WorldVersion.version_major.desc(),
-            WorldVersion.version_minor.desc(),
-            WorldVersion.version_patch.desc(),
-        )
-        .first()
+    raise HTTPException(
+        status_code=status.HTTP_410_GONE,
+        detail="Whole-world rollback has been retired. Restore an entity or relationship from its own Version History.",
     )
-    if latest_version and latest_version.id == target_version.id:
-        raise HTTPException(status_code=400, detail="The latest world version cannot be rolled back")
-    before_snapshot = world_snapshot(db, world_id)
-    apply_world_snapshot(db, world_id, target_version.snapshot_json or {}, current_user.id)
-    stale_pending_proposals(db, world_id, current_user.id)
-    db.flush()
-    restored = create_world_version(
-        db,
-        world_id=world_id,
-        title=f"Rollback to {target_version.version_label}",
-        description=f"Restored the world to version {target_version.version_label}.",
-        commit_source=CommitSource.ROLLBACK,
-        submitted_by_id=current_user.id,
-        approved_by_id=current_user.id,
-        committed_by_id=current_user.id,
-        changes=[
-            {
-                "target_type": "world",
-                "target_id": world_id,
-                "target_name": "World rollback",
-                "action_type": ProposalAction.ROLLBACK,
-                "change_level": WorldVersionChangeLevel.ROLLBACK,
-                "field_path": None,
-                "before_snapshot_json": before_snapshot,
-                "after_snapshot_json": target_version.snapshot_json,
-            }
-        ],
-        rollback_target_version_id=target_version.id,
-    )
-    db.commit()
-    db.refresh(restored)
-    return {"restored_version": serialize_world_version(restored)}
 
 
 @router.put("/{world_id}/access", response_model=WorldRead)

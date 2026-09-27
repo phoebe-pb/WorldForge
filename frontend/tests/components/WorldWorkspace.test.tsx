@@ -50,7 +50,7 @@ vi.mock("../../src/api/relationships", async (importOriginal) => {
 
 vi.mock("../../src/api/worldVersions", async (importOriginal) => {
   const actual = await importOriginal<typeof worldVersionsApi>();
-  return { ...actual, listWorldVersions: vi.fn(), rollbackWorldVersion: vi.fn() };
+  return { ...actual, listWorldVersions: vi.fn() };
 });
 
 vi.mock("../../src/api/objectVersions", async (importOriginal) => {

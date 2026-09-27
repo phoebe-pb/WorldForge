@@ -1461,7 +1461,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   function worldVersionChangeSummary(change: WorldVersionChange) {
-    if (change.action_type === "rollback") return "Restored the whole world to an earlier version.";
+    if (change.action_type === "rollback") return `Restored ${change.target_type} "${change.target_name}" from an earlier object version.`;
     if (change.action_type === "create") return `Created ${change.target_type} "${change.target_name}".`;
     if (change.action_type === "delete") return `Deleted ${change.target_type} "${change.target_name}".`;
     if (change.field_path) {
