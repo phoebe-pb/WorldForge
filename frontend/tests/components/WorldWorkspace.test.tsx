@@ -433,7 +433,8 @@ describe("WorldWorkspace relationships tab", () => {
 
     await user.click(screen.getByRole("button", { name: /New Relationship/ }));
     await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
-    await user.type(screen.getByLabelText("Relationship label"), "supplies");
+    await user.selectOptions(screen.getByLabelText("Relationship label"), "__custom_relationship_label__");
+    await user.type(screen.getByLabelText("Custom relationship label"), "supplies");
     await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
     await user.click(screen.getByRole("button", { name: "Create Relationship" }));
 
@@ -455,7 +456,8 @@ describe("WorldWorkspace relationships tab", () => {
 
     await user.click(screen.getByRole("button", { name: /New Relationship/ }));
     await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
-    await user.type(screen.getByLabelText("Relationship label"), "supplies");
+    await user.selectOptions(screen.getByLabelText("Relationship label"), "__custom_relationship_label__");
+    await user.type(screen.getByLabelText("Custom relationship label"), "supplies");
     await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
     await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
 

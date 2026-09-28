@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Maximize2, Minus, Plus, Shuffle, SlidersHorizontal } from "lucide-react";
 
 import { createRelationship, getWorldGraph, invalidateWorldGraphCache } from "../../api/relationships";
+import { RelationshipLabelField } from "../RelationshipLabelField";
 import { ApiClient, GraphEdge, GraphNode, WorldGraph } from "../../types";
 import { getEntityTypeColor } from "./entityTypeColors";
 import { GraphCanvas, GraphCanvasHandle, GraphSizeMode } from "./GraphCanvas";
@@ -196,7 +197,7 @@ export function KnowledgeGraphPanel({
     }
 
     const pendingId = `pending-${Date.now()}`;
-    const submittedLabel = relationshipLabel;
+    const submittedLabel = relationshipLabel.trim();
     const submittedDescription = relationshipDescription;
     const pendingEdge: GraphEdge = {
       id: pendingId,
@@ -420,17 +421,12 @@ export function KnowledgeGraphPanel({
                 ))}
               </select>
             </label>
-            <label>
-              Relationship label
-              <input
-                value={relationshipLabel}
-                onChange={(event) => setRelationshipLabel(event.target.value)}
-                placeholder="e.g. member of"
-                maxLength={150}
-                required
-                disabled={scopedData.nodes.length < 2}
-              />
-            </label>
+            <RelationshipLabelField
+              value={relationshipLabel}
+              onChange={setRelationshipLabel}
+              existingLabels={graphData.edges.map(edge => edge.label)}
+              disabled={scopedData.nodes.length < 2}
+            />
             <label>
               Description <span>(optional)</span>
               <input

@@ -340,6 +340,21 @@
   position: relative;
 }
 
+.relationship-label-field {
+  align-content: start;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.relationship-label-field label {
+  color: #4e5b55;
+  display: grid;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 5px;
+}
+
 .knowledge-graph-canvas {
   height: min(500px, 56vh);
   min-height: 360px;

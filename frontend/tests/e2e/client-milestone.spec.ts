@@ -201,7 +201,8 @@ test("a relationship created in the browser is persisted in the real graph", asy
   await form.getByLabel("Source").selectOption({ label: `${names[0]} · Character` });
   await form.getByLabel("Target").selectOption({ label: `${names[1]} · Character` });
   const label = `knows ${Date.now()}`;
-  await form.getByLabel("Relationship label").fill(label);
+  await form.getByLabel("Relationship label", { exact: true }).selectOption({ label: "Custom relationship…" });
+  await form.getByLabel("Custom relationship label").fill(label);
   await form.getByRole("button", { name: "Create relationship" }).click();
   await expect(form.getByText("Relationship created.", { exact: true })).toBeVisible();
 
@@ -209,6 +210,11 @@ test("a relationship created in the browser is persisted in the real graph", asy
   expect(graphResponse.ok()).toBeTruthy();
   const graphData = await graphResponse.json() as { edges: { label: string }[] };
   expect(graphData.edges.some((edge) => edge.label === label)).toBeTruthy();
+  await form.getByLabel("Relationship label", { exact: true }).selectOption("friend of");
+  await form.getByRole("button", { name: "Create relationship" }).click();
+  await expect(form.getByText("Relationship created.", { exact: true })).toBeVisible();
+  const saved = await request.get(`${apiBase}/worlds/${worldId}/graph`, { headers });
+  expect((await saved.json()).edges.some((edge: { label: string }) => edge.label === "friend of")).toBeTruthy();
 });
 
 test("an owner creates a discussion and posts a reply", async ({ page, request }) => {

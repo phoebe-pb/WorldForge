@@ -220,7 +220,7 @@ describe("KnowledgeGraphPanel relationship creation", () => {
 
     await user.selectOptions(screen.getByLabelText("Source"), nodeA.id);
     await user.selectOptions(screen.getByLabelText("Target"), nodeB.id);
-    await user.type(screen.getByLabelText("Relationship label"), "guards");
+    await user.selectOptions(screen.getByLabelText("Relationship label"), "guards");
     await user.click(screen.getByRole("button", { name: "Create relationship" }));
 
     expect(screen.queryByText("Creating relationship…")).not.toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("KnowledgeGraphPanel relationship creation", () => {
 
     await user.selectOptions(screen.getByLabelText("Source"), nodeA.id);
     await user.selectOptions(screen.getByLabelText("Target"), nodeB.id);
-    await user.type(screen.getByLabelText("Relationship label"), "guards");
+    await user.selectOptions(screen.getByLabelText("Relationship label"), "guards");
     await user.click(screen.getByRole("button", { name: "Create relationship" }));
 
     expect(await screen.findByText("Duplicate relationship")).toBeInTheDocument();

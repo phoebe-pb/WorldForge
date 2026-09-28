@@ -11,6 +11,7 @@ import { InlineTextDiff } from "../components/InlineTextDiff";
 import { ForumPanel } from "../components/ForumPanel";
 import { AssistantPanel } from "../ai-assistant/AssistantPanel";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
+import { RelationshipLabelField } from "../components/RelationshipLabelField";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { findReciprocalEdge } from "../components/knowledge-graph/relationshipVisuals";
 import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, RelationshipVersion, View, World, WorldGraph, WorldVersion, WorldVersionChange } from "../types";
@@ -1818,7 +1819,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                   <form key={editingRelationship?.id ?? "new-relationship"} className="relationship-form" onSubmit={handleRelationshipSubmit}>
                     <label><span>Source entity</span><select name="source_entity_id" defaultValue={editingRelationship?.source_entity_id ?? ""} required><option value="">Select source entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
                     <div className="relationship-direction-cue"><span>Source</span><div><small>relationship label</small><ArrowRight size={28}/></div><span>Target</span></div>
-                    <label><span>Relationship label</span><input name="label" defaultValue={editingRelationship?.label} placeholder="e.g. friend of, rules, located in" required /></label>
+                    <RelationshipLabelField defaultValue={editingRelationship?.label} existingLabels={relationships.map(item => item.label)} />
                     <label><span>Target entity</span><select name="target_entity_id" defaultValue={editingRelationship?.target_entity_id ?? ""} required><option value="">Select target entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
                     <label className="relationship-description-field"><span>Description</span><textarea name="description" defaultValue={editingRelationship?.description} placeholder="Describe this relationship..." /></label>
                     <div className="relationship-editor-actions"><button className="world-primary-outline" type="button" onClick={closeRelationshipEditor}>Cancel</button><button className="world-primary-button" type="submit" disabled={isRelationshipLoading}>{world.role === "editor" ? "Submit Proposal" : editingRelationship ? "Save Changes" : "Create Relationship"}</button></div>
@@ -1946,7 +1947,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     selectedProposal.target_type === "relationship" ? (
                       <form className="proposal-edit-form" onSubmit={event => void handleProposalEditSubmit(event, selectedProposal)}>
                         <label><span>Source entity</span><select name="source_entity_id" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "source_entity_id"))} required><option value="">Select source entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
-                        <label><span>Relationship label</span><input name="label" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "label"))} required /></label>
+                        <RelationshipLabelField key={selectedProposal.id} defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "label"))} existingLabels={relationships.map(item => item.label)} />
                         <label><span>Target entity</span><select name="target_entity_id" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "target_entity_id"))} required><option value="">Select target entity</option>{entities.map(entity => <option key={entity.id} value={entity.id}>{entity.name}</option>)}</select></label>
                         <label className="proposal-edit-wide"><span>Description</span><textarea name="description" defaultValue={String(readSnapshotPath(selectedProposal.proposed_snapshot, "description"))} /></label>
                         <div className="proposal-edit-actions"><button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => setEditingProposalId(null)}>Cancel</button><button type="submit" className="world-primary-button" disabled={isProposalLoading}>Save changes</button></div>
