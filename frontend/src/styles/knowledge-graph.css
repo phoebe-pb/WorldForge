@@ -433,6 +433,34 @@
   padding: 6px 9px;
 }
 
+.knowledge-graph-create-toggle {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #c9d8cf;
+  border-radius: 7px;
+  color: var(--green);
+  display: flex;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+.knowledge-graph-create-toggle:hover {
+  background: var(--green-soft);
+}
+
+.knowledge-graph-create-toggle svg.open {
+  transform: rotate(180deg);
+}
+
+.knowledge-graph-create-body {
+  display: grid;
+  gap: 14px;
+}
+
 .knowledge-graph-create-fields {
   display: grid;
   gap: 10px;

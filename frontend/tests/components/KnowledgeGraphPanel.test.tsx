@@ -198,10 +198,27 @@ describe("KnowledgeGraphPanel relationship creation", () => {
     expect(screen.getByRole("heading", { name: "Create relationship" })).toBeInTheDocument();
   });
 
+  it("keeps the form collapsed until the user opens it", async () => {
+    const user = userEvent.setup();
+    render(<KnowledgeGraphPanel worldId="w1" variant="full" data={graph} api={fakeApi} canCreateRelationships />);
+
+    const toggle = screen.getByRole("button", { name: "New relationship" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText("Source")).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(screen.getByRole("button", { name: "Hide" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Source")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.queryByLabelText("Source")).not.toBeInTheDocument();
+  });
+
   it("disables an entity already chosen on one side from being picked on the other", async () => {
     const user = userEvent.setup();
     render(<KnowledgeGraphPanel worldId="w1" data={graph} api={fakeApi} canCreateRelationships />);
 
+    await user.click(screen.getByRole("button", { name: "New relationship" }));
     await user.selectOptions(screen.getByLabelText("Source"), nodeA.id);
 
     const targetOption = within(screen.getByLabelText("Target")).getByText(`${nodeA.name} · ${nodeA.entity_type_name}`);
@@ -218,6 +235,7 @@ describe("KnowledgeGraphPanel relationship creation", () => {
     render(<KnowledgeGraphPanel worldId="w1" api={fakeApi} canCreateRelationships />);
     await waitFor(() => expect(screen.getByText("node:Guard")).toBeInTheDocument());
 
+    await user.click(screen.getByRole("button", { name: "New relationship" }));
     await user.selectOptions(screen.getByLabelText("Source"), nodeA.id);
     await user.selectOptions(screen.getByLabelText("Target"), nodeB.id);
     await user.selectOptions(screen.getByLabelText("Relationship label"), "guards");
@@ -247,6 +265,7 @@ describe("KnowledgeGraphPanel relationship creation", () => {
     render(<KnowledgeGraphPanel worldId="w1" api={fakeApi} canCreateRelationships />);
     await waitFor(() => expect(screen.getByText("node:Guard")).toBeInTheDocument());
 
+    await user.click(screen.getByRole("button", { name: "New relationship" }));
     await user.selectOptions(screen.getByLabelText("Source"), nodeA.id);
     await user.selectOptions(screen.getByLabelText("Target"), nodeB.id);
     await user.selectOptions(screen.getByLabelText("Relationship label"), "guards");

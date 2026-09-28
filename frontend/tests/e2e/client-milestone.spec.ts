@@ -218,6 +218,8 @@ test("a relationship created in the browser is persisted in the real graph", asy
   await expect(graph.getByRole("button", { name: "Enter fullscreen" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("full-graph.png") });
   const form = graph.locator(".knowledge-graph-create");
+  await expect(form.getByLabel("Source")).toHaveCount(0);
+  await form.getByRole("button", { name: "New relationship" }).click();
   await form.getByLabel("Source").selectOption({ label: `${names[0]} · Character` });
   await form.getByLabel("Target").selectOption({ label: `${names[1]} · Character` });
   const label = `knows ${Date.now()}`;

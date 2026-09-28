@@ -55,6 +55,7 @@ export function KnowledgeGraphPanel({
   const [fadeUnrelated, setFadeUnrelated] = useState(true);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isLegendOpen, setIsLegendOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [sourceEntityId, setSourceEntityId] = useState("");
   const [targetEntityId, setTargetEntityId] = useState("");
   const [relationshipLabel, setRelationshipLabel] = useState("");
@@ -402,7 +403,7 @@ export function KnowledgeGraphPanel({
       </div>
 
       {showCreateFlow && (
-        <form className="knowledge-graph-create" onSubmit={submitRelationship}>
+        <form className="knowledge-graph-create" data-open={isCreateOpen} onSubmit={submitRelationship}>
           <div className="knowledge-graph-create-heading">
             <div>
               <h3>Create relationship</h3>
@@ -412,67 +413,80 @@ export function KnowledgeGraphPanel({
                   : "Add a directed, labelled connection between two entities."}
               </p>
             </div>
-            <span aria-hidden="true">source → target</span>
-          </div>
-          <div className="knowledge-graph-create-fields">
-            <label>
-              Source
-              <select
-                value={sourceEntityId}
-                onChange={(event) => setSourceEntityId(event.target.value)}
-                required
-                disabled={scopedData.nodes.length < 2}
-              >
-                <option value="">Select source</option>
-                {scopedData.nodes.map((node) => (
-                  <option key={node.id} value={node.id} disabled={node.id === targetEntityId}>
-                    {node.name} · {node.entity_type_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Target
-              <select
-                value={targetEntityId}
-                onChange={(event) => setTargetEntityId(event.target.value)}
-                required
-                disabled={scopedData.nodes.length < 2}
-              >
-                <option value="">Select target</option>
-                {scopedData.nodes.map((node) => (
-                  <option key={node.id} value={node.id} disabled={node.id === sourceEntityId}>
-                    {node.name} · {node.entity_type_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <RelationshipLabelField
-              value={relationshipLabel}
-              onChange={setRelationshipLabel}
-              existingLabels={graphData.edges.map(edge => edge.label)}
-              disabled={scopedData.nodes.length < 2}
-            />
-            <label>
-              Description <span>(optional)</span>
-              <input
-                value={relationshipDescription}
-                onChange={(event) => setRelationshipDescription(event.target.value)}
-                placeholder="Add context for this connection"
-                disabled={scopedData.nodes.length < 2}
-              />
-            </label>
-          </div>
-          <div className="knowledge-graph-create-actions">
-            {createMessage && (
-              <p className={`knowledge-graph-create-message ${createMessageType}`} role="status" aria-live="polite">
-                {createMessage}
-              </p>
-            )}
-            <button type="submit" disabled={scopedData.nodes.length < 2}>
-              Create relationship
+            <button
+              type="button"
+              className="knowledge-graph-create-toggle"
+              aria-expanded={isCreateOpen}
+              aria-controls={`knowledge-graph-create-body-${worldId}`}
+              onClick={() => setIsCreateOpen((current) => !current)}
+            >
+              {isCreateOpen ? <ChevronDown size={14} className="open" /> : <Plus size={14} />}
+              <span>{isCreateOpen ? "Hide" : "New relationship"}</span>
             </button>
           </div>
+          {isCreateOpen && (
+            <div className="knowledge-graph-create-body" id={`knowledge-graph-create-body-${worldId}`}>
+              <div className="knowledge-graph-create-fields">
+                <label>
+                  Source
+                  <select
+                    value={sourceEntityId}
+                    onChange={(event) => setSourceEntityId(event.target.value)}
+                    required
+                    disabled={scopedData.nodes.length < 2}
+                  >
+                    <option value="">Select source</option>
+                    {scopedData.nodes.map((node) => (
+                      <option key={node.id} value={node.id} disabled={node.id === targetEntityId}>
+                        {node.name} · {node.entity_type_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Target
+                  <select
+                    value={targetEntityId}
+                    onChange={(event) => setTargetEntityId(event.target.value)}
+                    required
+                    disabled={scopedData.nodes.length < 2}
+                  >
+                    <option value="">Select target</option>
+                    {scopedData.nodes.map((node) => (
+                      <option key={node.id} value={node.id} disabled={node.id === sourceEntityId}>
+                        {node.name} · {node.entity_type_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <RelationshipLabelField
+                  value={relationshipLabel}
+                  onChange={setRelationshipLabel}
+                  existingLabels={graphData.edges.map(edge => edge.label)}
+                  disabled={scopedData.nodes.length < 2}
+                />
+                <label>
+                  Description <span>(optional)</span>
+                  <input
+                    value={relationshipDescription}
+                    onChange={(event) => setRelationshipDescription(event.target.value)}
+                    placeholder="Add context for this connection"
+                    disabled={scopedData.nodes.length < 2}
+                  />
+                </label>
+              </div>
+              <div className="knowledge-graph-create-actions">
+                {createMessage && (
+                  <p className={`knowledge-graph-create-message ${createMessageType}`} role="status" aria-live="polite">
+                    {createMessage}
+                  </p>
+                )}
+                <button type="submit" disabled={scopedData.nodes.length < 2}>
+                  Create relationship
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       )}
 
