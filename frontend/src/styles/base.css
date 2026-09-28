@@ -58,11 +58,16 @@ button { cursor: pointer; }
     overflow: hidden;
     position: relative;
   }
+
+  .auth-shell {
+    height: 100vh;
+    overflow-y: auto;
+  }
 }
 
 /* Authentication */
 .auth-shell { background:#edf3f1 url("/assets/Background.png") center top 76px / cover no-repeat; color:#123f34; min-height:100vh; }
-.auth-header { align-items:center; background:rgba(255,255,255,.96); border-bottom:1px solid #d7deda; display:flex; height:76px; justify-content:space-between; padding:0 40px; }
+.auth-header { align-items:center; background:rgba(255,255,255,.96); border-bottom:1px solid #d7deda; display:flex; height:76px; justify-content:space-between; padding:0 40px; position:sticky; top:0; z-index:10; }
 .auth-brand { background:transparent; border:0; padding:0; }
 .auth-brand img { display:block; height:50px; object-fit:contain; object-position:left center; width:205px; }
 .auth-nav { align-items:center; display:flex; gap:34px; }
