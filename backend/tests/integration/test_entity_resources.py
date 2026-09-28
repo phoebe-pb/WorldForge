@@ -124,7 +124,7 @@ def test_rejects_spoofed_or_oversized_images(alice, world_with_type):
     oversized = alice.client.post(
         f"/api/entities/{entity['id']}/resources",
         headers=alice.headers,
-        files={"file": ("huge.png", b"\x89PNG\r\n\x1a\n" + b"0" * (5 * 1024 * 1024), "image/png")},
+        files={"file": ("huge.png", b"\x89PNG\r\n\x1a\n" + b"0" * (20 * 1024 * 1024), "image/png")},
     )
     assert oversized.status_code == 413
 
@@ -183,3 +183,16 @@ def test_getting_content_for_a_missing_resource_is_404(alice, world_with_type):
     )
 
     assert response.status_code == 404
+
+
+def test_accepts_image_at_expanded_20_mb_limit(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    content = ONE_PIXEL_PNG + b"0" * (20 * 1024 * 1024 - len(ONE_PIXEL_PNG))
+    response = alice.client.post(
+        f"/api/entities/{entity['id']}/resources",
+        headers=alice.headers,
+        files={"file": ("large.png", content, "image/png")},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["file_size"] == len(content)

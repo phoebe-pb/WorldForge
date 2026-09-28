@@ -663,8 +663,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       setEntityDetailMessage("Choose a PNG or JPG image.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setEntityDetailMessage("Images must be 5 MB or smaller.");
+    if (file.size > 20 * 1024 * 1024) {
+      setEntityDetailMessage("Images must be 20 MB or smaller.");
       return;
     }
     setPendingImage(file);
@@ -1783,7 +1783,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); if (!isSubmitting) setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
                       <input type="file" accept="image/png,image/jpeg" disabled={isSubmitting} onChange={event => chooseEntityImage(event.target.files?.[0])}/>
                       {(pendingImageUrl || (profileResource && resourceUrls[profileResource.id])) ? <img src={pendingImageUrl || resourceUrls[profileResource!.id]} alt="Selected entity profile"/> : <Upload size={24}/>}
-                      <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG up to 5 MB</small></span>
+                      <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG up to 20 MB</small></span>
                     </label>
                     {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
                     {canEditContent && (
