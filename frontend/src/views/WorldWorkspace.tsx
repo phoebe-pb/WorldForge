@@ -33,7 +33,7 @@ type Props = {
   onRefresh: () => void;
   onCreateEntity: (event: FormEvent<HTMLFormElement>, image?: File | null) => Promise<Entity | null>;
   onUpdateEntity: (event: FormEvent<HTMLFormElement>, entity: Entity, image?: File | null) => Promise<Entity | null>;
-  onCreateEntityType: (payload: { name: string; color: string; display_size: number }) => Promise<EntityType | null>;
+  onCreateEntityType: (payload: { name: string; color: string }) => Promise<EntityType | null>;
   onDeleteEntity: (entity: Entity) => Promise<boolean>;
   onDuplicateEntity: (entity: Entity) => Promise<Entity | null>;
   onDeleteWorld: (world: World) => void;
@@ -81,7 +81,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [imageDragActive, setImageDragActive] = useState(false);
   const [customTypeColor, setCustomTypeColor] = useState(CUSTOM_COLOR_PALETTE[4]);
-  const [customTypeSize, setCustomTypeSize] = useState(28);
   const [customTypeMessage, setCustomTypeMessage] = useState("");
   const [relationships, setRelationships] = useState<Relationship[]>([]);
   const relationshipsWorldIdRef = useRef<string | null>(null);
@@ -165,9 +164,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const canEditContent = mode === "editor" || mode === "owner";
   const canUseOwnerFeatures = mode === "owner";
   const canManageEntityTypes = canUseOwnerFeatures && (world.role === "owner" || world.role === "co_owner");
-  const predefinedSizeTypes = ["Character", "Organisation", "Faction", "Location"]
-    .map(name => entityTypes.find(type => type.type_kind === "predefined" && type.name === name))
-    .filter((type): type is EntityType => Boolean(type));
 
   const entityNames = useMemo(() => new Map([
     ...(worldGraph?.nodes ?? []).map(node => [node.id, node.name] as const),
@@ -707,7 +703,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     const created = await onCreateEntityType({
       name: String(data.get("name") || "").trim(),
       color: customTypeColor,
-      display_size: customTypeSize,
     });
     if (!created) return;
     setSelectedEntityTypeId(created.id);
@@ -1651,7 +1646,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             {entityPanelMode === "new-type" ? (
               <form className="entity-type-builder" onSubmit={handleCreateEntityType}>
                 <div className="entity-type-builder-heading">
-                  <div><span>Custom entity type</span><h3>Create a New Type</h3><p>Custom types contain Name and Summary fields. Choose how their nodes will initially appear in the knowledge graph.</p></div>
+                  <div><span>Custom entity type</span><h3>Create a New Type</h3><p>Custom types contain Name and Summary fields. Choose a colour for their nodes in the knowledge graph.</p></div>
                   <button type="button" onClick={closeEntityPanel} aria-label="Close new type panel"><X size={18}/></button>
                 </div>
                 <div className="entity-type-builder-grid">
@@ -1666,15 +1661,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         <label className="entity-custom-colour">Custom<input type="color" value={customTypeColor} onChange={event => setCustomTypeColor(event.target.value)} /></label>
                       </div>
                     </fieldset>
-                    <label className="entity-size-control"><span>Node size <strong>{customTypeSize}px</strong></span><input type="range" min="16" max="48" step="1" value={customTypeSize} onChange={event => setCustomTypeSize(Number(event.target.value))} /></label>
-                    <p className="entity-type-helper">This sets the initial graph node diameter. The graph can still scale all nodes while users zoom.</p>
-                  </section>
-                  <section className="entity-node-preview" aria-label="Live comparison of entity node sizes">
-                    <div><span>Live size comparison</span><h4>Custom node beside predefined types</h4></div>
-                    <div className="entity-node-preview-line">
-                      {predefinedSizeTypes.map(type => <div className="entity-node-preview-item" key={type.id}><i style={{ width: type.display_size, height: type.display_size, backgroundColor: type.color }}/><span>{type.name}</span><small>{type.display_size}px</small></div>)}
-                      <div className="entity-node-preview-item custom"><i style={{ width: customTypeSize, height: customTypeSize, backgroundColor: customTypeColor }}/><span>New type</span><small>{customTypeSize}px</small></div>
-                    </div>
                   </section>
                 </div>
                 {customTypeMessage && <p className="entity-type-success" role="status">{customTypeMessage}</p>}

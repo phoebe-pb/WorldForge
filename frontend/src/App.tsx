@@ -644,7 +644,7 @@ export function App() {
     return updated;
   }
 
-  async function createEntityType(payload: { name: string; color: string; display_size: number }) {
+  async function createEntityType(payload: { name: string; color: string }) {
     if (!selectedWorld || (selectedWorld.role !== "owner" && selectedWorld.role !== "co_owner")) return null;
     try {
       setIsSubmitting(true);

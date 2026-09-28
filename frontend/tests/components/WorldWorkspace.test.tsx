@@ -372,12 +372,14 @@ describe("WorldWorkspace entities tab", () => {
     await goToTab("Entities");
 
     await user.click(screen.getByRole("button", { name: /New Type/ }));
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
     const nameInput = screen.getByLabelText(/Type name/);
     await user.type(nameInput, "Artifact");
     const submitButton = screen.getByRole("button", { name: "Create Type" });
     await user.click(submitButton);
 
     await waitFor(() => expect(onCreateEntityType).toHaveBeenCalledWith(expect.objectContaining({ name: "Artifact" })));
+    expect(vi.mocked(onCreateEntityType).mock.calls[0][0]).not.toHaveProperty("display_size");
     expect(await screen.findByText(/Created Artifact/)).toBeInTheDocument();
   });
 });
