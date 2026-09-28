@@ -456,7 +456,12 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       if (layoutKeyRef.current) saveGraphPositions(layoutKeyRef.current, readPositions(graph));
     });
 
-    const resizeObserver = new ResizeObserver(() => graph.resize());
+    const resizeObserver = new ResizeObserver(() => {
+      graph.resize();
+      // Reframe the existing positions when the viewport changes (including
+      // fullscreen), so nodes stay visible on narrower or shorter canvases.
+      if (graph.nodes().nonempty()) fitGraph(graph);
+    });
     resizeObserver.observe(containerRef.current);
     cytoscapeRef.current = graph;
 

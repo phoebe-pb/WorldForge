@@ -165,7 +165,7 @@ test("viewer requests Editor access and owner approves", async ({ browser, reque
   }
 });
 
-test("a relationship created in the browser is persisted in the real graph", async ({ page, request }) => {
+test("a relationship created in the browser is persisted in the real graph", async ({ page, request }, testInfo) => {
   const owner = await register(request, "GraphOwner");
   const token = await tokenFor(request, owner.email);
   const headers = { Authorization: `Bearer ${token}` };
@@ -194,9 +194,29 @@ test("a relationship created in the browser is persisted in the real graph", asy
   await page.getByRole("button", { name: "World Management" }).click();
   await page.locator(".worlds-card").filter({ hasText: worldName }).click();
   await page.getByRole("button", { name: "Open World" }).click();
+  const preview = page.locator(".knowledge-graph-panel--preview");
+  await expect(preview.locator(".knowledge-graph-canvas")).toHaveAttribute("data-empty", "false");
+  for (const height of [1000, 720]) {
+    await page.setViewportSize({ width: 1440, height });
+    await expect.poll(async () => preview.evaluate(panel => {
+      const surface = panel.querySelector(".knowledge-graph-surface")!.getBoundingClientRect();
+      const canvas = panel.querySelector(".knowledge-graph-canvas")!.getBoundingClientRect();
+      return Math.abs(panel.getBoundingClientRect().bottom - surface.bottom)
+        + Math.abs(surface.height - canvas.height);
+    })).toBeLessThan(5);
+  }
+  await page.screenshot({ path: testInfo.outputPath("overview.png") });
   await page.getByRole("button", { name: /Open full graph/ }).click();
   const graph = page.locator(".knowledge-graph-panel--full");
   await expect(graph.locator(".knowledge-graph-canvas")).toHaveAttribute("data-empty", "false");
+  await graph.getByRole("button", { name: "Enter fullscreen" }).click();
+  await expect(graph.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+  await expect.poll(() => graph.locator(".knowledge-graph-canvas").evaluate(canvas =>
+    Math.abs(canvas.getBoundingClientRect().height - window.innerHeight),
+  )).toBeLessThan(5);
+  await graph.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect(graph.getByRole("button", { name: "Enter fullscreen" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("full-graph.png") });
   const form = graph.locator(".knowledge-graph-create");
   await form.getByLabel("Source").selectOption({ label: `${names[0]} · Character` });
   await form.getByLabel("Target").selectOption({ label: `${names[1]} · Character` });
@@ -215,6 +235,10 @@ test("a relationship created in the browser is persisted in the real graph", asy
   await expect(form.getByText("Relationship created.", { exact: true })).toBeVisible();
   const saved = await request.get(`${apiBase}/worlds/${worldId}/graph`, { headers });
   expect((await saved.json()).edges.some((edge: { label: string }) => edge.label === "friend of")).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(form.getByRole("button", { name: "Create relationship" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThan(2);
+  await page.screenshot({ path: testInfo.outputPath("mobile-graph.png"), fullPage: true });
 });
 
 test("an owner creates a discussion and posts a reply", async ({ page, request }) => {

@@ -22,6 +22,7 @@ const layoutRuns = vi.fn(() => {
     });
 });
 const fitCalls = vi.fn();
+let onResize: () => void;
 let elements: FakeElement[] = [];
 
 function wrap(element: FakeElement | undefined) {
@@ -136,6 +137,7 @@ beforeEach(() => {
   vi.mocked(cytoscape).mockClear();
   window.localStorage.clear();
   global.ResizeObserver = class {
+    constructor(callback: () => void) { onResize = callback; }
     observe() {}
     unobserve() {}
     disconnect() {}
@@ -143,6 +145,18 @@ beforeEach(() => {
 });
 
 describe("GraphCanvas layout stability", () => {
+  it("fits resized viewports without moving saved nodes or rerunning layout", () => {
+    render(<GraphCanvas nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
+    const placed = elements.find(item => item.id === "n1")!;
+    placed.position = { x: 512, y: 256 };
+    fitCalls.mockClear();
+    layoutRuns.mockClear();
+    onResize();
+    expect(fitCalls).toHaveBeenCalledTimes(1);
+    expect(layoutRuns).not.toHaveBeenCalled();
+    expect(positionOf("n1")).toEqual({ x: 512, y: 256 });
+  });
+
   it("lays out once on first data and keeps the same cytoscape instance across refreshes", () => {
     const { rerender } = render(<GraphCanvas nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
 

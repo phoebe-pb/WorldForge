@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Maximize2, Minus, Plus, Shuffle, SlidersHorizontal } from "lucide-react";
+import { ChevronDown, Expand, Minimize2, Maximize2, Minus, Plus, Shuffle, SlidersHorizontal } from "lucide-react";
 
 import { createRelationship, getWorldGraph, invalidateWorldGraphCache } from "../../api/relationships";
 import { RelationshipLabelField } from "../RelationshipLabelField";
@@ -36,6 +36,9 @@ export function KnowledgeGraphPanel({
   relationshipId,
   worldId,
 }: KnowledgeGraphPanelProps) {
+  const surfaceRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState("");
   const graphRef = useRef<GraphCanvasHandle | null>(null);
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -58,6 +61,25 @@ export function KnowledgeGraphPanel({
   const [relationshipDescription, setRelationshipDescription] = useState("");
   const [createMessage, setCreateMessage] = useState("");
   const [createMessageType, setCreateMessageType] = useState<"success" | "error">("success");
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(document.fullscreenElement === surfaceRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  async function toggleFullscreen() {
+    setFullscreenError("");
+    try {
+      if (document.fullscreenElement === surfaceRef.current) {
+        await document.exitFullscreen();
+      } else {
+        await surfaceRef.current?.requestFullscreen();
+      }
+    } catch {
+      setFullscreenError("Fullscreen is unavailable in this browser. You can still pan and zoom the graph.");
+    }
+  }
 
   const graphData = data ?? remoteData ?? { world_id: worldId, nodes: [], edges: [] };
 
@@ -272,7 +294,8 @@ export function KnowledgeGraphPanel({
         </p>
       )}
 
-      <div className="knowledge-graph-surface">
+      {fullscreenError && <p className="knowledge-graph-fallback" role="status">{fullscreenError}</p>}
+      <div className="knowledge-graph-surface" ref={surfaceRef}>
         <GraphCanvas
           ref={graphRef}
           layoutKey={worldId}
@@ -291,6 +314,9 @@ export function KnowledgeGraphPanel({
         {scopedData.nodes.length > 0 && (
           <>
             <div className="knowledge-graph-toolbar" aria-label="Graph controls">
+              <button type="button" onClick={() => void toggleFullscreen()} aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"} title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}>
+                {isFullscreen ? <Minimize2 size={14} /> : <Expand size={14} />}
+              </button>
               <button type="button" onClick={() => graphRef.current?.zoomIn()} aria-label="Zoom in"><Plus size={15} /></button>
               <button type="button" onClick={() => graphRef.current?.zoomOut()} aria-label="Zoom out"><Minus size={15} /></button>
               <button type="button" onClick={() => graphRef.current?.fit()} aria-label="Fit graph to view"><Maximize2 size={14} /></button>
