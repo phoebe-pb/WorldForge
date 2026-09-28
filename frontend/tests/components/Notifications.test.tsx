@@ -63,6 +63,20 @@ function pullRequest(overrides: Partial<Notification> = {}): Notification {
   };
 }
 
+function accessUpdate(overrides: Partial<Notification> = {}): Notification {
+  return {
+    id: "access-1",
+    type: "world_access_changed",
+    title: "You've been downgraded to viewer access",
+    body: "Alice downgraded your access to viewer for Elyria.",
+    is_read: false,
+    world_id: "w1",
+    world_name: "Elyria",
+    created_at: now,
+    ...overrides,
+  };
+}
+
 function renderPage(overrides: Partial<Parameters<typeof Notifications>[0]> = {}) {
   const callbacks = {
     onMarkRead: vi.fn(),
@@ -153,6 +167,24 @@ describe("Notifications invitations", () => {
     expect(screen.getByText("Replies to invitations you sent")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Mark read" }));
     expect(onMarkRead).toHaveBeenCalledWith(expect.objectContaining({ id: "upd-1" }));
+  });
+
+  it("shows viewer downgrade notices with who, when, and only a mark-read action", async () => {
+    const user = userEvent.setup();
+    const { onMarkRead, onRespondInvitation } = renderPage({ notifications: [accessUpdate()] });
+
+    await user.click(screen.getByRole("button", { name: /Invitations/ }));
+
+    const section = screen.getByRole("heading", { name: "Access updates" }).nextElementSibling;
+    expect(section).not.toBeNull();
+    expect(within(section as HTMLElement).getByText("You've been downgraded to viewer access")).toBeInTheDocument();
+    expect(within(section as HTMLElement).getByText("Alice downgraded your access to viewer for Elyria.")).toBeInTheDocument();
+    expect(within(section as HTMLElement).getByText(/just now|ago/)).toBeInTheDocument();
+    expect(within(section as HTMLElement).queryByRole("button", { name: /Accept|Decline/ })).not.toBeInTheDocument();
+
+    await user.click(within(section as HTMLElement).getByRole("button", { name: "Mark read" }));
+    expect(onMarkRead).toHaveBeenCalledWith(expect.objectContaining({ id: "access-1" }));
+    expect(onRespondInvitation).not.toHaveBeenCalled();
   });
 });
 

@@ -74,6 +74,10 @@ export function Notifications({
     () => notifications.filter((item) => item.type === "world_invitation_response"),
     [notifications],
   );
+  const accessUpdates = useMemo(
+    () => notifications.filter((item) => item.type === "world_access_changed"),
+    [notifications],
+  );
 
   const visibleRequests = useMemo(() => {
     const list = tab === "all" ? accessRequests : accessRequests.filter((item) => item.request_status === tab);
@@ -93,10 +97,15 @@ export function Notifications({
 
   const visibleInvitations = useMemo(() => [...invitations].sort(byDate(sort)), [invitations, sort]);
   const visibleUpdates = useMemo(() => [...invitationUpdates].sort(byDate(sort)), [invitationUpdates, sort]);
+  const visibleAccessUpdates = useMemo(() => [...accessUpdates].sort(byDate(sort)), [accessUpdates, sort]);
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
   const invitationUnreadCount = notifications.filter(
-    (item) => !item.is_read && (item.type === "world_invitation" || item.type === "world_invitation_response"),
+    (item) => !item.is_read && (
+      item.type === "world_invitation" ||
+      item.type === "world_invitation_response" ||
+      item.type === "world_access_changed"
+    ),
   ).length;
   const accessUnreadCount = accessRequests.filter((item) => !item.is_read).length;
   const pullRequestUnreadCount = pullRequests.filter((item) => !item.is_read).length;
@@ -248,7 +257,7 @@ export function Notifications({
                     </article>
                   );
                 })}
-                {!visibleInvitations.length && (
+                {!visibleInvitations.length && !visibleAccessUpdates.length && (
                   <div className="requests-empty">
                     <Mail size={28} />
                     <h2>No invitations</h2>
@@ -256,6 +265,29 @@ export function Notifications({
                   </div>
                 )}
               </section>
+
+              {!!visibleAccessUpdates.length && (
+                <>
+                  <h2 className="notification-subhead">Access updates</h2>
+                  <section className="notification-updates">
+                    {visibleAccessUpdates.map((item) => (
+                      <article key={item.id} className={item.is_read ? "" : "unread"}>
+                        <div>
+                          <strong>{item.title}</strong>
+                          <p>{item.body}</p>
+                          {item.world_name && <small>{item.world_name}</small>}
+                        </div>
+                        <span>{relativeTime(item.created_at)} · {formatDate(item.created_at)}</span>
+                        {!item.is_read && (
+                          <button type="button" disabled={isSubmitting} onClick={() => onMarkRead(item)}>
+                            Mark read
+                          </button>
+                        )}
+                      </article>
+                    ))}
+                  </section>
+                </>
+              )}
 
               {!!visibleUpdates.length && (
                 <>

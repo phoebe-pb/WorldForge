@@ -10,7 +10,6 @@ from app.models import (
     EntityVersion,
     EntityRelationship,
     ProposalAction,
-    ProposalStatus,
     RelationshipVersion,
     RelationshipChangeProposal,
     EntityChangeProposal,
@@ -87,6 +86,8 @@ def world_snapshot(db: Session, world_id: str) -> dict:
 
 
 def classify_change(action_type: ProposalAction, before_snapshot: dict | None, after_snapshot: dict | None) -> WorldVersionChangeLevel:
+    if action_type == ProposalAction.ROLLBACK:
+        return WorldVersionChangeLevel.ROLLBACK
     if action_type in OBJECT_ACTIONS:
         return WorldVersionChangeLevel.OBJECT
     return WorldVersionChangeLevel.FIELD
@@ -510,19 +511,3 @@ def apply_world_snapshot(db: Session, world_id: str, snapshot: dict, actor_id: s
         relationship.description = item.get("description") or ""
         relationship.is_deleted = bool(item.get("is_deleted", False))
         relationship.updated_by_id = actor_id
-
-
-def stale_pending_proposals(db: Session, world_id: str, reviewed_by_id: str) -> None:
-    for model in (EntityChangeProposal, RelationshipChangeProposal):
-        db.query(model).filter(model.world_id == world_id, model.status.in_([
-            ProposalStatus.PENDING,
-            ProposalStatus.CONFLICT,
-            ProposalStatus.RESOLVED,
-        ])).update(
-            {
-                model.status: ProposalStatus.STALE,
-                model.reviewed_by_id: reviewed_by_id,
-                model.reviewed_at: datetime.utcnow(),
-            },
-            synchronize_session=False,
-        )

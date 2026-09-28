@@ -95,29 +95,30 @@ def test_proposal_review_accepts_only_final_review_decisions(decision):
 
 @pytest.mark.parametrize(
     "decision",
-    [ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED, ProposalStatus.STALE],
+    [ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED],
 )
 def test_proposal_review_rejects_non_final_states(decision):
     with pytest.raises(ValidationError):
         ProposalReview(decision=decision)
 
 
-def test_entity_and_relationship_proposals_reject_rollback_as_a_change_action():
-    with pytest.raises(ValidationError):
-        EntityProposalCreate(
-            world_id="world-1",
-            entity_type_id="type-1",
-            name="Entity",
-            action_type=ProposalAction.ROLLBACK,
-        )
-    with pytest.raises(ValidationError):
-        RelationshipProposalCreate(
-            world_id="world-1",
-            source_entity_id="entity-1",
-            target_entity_id="entity-2",
-            label="knows",
-            action_type=ProposalAction.ROLLBACK,
-        )
+def test_entity_and_relationship_proposals_accept_rollback_as_a_change_action():
+    entity_proposal = EntityProposalCreate(
+        world_id="world-1",
+        entity_type_id="type-1",
+        name="Entity",
+        action_type=ProposalAction.ROLLBACK,
+    )
+    relationship_proposal = RelationshipProposalCreate(
+        world_id="world-1",
+        source_entity_id="entity-1",
+        target_entity_id="entity-2",
+        label="knows",
+        action_type=ProposalAction.ROLLBACK,
+    )
+
+    assert entity_proposal.action_type == ProposalAction.ROLLBACK
+    assert relationship_proposal.action_type == ProposalAction.ROLLBACK
 
 
 @pytest.mark.parametrize(

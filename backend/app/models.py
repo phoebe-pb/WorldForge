@@ -39,7 +39,6 @@ class ProposalStatus(str, enum.Enum):
     RESOLVED = "resolved"
     APPROVED = "approved"
     REJECTED = "rejected"
-    STALE = "stale"
 
 
 class EntityTypeKind(str, enum.Enum):
@@ -476,6 +475,7 @@ class EntityVersion(Base):
         UniqueConstraint("entity_id", "version_no", name="uq_entity_versions_entity_version_no"),
         Index("ix_entity_versions_entity_id_saved_at", "entity_id", "saved_at"),
         Index("ix_entity_versions_approved_proposal_id", "approved_proposal_id"),
+        Index("ix_entity_versions_rollback_target", "rollback_target_version_id"),
         Index("ix_entity_versions_saved_by", "saved_by"),
     )
 
@@ -488,6 +488,11 @@ class EntityVersion(Base):
     approved_proposal_id: Mapped[str | None] = mapped_column(
         UuidType,
         ForeignKey("entity_change_proposals.id"),
+        nullable=True,
+    )
+    rollback_target_version_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("entity_versions.id", ondelete="SET NULL"),
         nullable=True,
     )
     saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
@@ -535,6 +540,7 @@ class RelationshipVersion(Base):
         ),
         Index("ix_relationship_versions_relationship_id_saved_at", "relationship_id", "saved_at"),
         Index("ix_relationship_versions_approved_proposal_id", "approved_proposal_id"),
+        Index("ix_relationship_versions_rollback_target", "rollback_target_version_id"),
         Index("ix_relationship_versions_saved_by", "saved_by"),
     )
 
@@ -549,8 +555,15 @@ class RelationshipVersion(Base):
         ForeignKey("relationship_change_proposals.id"),
         nullable=True,
     )
+    rollback_target_version_id: Mapped[str | None] = mapped_column(
+        UuidType,
+        ForeignKey("relationship_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     saved_by_id: Mapped[str] = mapped_column("saved_by", UuidType, ForeignKey("users.id"))
     saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    saved_by: Mapped["User"] = relationship(foreign_keys=[saved_by_id])
 
 
 class EntityChangeProposal(Base):
@@ -571,6 +584,8 @@ class EntityChangeProposal(Base):
     base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
     proposed_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
     resolved_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    resolution_base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    resolved_against_version_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     changed_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     conflicting_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     status: Mapped[ProposalStatus] = mapped_column(proposal_status_enum, default=ProposalStatus.PENDING)
@@ -599,6 +614,8 @@ class RelationshipChangeProposal(Base):
     base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
     proposed_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType), default=dict)
     resolved_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    resolution_base_snapshot_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    resolved_against_version_no: Mapped[int | None] = mapped_column(Integer, nullable=True)
     changed_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     conflicting_fields_json: Mapped[list | None] = mapped_column(JSON().with_variant(JSONB, "postgresql"), nullable=True)
     status: Mapped[ProposalStatus] = mapped_column(proposal_status_enum, default=ProposalStatus.PENDING)

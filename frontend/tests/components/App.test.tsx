@@ -103,22 +103,47 @@ vi.mock("../../src/views/KnowledgeGraph", () => ({
   ),
 }));
 
-vi.mock("../../src/components/AccessModal", () => ({
-  AccessModal: (props: any) => (
-    <div data-testid="access-modal">
-      <span>Access for {props.world.name}</span>
-      <input aria-label="Invite search" value={props.inviteSearchQuery} onChange={(event) => props.onSetInviteSearchQuery(event.target.value)} />
-      <select aria-label="Access visibility" value={props.visibility} onChange={(event) => props.onSetVisibility(event.target.value)}>
-        <option value="private">Private</option>
-        <option value="private_group">Private group</option>
-        <option value="public_collaborate">Public collaborate</option>
-      </select>
-      <span data-testid="invite-candidates">{props.inviteCandidates.map((candidate: any) => candidate.email).join(",")}</span>
-      <button onClick={props.onClose}>Access-Close</button>
-      <button onClick={(event: any) => props.onSubmit(event)}>Access-Save</button>
-    </div>
-  ),
-}));
+vi.mock("../../src/components/AccessModal", async () => {
+  const { useRef, useState } = await import("react");
+  return {
+    AccessModal: (props: any) => {
+      const [query, setQuery] = useState("");
+      const [candidates, setCandidates] = useState<any[]>([]);
+      const requestRef = useRef(0);
+      const collaborationEnabled = ["private_group", "public_collaborate"].includes(props.visibility);
+      async function search(value: string) {
+        setQuery(value);
+        const requestId = requestRef.current + 1;
+        requestRef.current = requestId;
+        try {
+          const results = await props.onSearchUsers(value);
+          if (requestId === requestRef.current) setCandidates(results);
+        } catch {
+          if (requestId === requestRef.current) setCandidates([]);
+        }
+      }
+      return (
+        <div data-testid="access-modal">
+          <span>Access for {props.world.name}</span>
+          {collaborationEnabled && <input aria-label="Invite search" value={query} onChange={(event) => void search(event.target.value)} />}
+          <select aria-label="Access visibility" value={props.visibility} onChange={(event) => props.onSetVisibility(event.target.value)}>
+            <option value="private">Private</option>
+            <option value="private_group">Private group</option>
+            <option value="public_collaborate">Public collaborate</option>
+          </select>
+          <span data-testid="invite-candidates">{candidates.map((candidate: any) => candidate.email).join(",")}</span>
+          <button onClick={() => props.onAddInviteEmail("editor", "new-editor@test.com")}>Queue editor invitation</button>
+          <button onClick={() => props.onAddInviteEmail("co_owner", "viewer@test.com")}>Promote existing viewer</button>
+          <button onClick={() => props.onSetMemberRole("editor@test.com", "viewer")}>Demote editor</button>
+          <button onClick={() => props.onSetMemberRole("co-owner@test.com", "editor")}>Demote co-owner</button>
+          <button onClick={() => props.onSetMemberRole("remove@test.com", "remove")}>Remove collaborator</button>
+          <button onClick={props.onClose}>Access-Close</button>
+          <button onClick={(event: any) => props.onSubmit(event)}>Access-Save</button>
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock("../../src/components/EntityEditModal", () => ({
   EntityEditModal: (props: any) => (
@@ -334,27 +359,24 @@ describe("App invitation search isolation", () => {
     expect(screen.queryByText("Obsolete search failed")).not.toBeInTheDocument();
   });
 
-  it("reports a current search failure and recovers on a new query", async () => {
+  it("shows no matches for a failed search and recovers on a new query", async () => {
     await openAccess({ "GET /auth/users/search?q=bad": new Error("Search unavailable"),
       "GET /auth/users/search?q=good": [{ email: "good@example.com", display_name: "Good" }] });
     fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "bad" } });
-    expect(await screen.findByRole("status")).toHaveTextContent("Search unavailable");
+    await waitFor(() => expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement());
+    expect(screen.queryByText("Search unavailable")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "good" } });
     await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("good@example.com"));
   });
 
   it("does not search users for private visibility and searches when collaboration is enabled", async () => {
     await openAccess({ "GET /auth/users/search?q=alice": [{ email: "alice@example.com", display_name: "Alice" }] }, "private");
-    vi.useFakeTimers();
-    try {
-      fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "alice" } });
-      await act(async () => { await vi.advanceTimersByTimeAsync(250); });
-      expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement();
-      expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path]) => path.startsWith("/auth/users/search"))).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(screen.queryByLabelText("Invite search")).not.toBeInTheDocument();
+    expect(screen.getByTestId("invite-candidates")).toBeEmptyDOMElement();
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path]) => path.startsWith("/auth/users/search"))).toBe(false);
+
     await userEvent.selectOptions(screen.getByLabelText("Access visibility"), "public_collaborate");
+    fireEvent.change(screen.getByLabelText("Invite search"), { target: { value: "alice" } });
     await waitFor(() => expect(screen.getByTestId("invite-candidates")).toHaveTextContent("alice@example.com"));
     expect(vi.mocked(apiClient.requestApi).mock.calls.filter(([path]) => path.startsWith("/auth/users/search"))).toHaveLength(1);
   });
@@ -554,6 +576,99 @@ describe("App world management actions", () => {
 
     await user.click(screen.getByText("Access-Close"));
     expect(screen.queryByTestId("access-modal")).not.toBeInTheDocument();
+  });
+
+  it("submits collaborator downgrades and removals as the desired member roles", async () => {
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private_group",
+        members: [
+          { email: "alice@test.com", role: "owner" },
+          { email: "editor@test.com", role: "editor" },
+          { email: "co-owner@test.com", role: "co_owner" },
+          { email: "remove@test.com", role: "editor" },
+        ],
+        viewer_emails: [],
+        editor_emails: ["editor@test.com", "remove@test.com"],
+        co_owner_emails: ["co-owner@test.com"],
+        pending_invitations: [],
+        invitations: [],
+      },
+      "PUT /worlds/w1/access": makeWorld({ visibility: "private_group" }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await userEvent.click(screen.getByText("Demote editor"));
+    await userEvent.click(screen.getByText("Demote co-owner"));
+    await userEvent.click(screen.getByText("Remove collaborator"));
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    const updateCall = vi.mocked(apiClient.requestApi).mock.calls.find(([path, , options]) =>
+      path === "/worlds/w1/access" && options?.method === "PUT"
+    );
+    expect(JSON.parse(updateCall?.[2]?.body as string)).toEqual({
+      visibility: "private_group",
+      viewer_emails: ["editor@test.com"],
+      editor_emails: ["co-owner@test.com"],
+      co_owner_emails: [],
+    });
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria".');
+    expect(screen.getByRole("status")).not.toHaveTextContent("invitation");
+  });
+
+  it("only mentions invitations when the save actually queues a new collaborator", async () => {
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private_group",
+        members: [{ email: "alice@test.com", role: "owner" }],
+        viewer_emails: [],
+        editor_emails: [],
+        co_owner_emails: [],
+        pending_invitations: [],
+        invitations: [],
+      },
+      "PUT /worlds/w1/access": makeWorld({ visibility: "private_group" }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await userEvent.click(screen.getByText("Queue editor invitation"));
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria" and sent 1 invitation.');
+  });
+
+  it("auto-approves an existing member promotion without reporting an invitation", async () => {
+    await renderLoggedIn({
+      "GET /worlds/w1/access": {
+        visibility: "private_group",
+        members: [
+          { email: "alice@test.com", role: "owner" },
+          { email: "viewer@test.com", role: "viewer" },
+        ],
+        viewer_emails: ["viewer@test.com"],
+        editor_emails: [],
+        co_owner_emails: [],
+        pending_invitations: [],
+        invitations: [],
+      },
+      "PUT /worlds/w1/access": makeWorld({ visibility: "private_group" }),
+    });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Access Elyria"));
+    await userEvent.click(screen.getByText("Promote existing viewer"));
+    await userEvent.click(screen.getByText("Access-Save"));
+
+    const updateCall = vi.mocked(apiClient.requestApi).mock.calls.find(([path, , options]) =>
+      path === "/worlds/w1/access" && options?.method === "PUT"
+    );
+    expect(JSON.parse(updateCall?.[2]?.body as string)).toEqual({
+      visibility: "private_group",
+      viewer_emails: [],
+      editor_emails: [],
+      co_owner_emails: ["viewer@test.com"],
+    });
+    expect(screen.getByRole("status")).toHaveTextContent('Updated access for "Elyria".');
+    expect(screen.getByRole("status")).not.toHaveTextContent("invitation");
   });
 });
 

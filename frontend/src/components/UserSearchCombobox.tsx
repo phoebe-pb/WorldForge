@@ -4,13 +4,15 @@ import { ChevronDown } from "lucide-react";
 import { UserSearchResult } from "../types";
 
 type Props = {
+  ariaLabel?: string;
   excludedEmails: Set<string>;
+  getCandidateBadge?: (user: UserSearchResult) => { label: string; description: string } | null;
   placeholder: string;
   searchUsers: (query: string) => Promise<UserSearchResult[]>;
   onSelect: (email: string) => void;
 };
 
-export function UserSearchCombobox({ excludedEmails, placeholder, searchUsers, onSelect }: Props) {
+export function UserSearchCombobox({ ariaLabel, excludedEmails, getCandidateBadge, placeholder, searchUsers, onSelect }: Props) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const requestIdRef = useRef(0);
@@ -92,6 +94,7 @@ export function UserSearchCombobox({ excludedEmails, placeholder, searchUsers, o
     <div className="user-combobox" ref={rootRef}>
       <div className="user-combobox-field">
         <input
+          aria-label={ariaLabel}
           aria-autocomplete="list"
           aria-controls={listId}
           aria-expanded={isOpen}
@@ -123,21 +126,34 @@ export function UserSearchCombobox({ excludedEmails, placeholder, searchUsers, o
               {query.trim() ? "No matching registered users" : "Type a name or email to search"}
             </li>
           )}
-          {visibleCandidates.map((user, index) => (
-            <li key={user.id} role="presentation">
-              <button
-                aria-selected={index === activeIndex}
-                className={index === activeIndex ? "user-combobox-option active" : "user-combobox-option"}
-                role="option"
-                type="button"
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => selectUser(user.email)}
-              >
-                <span>{user.email}</span>
-                {user.display_name !== user.email && <small>{user.display_name}</small>}
-              </button>
-            </li>
-          ))}
+          {visibleCandidates.map((user, index) => {
+            const badge = getCandidateBadge?.(user);
+            return (
+              <li key={user.id} role="presentation">
+                <button
+                  aria-selected={index === activeIndex}
+                  className={index === activeIndex ? "user-combobox-option active" : "user-combobox-option"}
+                  role="option"
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onClick={() => selectUser(user.email)}
+                >
+                  <span className="user-combobox-option-person">
+                    <span>{user.email}</span>
+                    {user.display_name !== user.email && <small>{user.display_name}</small>}
+                  </span>
+                  {badge && (
+                    <>
+                      <span className="user-combobox-badge" aria-label={`${badge.label}. ${badge.description}`}>
+                        {badge.label}
+                      </span>
+                      <span className="user-combobox-tooltip" role="tooltip">{badge.description}</span>
+                    </>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

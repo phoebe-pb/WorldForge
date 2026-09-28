@@ -212,11 +212,12 @@ def test_delete_missing_entity_is_404(alice):
 # --- delete cascade (lines 181-184) ----------------------------------------
 
 
-def test_delete_removes_relationships_and_their_history(alice, world_with_type):
-    """Deleting an entity keeps world audit snapshots but releases version FKs."""
+def test_delete_soft_deletes_relationships_and_preserves_history(alice, world_with_type):
+    """Deleting an entity retains every object needed for recovery and audit."""
     from app.db.session import SessionLocal
     from app.models import (
         EntityChangeProposal,
+        Entity,
         EntityRelationship,
         EntityVersion,
         Notification,
@@ -311,23 +312,24 @@ def test_delete_removes_relationships_and_their_history(alice, world_with_type):
 
     db = SessionLocal()
     try:
-        assert db.get(EntityRelationship, link_id) is None
-        assert db.get(EntityVersion, entity_version_id) is None
-        assert db.get(RelationshipVersion, relationship_version_id) is None
-        assert db.get(EntityChangeProposal, entity_proposal_id) is None
-        assert db.get(RelationshipChangeProposal, relationship_proposal_id) is None
+        assert db.get(Entity, source["id"]).is_deleted is True
+        assert db.get(EntityRelationship, link_id).is_deleted is True
+        assert db.get(EntityVersion, entity_version_id) is not None
+        assert db.get(RelationshipVersion, relationship_version_id) is not None
+        assert db.get(EntityChangeProposal, entity_proposal_id) is not None
+        assert db.get(RelationshipChangeProposal, relationship_proposal_id) is not None
         assert db.query(Notification).filter(
             Notification.world_id == world["id"],
             Notification.type == "change_proposal",
-        ).count() == 0
+        ).count() == 2
 
         entity_change = db.get(WorldVersionChange, entity_change_id)
         relationship_change = db.get(WorldVersionChange, relationship_change_id)
         assert entity_change is not None
-        assert entity_change.entity_version_id is None
+        assert entity_change.entity_version_id == entity_version_id
         assert entity_change.after_snapshot_json["name"] == "Aragorn"
         assert relationship_change is not None
-        assert relationship_change.relationship_version_id is None
+        assert relationship_change.relationship_version_id == relationship_version_id
         assert relationship_change.after_snapshot_json["label"] == "married to"
 
         delete_change = db.query(WorldVersionChange).filter(
@@ -344,7 +346,7 @@ def test_delete_removes_relationships_and_their_history(alice, world_with_type):
     ).status_code == 200
 
 
-def test_version_pruning_releases_world_history_reference(alice, world_with_type):
+def test_complete_entity_history_keeps_world_history_reference(alice, world_with_type):
     from app.db.session import SessionLocal
     from app.models import EntityVersion, WorldVersionChange
 
@@ -373,11 +375,11 @@ def test_version_pruning_releases_world_history_reference(alice, world_with_type
         assert response.status_code == 200, response.text
 
     with SessionLocal() as db:
-        assert db.get(EntityVersion, first_version_id) is None
-        assert db.query(EntityVersion).filter_by(entity_id=entity["id"]).count() == 3
+        assert db.get(EntityVersion, first_version_id) is not None
+        assert db.query(EntityVersion).filter_by(entity_id=entity["id"]).count() == 4
         first_change = db.get(WorldVersionChange, first_change_id)
         assert first_change is not None
-        assert first_change.entity_version_id is None
+        assert first_change.entity_version_id == first_version_id
         assert first_change.after_snapshot_json["name"] == "Aragorn"
 
 

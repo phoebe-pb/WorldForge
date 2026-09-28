@@ -5,7 +5,7 @@ export type WorldRole = "owner" | "co_owner" | "editor" | "viewer";
 export type WorldVisibility = "private" | "private_group" | "public_view" | "public_collaborate";
 export type InvitationStatus = "pending" | "accepted" | "rejected";
 export type EditorAccessRequestStatus = "pending" | "approved" | "rejected";
-export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected" | "stale";
+export type ProposalStatus = "pending" | "conflict" | "resolved" | "approved" | "rejected";
 
 export type CurrentUser = {
   id: string;
@@ -20,6 +20,7 @@ export type World = {
   cover_page_image_url?: string | null;
   visibility: WorldVisibility;
   role?: WorldRole;
+  is_member?: boolean;
   updated_at: string;
 };
 
@@ -49,6 +50,7 @@ export type Entity = {
   body: string;
   attributes: Record<string, unknown>;
   current_version: number;
+  is_deleted?: boolean;
   created_by_name: string;
   created_at: string;
   updated_at: string;
@@ -75,6 +77,7 @@ export type EntityVersion = {
   snapshot: Record<string, unknown>;
   action_type: string;
   commit_source: string;
+  rollback_target_version_id?: string | null;
   saved_by_name: string;
   saved_at: string;
 };
@@ -126,6 +129,7 @@ export type EntityProposal = {
   current_snapshot?: Record<string, unknown> | null;
   proposed_snapshot: Record<string, unknown>;
   resolved_snapshot?: Record<string, unknown> | null;
+  resolved_against_version_no?: number | null;
   changed_fields: string[];
   conflicting_fields: string[];
   status: ProposalStatus;
@@ -142,6 +146,7 @@ export type Relationship = {
   label: string;
   description: string;
   current_version: number;
+  is_deleted?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -227,6 +232,19 @@ export type WorldAccess = {
   editor_emails: string[];
   co_owner_emails: string[];
   pending_invitations: PendingInvitation[];
+  invitations: PendingInvitation[];
+};
+
+export type RelationshipVersion = {
+  id: string;
+  relationship_id: string;
+  version_no: number;
+  snapshot: Record<string, unknown>;
+  action_type: string;
+  commit_source: string;
+  rollback_target_version_id?: string | null;
+  saved_by_name: string;
+  saved_at: string;
 };
 
 export type WorldMember = {

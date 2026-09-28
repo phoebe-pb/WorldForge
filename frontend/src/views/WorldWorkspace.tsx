@@ -1,17 +1,20 @@
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
-import { listWorldProposals, resolveProposal, reviewProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
+import { listWorldProposals, resolveProposal, reviewProposal, submitEntityProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
-import { listWorldVersions, rollbackWorldVersion } from "../api/worldVersions";
+import { listWorldVersions } from "../api/worldVersions";
+import { listDeletedEntities, listDeletedRelationships, listEntityVersions, listRelationshipVersions, rollbackEntityVersion, rollbackRelationshipVersion } from "../api/objectVersions";
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
+import { InlineTextDiff } from "../components/InlineTextDiff";
 import { ForumPanel } from "../components/ForumPanel";
 import { AssistantPanel } from "../ai-assistant/AssistantPanel";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
 import { findReciprocalEdge } from "../components/knowledge-graph/relationshipVisuals";
-import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, View, World, WorldGraph, WorldVersion, WorldVersionChange } from "../types";
+import { ApiClient, BinaryApiClient, Entity, EntityProposal, EntityResource, EntityType, EntityVersion, GraphEdge, GraphNode, ProposalStatus, Relationship, RelationshipVersion, View, World, WorldGraph, WorldVersion, WorldVersionChange } from "../types";
+import { formatVisibility, isCollaborationEnabled, isWorldPublic } from "../utils/format";
 
 const KnowledgeGraphPanel = lazy(() =>
   import("../components/knowledge-graph").then(module => ({ default: module.KnowledgeGraphPanel })),
@@ -46,7 +49,7 @@ type Props = {
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "versions" | "settings";
 type WorkspaceMode = "viewer" | "editor" | "owner";
 type EntityPanelMode = "closed" | "detail" | "create" | "edit" | "new-type";
-type ProposalFilter = "pending" | "approved" | "rejected" | "stale" | "all";
+type ProposalFilter = "pending" | "approved" | "rejected" | "all";
 
 function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   if (role === "owner" || role === "co_owner") return "owner";
@@ -65,6 +68,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [selectedEntityTypeId, setSelectedEntityTypeId] = useState("");
   const [entityDetailRelationships, setEntityDetailRelationships] = useState<Relationship[]>([]);
   const [entityVersions, setEntityVersions] = useState<EntityVersion[]>([]);
+  const [entityRollbackTarget, setEntityRollbackTarget] = useState<EntityVersion | null>(null);
   const [entityResources, setEntityResources] = useState<EntityResource[]>([]);
   const [resourceUrls, setResourceUrls] = useState<Record<string, string>>({});
   const resourceUrlsRef = useRef<Record<string, string>>({});
@@ -89,6 +93,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [pendingRemoveRelationship, setPendingRemoveRelationship] = useState<Relationship | null>(null);
   const [relationshipMessage, setRelationshipMessage] = useState("");
   const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
+  const [relationshipDetailTab, setRelationshipDetailTab] = useState<"overview" | "history">("overview");
+  const [relationshipVersions, setRelationshipVersions] = useState<RelationshipVersion[]>([]);
+  const [selectedRelationshipVersionId, setSelectedRelationshipVersionId] = useState<string | null>(null);
+  const [relationshipCompareVersionId, setRelationshipCompareVersionId] = useState("current");
+  const [relationshipRollbackTarget, setRelationshipRollbackTarget] = useState<RelationshipVersion | null>(null);
   const [selectedGraphNode, setSelectedGraphNode] = useState<GraphNode | null>(null);
   const [selectedGraphEdge, setSelectedGraphEdge] = useState<GraphEdge | null>(null);
   const [worldGraph, setWorldGraph] = useState<WorldGraph | null>(null);
@@ -103,12 +112,13 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [proposalFilter, setProposalFilter] = useState<ProposalFilter>("pending");
   const [proposalMessage, setProposalMessage] = useState("");
   const [isProposalLoading, setIsProposalLoading] = useState(false);
-  const [resolutionValues, setResolutionValues] = useState<Record<string, string>>({});
+  const [resolutionValues, setResolutionValues] = useState<Record<string, unknown>>({});
   const [worldVersions, setWorldVersions] = useState<WorldVersion[]>([]);
   const [selectedWorldVersionId, setSelectedWorldVersionId] = useState<string | null>(null);
   const [isWorldVersionLoading, setIsWorldVersionLoading] = useState(false);
   const [worldVersionMessage, setWorldVersionMessage] = useState("");
-  const [rollbackTarget, setRollbackTarget] = useState<WorldVersion | null>(null);
+  const [deletedEntities, setDeletedEntities] = useState<Entity[]>([]);
+  const [deletedRelationships, setDeletedRelationships] = useState<Relationship[]>([]);
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -173,6 +183,25 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     if (!query) return relationships;
     return relationships.filter(relationship => [entityNames.get(relationship.source_entity_id), relationship.label, entityNames.get(relationship.target_entity_id), relationship.description].some(value => value?.toLowerCase().includes(query)));
   }, [entityNames, relationshipSearch, relationships]);
+  const selectedRelationshipVersion = useMemo(
+    () => relationshipVersions.find(version => version.id === selectedRelationshipVersionId) ?? relationshipVersions[0] ?? null,
+    [relationshipVersions, selectedRelationshipVersionId],
+  );
+  const relationshipCompareVersion = useMemo(
+    () => relationshipVersions.find(version => version.id === relationshipCompareVersionId) ?? null,
+    [relationshipCompareVersionId, relationshipVersions],
+  );
+  useEffect(() => {
+    if (selectedRelationshipVersionId && relationshipCompareVersionId === selectedRelationshipVersionId) setRelationshipCompareVersionId("current");
+  }, [relationshipCompareVersionId, selectedRelationshipVersionId]);
+  const relationshipVersionChanges = useMemo(() => {
+    if (!selectedRelationship || !selectedRelationshipVersion) return [];
+    const fields: Array<keyof Pick<Relationship, "source_entity_id" | "target_entity_id" | "label" | "description">> = [
+      "source_entity_id", "target_entity_id", "label", "description",
+    ];
+    return fields.filter(field => String(relationshipCompareVersion?.snapshot[field] ?? selectedRelationship[field] ?? "") !== String(selectedRelationshipVersion.snapshot[field] ?? ""))
+      .map(field => ({ field, current: relationshipCompareVersion?.snapshot[field] ?? selectedRelationship[field], selected: selectedRelationshipVersion.snapshot[field] }));
+  }, [relationshipCompareVersion, selectedRelationship, selectedRelationshipVersion]);
   const visibleProposals = useMemo(() => {
     if (proposalFilter === "all") return proposals;
     return proposals.filter(proposal => (
@@ -188,16 +217,14 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     () => worldVersions.find(version => version.id === selectedWorldVersionId) ?? worldVersions[0] ?? null,
     [selectedWorldVersionId, worldVersions],
   );
-  const latestWorldVersionId = worldVersions[0]?.id ?? null;
 
   useEffect(() => {
     if (!selectedProposal || selectedProposal.status !== "conflict") {
       setResolutionValues({});
       return;
     }
-    const sourceSnapshot = selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot;
     setResolutionValues(Object.fromEntries(
-      selectedProposal.conflicting_fields.map(field => [field, formatProposalValue(readSnapshotPath(sourceSnapshot, field), field)]),
+      selectedProposal.conflicting_fields.map(field => [field, readSnapshotPath(selectedProposal.proposed_snapshot, field)]),
     ));
   }, [selectedProposal?.id, selectedProposal?.status]);
 
@@ -360,6 +387,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setPendingRemoveRelationship(null);
     setShowRelationshipForm(false);
     setEditingRelationship(null);
+    setRelationshipDetailTab("overview");
+    setRelationshipVersions([]);
+    setSelectedRelationshipVersionId(null);
+    setRelationshipCompareVersionId("current");
+    setRelationshipRollbackTarget(null);
     setSelectedGraphNode(null);
     setSelectedGraphEdge(null);
     setWorldGraph(null);
@@ -373,7 +405,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setWorldVersions([]);
     setSelectedWorldVersionId(null);
     setWorldVersionMessage("");
-    setRollbackTarget(null);
+    setEntityRollbackTarget(null);
   }, [world.id, world.role, initialTab]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
@@ -460,7 +492,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     replaceResourceUrls({});
     try {
       const relationshipsPromise = listEntityRelationships(api, entityId);
-      const versionsPromise = api<EntityVersion[]>(`/entities/${entityId}/versions`);
+      const versionsPromise = listEntityVersions(api, entityId);
       const resourcesPromise = api<EntityResource[]>(`/entities/${entityId}/resources`);
 
       void resourcesPromise.then(resources => {
@@ -489,6 +521,40 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       }
     } finally {
       if (requestId === entityDetailRequestRef.current) setEntityDetailLoading(false);
+    }
+  }
+
+  async function confirmRollbackEntityVersion() {
+    if (!selectedEntityId || !selectedEntity || !entityRollbackTarget) return;
+    const target = entityRollbackTarget;
+    setEntityDetailLoading(true);
+    setEntityDetailMessage("");
+    try {
+      if (world.role === "editor") {
+        await submitEntityProposal(api, {
+          world_id: world.id,
+          entity_id: selectedEntity.id,
+          entity_type_id: String(target.snapshot.entity_type_id || selectedEntity.entity_type_id),
+          name: String(target.snapshot.name || selectedEntity.name),
+          summary: String(target.snapshot.summary || ""),
+          body: String(target.snapshot.body || ""),
+          attributes: (target.snapshot.attributes as Record<string, unknown>) || {},
+          action_type: "rollback",
+        });
+        setEntityRollbackTarget(null);
+        setEntityDetailMessage(`Rollback to version ${target.version_no} was submitted for owner review.`);
+        return;
+      }
+      await rollbackEntityVersion(api, selectedEntityId, target.id);
+      setEntityRollbackTarget(null);
+      onRefresh();
+      await loadEntityDetail(selectedEntityId);
+      await refreshWorldGraph();
+      setEntityDetailMessage(`Rolled back only this entity to version ${target.version_no}. A new version was recorded.`);
+    } catch (error) {
+      setEntityDetailMessage(error instanceof Error ? error.message : "Could not roll back this entity.");
+    } finally {
+      setEntityDetailLoading(false);
     }
   }
 
@@ -936,6 +1002,64 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     }
   }
 
+  async function openRelationshipHistory() {
+    if (!selectedRelationship) return;
+    setRelationshipDetailTab("history");
+    setIsRelationshipLoading(true);
+    setRelationshipMessage("");
+    try {
+      const versions = await listRelationshipVersions(api, selectedRelationship.id);
+      setRelationshipVersions(versions);
+      setRelationshipCompareVersionId(current => current !== "current" && versions.some(version => version.id === current) ? current : "current");
+      setSelectedRelationshipVersionId(current => current && versions.some(version => version.id === current)
+        ? current
+        : versions[0]?.id ?? null);
+    } catch (error) {
+      setRelationshipMessage(error instanceof Error ? error.message : "Could not load relationship history.");
+    } finally {
+      setIsRelationshipLoading(false);
+    }
+  }
+
+  function relationshipVersionValue(field: string, value: unknown) {
+    if (field === "source_entity_id" || field === "target_entity_id") return entityNames.get(String(value)) ?? "Missing entity";
+    return String(value || "Empty");
+  }
+
+  async function confirmRollbackRelationshipVersion() {
+    if (!selectedRelationship || !relationshipRollbackTarget) return;
+    const target = relationshipRollbackTarget;
+    setIsRelationshipLoading(true);
+    setRelationshipMessage("");
+    try {
+      if (world.role === "editor") {
+        await submitRelationshipProposal(api, {
+          world_id: world.id,
+          relationship_id: selectedRelationship.id,
+          source_entity_id: String(target.snapshot.source_entity_id),
+          target_entity_id: String(target.snapshot.target_entity_id),
+          label: String(target.snapshot.label),
+          description: String(target.snapshot.description || ""),
+          action_type: "rollback",
+        });
+        setRelationshipRollbackTarget(null);
+        setRelationshipMessage(`Rollback to version ${target.version_no} was submitted for owner review.`);
+        return;
+      }
+      const restored = await rollbackRelationshipVersion(api, selectedRelationship.id, target.id);
+      setRelationshipRollbackTarget(null);
+      setSelectedRelationship(restored);
+      setRelationships(current => [restored, ...current.filter(item => item.id !== restored.id)]);
+      await openRelationshipHistory();
+      await refreshWorldGraph();
+      setRelationshipMessage(`Rolled back only this relationship to version ${target.version_no}. A new version was recorded.`);
+    } catch (error) {
+      setRelationshipMessage(error instanceof Error ? error.message : "Could not roll back this relationship.");
+    } finally {
+      setIsRelationshipLoading(false);
+    }
+  }
+
   function formatRelationshipDate(value: string) {
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
   }
@@ -965,30 +1089,17 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setIsWorldVersionLoading(true);
     setWorldVersionMessage("");
     try {
-      const list = await listWorldVersions(api, world.id);
+      const [list, removedEntities, removedRelationships] = await Promise.all([
+        listWorldVersions(api, world.id),
+        listDeletedEntities(api, world.id),
+        listDeletedRelationships(api, world.id),
+      ]);
       setWorldVersions(list);
+      setDeletedEntities(removedEntities);
+      setDeletedRelationships(removedRelationships);
       setSelectedWorldVersionId(current => current && list.some(item => item.id === current) ? current : list[0]?.id ?? null);
     } catch (error) {
       setWorldVersionMessage(error instanceof Error ? error.message : "Could not load world versions.");
-    } finally {
-      setIsWorldVersionLoading(false);
-    }
-  }
-
-  async function confirmRollbackWorldVersion() {
-    if (!rollbackTarget) return;
-    setIsWorldVersionLoading(true);
-    setWorldVersionMessage("");
-    try {
-      const result = await rollbackWorldVersion(api, world.id, rollbackTarget.id);
-      setRollbackTarget(null);
-      setSelectedWorldVersionId(result.restored_version.id);
-      await loadWorldVersions();
-      await refreshWorldGraph();
-      onRefresh();
-      setWorldVersionMessage(`Rolled back to ${rollbackTarget.version_label}.`);
-    } catch (error) {
-      setWorldVersionMessage(error instanceof Error ? error.message : "Could not roll back this world.");
     } finally {
       setIsWorldVersionLoading(false);
     }
@@ -1032,7 +1143,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             target_entity_id: String(data.get("target_entity_id")),
             label: String(data.get("label")).trim(),
             description: String(data.get("description") || "").trim(),
-            action_type: proposal.action_type as "create" | "update" | "delete",
+            action_type: proposal.action_type as "create" | "update" | "delete" | "rollback",
           })
         : await updateEntityProposal(api, proposal.id, {
             world_id: proposal.world_id,
@@ -1042,7 +1153,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             summary: String(data.get("summary") || "").trim(),
             body: "",
             attributes: proposalEntityAttributesFromForm(data, String(data.get("entity_type_id"))),
-            action_type: proposal.action_type as "create" | "update" | "delete",
+            action_type: proposal.action_type as "create" | "update" | "delete" | "rollback",
           });
       setProposals(current => current.map(item => item.id === updated.id ? updated : item));
       setSelectedProposalId(updated.id);
@@ -1070,6 +1181,123 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     } finally {
       setIsProposalLoading(false);
     }
+  }
+
+  function proposalTargetKey(proposal: EntityProposal) {
+    const targetId = proposal.target_type === "relationship" ? proposal.relationship_id : proposal.entity_id;
+    return `${proposal.target_type}:${targetId ?? proposal.id}`;
+  }
+
+  function overlappingProposalFields(proposal: EntityProposal) {
+    const fields = new Set(visibleProposalFields(proposal));
+    return proposals
+      .filter(candidate => candidate.id !== proposal.id && (candidate.status === "pending" || candidate.status === "resolved") && proposalTargetKey(candidate) === proposalTargetKey(proposal))
+      .flatMap(candidate => visibleProposalFields(candidate).filter(field => fields.has(field)));
+  }
+
+  async function restoreDeletedEntity(entity: Entity) {
+    setIsWorldVersionLoading(true);
+    setWorldVersionMessage("");
+    try {
+      const latestDeletedEntities = await listDeletedEntities(api, world.id);
+      setDeletedEntities(latestDeletedEntities);
+      if (!latestDeletedEntities.some(item => item.id === entity.id)) {
+        onRefresh();
+        await refreshWorldGraph();
+        setWorldVersionMessage(`${entity.name} is already active. The recovery list has been refreshed.`);
+        return;
+      }
+      const versions = await listEntityVersions(api, entity.id);
+      const target = versions.find(version => !Boolean(version.snapshot.is_deleted));
+      if (!target) throw new Error("No active version is available for this entity.");
+      await rollbackEntityVersion(api, entity.id, target.id);
+      onRefresh();
+      await refreshWorldGraph();
+      await loadWorldVersions();
+      setWorldVersionMessage(`Restored ${entity.name} as a new entity version.`);
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not restore this entity.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
+  async function restoreDeletedRelationship(relationship: Relationship) {
+    setIsWorldVersionLoading(true);
+    setWorldVersionMessage("");
+    try {
+      const latestDeletedRelationships = await listDeletedRelationships(api, world.id);
+      setDeletedRelationships(latestDeletedRelationships);
+      if (!latestDeletedRelationships.some(item => item.id === relationship.id)) {
+        await refreshWorldGraph();
+        setWorldVersionMessage(`Relationship ${relationship.label} is already active. The recovery list has been refreshed.`);
+        return;
+      }
+      const versions = await listRelationshipVersions(api, relationship.id);
+      const target = versions.find(version => !Boolean(version.snapshot.is_deleted));
+      if (!target) throw new Error("No active version is available for this relationship.");
+      await rollbackRelationshipVersion(api, relationship.id, target.id);
+      await refreshWorldGraph();
+      await loadWorldVersions();
+      setWorldVersionMessage(`Restored relationship ${relationship.label} as a new version.`);
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not restore this relationship.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
+  async function openWorldChangeHistory(change: WorldVersionChange) {
+    setWorldVersionMessage("");
+    if (change.target_type === "entity") {
+      const entity = entities.find(item => item.id === change.target_id);
+      if (!entity) {
+        setWorldVersionMessage(`${change.target_name} is deleted. Restore it from Deleted objects before opening its history.`);
+        document.getElementById("deleted-object-recovery-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      setActiveTab("entities");
+      openEntityDetail(entity, "history");
+      return;
+    }
+    if (change.target_type !== "relationship") return;
+    setIsWorldVersionLoading(true);
+    try {
+      const list = await listWorldRelationships(api, world.id);
+      const relationship = list.find(item => item.id === change.target_id);
+      if (!relationship) {
+        setWorldVersionMessage(`${change.target_name} is deleted. Restore it from Deleted objects before opening its history.`);
+        document.getElementById("deleted-object-recovery-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+      const versions = await listRelationshipVersions(api, relationship.id);
+      relationshipsWorldIdRef.current = world.id;
+      setRelationships(list);
+      setSelectedRelationship(relationship);
+      setRelationshipDetailTab("history");
+      setRelationshipVersions(versions);
+      setSelectedRelationshipVersionId(versions[0]?.id ?? null);
+      setActiveTab("relationships");
+    } catch (error) {
+      setWorldVersionMessage(error instanceof Error ? error.message : "Could not open this object's history.");
+    } finally {
+      setIsWorldVersionLoading(false);
+    }
+  }
+
+  function setAllConflictValues(proposal: EntityProposal, source: "current" | "proposal") {
+    const snapshot = source === "current" ? proposal.current_snapshot ?? {} : proposal.proposed_snapshot;
+    setResolutionValues(Object.fromEntries(
+      proposal.conflicting_fields.map(field => [field, readSnapshotPath(snapshot, field)]),
+    ));
+  }
+
+  function conflictValueSelected(field: string, value: unknown) {
+    return JSON.stringify(resolutionValues[field] ?? "") === JSON.stringify(value ?? "");
+  }
+
+  function isEditableConflictField(field: string) {
+    return !["entity_type_id", "source_entity_id", "target_entity_id", "is_deleted"].includes(field);
   }
 
   function readSnapshotPath(snapshot: Record<string, unknown>, path: string): unknown {
@@ -1142,9 +1370,21 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     return mode === "editor" && proposal.status === "pending";
   }
 
-  function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
-    const before = readSnapshotPath(proposal.base_snapshot, field);
+  function proposalFieldComparison(proposal: EntityProposal, field: string) {
+    const comparisonSnapshot = proposal.status === "resolved" && proposal.current_snapshot
+      ? proposal.current_snapshot
+      : proposal.base_snapshot;
+    const before = readSnapshotPath(comparisonSnapshot, field);
     const after = readSnapshotPath(proposal.resolved_snapshot ?? proposal.proposed_snapshot, field);
+    return {
+      before,
+      after,
+      keptCurrent: proposal.status === "resolved" && JSON.stringify(before ?? "") === JSON.stringify(after ?? ""),
+    };
+  }
+
+  function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
+    const { before, after, keptCurrent } = proposalFieldComparison(proposal, field);
     const beforeText = formatProposalValue(before, field);
     const afterText = formatProposalValue(after, field);
     const targetName = proposal.target_name ?? proposal.entity_name ?? proposal.relationship_label ?? "this item";
@@ -1164,9 +1404,18 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     if (proposal.action_type === "delete") {
       return `Request to remove ${proposal.target_type} "${targetName}".`;
     }
+    if (keptCurrent) return `Keep ${proposalFieldLabel(field).toLowerCase()} as ${afterText}.`;
     if (beforeText === "empty") return `Add ${proposalFieldLabel(field).toLowerCase()}: ${afterText}.`;
     if (afterText === "empty") return `Remove ${proposalFieldLabel(field).toLowerCase()} "${beforeText}".`;
     return `Change ${proposalFieldLabel(field).toLowerCase()} from ${beforeText} to ${afterText}.`;
+  }
+
+  function proposalFieldChangeDetail(proposal: EntityProposal, field: string) {
+    const { before, after, keptCurrent } = proposalFieldComparison(proposal, field);
+    const label = proposalFieldLabel(field);
+    const afterText = formatProposalValue(after, field);
+    if (keptCurrent) return `${label}: ${afterText} (kept current)`;
+    return `${label}: ${formatProposalValue(before, field)} → ${afterText}`;
   }
 
   function visibleProposalFields(proposal: EntityProposal) {
@@ -1210,7 +1459,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   function worldVersionChangeSummary(change: WorldVersionChange) {
-    if (change.action_type === "rollback") return "Restored the whole world to an earlier version.";
+    if (change.action_type === "rollback") return `Restored ${change.target_type} "${change.target_name}" from an earlier object version.`;
     if (change.action_type === "create") return `Created ${change.target_type} "${change.target_name}".`;
     if (change.action_type === "delete") return `Deleted ${change.target_type} "${change.target_name}".`;
     if (change.field_path) {
@@ -1245,8 +1494,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             <div className="world-title-row">
             <h1>{world.name}</h1>
             <span className={`world-header-visibility ${world.visibility}`}>
-              {world.visibility !== "private" ? <Globe2 size={13}/> : <Lock size={13}/>}
-              {world.visibility}
+              {isWorldPublic(world.visibility) ? <Globe2 size={13}/> : <Lock size={13}/>}
+              {formatVisibility(world.visibility)}
             </span>
             </div>
           </div>
@@ -1356,6 +1605,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 ) : selectedGraphNode && selectedGraphEntity ? (
                   <EntityDetailCard
                     activeTab={entityDetailTab}
+                    canRollback={world.role === "editor" ? "proposal" : canUseOwnerFeatures ? "direct" : false}
                     canEdit={canEditContent}
                     entity={selectedGraphEntity}
                     entityNames={entityNames}
@@ -1369,6 +1619,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     onEdit={openSelectedGraphEntityEditor}
                     onPreviewResource={setPreviewResourceId}
                     onRemove={() => void removeSelectedGraphEntity()}
+                    onRollbackVersion={setEntityRollbackTarget}
                     onTabSelect={setEntityDetailTab}
                     previewResource={previewResource}
                     previewResourceId={previewResourceId}
@@ -1464,6 +1715,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               {entityPanelMode === "detail" && selectedEntity && <aside className="entity-detail-panel">
                 <EntityDetailCard
                   activeTab={entityDetailTab}
+                  canRollback={world.role === "editor" ? "proposal" : canUseOwnerFeatures ? "direct" : false}
                   canEdit={canEditContent}
                   entity={selectedEntity}
                   entityNames={entityNames}
@@ -1477,6 +1729,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                   onEdit={() => openEntityEditor(selectedEntity)}
                   onPreviewResource={setPreviewResourceId}
                   onRemove={() => void removeSelectedEntity()}
+                  onRollbackVersion={setEntityRollbackTarget}
                   onTabSelect={setEntityDetailTab}
                   previewResource={previewResource}
                   previewResourceId={previewResourceId}
@@ -1563,7 +1816,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                 <div className="relationship-table">
                   <div className="relationship-table-head"><span>Source Entity</span><span>Relationship Label</span><span>Target Entity</span><span>Updated</span></div>
                   {isRelationshipLoading && !relationships.length ? <div className="world-empty-state"><Network size={30}/><h3>Loading relationships...</h3></div> : filteredRelationships.length ? filteredRelationships.map(relationship => (
-                    <button key={relationship.id} type="button" className={`relationship-table-row${selectedRelationship?.id === relationship.id ? " active" : ""}`} onClick={() => setSelectedRelationship(relationship)}>
+                    <button key={relationship.id} type="button" className={`relationship-table-row${selectedRelationship?.id === relationship.id ? " active" : ""}`} onClick={() => { setSelectedRelationship(relationship); setRelationshipDetailTab("overview"); setRelationshipVersions([]); }}>
                       <span>{entityNames.get(relationship.source_entity_id) ?? "Unknown entity"}</span><strong>{relationship.label}</strong><span>{entityNames.get(relationship.target_entity_id) ?? "Unknown entity"}</span><time>{formatEntityDate(relationship.updated_at)}</time>
                     </button>
                   )) : <div className="world-empty-state"><Network size={30}/><h3>No relationships found</h3><p>{relationshipSearch ? "Try a different search." : "Create the first relationship between two entities."}</p></div>}
@@ -1603,8 +1856,27 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       <div><dt>Updated</dt><dd>{formatRelationshipDate(selectedRelationship.updated_at)}</dd></div>
                       <div><dt>Version</dt><dd>{selectedRelationship.current_version}</dd></div>
                     </dl>
-                    <div className="relationship-inspector-tabs"><button type="button" className="active">Overview</button><button type="button">Version History</button></div>
-                    <section className="relationship-description"><h3>Description</h3><p>{selectedRelationship.description || "No description has been added yet."}</p></section>
+                    <div className="relationship-inspector-tabs">
+                      <button type="button" className={relationshipDetailTab === "overview" ? "active" : ""} onClick={() => setRelationshipDetailTab("overview")}>Overview</button>
+                      <button type="button" className={relationshipDetailTab === "history" ? "active" : ""} onClick={() => void openRelationshipHistory()}>Version History</button>
+                    </div>
+                    {relationshipDetailTab === "overview" ? (
+                      <section className="relationship-description"><h3>Description</h3><p>{selectedRelationship.description || "No description has been added yet."}</p></section>
+                    ) : (
+                      <section className="relationship-version-history object-history">
+                        {isRelationshipLoading && !relationshipVersions.length ? <p>Loading version history...</p> : relationshipVersions.length ? <div className="object-history-layout">
+                          <div className="object-history-list">
+                            {relationshipVersions.map(version => <button key={version.id} type="button" className={selectedRelationshipVersion?.id === version.id ? "active" : ""} onClick={() => setSelectedRelationshipVersionId(version.id)}><strong>Version {version.version_no}</strong><span>{version.action_type}{version.rollback_target_version_id ? " · restored from an earlier version" : ""}</span><small>{formatVersionDate(version.saved_at)} by {version.saved_by_name}</small></button>)}
+                          </div>
+                          {selectedRelationshipVersion && <div className="object-version-compare">
+                            <header><div><span>Compare versions</span><h5>Version {selectedRelationshipVersion.version_no}</h5></div><GitBranch size={19}/></header>
+                            <label className="version-compare-select"><span>Compare from</span><select value={relationshipCompareVersionId} onChange={event => setRelationshipCompareVersionId(event.target.value)}><option value="current">Current relationship</option>{relationshipVersions.filter(version => version.id !== selectedRelationshipVersion.id).map(version => <option key={version.id} value={version.id}>Version {version.version_no}</option>)}</select></label>
+                            {relationshipVersionChanges.length ? <div className="object-version-diffs">{relationshipVersionChanges.map(change => { const before = relationshipVersionValue(change.field, change.current); const after = relationshipVersionValue(change.field, change.selected); return <article key={change.field}><strong>{change.field.replace(/_id$/, "").replace(/_/g, " ")}</strong><div><span>{relationshipCompareVersion ? `Version ${relationshipCompareVersion.version_no}` : "Current"}</span><InlineTextDiff before={before} after={after} side="before"/></div><ArrowRight size={15}/><div><span>Version {selectedRelationshipVersion.version_no}</span><InlineTextDiff before={before} after={after} side="after"/></div></article>; })}</div> : <p className="object-version-match">These versions match.</p>}
+                            {canEditContent && selectedRelationshipVersion.version_no !== selectedRelationship.current_version && <button type="button" className="object-rollback-button" onClick={() => setRelationshipRollbackTarget(selectedRelationshipVersion)}>{world.role === "editor" ? "Propose rollback of this relationship" : "Roll back only this relationship"}</button>}
+                          </div>}
+                        </div> : <p>No saved versions are available.</p>}
+                      </section>
+                    )}
                   </div>
                   {canEditContent && <div className="relationship-actions"><button type="button" onClick={() => { setEditingRelationship(selectedRelationship); setShowRelationshipForm(true); setRelationshipMessage(""); }}>Edit</button><button type="button" onClick={() => void handleDuplicateRelationship()}>Duplicate</button><button type="button" className="danger" onClick={() => void handleRemoveRelationship()}>Remove</button></div>}
                 </> : <div className="world-entity-inspector-empty"><Network size={30}/><h2>Select a relationship</h2><p>Choose a relationship from the list to inspect its details.</p></div>}
@@ -1635,24 +1907,30 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           <section>
             <div className="world-section-heading"><div><h2>Pull Requests</h2><p>Review proposed entity and relationship changes with field-level conflict checks.</p></div><button type="button" className="world-primary-outline" onClick={() => void loadProposals()}>Refresh</button></div>
             <div className="request-tabs">
-              {(["pending", "approved", "rejected", "stale", "all"] as ProposalFilter[]).map(filter => (
+              {(["pending", "approved", "rejected", "all"] as ProposalFilter[]).map(filter => (
                 <button key={filter} className={proposalFilter === filter ? "active" : ""} type="button" onClick={() => setProposalFilter(filter)}>
-                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "stale" ? "Stale" : filter === "all" ? "All Pull Requests" : "Pending"}
+                  {filter === "approved" ? "Merged" : filter === "rejected" ? "Declined" : filter === "all" ? "All Pull Requests" : "Pending"}
                 </button>
               ))}
             </div>
             {proposalMessage && <p className="relationship-message" role="alert">{proposalMessage}</p>}
             <div className="requests-review-layout">
               <div className="request-table">
-                <div className="request-table-head"><span>Title</span><span>Author</span><span>Requested</span><span>Status</span></div>
-                {isProposalLoading && !proposals.length ? <div className="world-empty-state"><GitPullRequest size={34}/><h3>Loading pull requests...</h3></div> : visibleProposals.length ? visibleProposals.map(proposal => (
-                  <button key={proposal.id} type="button" className={`request-table-row${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
-                    <span>{proposal.target_type} · {proposalTitle(proposal)}</span>
-                    <span>{proposal.submitted_by_name}</span>
-                    <time>{formatRelationshipDate(proposal.submitted_at)}</time>
-                    <strong>{proposal.status}</strong>
-                  </button>
-                )) : <div className="world-empty-state"><GitPullRequest size={34}/><h3>No pull requests</h3><p>{proposalFilter === "pending" ? "Pending and conflicted proposals will appear here." : "No proposals match this filter."}</p></div>}
+                <div className={`request-table-head${proposalFilter === "pending" ? "" : " no-conflict-column"}`}><span>Title</span><span>Author</span><span>Requested</span>{proposalFilter === "pending" && <span>Conflicts</span>}</div>
+                {isProposalLoading && !proposals.length ? <div className="world-empty-state"><GitPullRequest size={34}/><h3>Loading pull requests...</h3></div> : visibleProposals.length ? visibleProposals.map(proposal => {
+                  const overlapFields = overlappingProposalFields(proposal);
+                  const hasConflicts = proposal.status === "conflict" || proposal.conflicting_fields.length > 0 || (proposal.status === "pending" && overlapFields.length > 0);
+                  return <div key={proposal.id} className="request-table-entry">
+                    <button type="button" className={`request-table-row${proposalFilter === "pending" ? "" : " no-conflict-column"}${selectedProposal?.id === proposal.id ? " active" : ""}`} onClick={() => { setSelectedProposalId(proposal.id); setEditingProposalId(null); }}>
+                      <span>{proposal.target_type} · {proposalTitle(proposal)}</span>
+                      <span>{proposal.submitted_by_name}</span>
+                      <time>{formatRelationshipDate(proposal.submitted_at)}</time>
+                      {proposalFilter === "pending" && <strong className={`request-conflict-status ${hasConflicts ? "has-conflicts" : "no-conflicts"}`} title={hasConflicts ? `Conflicting fields: ${[...new Set([...proposal.conflicting_fields, ...overlapFields])].map(proposalFieldLabel).join(", ")}` : "No field conflicts detected"}>
+                        <span aria-hidden="true"/>{hasConflicts ? "Has conflicts" : "No conflicts"}
+                      </strong>}
+                    </button>
+                  </div>;
+                }) : <div className="world-empty-state"><GitPullRequest size={34}/><h3>No pull requests</h3><p>{proposalFilter === "pending" ? "Pending and conflicted proposals will appear here." : "No proposals match this filter."}</p></div>}
               </div>
 
               <aside className="request-detail-panel">
@@ -1674,7 +1952,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     {visibleProposalFields(selectedProposal).map(field => (
                       <article key={field} className={selectedProposal.conflicting_fields.includes(field) ? "proposal-conflict-row" : ""}>
                         <strong>{proposalFieldChangeSummary(selectedProposal, field)}</strong>
-                        <span>{proposalFieldLabel(field)}: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)} → {formatProposalValue(readSnapshotPath(selectedProposal.resolved_snapshot ?? selectedProposal.proposed_snapshot, field), field)}</span>
+                        <span>{proposalFieldChangeDetail(selectedProposal, field)}</span>
                       </article>
                     ))}
                   </section>
@@ -1699,13 +1977,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       </form>
                     )
                   )}
-                  {selectedProposal.status === "stale" && (
-                    <div className="proposal-editor-panel proposal-editor-panel--stale">
-                      <strong>Stale</strong>
-                      <span>This pull request was based on a world version that has been replaced by rollback. It can no longer be approved or edited.</span>
-                    </div>
-                  )}
-                  {mode === "editor" && editingProposalId !== selectedProposal.id && selectedProposal.status !== "stale" && (
+                  {mode === "editor" && editingProposalId !== selectedProposal.id && (
                     <div className="proposal-editor-panel">
                       <strong>{selectedProposal.status}</strong>
                       {canEditOwnPendingProposal(selectedProposal) && selectedProposal.action_type !== "delete"
@@ -1713,21 +1985,31 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         : <span>{selectedProposal.status === "pending" ? "Delete requests are ready for owner review." : "Reviewed requests are locked."}</span>}
                     </div>
                   )}
-                  {canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel">
-                    <h4>Resolve conflicts</h4>
+                  {canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel proposal-merge-workspace">
+                    <div className="proposal-merge-heading">
+                      <div><span>Three-way merge</span><h4>Resolve {selectedProposal.conflicting_fields.length} conflict{selectedProposal.conflicting_fields.length === 1 ? "" : "s"}</h4><p>Compare the shared base with the current world and this proposal. Choose a final value for every field.</p></div>
+                      <div><button type="button" onClick={() => setAllConflictValues(selectedProposal, "current")}>Use all current</button><button type="button" onClick={() => setAllConflictValues(selectedProposal, "proposal")}>Use all proposal</button></div>
+                    </div>
                     {selectedProposal.conflicting_fields.map(field => (
-                      <label key={field}>
-                        <span>{proposalFieldLabel(field)}</span>
-                        <small>Base: {formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</small>
-                        <small>Current: {formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)}</small>
-                        <small>Proposed: {formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)}</small>
-                        <input value={resolutionValues[field] ?? ""} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} />
-                      </label>
+                      <article key={field} className="proposal-merge-conflict">
+                        <header><strong>{proposalFieldLabel(field)}</strong><span>Conflict</span></header>
+                        <div className="proposal-merge-base"><span>Base · version {selectedProposal.base_version_no}</span><p>{formatProposalValue(readSnapshotPath(selectedProposal.base_snapshot, field), field)}</p></div>
+                        <div className="proposal-merge-sides">
+                          <button type="button" className={`proposal-merge-side current${conflictValueSelected(field, readSnapshotPath(selectedProposal.current_snapshot ?? {}, field)) ? " selected" : ""}`} onClick={() => setResolutionValues(current => ({ ...current, [field]: readSnapshotPath(selectedProposal.current_snapshot ?? {}, field) }))}>
+                            <span>Current world</span><InlineTextDiff before={formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)} after={formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)} side="before"/><small>Use current</small>
+                          </button>
+                          <button type="button" className={`proposal-merge-side proposed${conflictValueSelected(field, readSnapshotPath(selectedProposal.proposed_snapshot, field)) ? " selected" : ""}`} onClick={() => setResolutionValues(current => ({ ...current, [field]: readSnapshotPath(selectedProposal.proposed_snapshot, field) }))}>
+                            <span>This proposal</span><InlineTextDiff before={formatProposalValue(readSnapshotPath(selectedProposal.current_snapshot ?? {}, field), field)} after={formatProposalValue(readSnapshotPath(selectedProposal.proposed_snapshot, field), field)} side="after"/><small>Use proposal</small>
+                          </button>
+                        </div>
+                        {isEditableConflictField(field) && <label className="proposal-merge-custom"><span>Or edit the merged value</span><input aria-label={`Merged ${proposalFieldLabel(field)}`} value={String(resolutionValues[field] ?? "")} onChange={event => setResolutionValues(current => ({ ...current, [field]: event.target.value }))} /></label>}
+                      </article>
                     ))}
-                    <button type="button" className="world-primary-outline" disabled={isProposalLoading} onClick={() => void handleResolveProposal(selectedProposal)}>Save Resolution</button>
+                    <button type="button" className="world-primary-button proposal-save-resolution" disabled={isProposalLoading} onClick={() => void handleResolveProposal(selectedProposal)}>Save resolution</button>
                   </section>}
+                  {selectedProposal.status === "resolved" && <div className="proposal-editor-panel"><strong>Resolved</strong><span>Resolved against object version {selectedProposal.resolved_against_version_no ?? "current"}. Approval will check the latest version once more before merging.</span></div>}
                   {canUseOwnerFeatures && (selectedProposal.status === "pending" || selectedProposal.status === "conflict" || selectedProposal.status === "resolved") && <div className="relationship-actions">
-                    <button type="button" className="world-primary-button" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "approved")}>Approve</button>
+                    {selectedProposal.status !== "conflict" && <button type="button" className="world-primary-button" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "approved")}>Approve</button>}
                     <button type="button" className="danger" disabled={isProposalLoading} onClick={() => void handleReviewProposal(selectedProposal, "rejected")}>Reject</button>
                   </div>}
                 </> : <div className="world-entity-inspector-empty"><GitPullRequest size={30}/><h2>Select a pull request</h2><p>Choose a proposal from the list to review its field changes.</p></div>}
@@ -1739,10 +2021,32 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         {activeTab === "versions" && (
           <section className="world-versions-page">
             <div className="world-section-heading">
-              <div><h2>Version Control</h2><p>Major records world baselines, middle adds/removes entities or relationships, patch records content edits.</p></div>
+              <div><h2>World Activity</h2><p>A read-only audit timeline across the world. Rollbacks now live in each entity or relationship's Version History.</p></div>
               <button type="button" className="world-primary-outline" onClick={() => void loadWorldVersions()}><GitBranch size={16}/>Refresh</button>
             </div>
             {worldVersionMessage && <p className="relationship-message" role="alert">{worldVersionMessage}</p>}
+            {canUseOwnerFeatures && (deletedEntities.length > 0 || deletedRelationships.length > 0) && (
+              <section className="deleted-object-recovery" aria-labelledby="deleted-object-recovery-title">
+                <header>
+                  <div><span>Recovery</span><h3 id="deleted-object-recovery-title">Deleted objects</h3></div>
+                  <p>Restore an object from its last active snapshot. Restoration creates a new version instead of rewriting history. Restore deleted entities before restoring relationships that connect them.</p>
+                </header>
+                <div className="deleted-object-recovery-list">
+                  {deletedEntities.map(entity => (
+                    <article key={entity.id}>
+                      <div><span>Entity</span><strong>{entity.name}</strong><small>Deleted at object version {entity.current_version}</small></div>
+                      <button type="button" disabled={isWorldVersionLoading} onClick={() => void restoreDeletedEntity(entity)}><RotateCcw size={15}/>Restore</button>
+                    </article>
+                  ))}
+                  {deletedRelationships.map(relationship => (
+                    <article key={relationship.id}>
+                      <div><span>Relationship</span><strong>{relationship.label}</strong><small>Deleted at object version {relationship.current_version}</small></div>
+                      <button type="button" disabled={isWorldVersionLoading} onClick={() => void restoreDeletedRelationship(relationship)}><RotateCcw size={15}/>Restore</button>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
             <div className="world-versions-layout">
               <div className="world-version-timeline">
                 {isWorldVersionLoading && !worldVersions.length ? (
@@ -1790,19 +2094,14 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                               <code>{formatWorldVersionValue(readSnapshotPath(change.after_snapshot ?? {}, change.field_path))}</code>
                             </div>
                           )}
+                          {(change.target_type === "entity" || change.target_type === "relationship") && (
+                            <button type="button" className="world-version-history-link" onClick={() => void openWorldChangeHistory(change)}>
+                              {Boolean(change.after_snapshot?.is_deleted) ? "Open recovery" : "View object history"}<ArrowRight size={14}/>
+                            </button>
+                          )}
                         </article>
                       ))}
                     </section>
-                    {selectedWorldVersion.id !== latestWorldVersionId && selectedWorldVersion.change_level !== "rollback" && <div className="relationship-actions">
-                      <button
-                        type="button"
-                        className="world-primary-outline"
-                        disabled={isWorldVersionLoading}
-                        onClick={() => setRollbackTarget(selectedWorldVersion)}
-                      >
-                        <RotateCcw size={16}/>Rollback
-                      </button>
-                    </div>}
                   </>
                 ) : (
                   <div className="world-entity-inspector-empty"><GitBranch size={30}/><h2>Select a version</h2><p>Choose a world version to inspect its author, approval time, and changes.</p></div>
@@ -1820,8 +2119,15 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <div className="settings-field">
                 <span>Visibility</span>
                 <div className="visibility-option active">
-                  {world.visibility !== "private" ? <Globe2 size={18}/> : <Lock size={18}/>}
-                  <div><strong>{world.visibility}</strong><p>{world.visibility !== "private" ? "Anyone on the platform can view this world." : "Only invited collaborators can view this world."}</p></div>
+                  {isWorldPublic(world.visibility) ? <Globe2 size={18}/> : <Lock size={18}/>}
+                  <div><strong>{formatVisibility(world.visibility)}</strong><p>{isWorldPublic(world.visibility) ? "Anyone on the platform can view this world." : "Only invited collaborators can view this world."}</p></div>
+                </div>
+              </div>
+              <div className="settings-field">
+                <span>Collaboration</span>
+                <div className="visibility-option active">
+                  <Users size={18}/>
+                  <div><strong>{isCollaborationEnabled(world.visibility) ? "Enabled" : "Disabled"}</strong><p>{isCollaborationEnabled(world.visibility) ? "Editors and co-owners can contribute." : "Collaborator invitations and contribution requests are closed."}</p></div>
                 </div>
               </div>
               <div className="settings-field">
@@ -1855,15 +2161,24 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           onConfirm={() => void confirmRemoveRelationship()}
         />
       )}
-      {rollbackTarget && (
+      {entityRollbackTarget && selectedEntityId && (
         <ConfirmDialog
-          confirmLabel="Rollback world"
-          isSubmitting={isWorldVersionLoading}
-          message={`This will restore the whole world to version ${rollbackTarget.version_label} and record the rollback as a new world version.`}
-          title={`Rollback to ${rollbackTarget.version_label}?`}
-          tone="danger"
-          onCancel={() => setRollbackTarget(null)}
-          onConfirm={() => void confirmRollbackWorldVersion()}
+          confirmLabel={world.role === "editor" ? "Submit rollback proposal" : "Roll back entity"}
+          isSubmitting={entityDetailLoading}
+          message={world.role === "editor" ? `The owner will review a proposal to restore only this entity to version ${entityRollbackTarget.version_no}. Nothing changes until it is approved.` : `Only this entity will be restored to version ${entityRollbackTarget.version_no}. Other entities and relationships will not change, and the rollback will be saved as a new version.`}
+          title={world.role === "editor" ? `Propose entity version ${entityRollbackTarget.version_no}?` : `Roll back to entity version ${entityRollbackTarget.version_no}?`}
+          onCancel={() => setEntityRollbackTarget(null)}
+          onConfirm={() => void confirmRollbackEntityVersion()}
+        />
+      )}
+      {relationshipRollbackTarget && selectedRelationship && (
+        <ConfirmDialog
+          confirmLabel={world.role === "editor" ? "Submit rollback proposal" : "Roll back relationship"}
+          isSubmitting={isRelationshipLoading}
+          message={world.role === "editor" ? `The owner will review a proposal to restore only this relationship to version ${relationshipRollbackTarget.version_no}. Nothing changes until it is approved.` : `Only this relationship will be restored to version ${relationshipRollbackTarget.version_no}. No entities or other relationships will change, and the rollback will be saved as a new version.`}
+          title={world.role === "editor" ? `Propose relationship version ${relationshipRollbackTarget.version_no}?` : `Roll back to relationship version ${relationshipRollbackTarget.version_no}?`}
+          onCancel={() => setRelationshipRollbackTarget(null)}
+          onConfirm={() => void confirmRollbackRelationshipVersion()}
         />
       )}
     </div>

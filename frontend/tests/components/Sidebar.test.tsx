@@ -116,23 +116,25 @@ describe("Sidebar create-world modal", () => {
     expect(screen.getByRole("heading", { name: "Create New World" })).toBeInTheDocument();
   });
 
-  it("only shows the editor invite field for private_group visibility", async () => {
+  it("configures visibility, collaboration, and invitation role independently", async () => {
     const user = userEvent.setup();
     renderSidebar();
     await user.click(screen.getByRole("button", { name: /Create New World/ }));
 
     expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
     expect(screen.queryByText("Invite co-owners")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Collaborator Invitation")).toBeDisabled();
 
-    await user.selectOptions(screen.getByLabelText("Visibility"), "private_group");
+    await user.selectOptions(screen.getByLabelText("World Visibility"), "public");
+    await user.selectOptions(screen.getByLabelText("Collaboration"), "enabled");
     expect(screen.getByText("Invite editors")).toBeInTheDocument();
-    expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
+    expect(screen.queryByText("Invite co-owners")).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Visibility"), "public_collaborate");
+    await user.selectOptions(screen.getByLabelText("Collaborator Invitation"), "co_owner");
     expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
     expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Visibility"), "public_view");
+    await user.selectOptions(screen.getByLabelText("Collaboration"), "disabled");
     expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
     expect(screen.queryByText("Invite co-owners")).not.toBeInTheDocument();
   });
@@ -146,14 +148,17 @@ describe("Sidebar create-world modal", () => {
     expect(screen.queryByRole("heading", { name: "Create New World" })).not.toBeInTheDocument();
   });
 
-  it("submits with only the co-owner invites for a public collaborate world", async () => {
+  it("submits the selected invitation role for a public collaborative world", async () => {
     const user = userEvent.setup();
     const onCreateWorld = vi.fn().mockResolvedValue(true);
     renderSidebar({ onCreateWorld });
     await user.click(screen.getByRole("button", { name: /Create New World/ }));
-    await user.selectOptions(screen.getByLabelText("Visibility"), "public_collaborate");
+    await user.selectOptions(screen.getByLabelText("World Visibility"), "public");
+    await user.selectOptions(screen.getByLabelText("Collaboration"), "enabled");
+    await user.selectOptions(screen.getByLabelText("Collaborator Invitation"), "co_owner");
     await user.type(screen.getByLabelText("World Name"), "New World");
     await user.type(screen.getByLabelText("World Description"), "A description");
+    expect(document.querySelector<HTMLInputElement>('input[name="visibility"]')?.value).toBe("public_collaborate");
 
     await user.click(screen.getByRole("button", { name: "Create World" }));
 

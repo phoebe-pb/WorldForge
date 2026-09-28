@@ -273,6 +273,13 @@ def test_stale_non_overlapping_proposal_auto_merges(alice, bob, world_with_type)
         json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
     )
 
+    listed = alice.client.get(
+        f"/api/worlds/{world['id']}/proposals", headers=alice.headers
+    ).json()
+    preview = next(item for item in listed if item["id"] == proposal_id)
+    assert preview["status"] == "pending"
+    assert preview["conflicting_fields"] == []
+
     response = review(alice, proposal_id)
 
     assert response.status_code == 200, response.text
@@ -296,6 +303,13 @@ def test_stale_overlapping_proposal_becomes_conflict(alice, bob, world_with_type
         headers=alice.headers,
         json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
     )
+
+    listed = alice.client.get(
+        f"/api/worlds/{world['id']}/proposals", headers=alice.headers
+    ).json()
+    preview = next(item for item in listed if item["id"] == proposal_id)
+    assert preview["status"] == "pending"
+    assert preview["conflicting_fields"] == ["attributes.age"]
 
     response = review(alice, proposal_id)
 
@@ -408,6 +422,38 @@ def test_conflicted_entity_proposal_can_be_resolved_and_approved(alice, bob, wor
     merged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
     assert merged["attributes"] == {"age": "27", "gender": "Non-binary"}
     assert merged["current_version"] == 3
+
+
+def test_approval_rechecks_for_changes_made_after_conflict_resolution(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "28", "gender": "Non-binary"}),
+    ).json()["id"]
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+    conflicted = review(alice, proposal_id).json()
+    resolved = dict(conflicted["proposed_snapshot"])
+    resolved["attributes"] = {**resolved["attributes"], "age": "28"}
+    assert resolve(alice, proposal_id, resolved).json()["status"] == "resolved"
+
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json=proposal_payload(world, entity, attributes={"age": "29", "gender": "Female"}),
+    )
+    approval = review(alice, proposal_id)
+
+    assert approval.status_code == 200
+    assert approval.json()["status"] == "conflict"
+    assert approval.json()["conflicting_fields"] == ["attributes.age"]
+    current = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert current["attributes"]["age"] == "29"
 
 
 def test_entity_proposal_notifications_link_to_proposal(alice, bob, world_with_type):

@@ -66,6 +66,25 @@ describe("UserSearchCombobox", () => {
     expect(screen.queryByText("alice@test.com")).not.toBeInTheDocument();
   });
 
+  it("shows an explanatory badge for an auto-approved existing member", async () => {
+    const user = userEvent.setup();
+    renderCombobox({
+      getCandidateBadge: (candidate) => candidate.id === alice.id ? {
+        label: "Auto-approved",
+        description: "Alice is already a viewer, so this role change applies immediately without an invitation.",
+      } : null,
+    });
+
+    await user.type(screen.getByRole("combobox"), "ali");
+
+    const option = await screen.findByRole("option", { name: /alice@test.com/i });
+    const badge = within(option).getByText("Auto-approved");
+    expect(badge).toBeInTheDocument();
+    await user.hover(badge);
+    expect(within(option).getByRole("tooltip")).toHaveTextContent("already a viewer");
+    expect(within(screen.getByRole("option", { name: /bob@test.com/i })).queryByText("Auto-approved")).not.toBeInTheDocument();
+  });
+
   it("shows a searching indicator while the request is in flight", async () => {
     const user = userEvent.setup();
     let resolveSearch: (users: UserSearchResult[]) => void = () => {};

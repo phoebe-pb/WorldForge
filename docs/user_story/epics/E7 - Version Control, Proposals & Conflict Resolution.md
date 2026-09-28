@@ -1,6 +1,6 @@
 # E7 — Version Control, Proposals & Conflict Resolution
 
-Canonical world content changes through explicit saves. A saved entity version represents the modified information at the moment Save is pressed; saving without any modification does not create a version. At most the latest three versions of an entity are retained in the database.
+Canonical world content changes through explicit saves. A saved entity or relationship version represents the modified information at the moment Save is pressed. Object histories are retained independently so an owner can compare or roll back one object without restoring the whole world. Whole-world rollback is retired: the world timeline is an audit view, while recovery starts from an entity or relationship's Version History.
 
 There is no long-lived entity locking and no real-time Google-Docs-style co-editing. Concurrent work is managed through proposals, recorded base versions, version comparison, and conflict resolution.
 
@@ -17,8 +17,8 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 
 - [x] **AC-E7-01-01** — Given I am the Owner and modify an entity, when I press Save, then the canonical entity is updated and a new version is created without a self-proposal.
 - [x] **AC-E7-01-02** — Given the world has a single Owner and no Co-owner(s), when that Owner edits, then no proposal workflow is required.
-- [ ] **AC-E7-01-03** — Given I open an entity and make no field changes, when I select Save changes, then the entity remains unchanged and no new version with duplicate snapshot is stored.
-- [ ] **AC-E7-01-04** — Given an entity already retains Versions 1, 2, and 3, when a modified save creates Version 4, then Versions 2, 3, and 4 remain available and Version 1 is removed under the three-version limit.
+- [x] **AC-E7-01-03** — Given I open an entity and make no field changes, when I select Save changes, then the entity remains unchanged and no new version with duplicate snapshot is stored.
+- [x] **AC-E7-01-04** — Given an entity already retains Versions 1, 2, and 3, when a modified save creates Version 4, then all four object versions remain available for comparison and rollback.
 
 ---
 
@@ -49,7 +49,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 ### Acceptance criteria
 
 - [x] **AC-E7-03-01** — Given a proposal is Pending, when I open it, then the review shows proposer, action type, entity/relationship name, base version, current canonical values, proposed values, and changed fields before Approve/Reject.
-- [x] **AC-E7-03-02** — Given another user submitted a non-conflicting Pending proposal, when I select Approve and Save, then the accepted values become canonical, one new version is created (and oldest version is deleted if exceeding 3 version limit), and the Pending proposal becomes Approved.
+- [x] **AC-E7-03-02** — Given another user submitted a non-conflicting Pending proposal, when I select Approve and Save, then the accepted values become canonical, one new retained object version is created, and the Pending proposal becomes Approved.
 - [x] **AC-E7-03-03** — Given I select Reject for another user's Pending proposal, when the decision is saved, then canonical content is unchanged and the proposal becomes Rejected and leaves the Pending queue.
 - [x] **AC-E7-03-04** — Given I submitted a proposal as an Editor or Co-owner, when I attempt to approve my own proposal through the interface or backend, then approval is refused and the proposal remains Pending.
 - [x] **AC-E7-03-05** — Given I am not an Owner or eligible Co-owner in the proposal's world, when I attempt a decision, then the backend rejects the decision and does not change canonical content.
@@ -70,7 +70,7 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 - [ ] **AC-E7-04-03** — Given I have selected and merged one or more eligible proposals successfully, when I select Save once, then one new canonical entity version contains the final combined values rather than one version per selected proposal.
 - [x] **AC-E7-04-04** — Given I do not select a proposal for merge, when I save other accepted changes, then the unselected proposal is not silently treated as approved.
 - [x] **AC-E7-04-05** — Given one of the proposals is my own, when I review the entity, then I cannot approve my own proposal even if I may review other eligible proposals.
-- [ ] **AC-E7-04-06** — Given several proposals changing a same field of an entity / relationship, when I attempt to approve and merge all those proposals, then they enter the merge conflict workflow. 
+- [x] **AC-E7-04-06** — Given several proposals changing a same field of an entity / relationship, when I attempt to approve and merge all those proposals, then they enter the merge conflict workflow.
 
 ---
 
@@ -84,10 +84,10 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 ### Acceptance criteria
 
 - [x] **AC-E7-05-01** — Given a proposal's base version equals the entity's current version, when I merge it, then it can follow the normal merge path.
-- [ ] **AC-E7-05-02** — Given a proposal's base version differs from the entity's current version, when I attempt to merge it, then the system identifies a merge conflict.
-- [ ] **AC-E7-05-03** — a Merge Conflict is detected, when I open conflict resolution, then I can compare the original/base version, current version, and proposed changes.
-- [ ] **AC-E7-05-04** — Given I manually choose / edit the final field values of an entity/relationship during conflict resolution when I press Save, then resolved values become a new version and the earlier versions/proposal decision remain traceable.
-- [x] **AC-E7-05-05** — Given two contributors open the same entity at the same time, when both continue editing, then neither receives a long-lived lock; any stale proposal is handled later by base-version comparison.
+- [x] **AC-E7-05-02** — Given a proposal's base version differs from the entity's current version, when I attempt to merge it, then the system identifies overlapping field conflicts while non-overlapping changes auto-merge.
+- [x] **AC-E7-05-03** — Given a Merge Conflict is detected, when I open conflict resolution, then I can compare the original/base version, current version, and proposed changes with word-level red/green differences.
+- [x] **AC-E7-05-04** — Given I manually choose / edit the final field values of an entity/relationship during conflict resolution when I press Save, then resolved values become a new version and the earlier versions/proposal decision remain traceable.
+- [x] **AC-E7-05-05** — Given two contributors open the same entity at the same time, when both continue editing, then neither receives a long-lived lock; any out-of-date proposal is handled later by base-version comparison.
 
 ---
 
@@ -101,9 +101,9 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 ### Acceptance criteria
 
 - [x] **AC-E7-06-01** — Given an entity/relationship has saved versions, when I open its History tab, then those versions are listed newest-to-oldest or oldest-to-newest with clear version numbers and save times.
-- [ ] **AC-E7-06-02** — Given I open a retained version, when its details load, then I can see the full details of each field and understand how it differs from the relevant later/current version.
+- [x] **AC-E7-06-02** — Given I open a retained version, when its details load, then I can compare it with the current object or any other retained version and see word-level differences.
 - [ ] **AC-E7-06-03** — Given a version came from an Owner save or an approved Editor/Co-owner proposal, when I inspect it, then the history identifies who submitted/saved the change and who approved it where approval applied.
-- [ ] **AC-E7-06-04** — Given an entity has produced four or more versions, when I open its History or request stored versions, then only the latest three version snapshots are available.
+- [x] **AC-E7-06-04** — Given an entity or relationship has produced four or more versions, when I open its History, then every recorded object snapshot remains available for comparison and object-scoped rollback.
 
 ---
 
@@ -118,8 +118,14 @@ There is no long-lived entity locking and no real-time Google-Docs-style co-edit
 
 - [x] **AC-E7-07-01** — Given I select a retained earlier version, when I initiate rollback, then I can preview the content that would be restored.
 - [x] **AC-E7-07-02** — Given I am an Owner with direct rollback permission, when I confirm restoration of earlier version, then the restored content is saved as a new current version with version number incremented by 1 rather than fall back to smaller number.
-- [ ] **AC-E7-07-03** — Given I am an Editor or Co-owner, when I request rollback, then a Pending proposal is created and the current canonical content remains unchanged until approval.
-- [ ] **AC-E7-07-04** — Given rollback completes, when I inspect History, then later work was not retroactively deleted; the rollback is represented as a subsequent new version, subject to the three-version retention limit.
+- [ ] **AC-E7-07-03** — Given I am an Editor or Co-owner, when I request rollback, then a Pending proposal is created and the current canonical content remains unchanged until approval. Editor rollback proposals are implemented; Co-owner policy remains direct-write.
+- [x] **AC-E7-07-04** — Given rollback completes, when I inspect History, then later work was not retroactively deleted; the rollback is represented as a subsequent new retained version.
+
+## Implemented workflow
+
+Owners and Co-owners open an entity or relationship, select **Version History**, compare any two retained versions, and restore the selected version as a new version. Editors use the same history view, but the action creates a rollback proposal for review. Deleted objects remain listed under **Version Control → Deleted objects** and can be restored from their last active object version.
+
+The pull-request list shows a live green **No conflicts** or red **Has conflicts** indicator by comparing each pending proposal's base and proposed snapshots with the latest object state in the database, as well as other pending changes for the same object and field. Reviewers handle each proposal individually. When an approval is no longer compatible with the current object version, it enters the three-way conflict workspace. The reviewer compares Base, Current world, and Proposal values, chooses or edits the final value, saves the resolution, and then approves it.
 
 ### Explicit non-requirements
 

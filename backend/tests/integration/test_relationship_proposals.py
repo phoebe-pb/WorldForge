@@ -163,6 +163,13 @@ def test_stale_relationship_non_overlapping_proposal_auto_merges(alice, bob, wor
         headers=alice.headers,
         json={"label": "allied with"},
     )
+    listed = alice.client.get(
+        f"/api/worlds/{world['id']}/proposals", headers=alice.headers
+    ).json()
+    preview = next(item for item in listed if item["id"] == proposal_id)
+    assert preview["status"] == "pending"
+    assert preview["conflicting_fields"] == []
+
     response = review_relationship(alice, proposal_id)
 
     assert response.status_code == 200, response.text
@@ -189,6 +196,13 @@ def test_stale_relationship_same_field_proposal_becomes_conflict(alice, bob, wor
         headers=alice.headers,
         json={"label": "allied with"},
     )
+    listed = alice.client.get(
+        f"/api/worlds/{world['id']}/proposals", headers=alice.headers
+    ).json()
+    preview = next(item for item in listed if item["id"] == proposal_id)
+    assert preview["status"] == "pending"
+    assert preview["conflicting_fields"] == ["label"]
+
     response = review_relationship(alice, proposal_id)
 
     assert response.status_code == 200, response.text
