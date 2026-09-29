@@ -48,6 +48,8 @@ def test_ensure_schema_columns_backfills_every_column_a_legacy_database_lacks(mo
         connection.execute(text("CREATE TABLE entity_resources (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE entity_change_proposals (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE relationship_change_proposals (id CHAR(32) PRIMARY KEY)"))
+        connection.execute(text("CREATE TABLE entity_versions (id CHAR(32) PRIMARY KEY)"))
+        connection.execute(text("CREATE TABLE relationship_versions (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE notifications (id CHAR(32) PRIMARY KEY)"))
 
     monkeypatch.setattr(db_session, "engine", engine)
@@ -74,7 +76,14 @@ def test_ensure_schema_columns_backfills_every_column_a_legacy_database_lacks(mo
         "is_profile_image",
     } <= columns_of(engine, "entity_resources")
     for proposal_table in ("entity_change_proposals", "relationship_change_proposals"):
-        assert {"changed_fields_json", "conflicting_fields_json"} <= columns_of(engine, proposal_table)
+        assert {
+            "changed_fields_json",
+            "conflicting_fields_json",
+            "resolution_base_snapshot_json",
+            "resolved_against_version_no",
+        } <= columns_of(engine, proposal_table)
+    assert "rollback_target_version_id" in columns_of(engine, "entity_versions")
+    assert "rollback_target_version_id" in columns_of(engine, "relationship_versions")
     assert {"entity_proposal_id", "relationship_proposal_id"} <= columns_of(engine, "notifications")
 
 

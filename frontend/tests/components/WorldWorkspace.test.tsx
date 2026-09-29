@@ -10,6 +10,7 @@ import {
   EntityResource,
   EntityType,
   Relationship,
+  RelationshipVersion,
   World,
   WorldVersion,
 } from "../../src/types";
@@ -17,6 +18,7 @@ import { WorldWorkspace } from "../../src/views/WorldWorkspace";
 import * as proposalsApi from "../../src/api/proposals";
 import * as relationshipsApi from "../../src/api/relationships";
 import * as worldVersionsApi from "../../src/api/worldVersions";
+import * as objectVersionsApi from "../../src/api/objectVersions";
 
 vi.mock("../../src/api/proposals", async (importOriginal) => {
   const actual = await importOriginal<typeof proposalsApi>();
@@ -25,6 +27,7 @@ vi.mock("../../src/api/proposals", async (importOriginal) => {
     listWorldProposals: vi.fn(),
     reviewProposal: vi.fn(),
     resolveProposal: vi.fn(),
+    submitEntityProposal: vi.fn(),
     submitRelationshipProposal: vi.fn(),
     updateEntityProposal: vi.fn(),
     updateRelationshipProposal: vi.fn(),
@@ -47,7 +50,18 @@ vi.mock("../../src/api/relationships", async (importOriginal) => {
 
 vi.mock("../../src/api/worldVersions", async (importOriginal) => {
   const actual = await importOriginal<typeof worldVersionsApi>();
-  return { ...actual, listWorldVersions: vi.fn(), rollbackWorldVersion: vi.fn() };
+  return { ...actual, listWorldVersions: vi.fn() };
+});
+
+vi.mock("../../src/api/objectVersions", async (importOriginal) => {
+  const actual = await importOriginal<typeof objectVersionsApi>();
+  return {
+    ...actual,
+    listEntityVersions: vi.fn().mockResolvedValue([]),
+    listRelationshipVersions: vi.fn().mockResolvedValue([]),
+    rollbackEntityVersion: vi.fn(),
+    rollbackRelationshipVersion: vi.fn(),
+  };
 });
 
 vi.mock("../../src/ai-assistant/AssistantPanel", () => ({
@@ -164,6 +178,10 @@ beforeEach(() => {
   vi.mocked(relationshipsApi.getWorldGraph).mockResolvedValue({ world_id: "w1", nodes: [], edges: [] });
   vi.mocked(relationshipsApi.listEntityRelationships).mockResolvedValue([]);
   vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([]);
+  vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([]);
+  vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([]);
+  vi.mocked(objectVersionsApi.rollbackEntityVersion).mockReset();
+  vi.mocked(objectVersionsApi.rollbackRelationshipVersion).mockReset();
 });
 
 describe("WorldWorkspace tab visibility", () => {
@@ -478,6 +496,35 @@ describe("WorldWorkspace relationships tab", () => {
       expect.objectContaining({ label: "supplies copy" }),
     ));
   });
+
+  it("compares and rolls back one relationship from its history", async () => {
+    const user = userEvent.setup();
+    const oldVersion: RelationshipVersion = {
+      id: "rv1",
+      relationship_id: relationship.id,
+      version_no: 1,
+      snapshot: { ...relationship, label: "trades with", description: "Older route" },
+      action_type: "create",
+      commit_source: "direct",
+      saved_by_name: "Alice",
+      saved_at: "2026-01-01T00:00:00Z",
+    };
+    const currentRelationship = { ...relationship, current_version: 2 };
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([currentRelationship]);
+    vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([oldVersion]);
+    vi.mocked(objectVersionsApi.rollbackRelationshipVersion).mockResolvedValue({ ...currentRelationship, label: "trades with", current_version: 3 });
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Relationships");
+    const table = (await screen.findByText("Source Entity")).closest(".relationship-table") as HTMLElement;
+    await user.click(within(table).getByText("supplies"));
+    await user.click(screen.getByRole("button", { name: "Version History" }));
+
+    expect(await screen.findByText("Older", { selector: ".diff-added" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Roll back only this relationship" }));
+    expect(screen.getByRole("heading", { name: /relationship version 1/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Roll back relationship" }));
+    await waitFor(() => expect(objectVersionsApi.rollbackRelationshipVersion).toHaveBeenCalledWith(fakeApi, relationship.id, oldVersion.id));
+  });
 });
 
 describe("WorldWorkspace assistant and forum tabs", () => {
@@ -531,6 +578,17 @@ describe("WorldWorkspace pull requests tab", () => {
     expect(screen.getByText(/Summary:/)).toBeInTheDocument();
   });
 
+  it("shows a database-previewed conflict before approval", async () => {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([
+      { ...pendingProposal, conflicting_fields: ["summary"] },
+    ]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+
+    expect(await screen.findByText("Has conflicts")).toBeInTheDocument();
+    expect(screen.queryByText("No conflicts")).not.toBeInTheDocument();
+  });
+
   it("filters pull requests by status tab", async () => {
     const user = userEvent.setup();
     vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([
@@ -540,9 +598,14 @@ describe("WorldWorkspace pull requests tab", () => {
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Pull Request");
     await screen.findByText(/entity · update Guard/);
+    expect(screen.getByText("Conflicts")).toBeInTheDocument();
+    expect(screen.getByText("No conflicts")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stale" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Declined" }));
     expect(screen.getAllByText(/entity · update Guard/)).toHaveLength(1);
+    expect(screen.queryByText("Conflicts")).not.toBeInTheDocument();
+    expect(screen.queryByText(/conflicts$/i)).not.toBeInTheDocument();
   });
 
   it("an owner approves a pending proposal", async () => {
@@ -570,6 +633,32 @@ describe("WorldWorkspace pull requests tab", () => {
     await user.click(screen.getByRole("button", { name: "Reject" }));
 
     expect(await screen.findByText("Proposal rejected.")).toBeInTheDocument();
+  });
+
+  it("shows dynamic conflict indicators without batch merge controls", async () => {
+    const secondProposal: EntityProposal = {
+      ...pendingProposal,
+      id: "p2",
+      submitted_at: "2026-01-02T00:00:00Z",
+      proposed_snapshot: { name: "Guard", summary: "Another summary" },
+      changed_fields: ["summary"],
+    };
+    const independentProposal: EntityProposal = {
+      ...pendingProposal,
+      id: "p3",
+      entity_id: entityB.id,
+      entity_name: "Blacksmith",
+      target_name: "Blacksmith",
+      proposed_snapshot: { name: "Blacksmith", summary: "New forge" },
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([pendingProposal, secondProposal, independentProposal]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+
+    expect(await screen.findAllByText("Has conflicts")).toHaveLength(2);
+    expect(screen.getByText("No conflicts")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByText("Merge queue")).not.toBeInTheDocument();
   });
 
   it("an editor can edit their own pending proposal", async () => {
@@ -602,9 +691,37 @@ describe("WorldWorkspace pull requests tab", () => {
     await goToTab("Pull Request");
     await user.click(await screen.findByText(/entity · update Guard/));
 
-    await user.click(screen.getByRole("button", { name: "Save Resolution" }));
+    expect(screen.getByText("Three-way merge")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Current world.*Use current/ }));
+    await user.click(screen.getByRole("button", { name: "Save resolution" }));
 
     expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
+    expect(proposalsApi.resolveProposal).toHaveBeenCalledWith(
+      fakeApi,
+      conflicted,
+      expect.objectContaining({ summary: "Live summary" }),
+    );
+  });
+
+  it("describes a resolved field that matches the current world as kept", async () => {
+    const resolved: EntityProposal = {
+      ...pendingProposal,
+      status: "resolved",
+      base_snapshot: { name: "Guard", summary: "Live summary" },
+      proposed_snapshot: { name: "Guard", summary: "Proposed summary" },
+      current_snapshot: { name: "Guard", summary: "Live summary" },
+      resolved_snapshot: { name: "Guard", summary: "Live summary" },
+      resolved_against_version_no: 8,
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([resolved]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await screen.findByText(/entity · update Guard/);
+
+    expect(screen.getByText("Keep summary as Live summary.")).toBeInTheDocument();
+    expect(screen.getByText("Summary: Live summary (kept current)")).toBeInTheDocument();
+    expect(screen.queryByText(/from Live summary to Live summary/)).not.toBeInTheDocument();
   });
 
   it("shows an empty state when there are no pull requests", async () => {
@@ -649,31 +766,72 @@ describe("WorldWorkspace version control tab", () => {
     expect(screen.getByText(/Created entity "Guard"/)).toBeInTheDocument();
   });
 
-  it("offers rollback only for a non-latest, non-rollback version", async () => {
+  it("keeps world activity read-only", async () => {
     const user = userEvent.setup();
     vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Version Control");
 
-    // The list is sorted newest-first by the API; latestVersion is selected by default.
     expect(screen.queryByRole("button", { name: /Rollback/ })).not.toBeInTheDocument();
     await user.click(screen.getByText("Added Guard"));
-    expect(screen.getByRole("button", { name: /Rollback/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Rollback/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/read-only audit timeline/i)).toBeInTheDocument();
   });
 
-  it("rolls back through the confirm dialog", async () => {
+  it("explains recovery ordering and restores a legacy deleted entity", async () => {
     const user = userEvent.setup();
-    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion, version]);
-    vi.mocked(worldVersionsApi.rollbackWorldVersion).mockResolvedValue({ restored_version: { ...latestVersion, id: "v3" } });
+    const deletedEntity = { ...entityA, is_deleted: true };
+    const legacyActiveVersion = {
+      id: "entity-version-1",
+      entity_id: deletedEntity.id,
+      version_no: deletedEntity.current_version,
+      snapshot: { ...deletedEntity, is_deleted: false },
+      action_type: "create" as const,
+      commit_source: "direct" as const,
+      saved_by_name: "Alice",
+      saved_at: "2026-01-01T00:00:00Z",
+    };
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion]);
+    vi.mocked(fakeApi)
+      .mockResolvedValueOnce([deletedEntity])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([deletedEntity]);
+    vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([legacyActiveVersion]);
+    vi.mocked(objectVersionsApi.rollbackEntityVersion).mockResolvedValue({
+      ...deletedEntity,
+      is_deleted: false,
+      current_version: 2,
+    });
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Version Control");
-    await user.click(await screen.findByText("Added Guard"));
-    await user.click(screen.getByRole("button", { name: /Rollback/ }));
 
-    expect(screen.getByRole("heading", { name: /Rollback to 1.1.0/ })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Rollback world" }));
+    expect(await screen.findByText(/restore deleted entities before restoring relationships/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Restore" }));
 
-    expect(await screen.findByText("Rolled back to 1.1.0.")).toBeInTheDocument();
+    await waitFor(() => expect(objectVersionsApi.rollbackEntityVersion).toHaveBeenCalledWith(
+      fakeApi,
+      deletedEntity.id,
+      legacyActiveVersion.id,
+    ));
+    expect(await screen.findByText(/Restored Guard as a new entity version/i)).toBeInTheDocument();
+  });
+
+  it("refreshes a stale recovery row instead of rolling back an active entity", async () => {
+    const user = userEvent.setup();
+    const staleDeletedEntity = { ...entityA, is_deleted: true };
+    vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion]);
+    vi.mocked(fakeApi)
+      .mockResolvedValueOnce([staleDeletedEntity])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Version Control");
+
+    await user.click(await screen.findByRole("button", { name: "Restore" }));
+
+    expect(await screen.findByText(/Guard is already active/i)).toBeInTheDocument();
+    expect(objectVersionsApi.rollbackEntityVersion).not.toHaveBeenCalled();
+    expect(screen.queryByText("Guard")).not.toBeInTheDocument();
   });
 });
 

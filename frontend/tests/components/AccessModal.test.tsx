@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -19,19 +19,20 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
     onAddInviteEmail: vi.fn(),
     onClose: vi.fn(),
     onRemoveInviteEmail: vi.fn(),
-    onSetInviteSearchQuery: vi.fn(),
+    onSearchUsers: vi.fn().mockResolvedValue([]),
+    onSetMemberRole: vi.fn(),
     onSetVisibility: vi.fn(),
     onSubmit: vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault()),
   };
   render(
     <AccessModal
       coOwnerEmails={[]}
+      currentUserEmail="owner@test.com"
       editorEmails={[]}
-      inviteCandidates={[]}
-      inviteSearchQuery=""
+      viewerEmails={[]}
       isSubmitting={false}
       members={[{ email: "owner@test.com", role: "owner" }]}
-      pendingInvitations={[]}
+      invitations={[]}
       visibility="private_group"
       world={world}
       {...callbacks}
@@ -41,94 +42,123 @@ function renderModal(overrides: Partial<Parameters<typeof AccessModal>[0]> = {})
   return callbacks;
 }
 
-function optionTexts(select: HTMLElement) {
-  return within(select)
-    .getAllByRole("option")
-    .map((option) => option.textContent);
-}
-
 describe("AccessModal invite candidate filtering", () => {
   const editor: UserSearchResult = { id: "u1", email: "editor@test.com", display_name: "Editor" };
   const coOwner: UserSearchResult = { id: "u2", email: "co-owner@test.com", display_name: "CoOwner" };
   const outsider: UserSearchResult = { id: "u3", email: "outsider@test.com", display_name: "Outsider" };
 
-  it("still offers an existing editor as a co-owner promotion candidate", () => {
+  async function openResults(user: ReturnType<typeof userEvent.setup>, label: string) {
+    await user.type(screen.getByRole("combobox", { name: label }), "test");
+  }
+
+  async function switchToCoOwnerResults(user: ReturnType<typeof userEvent.setup>) {
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
+    await user.click(screen.getByRole("button", { name: "Show matching registered users" }));
+    return screen.getByRole("listbox");
+  }
+
+  it("still offers an existing editor as a co-owner promotion candidate", async () => {
+    const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([editor, outsider]);
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
         { email: editor.email, role: "editor" },
       ],
-      inviteCandidates: [editor, outsider],
+      onSearchUsers,
     });
-
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
 
     // Regression guard: the picker used to exclude every existing member
     // from every role's candidate list, hiding a legitimate promotion.
-    expect(optionTexts(coOwnerSelect)).toContain(editor.email);
-    expect(optionTexts(editorSelect)).not.toContain(editor.email);
-    expect(optionTexts(editorSelect)).toContain(outsider.email);
-    expect(optionTexts(coOwnerSelect)).toContain(outsider.email);
+    await openResults(user, "Invite editors");
+    await screen.findByText(outsider.email);
+    let results = screen.getByRole("listbox");
+    expect(within(results).queryByText(editor.email)).not.toBeInTheDocument();
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
+
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).getByText(editor.email)).toBeInTheDocument();
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
+    const existingEditor = within(results).getByRole("option", { name: /editor@test.com/i });
+    const autoApprovedBadge = within(existingEditor).getByText("Auto-approved");
+    expect(autoApprovedBadge).toBeInTheDocument();
+    await user.hover(autoApprovedBadge);
+    expect(within(existingEditor).getByRole("tooltip")).toHaveTextContent("already has editor access");
   });
 
-  it("never offers an existing co-owner to either picker", () => {
+  it("never offers an existing co-owner to either picker", async () => {
+    const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([coOwner, outsider]);
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
         { email: coOwner.email, role: "co_owner" },
       ],
-      inviteCandidates: [coOwner, outsider],
+      onSearchUsers,
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    await openResults(user, "Invite editors");
+    await screen.findByText(outsider.email);
+    let results = screen.getByRole("listbox");
+    expect(within(results).queryByText(coOwner.email)).not.toBeInTheDocument();
 
-    expect(optionTexts(editorSelect)).not.toContain(coOwner.email);
-    expect(optionTexts(coOwnerSelect)).not.toContain(coOwner.email);
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).queryByText(coOwner.email)).not.toBeInTheDocument();
   });
 
-  it("excludes a candidate already queued in this form for an equal-or-higher role", () => {
+  it("excludes a candidate already queued in this form for an equal-or-higher role", async () => {
+    const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([outsider]);
     renderModal({
-      inviteCandidates: [outsider],
       coOwnerEmails: [outsider.email],
+      onSearchUsers,
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    await openResults(user, "Invite editors");
+    await waitFor(() => expect(onSearchUsers).toHaveBeenCalledWith("test"));
+    let results = screen.getByRole("listbox");
+    expect(within(results).queryByRole("option")).not.toBeInTheDocument();
 
-    expect(optionTexts(editorSelect)).not.toContain(outsider.email);
-    expect(optionTexts(coOwnerSelect)).not.toContain(outsider.email);
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).queryByRole("option")).not.toBeInTheDocument();
   });
 
-  it("offers a viewer-only member to both editor and co-owner pickers", () => {
+  it("offers a viewer-only member for both invitation roles", async () => {
+    const user = userEvent.setup();
+    const onSearchUsers = vi.fn().mockResolvedValue([outsider]);
     renderModal({
       members: [
         { email: "owner@test.com", role: "owner" },
         { email: outsider.email, role: "viewer" },
       ],
-      inviteCandidates: [outsider],
+      onSearchUsers,
     });
 
-    const [editorSelect, coOwnerSelect] = screen.getAllByRole("combobox");
+    await openResults(user, "Invite editors");
+    let results = screen.getByRole("listbox");
+    await waitFor(() => expect(within(results).getByText(outsider.email)).toBeInTheDocument());
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
 
-    expect(optionTexts(editorSelect)).toContain(outsider.email);
-    expect(optionTexts(coOwnerSelect)).toContain(outsider.email);
+    results = await switchToCoOwnerResults(user);
+    expect(within(results).getByText(outsider.email)).toBeInTheDocument();
   });
 });
 
 describe("AccessModal interactions", () => {
-  it("calls onSetVisibility when a visibility option is chosen", async () => {
+  it("combines the independent visibility and collaboration settings for the API", async () => {
     const user = userEvent.setup();
     const { onSetVisibility } = renderModal();
 
-    await user.click(screen.getByRole("button", { name: /Public View/i }));
+    await user.selectOptions(screen.getByLabelText(/World Visibility/i), "public");
 
-    expect(onSetVisibility).toHaveBeenCalledWith("public_view");
+    expect(onSetVisibility).toHaveBeenCalledWith("public_collaborate");
   });
 
-  it("disables making the world private for a non-owner", () => {
+  it("prevents a co-owner from turning a private collaborative world into owner-only access", () => {
     renderModal({ world: { ...world, role: "co_owner" } });
 
-    const privateOption = screen.getByText("Private", { selector: "strong" }).closest("button");
-    expect(privateOption).toBeDisabled();
+    const collaborationSelect = screen.getByLabelText(/Collaboration/i);
+    expect(within(collaborationSelect).getByRole("option", { name: "Disabled" })).toBeDisabled();
   });
 
   it("submits the form", async () => {
@@ -149,17 +179,155 @@ describe("AccessModal interactions", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("only shows the co-owner picker for a public collaborate world", () => {
+  it("lets public collaborative worlds choose either invitation role", async () => {
+    const user = userEvent.setup();
     renderModal({ visibility: "public_collaborate", world: { ...world, visibility: "public_collaborate" } });
 
-    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.getByText("Invite editors")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(/Invitation role/i), "co_owner");
     expect(screen.getByText("Invite co-owners")).toBeInTheDocument();
-    expect(screen.queryByText("Invite editors")).not.toBeInTheDocument();
   });
 
-  it("shows no invite section for a private or public-view world", () => {
+  it("searches and selects a collaborator from the same combobox", async () => {
+    const user = userEvent.setup();
+    const candidate: UserSearchResult = { id: "u3", email: "outsider@test.com", display_name: "Outsider" };
+    const onSearchUsers = vi.fn().mockResolvedValue([candidate]);
+    const { onAddInviteEmail } = renderModal({ onSearchUsers });
+
+    const inviteBox = screen.getByRole("combobox", { name: "Invite editors" });
+    await user.type(inviteBox, "outside");
+    await user.click(await screen.findByRole("option", { name: /outsider@test.com/i }));
+
+    expect(onSearchUsers).toHaveBeenCalledWith("outside");
+    expect(onAddInviteEmail).toHaveBeenCalledWith("editor", candidate.email);
+    expect(inviteBox).toHaveValue("");
+  });
+
+  it("shows no invitation controls when collaboration is disabled", () => {
     renderModal({ visibility: "public_view", world: { ...world, visibility: "public_view" } });
 
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Invitation role/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Collaboration disabled")).toBeInTheDocument();
+  });
+
+  it("shows pending and rejected invitation activity with sent times", () => {
+    renderModal({
+      invitations: [
+        { id: "i1", email: "pending@test.com", role: "editor", status: "pending", created_at: "2026-09-27T01:30:00Z" },
+        { id: "i2", email: "rejected@test.com", role: "co_owner", status: "rejected", created_at: "2026-09-26T02:15:00Z" },
+      ],
+    });
+
+    expect(screen.getByText("Invitation activity")).toBeInTheDocument();
+    expect(screen.getByText("pending@test.com")).toBeInTheDocument();
+    expect(screen.getByText("rejected@test.com")).toBeInTheDocument();
+    expect(screen.getByText("pending")).toBeInTheDocument();
+    expect(screen.getByText("rejected")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Sent /)).toHaveLength(2);
+  });
+
+  it("shows roles as status badges and opens collaborator actions on demand", async () => {
+    const user = userEvent.setup();
+    const { onSetMemberRole } = renderModal({
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "co-owner@test.com", role: "co_owner" },
+      ],
+      coOwnerEmails: ["co-owner@test.com"],
+    });
+
+    expect(screen.queryByRole("combobox", { name: "Role for co-owner@test.com" })).not.toBeInTheDocument();
+    expect(screen.getByText("co-owner")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Manage access for co-owner@test.com" }));
+    const menu = screen.getByRole("menu", { name: "Access actions for co-owner@test.com" });
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to editor" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to viewer" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Downgrade to editor" }));
+
+    expect(onSetMemberRole).toHaveBeenCalledWith("co-owner@test.com", "editor");
+    expect(screen.queryByRole("menu", { name: "Access actions for co-owner@test.com" })).not.toBeInTheDocument();
+  });
+
+  it("does not offer a viewer downgrade in a public world", async () => {
+    const user = userEvent.setup();
+    renderModal({
+      visibility: "public_collaborate",
+      world: { ...world, visibility: "public_collaborate" },
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "co-owner@test.com", role: "co_owner" },
+      ],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Manage access for co-owner@test.com" }));
+    const menu = screen.getByRole("menu", { name: "Access actions for co-owner@test.com" });
+    expect(within(menu).queryByRole("menuitem", { name: "Downgrade to viewer" })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to editor" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
+  });
+
+  it("offers direct upgrades for editors and viewers in Current access", async () => {
+    const user = userEvent.setup();
+    const { onSetMemberRole } = renderModal({
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "editor@test.com", role: "editor" },
+        { email: "viewer@test.com", role: "viewer" },
+      ],
+      viewerEmails: ["viewer@test.com"],
+      editorEmails: ["editor@test.com"],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Manage access for editor@test.com" }));
+    let menu = screen.getByRole("menu", { name: "Access actions for editor@test.com" });
+    expect(within(menu).getByRole("menuitem", { name: "Upgrade to co-owner" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Downgrade to viewer" })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Upgrade to co-owner" }));
+    expect(onSetMemberRole).toHaveBeenCalledWith("editor@test.com", "co_owner");
+
+    await user.click(screen.getByRole("button", { name: "Manage access for viewer@test.com" }));
+    menu = screen.getByRole("menu", { name: "Access actions for viewer@test.com" });
+    expect(within(menu).getByRole("menuitem", { name: "Upgrade to editor" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Upgrade to co-owner" })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Upgrade to editor" }));
+    expect(onSetMemberRole).toHaveBeenCalledWith("viewer@test.com", "editor");
+  });
+
+  it("hides direct upgrade actions while collaboration is disabled", async () => {
+    const user = userEvent.setup();
+    renderModal({
+      visibility: "public_view",
+      world: { ...world, visibility: "public_view" },
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "viewer@test.com", role: "viewer" },
+      ],
+      viewerEmails: ["viewer@test.com"],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Manage access for viewer@test.com" }));
+    const menu = screen.getByRole("menu", { name: "Access actions for viewer@test.com" });
+    expect(within(menu).queryByRole("menuitem", { name: "Upgrade to editor" })).not.toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "Upgrade to co-owner" })).not.toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Remove access" })).toBeInTheDocument();
+  });
+
+  it("does not let a co-owner change their own access", () => {
+    renderModal({
+      currentUserEmail: "co-owner@test.com",
+      world: { ...world, role: "co_owner" },
+      members: [
+        { email: "owner@test.com", role: "owner" },
+        { email: "co-owner@test.com", role: "co_owner" },
+      ],
+    });
+
+    expect(screen.getByText("co-owner")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Manage access for co-owner@test.com" })).not.toBeInTheDocument();
   });
 });

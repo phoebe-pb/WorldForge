@@ -77,6 +77,40 @@ def test_new_profile_keeps_old_image_as_resource(alice, world_with_type):
     assert next(resource for resource in resources if resource["is_profile_image"])["original_filename"] == "second.png"
 
 
+def test_entity_resources_survive_delete_and_object_restore(alice, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type)
+    resource = alice.client.post(
+        f"/api/entities/{entity['id']}/resources",
+        headers=alice.headers,
+        files={"file": ("portrait.png", ONE_PIXEL_PNG, "image/png")},
+        data={"is_profile_image": "true"},
+    ).json()
+    active_version = alice.client.get(
+        f"/api/entities/{entity['id']}/versions", headers=alice.headers
+    ).json()[0]
+
+    assert alice.client.delete(
+        f"/api/entities/{entity['id']}", headers=alice.headers
+    ).status_code == 204
+    assert alice.client.get(
+        f"/api{resource['resource_url']}", headers=alice.headers
+    ).status_code == 404
+
+    restored = alice.client.post(
+        f"/api/entities/{entity['id']}/versions/{active_version['id']}/rollback",
+        headers=alice.headers,
+    )
+    assert restored.status_code == 200, restored.text
+    listing = alice.client.get(
+        f"/api/entities/{entity['id']}/resources", headers=alice.headers
+    ).json()
+    assert [item["id"] for item in listing] == [resource["id"]]
+    content = alice.client.get(f"/api{resource['resource_url']}", headers=alice.headers)
+    assert content.status_code == 200
+    assert content.content == ONE_PIXEL_PNG
+
+
 def test_rejects_spoofed_or_oversized_images(alice, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type)

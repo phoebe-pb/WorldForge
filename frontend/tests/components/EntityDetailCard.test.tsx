@@ -38,12 +38,14 @@ function renderCard(overrides: Partial<Parameters<typeof EntityDetailCard>[0]> =
     onEdit: vi.fn(),
     onPreviewResource: vi.fn(),
     onRemove: vi.fn(),
+    onRollbackVersion: vi.fn(),
     onTabSelect: vi.fn(),
   };
   render(
     <EntityDetailCard
       activeTab="overview"
       canEdit
+      canRollback
       entity={entity}
       entityNames={new Map()}
       entityType={entityType}
@@ -169,9 +171,37 @@ describe("EntityDetailCard history tab", () => {
   it("lists version history", () => {
     renderCard({ activeTab: "history", versions: [version] });
 
-    expect(screen.getByText(/Version 2/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Version 2/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Bob/)).toBeInTheDocument();
-    expect(screen.getByText("Earlier summary.")).toBeInTheDocument();
+    expect(screen.getByText("Earlier", { selector: ".diff-added" })).toBeInTheDocument();
+  });
+
+  it("compares an older version and requests an object-only rollback", async () => {
+    const user = userEvent.setup();
+    const olderVersion = { ...version, version_no: 1 };
+    const { onRollbackVersion } = renderCard({ activeTab: "history", versions: [olderVersion] });
+
+    expect(screen.getByText("Compare versions")).toBeInTheDocument();
+    expect(screen.getAllByText("Current").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: /Roll back only this entity/ }));
+    expect(onRollbackVersion).toHaveBeenCalledWith(olderVersion);
+  });
+
+  it("compares one saved version with another", async () => {
+    const user = userEvent.setup();
+    const older = { ...version, id: "v1", version_no: 1, snapshot: { summary: "Old tower" } };
+    const newer = { ...version, id: "v2", version_no: 2, snapshot: { summary: "New tower" } };
+    renderCard({ activeTab: "history", versions: [newer, older] });
+
+    await user.selectOptions(screen.getByLabelText("Compare from"), "v1");
+    expect(screen.getAllByText("Version 1").length).toBeGreaterThan(0);
+    expect(screen.getByText("Old", { selector: ".diff-removed" })).toBeInTheDocument();
+    expect(screen.getByText("New", { selector: ".diff-added" })).toBeInTheDocument();
+  });
+
+  it("does not offer rollback to viewers", () => {
+    renderCard({ activeTab: "history", versions: [version], canRollback: false });
+    expect(screen.queryByRole("button", { name: /Roll back only this entity/ })).not.toBeInTheDocument();
   });
 
   it("shows an empty state with no versions", () => {

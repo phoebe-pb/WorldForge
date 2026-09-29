@@ -101,6 +101,7 @@ class WorldRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     role: WorldRole | None = None
+    is_member: bool = True
 
     model_config = {"from_attributes": True}
 
@@ -143,10 +144,6 @@ class WorldVersionRead(BaseModel):
     changes: list[WorldVersionChangeRead] = Field(default_factory=list)
 
 
-class WorldRollbackRead(BaseModel):
-    restored_version: WorldVersionRead
-
-
 class PendingInvitationRead(BaseModel):
     id: str
     email: EmailStr
@@ -169,6 +166,7 @@ class WorldAccessRead(BaseModel):
     editor_emails: list[EmailStr]
     co_owner_emails: list[EmailStr]
     pending_invitations: list[PendingInvitationRead] = Field(default_factory=list)
+    invitations: list[PendingInvitationRead] = Field(default_factory=list)
 
 
 class EditorAccessRequestRead(BaseModel):
@@ -346,8 +344,8 @@ class EntityProposalCreate(BaseModel):
     @field_validator("action_type")
     @classmethod
     def action_must_be_entity_change(cls, value: ProposalAction) -> ProposalAction:
-        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
-            raise ValueError("Action must be create, update, or delete")
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE, ProposalAction.ROLLBACK}:
+            raise ValueError("Action must be create, update, delete, or rollback")
         return value
 
 
@@ -367,6 +365,7 @@ class EntityProposalRead(BaseModel):
     current_snapshot: dict | None = None
     proposed_snapshot: dict
     resolved_snapshot: dict | None = None
+    resolved_against_version_no: int | None = None
     changed_fields: list[str] = Field(default_factory=list)
     conflicting_fields: list[str] = Field(default_factory=list)
     status: str
@@ -384,6 +383,7 @@ class EntityRead(BaseModel):
     body: str
     attributes: dict
     current_version: int
+    is_deleted: bool = False
     created_by_name: str
     created_at: datetime
     updated_at: datetime
@@ -414,6 +414,19 @@ class EntityVersionRead(BaseModel):
     snapshot: dict
     action_type: str
     commit_source: str
+    rollback_target_version_id: str | None = None
+    saved_by_name: str
+    saved_at: datetime
+
+
+class RelationshipVersionRead(BaseModel):
+    id: str
+    relationship_id: str
+    version_no: int
+    snapshot: dict
+    action_type: str
+    commit_source: str
+    rollback_target_version_id: str | None = None
     saved_by_name: str
     saved_at: datetime
 
@@ -468,8 +481,8 @@ class RelationshipProposalCreate(BaseModel):
     @field_validator("action_type")
     @classmethod
     def action_must_be_relationship_change(cls, value: ProposalAction) -> ProposalAction:
-        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE}:
-            raise ValueError("Action must be create, update, or delete")
+        if value not in {ProposalAction.CREATE, ProposalAction.UPDATE, ProposalAction.DELETE, ProposalAction.ROLLBACK}:
+            raise ValueError("Action must be create, update, delete, or rollback")
         return value
 
 
@@ -481,6 +494,7 @@ class RelationshipRead(BaseModel):
     label: str
     description: str
     current_version: int
+    is_deleted: bool = False
     created_at: datetime
     updated_at: datetime
 

@@ -1,44 +1,81 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Clock, Globe2, Lock, Mail, Plus, ShieldCheck, UserCheck, Users, X } from "lucide-react";
+import { FormEvent, useMemo, useState } from "react";
+import { Clock, Globe2, MoreHorizontal, ShieldCheck, Users, X } from "lucide-react";
 
 import { PendingInvitation, UserSearchResult, World, WorldMember, WorldRole, WorldVisibility } from "../types";
-import { ROLE_PRIORITY, formatRole, formatVisibility } from "../utils/format";
+import { UserSearchCombobox } from "./UserSearchCombobox";
+import {
+  ROLE_PRIORITY,
+  WorldCollaborationSetting,
+  WorldVisibilitySetting,
+  formatRole,
+  formatVisibility,
+  getWorldCollaborationSetting,
+  getWorldVisibilitySetting,
+  isWorldPublic,
+  toWorldAccessMode,
+} from "../utils/format";
 
 type AccessModalProps = {
   coOwnerEmails: string[];
+  currentUserEmail: string;
   editorEmails: string[];
-  inviteCandidates: UserSearchResult[];
-  inviteSearchQuery: string;
+  viewerEmails: string[];
   isSubmitting: boolean;
   members: WorldMember[];
-  pendingInvitations: PendingInvitation[];
+  invitations: PendingInvitation[];
   visibility: WorldVisibility;
   world: World;
   onAddInviteEmail: (role: WorldRole, email: string) => void;
   onClose: () => void;
   onRemoveInviteEmail: (role: WorldRole, email: string) => void;
-  onSetInviteSearchQuery: (value: string) => void;
+  onSearchUsers: (query: string) => Promise<UserSearchResult[]>;
+  onSetMemberRole: (email: string, role: WorldRole | "remove") => void;
   onSetVisibility: (value: WorldVisibility) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
 
 export function AccessModal({
   coOwnerEmails,
+  currentUserEmail,
   editorEmails,
-  inviteCandidates,
-  inviteSearchQuery,
+  viewerEmails,
   isSubmitting,
   members,
-  pendingInvitations,
+  invitations,
   visibility,
   world,
   onAddInviteEmail,
   onClose,
   onRemoveInviteEmail,
-  onSetInviteSearchQuery,
+  onSearchUsers,
+  onSetMemberRole,
   onSetVisibility,
   onSubmit,
 }: AccessModalProps) {
+  const [invitationRole, setInvitationRole] = useState<"editor" | "co_owner">("editor");
+  const [openMemberMenuEmail, setOpenMemberMenuEmail] = useState<string | null>(null);
+  const worldVisibility = getWorldVisibilitySetting(visibility);
+  const collaboration = getWorldCollaborationSetting(visibility);
+  const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
+  const memberEmails = useMemo(() => new Set(members.map((member) => member.email)), [members]);
+  const memberRoles = useMemo(
+    () => new Map(members.map((member) => [member.email.toLowerCase(), member.role])),
+    [members],
+  );
+
+  function setWorldVisibility(value: WorldVisibilitySetting) {
+    onSetVisibility(toWorldAccessMode(value, collaboration));
+  }
+
+  function setCollaboration(value: WorldCollaborationSetting) {
+    onSetVisibility(toWorldAccessMode(worldVisibility, value));
+  }
+
+  function changeMemberRole(email: string, role: WorldRole | "remove") {
+    onSetMemberRole(email, role);
+    setOpenMemberMenuEmail(null);
+  }
+
   // A user already at or above a given role (as a current member, a pending
   // invitee, or already queued in this form) is not a useful candidate for
   // that role's picker: inviting them again would be a no-op, mirroring the
@@ -54,46 +91,24 @@ export function AccessModal({
     };
     members.forEach((member) => record(member.email, member.role));
     pendingInvitations.forEach((invitation) => record(invitation.email, invitation.role));
+    viewerEmails.forEach((email) => record(email, "viewer"));
     editorEmails.forEach((email) => record(email, "editor"));
     coOwnerEmails.forEach((email) => record(email, "co_owner"));
     return priorities;
-  }, [members, pendingInvitations, editorEmails, coOwnerEmails]);
+  }, [members, pendingInvitations, viewerEmails, editorEmails, coOwnerEmails]);
 
-  const editorCandidates = useMemo(
-    () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.editor),
-    [inviteCandidates, highestKnownPriority],
-  );
-  const coOwnerCandidates = useMemo(
-    () => inviteCandidates.filter((user) => (highestKnownPriority.get(user.email) ?? 0) < ROLE_PRIORITY.co_owner),
-    [inviteCandidates, highestKnownPriority],
-  );
-  const visibilityOptions: { value: WorldVisibility; title: string; description: string; icon: typeof Lock; disabled?: boolean }[] = [
-    {
-      value: "private",
-      title: "Private",
-      description: "Only the original owner can access this world.",
-      icon: Lock,
-      disabled: world.role !== "owner",
-    },
-    {
-      value: "private_group",
-      title: "Private Group",
-      description: "Invite editors and co-owners by registered email.",
-      icon: Users,
-    },
-    {
-      value: "public_view",
-      title: "Public View",
-      description: "Everyone can view. Contributions stay closed.",
-      icon: Globe2,
-    },
-    {
-      value: "public_collaborate",
-      title: "Public Collaborate",
-      description: "Everyone can view. Viewers may request editor access; co-owners can be invited.",
-      icon: UserCheck,
-    },
-  ];
+  const invitationExcludedEmails = useMemo(() => {
+    const minimumPriority = ROLE_PRIORITY[invitationRole];
+    return new Set(
+      Array.from(highestKnownPriority.entries())
+        .filter(([, priority]) => priority >= minimumPriority)
+        .map(([email]) => email),
+    );
+  }, [highestKnownPriority, invitationRole]);
+  const invitationEmails = (invitationRole === "editor" ? editorEmails : coOwnerEmails)
+    .filter((email) => !memberEmails.has(email));
+  const queuedInvitationCount = [...editorEmails, ...coOwnerEmails]
+    .filter((email) => !memberEmails.has(email)).length;
 
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -111,44 +126,43 @@ export function AccessModal({
           <div className="access-hero">
             <div className="access-hero-icon"><ShieldCheck size={22} /></div>
             <div>
-              <strong>{formatVisibility(visibility)}</strong>
+              <strong>{formatVisibility(visibility)} · Collaboration {collaboration}</strong>
               <span>{members.length} direct member{members.length === 1 ? "" : "s"} · {pendingInvitations.length} pending invitation{pendingInvitations.length === 1 ? "" : "s"}</span>
             </div>
           </div>
 
           <section className="access-panel access-visibility-panel">
             <div className="access-panel-heading">
-              <h3>Visibility</h3>
-              <span>{formatVisibility(visibility)}</span>
+              <h3>Access settings</h3>
+              <span>Configured independently</span>
             </div>
-            <div className="access-visibility-grid">
-              {visibilityOptions.map((option) => {
-                const Icon = option.icon;
-                const isActive = visibility === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`access-visibility-option${isActive ? " active" : ""}`}
-                    disabled={option.disabled}
-                    onClick={() => onSetVisibility(option.value)}
-                  >
-                    <Icon size={18} />
-                    <strong>{option.title}</strong>
-                    <span>{option.description}</span>
-                  </button>
-                );
-              })}
+            <div className="access-setting-grid">
+              <label className="access-setting-field">
+                <span><Globe2 size={16} />World Visibility</span>
+                <select value={worldVisibility} onChange={(event) => setWorldVisibility(event.target.value as WorldVisibilitySetting)}>
+                  <option value="public">Public</option>
+                  <option value="private" disabled={world.role !== "owner" && collaboration === "disabled"}>Private</option>
+                </select>
+                <small>{worldVisibility === "public" ? "Anyone on the platform can view this world." : "Only the owner and invited collaborators can view this world."}</small>
+              </label>
+              <label className="access-setting-field">
+                <span><Users size={16} />Collaboration</span>
+                <select value={collaboration} onChange={(event) => setCollaboration(event.target.value as WorldCollaborationSetting)}>
+                  <option value="enabled">Enabled</option>
+                  <option value="disabled" disabled={world.role !== "owner" && worldVisibility === "private"}>Disabled</option>
+                </select>
+                <small>{collaboration === "enabled" ? "Editors and co-owners can contribute to this world." : "Contribution and collaborator invitations are closed."}</small>
+              </label>
             </div>
           </section>
 
           <section className="access-panel">
             <div className="access-panel-heading">
               <h3>Current access</h3>
-              <span>{visibility === "public_view" || visibility === "public_collaborate" ? "Public viewers included" : "Direct members"}</span>
+              <span>{isWorldPublic(visibility) ? "Public viewers included" : "Direct members"}</span>
             </div>
             <div className="member-list">
-              {(visibility === "public_view" || visibility === "public_collaborate") && (
+              {isWorldPublic(visibility) && (
                 <div className="member-row">
                   <span><Globe2 size={15} />Everyone</span>
                   <small>viewer</small>
@@ -157,22 +171,59 @@ export function AccessModal({
               {members.map((member) => (
                 <div key={`${member.email}-${member.role}`} className="member-row">
                   <span><Users size={15} />{member.email}</span>
-                  <small>{formatRole(member.role)}</small>
+                  <div className="member-access-summary">
+                    <small className="member-role-badge">{formatRole(member.role)}</small>
+                    {member.role !== "owner" &&
+                      member.email.toLowerCase() !== currentUserEmail.toLowerCase() &&
+                      (world.role === "owner" || world.role === "co_owner") && (
+                        <div className="member-role-actions">
+                          <button
+                            type="button"
+                            className="member-actions-button"
+                            aria-label={`Manage access for ${member.email}`}
+                            aria-haspopup="menu"
+                            aria-expanded={openMemberMenuEmail === member.email}
+                            onClick={() => setOpenMemberMenuEmail((current) => current === member.email ? null : member.email)}
+                          >
+                            <MoreHorizontal size={18} />
+                          </button>
+                          {openMemberMenuEmail === member.email && (
+                            <div className="member-actions-menu" role="menu" aria-label={`Access actions for ${member.email}`}>
+                              {collaboration === "enabled" && member.role === "viewer" && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Upgrade to editor</button>
+                              )}
+                              {collaboration === "enabled" && (member.role === "viewer" || member.role === "editor") && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "co_owner")}>Upgrade to co-owner</button>
+                              )}
+                              {member.role === "co_owner" && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Downgrade to editor</button>
+                              )}
+                              {!isWorldPublic(visibility) && member.role !== "viewer" && (
+                                <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "viewer")}>Downgrade to viewer</button>
+                              )}
+                              <button type="button" role="menuitem" className="member-remove-action" onClick={() => changeMemberRole(member.email, "remove")}>Remove access</button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                  </div>
                 </div>
               ))}
             </div>
           </section>
 
-          {!!pendingInvitations.length && (
+          {!!invitations.length && (
             <section className="access-panel">
               <div className="access-panel-heading">
-                <h3>Pending invitations</h3>
-                <span>{pendingInvitations.length}</span>
+                <h3>Invitation activity</h3>
+                <span>{invitations.length}</span>
               </div>
-              <div className="member-list">
-                {pendingInvitations.map((invitation) => (
-                  <div key={invitation.id} className="member-row">
-                    <span><Clock size={15} />{invitation.email}</span>
+              <div className="invitation-list">
+                {invitations.map((invitation) => (
+                  <div key={invitation.id} className="invitation-row">
+                    <span className="invitation-recipient"><Clock size={15} />{invitation.email}</span>
+                    <span className="invitation-sent-at">Sent {formatInvitationDate(invitation.created_at)}</span>
+                    <small className={`invitation-status ${invitation.status}`}>{invitation.status}</small>
                     <small>{formatRole(invitation.role)}</small>
                   </div>
                 ))}
@@ -180,35 +231,28 @@ export function AccessModal({
             </section>
           )}
 
-          {visibility === "private_group" || visibility === "public_collaborate" ? (
+          {collaboration === "enabled" ? (
             <section className="access-panel">
               <div className="access-panel-heading">
-                <h3>Invite collaborators</h3>
-                <span>{visibility === "private_group" ? "Editors and co-owners" : "Co-owners"}</span>
+                <h3>Collaborator invitation</h3>
+                <span>{queuedInvitationCount} queued</span>
               </div>
-              {visibility === "public_collaborate" && (
-                <p className="access-note">Viewers request editor access themselves. Owners and co-owners can directly invite new co-owners.</p>
-              )}
-              <label className="access-search-field">
-                <Mail size={16} />
-                <input value={inviteSearchQuery} onChange={(event) => onSetInviteSearchQuery(event.target.value)} placeholder="Search registered users by email or name" />
+              <label className="access-setting-field access-invitation-role">
+                <span>Invitation role</span>
+                <select value={invitationRole} onChange={(event) => setInvitationRole(event.target.value as "editor" | "co_owner")}>
+                  <option value="editor">Invite Editor</option>
+                  <option value="co_owner">Invite Co-owner</option>
+                </select>
+                <small>Choose the permission level new collaborators receive after accepting.</small>
               </label>
-              <div className={`invite-grid${visibility === "public_collaborate" ? " invite-grid-single" : ""}`}>
-                {visibility === "private_group" && (
-                  <InvitePicker
-                    candidates={editorCandidates}
-                    label="Invite editors"
-                    role="editor"
-                    selectedEmails={editorEmails}
-                    onAddInviteEmail={onAddInviteEmail}
-                    onRemoveInviteEmail={onRemoveInviteEmail}
-                  />
-                )}
+              <div className="invite-grid invite-grid-single">
                 <InvitePicker
-                  candidates={coOwnerCandidates}
-                  label="Invite co-owners"
-                  role="co_owner"
-                  selectedEmails={coOwnerEmails}
+                  excludedEmails={invitationExcludedEmails}
+                  memberRoles={memberRoles}
+                  label={invitationRole === "editor" ? "Invite editors" : "Invite co-owners"}
+                  role={invitationRole}
+                  searchUsers={onSearchUsers}
+                  selectedEmails={invitationEmails}
                   onAddInviteEmail={onAddInviteEmail}
                   onRemoveInviteEmail={onRemoveInviteEmail}
                 />
@@ -217,13 +261,13 @@ export function AccessModal({
           ) : (
             <section className="access-panel">
               <div className="access-panel-heading">
-                <h3>{formatVisibility(visibility)}</h3>
-                <span>Access rule</span>
+                <h3>Collaboration disabled</h3>
+                <span>Invitations closed</span>
               </div>
               <p className="access-note">
-                {visibility === "private"
-                  ? "Only the original owner can access this world."
-                  : "Everyone can view this world, but contribution requests are disabled."}
+                Enable collaboration to invite an editor or co-owner. {worldVisibility === "public"
+                  ? "Anyone can still view this world."
+                  : "Only the original owner can currently access it."}
               </p>
             </section>
           )}
@@ -238,49 +282,47 @@ export function AccessModal({
   );
 }
 
+function formatInvitationDate(value: string) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
 function InvitePicker({
-  candidates,
+  excludedEmails,
   label,
+  memberRoles,
   role,
+  searchUsers,
   selectedEmails,
   onAddInviteEmail,
   onRemoveInviteEmail,
 }: {
-  candidates: UserSearchResult[];
+  excludedEmails: Set<string>;
   label: string;
+  memberRoles: Map<string, WorldRole>;
   role: WorldRole;
+  searchUsers: (query: string) => Promise<UserSearchResult[]>;
   selectedEmails: string[];
   onAddInviteEmail: (role: WorldRole, email: string) => void;
   onRemoveInviteEmail: (role: WorldRole, email: string) => void;
 }) {
-  const [selectedEmail, setSelectedEmail] = useState("");
-
-  useEffect(() => {
-    if (selectedEmail && !candidates.some((candidate) => candidate.email === selectedEmail)) {
-      setSelectedEmail("");
-    }
-  }, [candidates, selectedEmail]);
-
   return (
     <div className="invite-picker">
-      <label>
-        {label}
-        <span className="invite-control">
-          <select value={selectedEmail} onChange={(event) => setSelectedEmail(event.target.value)}>
-            <option value="" disabled>
-              {candidates.length ? "Select a registered user" : "No matching users"}
-            </option>
-            {candidates.map((user) => (
-              <option key={user.id} value={user.email}>
-                {user.email}
-              </option>
-            ))}
-          </select>
-          <button type="button" onClick={() => selectedEmail && onAddInviteEmail(role, selectedEmail)} disabled={!selectedEmail}>
-            <Plus size={16} /> Add
-          </button>
-        </span>
-      </label>
+      <span className="invite-picker-label">{label}</span>
+      <UserSearchCombobox
+        ariaLabel={label}
+        excludedEmails={excludedEmails}
+        getCandidateBadge={(user) => {
+          const currentRole = memberRoles.get(user.email.toLowerCase());
+          if (!currentRole) return null;
+          return {
+            label: "Auto-approved",
+            description: `${user.email} already has ${formatRole(currentRole)} access. Saving applies this role change immediately without sending an invitation.`,
+          };
+        }}
+        placeholder="Search and select a registered user"
+        searchUsers={searchUsers}
+        onSelect={(email) => onAddInviteEmail(role, email)}
+      />
       {!!selectedEmails.length && (
         <div className="invite-chip-list">
           {selectedEmails.map((email) => (

@@ -113,6 +113,17 @@ describe("Dashboard statistics and notifications", () => {
     expect(screen.getByText("Owned Worlds").nextElementSibling).toHaveTextContent("2");
   });
 
+  it("does not count discovery-only public worlds as the user's worlds", () => {
+    renderDashboard({
+      worlds: [
+        world({ id: "w1", role: "owner" }),
+        world({ id: "w2", role: "viewer", visibility: "public_view", is_member: false }),
+      ],
+    });
+
+    expect(screen.getByText("Worlds").nextElementSibling).toHaveTextContent("1");
+  });
+
   it("shows a singular unread notification message", () => {
     renderDashboard({ unreadNotificationCount: 1 });
 

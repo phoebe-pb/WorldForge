@@ -251,6 +251,7 @@
   border-radius: 5px;
   color: #28352f;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   min-height: 38px;
   padding: 8px 10px;
@@ -260,6 +261,46 @@
 
 .user-combobox-option small {
   color: #77817c;
+}
+
+.user-combobox-option-person {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.user-combobox-badge {
+  background: #e8f4ed;
+  border: 1px solid #b8d7c8;
+  border-radius: 999px;
+  color: #24634d;
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  position: relative;
+}
+
+.user-combobox-tooltip {
+  background: #24372f;
+  border-radius: 8px;
+  box-shadow: 0 8px 22px rgba(31, 51, 42, .2);
+  color: #fff;
+  display: none;
+  flex-basis: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-top: 7px;
+  padding: 8px 10px;
+  pointer-events: none;
+  white-space: normal;
+  width: 100%;
+}
+
+.user-combobox-badge:hover + .user-combobox-tooltip {
+  display: block;
 }
 
 .user-combobox-option.active,

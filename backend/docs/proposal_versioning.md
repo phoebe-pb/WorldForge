@@ -10,6 +10,6 @@ Entity and relationship edits store:
 - conflicting field paths when another approved/direct change touched the same field differently
 - an optional resolved snapshot chosen by an owner or co-owner
 
-Approval only blocks on true field overlap: a stale proposal can still merge when its changed fields do not overlap with fields changed since the base version, or when overlapping fields resolve to the same final value.
+Approval only blocks on true field overlap: an out-of-date proposal can still merge when its changed fields do not overlap with fields changed since the base version, or when overlapping fields resolve to the same final value.
 
 World-level history is reconstructed from entity versions, relationship versions, and proposal records. A separate `world_version_no` counter is intentionally deferred until there is a product need for global snapshots, whole-world rollback, or cross-object atomic commits.

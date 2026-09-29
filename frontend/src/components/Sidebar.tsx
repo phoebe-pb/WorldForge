@@ -2,13 +2,20 @@ import { FormEvent, useEffect, useState } from "react";
 import { LogOut, Plus, X } from "lucide-react";
 
 import { navItems } from "../navigation";
-import { UserSearchResult, View, WorldVisibility } from "../types";
+import { UserSearchResult, View } from "../types";
+import {
+  WorldCollaborationSetting,
+  WorldVisibilitySetting,
+  toWorldAccessMode,
+} from "../utils/format";
 import { UserSearchCombobox } from "./UserSearchCombobox";
 
 type CreateWorldInvites = {
   editorEmails: string[];
   coOwnerEmails: string[];
 };
+
+type InvitationRole = "editor" | "co_owner";
 
 type SidebarProps = {
   activeView: View;
@@ -27,16 +34,10 @@ type SidebarProps = {
 
 export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, createWorldRequestKey, onCreateWorld, onLogout, onSearchUsers, onSetActiveView }: SidebarProps) {
   const [showCreateWorld, setShowCreateWorld] = useState(false);
-  const [visibility, setVisibility] = useState<WorldVisibility>("private");
-  const [editorEmails, setEditorEmails] = useState<string[]>([]);
-  const [coOwnerEmails, setCoOwnerEmails] = useState<string[]>([]);
-  const selectedEmails = new Set([...editorEmails, ...coOwnerEmails]);
-
-  function changeVisibility(nextVisibility: WorldVisibility) {
-    setVisibility(nextVisibility);
-    if (nextVisibility !== "private_group") setEditorEmails([]);
-    if (!["private_group", "public_collaborate"].includes(nextVisibility)) setCoOwnerEmails([]);
-  }
+  const [worldVisibility, setWorldVisibility] = useState<WorldVisibilitySetting>("private");
+  const [collaboration, setCollaboration] = useState<WorldCollaborationSetting>("disabled");
+  const [invitationRole, setInvitationRole] = useState<InvitationRole>("editor");
+  const [collaboratorEmails, setCollaboratorEmails] = useState<string[]>([]);
 
   useEffect(() => {
     if (createWorldRequestKey > 0) setShowCreateWorld(true);
@@ -44,12 +45,13 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
 
   async function handleCreateWorld(event: FormEvent<HTMLFormElement>) {
     const created = await onCreateWorld(event, {
-      editorEmails: visibility === "private_group" ? editorEmails : [],
-      coOwnerEmails: ["private_group", "public_collaborate"].includes(visibility) ? coOwnerEmails : [],
+      editorEmails: collaboration === "enabled" && invitationRole === "editor" ? collaboratorEmails : [],
+      coOwnerEmails: collaboration === "enabled" && invitationRole === "co_owner" ? collaboratorEmails : [],
     }, () => {
-      setVisibility("private");
-      setEditorEmails([]);
-      setCoOwnerEmails([]);
+      setWorldVisibility("private");
+      setCollaboration("disabled");
+      setInvitationRole("editor");
+      setCollaboratorEmails([]);
       setShowCreateWorld(false);
     });
     if (!created) return;
@@ -89,34 +91,53 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
               <label>World Description<textarea name="description" placeholder="Describe your world..." required /></label>
               <label>Cover image URL<input type="url" name="cover_page_image_url" placeholder="Optional cover image URL" /></label>
               <label>
-                Visibility
-                <select name="visibility" value={visibility} onChange={(event) => changeVisibility(event.target.value as WorldVisibility)}>
-                  <option value="private">Private world</option>
-                  <option value="private_group">Private Group</option>
-                  <option value="public_view">Public View</option>
-                  <option value="public_collaborate">Public Collaborate</option>
+                World Visibility
+                <select value={worldVisibility} onChange={(event) => setWorldVisibility(event.target.value as WorldVisibilitySetting)}>
+                  <option value="private">Private</option>
+                  <option value="public">Public</option>
                 </select>
               </label>
-              {visibility === "private_group" && (
+              <label>
+                Collaboration
+                <select
+                  value={collaboration}
+                  onChange={(event) => {
+                    const nextCollaboration = event.target.value as WorldCollaborationSetting;
+                    setCollaboration(nextCollaboration);
+                    if (nextCollaboration === "disabled") setCollaboratorEmails([]);
+                  }}
+                >
+                  <option value="disabled">Disabled</option>
+                  <option value="enabled">Enabled</option>
+                </select>
+              </label>
+              <label>
+                Collaborator Invitation
+                <select
+                  value={invitationRole}
+                  disabled={collaboration === "disabled"}
+                  onChange={(event) => {
+                    setInvitationRole(event.target.value as InvitationRole);
+                    setCollaboratorEmails([]);
+                  }}
+                >
+                  <option value="editor">Invite Editor</option>
+                  <option value="co_owner">Invite Co-owner</option>
+                </select>
+              </label>
+              {collaboration === "enabled" ? (
                 <InviteField
-                  excludedEmails={selectedEmails}
-                  label="Invite editors"
-                  selectedEmails={editorEmails}
-                  onAdd={(email) => setEditorEmails((current) => current.includes(email) ? current : [...current, email])}
-                  onRemove={(email) => setEditorEmails((current) => current.filter((item) => item !== email))}
+                  excludedEmails={new Set(collaboratorEmails)}
+                  label={invitationRole === "editor" ? "Invite editors" : "Invite co-owners"}
+                  selectedEmails={collaboratorEmails}
+                  onAdd={(email) => setCollaboratorEmails((current) => current.includes(email) ? current : [...current, email])}
+                  onRemove={(email) => setCollaboratorEmails((current) => current.filter((item) => item !== email))}
                   onSearchUsers={onSearchUsers}
                 />
+              ) : (
+                <p className="create-world-field-note">Enable collaboration to invite an editor or co-owner.</p>
               )}
-              {(visibility === "private_group" || visibility === "public_collaborate") && (
-                <InviteField
-                  excludedEmails={selectedEmails}
-                  label="Invite co-owners"
-                  selectedEmails={coOwnerEmails}
-                  onAdd={(email) => setCoOwnerEmails((current) => current.includes(email) ? current : [...current, email])}
-                  onRemove={(email) => setCoOwnerEmails((current) => current.filter((item) => item !== email))}
-                  onSearchUsers={onSearchUsers}
-                />
-              )}
+              <input type="hidden" name="visibility" value={toWorldAccessMode(worldVisibility, collaboration)} />
               <div className="create-world-actions"><button type="button" className="create-world-cancel" onClick={() => setShowCreateWorld(false)}>Cancel</button><button type="submit" className="create-world-submit" disabled={isSubmitting}>{isSubmitting ? "Creating..." : "Create World"}</button></div>
             </form>
           </div>

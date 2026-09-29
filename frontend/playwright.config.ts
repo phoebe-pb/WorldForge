@@ -1,12 +1,17 @@
 import { defineConfig, devices } from "@playwright/test";
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 
-const frontendURL = process.env.E2E_FRONTEND_URL ?? "http://127.0.0.1:5173";
-const backendURL = process.env.E2E_BACKEND_URL ?? "http://127.0.0.1:8000";
+const frontendURL = process.env.E2E_FRONTEND_URL ?? "http://127.0.0.1:15173";
+const backendURL = process.env.E2E_BACKEND_URL ?? "http://127.0.0.1:18000";
 const frontendPort = new URL(frontendURL).port || "5173";
 const backendPort = new URL(backendURL).port || "8000";
+const e2eDatabasePath = resolve("../backend/tests/e2e.db").replaceAll("\\", "/");
+const localBackendPython = process.platform === "win32"
+  ? "../backend/.venv/Scripts/python.exe"
+  : "../backend/.venv/bin/python";
 const backendPython = process.env.E2E_PYTHON ??
-  (existsSync("../backend/.venv/bin/python") ? ".venv/bin/python" : "python");
+  (existsSync(localBackendPython) ? localBackendPython : "python");
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -31,15 +36,23 @@ export default defineConfig({
     {
       command: `${backendPython} -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
       cwd: "../backend",
+      env: {
+        DATABASE_URL: `sqlite:///${e2eDatabasePath}`,
+        ENVIRONMENT: "test",
+        FRONTEND_ORIGIN: frontendURL,
+        OPENAI_API_KEY: "",
+        SECRET_KEY: "e2e-secret-key",
+      },
       url: `${backendURL}/api/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 90_000,
     },
     {
       command: `pnpm dev --host 127.0.0.1 --port ${frontendPort} --strictPort`,
       cwd: ".",
+      env: { VITE_API_BASE_URL: `${backendURL}/api` },
       url: frontendURL,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 90_000,
     },
   ],

@@ -42,7 +42,6 @@ def ensure_schema_columns() -> None:
     world_columns = {column["name"] for column in inspector.get_columns("worlds")}
     with engine.begin() as connection:
         if engine.dialect.name == "postgresql":
-            connection.execute(text("ALTER TYPE proposal_status ADD VALUE IF NOT EXISTS 'STALE'"))
             connection.execute(text("ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK'"))
 
         if "visibility" in world_columns:
@@ -139,15 +138,41 @@ def ensure_schema_columns() -> None:
         for proposal_table in ("entity_change_proposals", "relationship_change_proposals"):
             if proposal_table not in table_names:
                 continue
+            stale_status_filter = (
+                "status::text = 'STALE'"
+                if engine.dialect.name == "postgresql"
+                else "status = 'STALE'"
+            )
+            connection.execute(
+                text(f"UPDATE {proposal_table} SET status = 'REJECTED' WHERE {stale_status_filter}")
+            )
             proposal_columns = {
                 column["name"] for column in inspector.get_columns(proposal_table)
             }
             json_type = "JSONB" if engine.dialect.name == "postgresql" else "JSON"
-            for column_name in ("changed_fields_json", "conflicting_fields_json"):
+            for column_name in (
+                "changed_fields_json",
+                "conflicting_fields_json",
+                "resolution_base_snapshot_json",
+            ):
                 if column_name not in proposal_columns:
                     connection.execute(
                         text(f"ALTER TABLE {proposal_table} ADD COLUMN {column_name} {json_type}")
                     )
+            if "resolved_against_version_no" not in proposal_columns:
+                connection.execute(
+                    text(f"ALTER TABLE {proposal_table} ADD COLUMN resolved_against_version_no INTEGER")
+                )
+
+        for version_table in ("entity_versions", "relationship_versions"):
+            if version_table not in table_names:
+                continue
+            version_columns = {column["name"] for column in inspector.get_columns(version_table)}
+            if "rollback_target_version_id" not in version_columns:
+                uuid_type = "UUID" if engine.dialect.name == "postgresql" else "VARCHAR(36)"
+                connection.execute(
+                    text(f"ALTER TABLE {version_table} ADD COLUMN rollback_target_version_id {uuid_type}")
+                )
 
         if "notifications" in table_names:
             notification_columns = {

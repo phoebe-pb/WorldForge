@@ -13,6 +13,7 @@ import { useContext } from "react";
 
 import { View, World } from "../types";
 import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
+import { formatVisibility } from "../utils/format";
 
 type DashboardProps = {
   editableWorldCount: number;
@@ -118,7 +119,7 @@ export function Dashboard({
                       <span
                         className={`visibility ${world.visibility}`}
                       >
-                        {world.visibility}
+                        {formatVisibility(world.visibility)}
                       </span>
                     </div>
                   </div>
@@ -235,7 +236,7 @@ export function Dashboard({
               <span>Worlds</span>
 
               <strong>
-                {worlds.length}
+                {worlds.filter((world) => world.is_member !== false).length}
               </strong>
             </div>
 
