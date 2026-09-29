@@ -11,6 +11,31 @@ export type CurrentUser = {
   id: string;
   email: string;
   display_name: string;
+  bio?: string;
+  created_at?: string | null;
+};
+
+export type UserActivityKind = "entity" | "relationship" | "proposal" | "forum_thread" | "forum_post";
+
+export type UserActivity = {
+  kind: UserActivityKind;
+  action: string;
+  title: string;
+  world_id: string;
+  world_name: string;
+  occurred_at: string;
+};
+
+export type UserProfileSummary = {
+  user: CurrentUser;
+  stats: {
+    owned_worlds: number;
+    collaborations: number;
+    contributions: number;
+    forum_posts: number;
+    proposals: number;
+  };
+  recent_activity: UserActivity[];
 };
 
 export type World = {

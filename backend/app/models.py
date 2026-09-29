@@ -116,7 +116,9 @@ class User(Base):
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
-    username: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    # Stores the display name; only email identifies an account, so names may repeat.
+    username: Mapped[str] = mapped_column(String(100), index=True)
+    bio: Mapped[str] = mapped_column(Text, default="", server_default="")
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

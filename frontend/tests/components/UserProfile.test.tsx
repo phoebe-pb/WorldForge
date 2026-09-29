@@ -1,36 +1,187 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { World } from "../../src/types";
+import { CurrentUserContext } from "../../src/components/AppTopBar";
+import { CurrentUser, UserProfileSummary, World } from "../../src/types";
 import { UserProfile } from "../../src/views/UserProfile";
 
 const worldA: World = { id: "w1", name: "Elyria", description: "", visibility: "private", role: "owner", updated_at: "2026-01-01T00:00:00Z" };
 const worldB: World = { id: "w2", name: "Duskmere", description: "", visibility: "private", role: "editor", updated_at: "2026-01-01T00:00:00Z" };
 
-function renderProfile(overrides: Partial<Parameters<typeof UserProfile>[0]> = {}) {
-  const callbacks = { onCreateWorld: vi.fn(), onOpenWorld: vi.fn(), onSetActiveView: vi.fn() };
+const user: CurrentUser = {
+  id: "u1",
+  email: "ada@example.com",
+  display_name: "Ada",
+  bio: "Maps forgotten coastlines.",
+  created_at: "2026-03-15T00:00:00Z",
+};
+
+const summary: UserProfileSummary = {
+  user,
+  stats: { owned_worlds: 1, collaborations: 2, contributions: 7, forum_posts: 3, proposals: 4 },
+  recent_activity: [
+    { kind: "entity", action: "create", title: "Rivendell", world_id: "w1", world_name: "Elyria", occurred_at: new Date().toISOString() },
+    { kind: "forum_post", action: "create", title: "Lore questions", world_id: "w1", world_name: "Elyria", occurred_at: "2026-01-01T00:00:00Z" },
+  ],
+};
+
+function makeApi(handlers: Partial<Record<string, (options?: RequestInit) => unknown>> = {}) {
+  return vi.fn(async (path: string, options?: RequestInit) => {
+    const key = `${options?.method ?? "GET"} ${path}`;
+    const handler = handlers[key];
+    if (handler) return handler(options);
+    if (key === "GET /auth/me/profile") return summary;
+    throw new Error(`Unexpected request ${key}`);
+  });
+}
+
+function renderProfile(overrides: Partial<Parameters<typeof UserProfile>[0]> = {}, currentUser: CurrentUser | null = user) {
+  const callbacks = { onCreateWorld: vi.fn(), onOpenWorld: vi.fn(), onSetActiveView: vi.fn(), onUserUpdated: vi.fn() };
+  const api = makeApi();
   render(
-    <UserProfile
-      collaboratorCount={2}
-      ownedWorldCount={1}
-      unreadNotificationCount={0}
-      worlds={[worldA, worldB]}
-      {...callbacks}
-      {...overrides}
-    />,
+    <CurrentUserContext.Provider value={currentUser}>
+      <UserProfile
+        api={api as never}
+        unreadNotificationCount={0}
+        worlds={[worldA, worldB]}
+        {...callbacks}
+        {...overrides}
+      />
+    </CurrentUserContext.Provider>,
   );
-  return callbacks;
+  return { ...callbacks, api };
 }
 
 describe("UserProfile", () => {
-  it("shows owned world and collaborator counts", () => {
+  it("shows the signed-in user's name, email, bio and join date", () => {
     renderProfile();
 
-    const worldsCount = screen.getByText("Worlds").previousElementSibling;
-    expect(worldsCount).toHaveTextContent("1");
-    const collaborationsCount = screen.getByText("Collaborations").previousElementSibling;
-    expect(collaborationsCount).toHaveTextContent("2");
+    expect(screen.getByRole("heading", { name: "Ada" })).toBeInTheDocument();
+    expect(screen.getByText("ada@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Maps forgotten coastlines.")).toBeInTheDocument();
+    expect(screen.getByText(/Worldbuilder since .*2026/)).toBeInTheDocument();
+  });
+
+  it("shows stats from the profile summary", async () => {
+    renderProfile();
+
+    const card = (label: string) => screen.getByRole("heading", { name: label }).previousElementSibling;
+    await waitFor(() => expect(card("Collaborations")).toHaveTextContent("2"));
+    expect(card("Contributions")).toHaveTextContent("7");
+    expect(card("Forum Posts")).toHaveTextContent("3");
+    expect(card("Proposals")).toHaveTextContent("4");
+    expect(screen.getByText("Worlds").previousElementSibling).toHaveTextContent("1");
+  });
+
+  it("lists recent activity from the backend", async () => {
+    renderProfile();
+
+    expect(await screen.findByText('You created entity "Rivendell" in Elyria')).toBeInTheDocument();
+    expect(screen.getByText('You replied to "Lore questions" in Elyria')).toBeInTheDocument();
+    expect(screen.getByText("just now")).toBeInTheDocument();
+  });
+
+  it("shows an empty state when there is no activity", async () => {
+    const api = makeApi({ "GET /auth/me/profile": () => ({ ...summary, recent_activity: [] }) });
+    renderProfile({ api: api as never });
+
+    expect(await screen.findByText(/No activity yet/)).toBeInTheDocument();
+  });
+
+  it("shows an error when the profile summary cannot be loaded", async () => {
+    const api = makeApi({ "GET /auth/me/profile": () => { throw new Error("Backend down"); } });
+    renderProfile({ api: api as never });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Backend down");
+  });
+
+  it("edits the display name and bio", async () => {
+    const userEv = userEvent.setup();
+    const updated = { ...user, display_name: "Ada L.", bio: "New bio" };
+    const patch = vi.fn(() => updated);
+    const api = makeApi({ "PATCH /auth/me": patch });
+    const { onUserUpdated } = renderProfile({ api: api as never });
+
+    await userEv.click(screen.getByRole("button", { name: "Edit Profile" }));
+    const form = screen.getByRole("form", { name: "Edit profile" });
+    const nameInput = within(form).getByLabelText("Display name");
+    await userEv.clear(nameInput);
+    await userEv.type(nameInput, "Ada L.");
+    const bioInput = within(form).getByLabelText("Bio");
+    await userEv.clear(bioInput);
+    await userEv.type(bioInput, "New bio");
+    await userEv.click(within(form).getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(onUserUpdated).toHaveBeenCalledWith(updated));
+    expect(JSON.parse(String(patch.mock.calls[0][0]?.body))).toEqual({ display_name: "Ada L.", bio: "New bio" });
+    expect(screen.getByRole("status")).toHaveTextContent("Profile updated.");
+    expect(screen.queryByRole("form", { name: "Edit profile" })).not.toBeInTheDocument();
+  });
+
+  it("does not submit a blank display name", async () => {
+    const userEv = userEvent.setup();
+    const { api } = renderProfile();
+
+    await userEv.click(screen.getByRole("button", { name: "Edit Profile" }));
+    const form = screen.getByRole("form", { name: "Edit profile" });
+    const nameInput = within(form).getByLabelText("Display name");
+    await userEv.clear(nameInput);
+    await userEv.type(nameInput, "   ");
+    await userEv.click(within(form).getByRole("button", { name: "Save" }));
+
+    expect(within(form).getByRole("alert")).toHaveTextContent("Display name cannot be empty.");
+    expect(api).not.toHaveBeenCalledWith("/auth/me", expect.anything());
+  });
+
+  it("changes the password", async () => {
+    const userEv = userEvent.setup();
+    const post = vi.fn(() => null);
+    const api = makeApi({ "POST /auth/me/password": post });
+    renderProfile({ api: api as never });
+
+    await userEv.click(screen.getByRole("button", { name: "Change Password" }));
+    const dialog = screen.getByRole("dialog", { name: "Change password" });
+    await userEv.type(within(dialog).getByLabelText("Current password"), "OldPassword1");
+    await userEv.type(within(dialog).getByLabelText("New password"), "NewPassword2");
+    await userEv.type(within(dialog).getByLabelText("Confirm new password"), "NewPassword2");
+    await userEv.click(within(dialog).getByRole("button", { name: "Change password" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(JSON.parse(String(post.mock.calls[0][0]?.body))).toEqual({ current_password: "OldPassword1", new_password: "NewPassword2" });
+    expect(screen.getByRole("status")).toHaveTextContent("Password changed.");
+  });
+
+  it("rejects mismatched new passwords without calling the backend", async () => {
+    const userEv = userEvent.setup();
+    const post = vi.fn(() => null);
+    const api = makeApi({ "POST /auth/me/password": post });
+    renderProfile({ api: api as never });
+
+    await userEv.click(screen.getByRole("button", { name: "Change Password" }));
+    const dialog = screen.getByRole("dialog", { name: "Change password" });
+    await userEv.type(within(dialog).getByLabelText("Current password"), "OldPassword1");
+    await userEv.type(within(dialog).getByLabelText("New password"), "NewPassword2");
+    await userEv.type(within(dialog).getByLabelText("Confirm new password"), "Different3");
+    await userEv.click(within(dialog).getByRole("button", { name: "Change password" }));
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("New passwords do not match.");
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("shows the backend error when the current password is wrong", async () => {
+    const userEv = userEvent.setup();
+    const api = makeApi({ "POST /auth/me/password": () => { throw new Error("Current password is incorrect"); } });
+    renderProfile({ api: api as never });
+
+    await userEv.click(screen.getByRole("button", { name: "Change Password" }));
+    const dialog = screen.getByRole("dialog", { name: "Change password" });
+    await userEv.type(within(dialog).getByLabelText("Current password"), "WrongPassword1");
+    await userEv.type(within(dialog).getByLabelText("New password"), "NewPassword2");
+    await userEv.type(within(dialog).getByLabelText("Confirm new password"), "NewPassword2");
+    await userEv.click(within(dialog).getByRole("button", { name: "Change password" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Current password is incorrect");
   });
 
   it("lists up to 3 worlds as cards", () => {
@@ -50,38 +201,38 @@ describe("UserProfile", () => {
   });
 
   it("opens a world when its card is clicked", async () => {
-    const user = userEvent.setup();
+    const userEv = userEvent.setup();
     const { onOpenWorld } = renderProfile();
 
-    await user.click(screen.getByRole("heading", { name: "Elyria" }));
+    await userEv.click(screen.getByRole("heading", { name: "Elyria" }));
 
     expect(onOpenWorld).toHaveBeenCalledWith(worldA);
   });
 
   it("triggers world creation from the create-world card", async () => {
-    const user = userEvent.setup();
+    const userEv = userEvent.setup();
     const { onCreateWorld } = renderProfile();
 
-    await user.click(screen.getByText("Create New World"));
+    await userEv.click(screen.getByText("Create New World"));
 
     expect(onCreateWorld).toHaveBeenCalledTimes(1);
   });
 
   it("navigates back to the dashboard", async () => {
-    const user = userEvent.setup();
+    const userEv = userEvent.setup();
     const { onSetActiveView } = renderProfile();
 
-    await user.click(screen.getByText("← Back to Dashboard"));
+    await userEv.click(screen.getByText("← Back to Dashboard"));
 
     expect(onSetActiveView).toHaveBeenCalledWith("home");
   });
 
   it("navigates to World Management from 'View all'", async () => {
-    const user = userEvent.setup();
+    const userEv = userEvent.setup();
     const { onSetActiveView } = renderProfile();
 
     const worldsHeader = screen.getByRole("heading", { name: "My Worlds" }).closest("header")!;
-    await user.click(within(worldsHeader).getByText("View all"));
+    await userEv.click(within(worldsHeader).getByText("View all"));
 
     expect(onSetActiveView).toHaveBeenCalledWith("worlds");
   });

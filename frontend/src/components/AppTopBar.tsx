@@ -18,18 +18,16 @@ export function AppTopBar({ onSetActiveView }: Props) {
   return (
     <header className="dashboard-topbar">
       <div className="dashboard-user">
-        <div className="dashboard-account">
-          <button
-            className="dashboard-avatar"
-            type="button"
-            aria-label="Open user profile"
-            onClick={() => onSetActiveView("profile")}
-          >
-            {initial}
-          </button>
+        <button
+          className="dashboard-account"
+          type="button"
+          aria-label="Open user profile"
+          onClick={() => onSetActiveView("profile")}
+        >
+          <span className="dashboard-avatar" aria-hidden="true">{initial}</span>
           <strong>{displayName}</strong>
           <ChevronRight size={15} className="dashboard-user-arrow" aria-hidden="true" />
-        </div>
+        </button>
       </div>
     </header>
   );

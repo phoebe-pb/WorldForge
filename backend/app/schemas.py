@@ -42,8 +42,58 @@ class UserRead(BaseModel):
     id: str
     email: EmailStr
     display_name: str
+    bio: str = ""
+    created_at: datetime | None = None
 
     model_config = {"from_attributes": True}
+
+
+class UserProfileUpdate(BaseModel):
+    display_name: str | None = Field(default=None, max_length=100)
+    bio: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("display_name")
+    @classmethod
+    def display_name_must_not_be_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Display name cannot be empty")
+        return value
+
+
+class PasswordChangeRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+    @field_validator("new_password")
+    @classmethod
+    def password_must_be_strong(cls, value: str) -> str:
+        return UserCreate.password_must_be_strong(value)
+
+
+class UserActivityRead(BaseModel):
+    kind: Literal["entity", "relationship", "proposal", "forum_thread", "forum_post"]
+    action: str
+    title: str
+    world_id: str
+    world_name: str
+    occurred_at: datetime
+
+
+class UserProfileStatsRead(BaseModel):
+    owned_worlds: int
+    collaborations: int
+    contributions: int
+    forum_posts: int
+    proposals: int
+
+
+class UserProfileRead(BaseModel):
+    user: UserRead
+    stats: UserProfileStatsRead
+    recent_activity: list[UserActivityRead]
 
 
 class UserSearchRead(BaseModel):

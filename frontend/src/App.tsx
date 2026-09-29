@@ -977,13 +977,13 @@ export function App() {
         )}
         {activeView === "profile" && (
           <UserProfile
-            collaboratorCount={collaboratorCount}
-            ownedWorldCount={ownedWorldCount}
+            api={api}
             unreadNotificationCount={unreadNotificationCount}
             worlds={worlds}
             onCreateWorld={() => setCreateWorldRequestKey((key) => key + 1)}
             onOpenWorld={openWorld}
             onSetActiveView={setActiveView}
+            onUserUpdated={setCurrentUser}
           />
         )}
         {activeView === "worlds" && (

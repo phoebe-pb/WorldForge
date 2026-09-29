@@ -99,11 +99,14 @@ def test_current_user_returns_authenticated_profile(alice):
     response = alice.client.get("/api/auth/me", headers=alice.headers)
 
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    assert {key: body[key] for key in ("id", "email", "display_name", "bio")} == {
         "id": alice.id,
         "email": alice.email,
         "display_name": alice.display_name,
+        "bio": "",
     }
+    assert body["created_at"]
 
 
 @pytest.mark.parametrize("token", ["not-a-jwt", "", "Bearer.nonsense.value"])
@@ -160,8 +163,8 @@ def test_token_signed_with_wrong_secret_is_rejected(client, alice):
     assert response.status_code == 401
 
 
-def test_duplicate_display_name_is_blocked(client, alice):
-    """User.username is unique, so two people cannot share a display name."""
+def test_duplicate_display_name_is_allowed(client, alice):
+    """Only email identifies an account, so two people may share a display name."""
     response = client.post(
         "/api/auth/register",
         json={
@@ -170,5 +173,6 @@ def test_duplicate_display_name_is_blocked(client, alice):
             "password": "Password123",
         },
     )
-    assert response.status_code == 409
-    assert response.json()["detail"] == "Display name is already taken"
+    assert response.status_code == 201
+    assert response.json()["display_name"] == alice.display_name
+    assert response.json()["id"] != alice.id

@@ -44,6 +44,9 @@ def ensure_schema_columns() -> None:
         if engine.dialect.name == "postgresql":
             connection.execute(text("ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK'"))
 
+        if "users" in table_names:
+            ensure_user_profile_columns(connection, inspector)
+
         if "visibility" in world_columns:
             connection.execute(
                 text("UPDATE worlds SET visibility = 'public_collaborate' WHERE visibility = 'public'")
@@ -181,6 +184,25 @@ def ensure_schema_columns() -> None:
             for column_name in ("entity_proposal_id", "relationship_proposal_id"):
                 if column_name not in notification_columns:
                     connection.execute(text(f"ALTER TABLE notifications ADD COLUMN {column_name} VARCHAR(36)"))
+
+
+def ensure_user_profile_columns(connection, inspector) -> None:
+    user_columns = {column["name"] for column in inspector.get_columns("users")}
+    if "bio" not in user_columns:
+        connection.execute(text("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''"))
+
+    # Display names (users.username) may repeat; only email stays unique.
+    for constraint in inspector.get_unique_constraints("users"):
+        if constraint["column_names"] == ["username"] and constraint.get("name"):
+            connection.execute(text(f'ALTER TABLE users DROP CONSTRAINT "{constraint["name"]}"'))
+    for index in inspector.get_indexes("users"):
+        if (
+            index["column_names"] == ["username"]
+            and index.get("unique")
+            and not index.get("duplicates_constraint")
+        ):
+            connection.execute(text(f'DROP INDEX IF EXISTS "{index["name"]}"'))
+            connection.execute(text(f'CREATE INDEX "{index["name"]}" ON users (username)'))
 
 
 def get_db() -> Generator:
