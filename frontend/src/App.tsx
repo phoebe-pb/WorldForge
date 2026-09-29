@@ -3,6 +3,8 @@ import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
+import { avatarPath } from "./api/profile";
+import { uploadWorldCover, worldCoverPath } from "./api/worldCovers";
 import { submitEntityProposal } from "./api/proposals";
 import { invalidateWorldGraphCache } from "./api/relationships";
 import { AccessModal } from "./components/AccessModal";
@@ -10,6 +12,8 @@ import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CurrentUserContext } from "./components/AppTopBar";
+import { CurrentUserAvatarContext } from "./components/UserAvatar";
+import { WorldCoverLoader, WorldCoverLoaderContext } from "./components/WorldCover";
 import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
 import {
@@ -31,6 +35,7 @@ import {
 } from "./types";
 import { getPasswordError } from "./utils/forms";
 import { isCollaborationEnabled, isWorldPublic } from "./utils/format";
+import { resizeCoverImage } from "./utils/imageResize";
 import { Dashboard } from "./views/Dashboard";
 import { Notifications } from "./views/Notifications";
 import { UserProfile } from "./views/UserProfile";
@@ -63,6 +68,7 @@ const KnowledgeGraph = lazy(() =>
 export function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
   const [worldOriginView, setWorldOriginView] = useState<View>("worlds");
@@ -125,6 +131,49 @@ export function App() {
       window.clearInterval(intervalId);
       window.removeEventListener("focus", refreshVisibleNotifications);
       document.removeEventListener("visibilitychange", refreshVisibleNotifications);
+    };
+  }, [token]);
+
+  const avatarUpdatedAt = currentUser?.avatar_updated_at ?? null;
+  useEffect(() => {
+    if (!token || !avatarUpdatedAt) {
+      setAvatarUrl("");
+      return;
+    }
+    let objectUrl = "";
+    let cancelled = false;
+    requestApiBlob(avatarPath(avatarUpdatedAt), token)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setAvatarUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setAvatarUrl("");
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [token, avatarUpdatedAt]);
+
+  // One fetch per world cover version for the whole session; cleared when the token changes.
+  const worldCoverCacheRef = useRef(new Map<string, Promise<string>>());
+  const loadWorldCover = useMemo<WorldCoverLoader>(() => {
+    const cache = worldCoverCacheRef.current;
+    for (const pending of cache.values()) {
+      void pending.then((url) => URL.revokeObjectURL(url), () => undefined);
+    }
+    cache.clear();
+    return (worldId, coverUpdatedAt) => {
+      const key = `${worldId}:${coverUpdatedAt}`;
+      let pending = cache.get(key);
+      if (!pending) {
+        pending = requestApiBlob(worldCoverPath(worldId, coverUpdatedAt), token).then((blob) => URL.createObjectURL(blob));
+        pending.catch(() => cache.delete(key));
+        cache.set(key, pending);
+      }
+      return pending;
     };
   }, [token]);
 
@@ -427,6 +476,11 @@ export function App() {
     }
   }
 
+  function replaceWorld(world: World) {
+    setWorlds((current) => current.map((item) => (item.id === world.id ? { ...item, ...world } : item)));
+    setSelectedWorld((current) => (current?.id === world.id ? { ...current, ...world } : current));
+  }
+
   async function createWorld(
     event: FormEvent<HTMLFormElement>,
     invites: { editorEmails: string[]; coOwnerEmails: string[] },
@@ -436,28 +490,43 @@ export function App() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const visibility = String(data.get("visibility")) as WorldVisibility;
+    const coverFile = data.get("cover_image");
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
-      const world = await api<World>("/worlds", {
+      // Resize before creating the world so an unreadable image fails without side effects.
+      const cover = coverFile instanceof File && coverFile.size > 0 ? await resizeCoverImage(coverFile) : null;
+      const createdWorld = await api<World>("/worlds", {
         method: "POST",
         body: JSON.stringify({
           name: String(data.get("name")),
           description: String(data.get("description")),
-          cover_page_image_url: String(data.get("cover_page_image_url") || "").trim() || null,
           visibility,
           viewer_emails: [],
           editor_emails: isCollaborationEnabled(visibility) ? invites.editorEmails : [],
           co_owner_emails: isCollaborationEnabled(visibility) ? invites.coOwnerEmails : [],
         }),
       });
+      let world = createdWorld;
+      let coverError = "";
+      if (cover) {
+        try {
+          world = await uploadWorldCover(api, createdWorld.id, cover);
+        } catch (error) {
+          coverError = error instanceof Error ? error.message : "the cover image could not be uploaded";
+        }
+      }
       const ownedWorld = { ...world, role: world.role ?? "owner" };
       form.reset();
       onCreated();
       setTotalWorldCount((current) => current + 1);
       setWorlds((current) => [ownedWorld, ...current]);
       await selectWorld(ownedWorld);
-      showWorkspaceMessage(`Created world "${ownedWorld.name}".`);
+      if (coverError) {
+        showWorkspaceMessage(`Created world "${ownedWorld.name}", but its cover image was not saved: ${coverError}`, "error");
+      } else {
+        showWorkspaceMessage(`Created world "${ownedWorld.name}".`);
+      }
       return true;
     } catch (error) {
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not create world", "error");
@@ -954,6 +1023,8 @@ export function App() {
 
   return (
     <CurrentUserContext.Provider value={currentUser}>
+    <CurrentUserAvatarContext.Provider value={avatarUrl}>
+    <WorldCoverLoaderContext.Provider value={loadWorldCover}>
     <main className="app-shell">
       <Sidebar
         activeView={activeView}
@@ -990,13 +1061,13 @@ export function App() {
         )}
         {activeView === "profile" && (
           <UserProfile
-            collaboratorCount={collaboratorCount}
-            ownedWorldCount={ownedWorldCount}
+            api={api}
             unreadNotificationCount={unreadNotificationCount}
             worlds={worlds}
             onCreateWorld={() => setCreateWorldRequestKey((key) => key + 1)}
             onOpenWorld={openWorld}
             onSetActiveView={setActiveView}
+            onUserUpdated={setCurrentUser}
           />
         )}
         {activeView === "worlds" && (
@@ -1074,6 +1145,7 @@ export function App() {
               setActiveView("graph");
             }}
             onOpenAccessSettings={openAccessSettings}
+            onWorldUpdated={replaceWorld}
             unreadNotificationCount={unreadNotificationCount}
             onSetActiveView={setActiveView}
           />
@@ -1157,6 +1229,8 @@ export function App() {
         />
       )}
     </main>
+    </WorldCoverLoaderContext.Provider>
+    </CurrentUserAvatarContext.Provider>
     </CurrentUserContext.Provider>
   );
 }

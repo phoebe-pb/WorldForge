@@ -1,12 +1,13 @@
 import { API_BASE, formatApiError } from "../api/client";
 
-export type Source = { key: string; name: string; record: Record<string, unknown> };
+export type SourceOrigin = "world" | "selected" | "selected_relationship" | "retrieved";
+export type Source = { key: string; name: string; record: Record<string, unknown>; origin: SourceOrigin };
 export type Draft = {
-  id: string; world_id: string; entity_id: string | null; prompt: string; text: string;
+  id: string; world_id: string; entity_id: string | null; name: string; prompt: string; text: string;
   entity_type_id?: string | null;
   status: "draft" | "saved" | "pending" | "approved" | "rejected" | "conflict" | "resolved" | "unavailable" | "discarded"; sources: Source[];
   reviewed_by_id?: string | null;
-  adoption: { kind: string; entity_id?: string; proposal_id?: string; proposal_status?: string } | null;
+  adoption: { kind: string; entity_id?: string; relationship_id?: string; proposal_id?: string; proposal_status?: string } | null;
 };
 
 export function draftStatusLabel(status: Draft["status"]): string {

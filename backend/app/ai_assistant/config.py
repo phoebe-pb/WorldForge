@@ -3,12 +3,12 @@ from pydantic import Field
 
 
 class AISettings(BaseSettings):
-    provider: str = "ollama"
+    provider: str = "gemini"
     ollama_url: str = "http://127.0.0.1:11434"
     generation_model: str = "qwen3:1.7b"
     embedding_model: str = "embeddinggemma"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash-lite"
+    gemini_model: str = "gemini-3.1-flash-lite"
     context_chars: int = Field(default=6000, ge=1000, le=16000)
     output_tokens: int = Field(default=400, ge=100, le=1200)
     max_world_chars: int = 500000

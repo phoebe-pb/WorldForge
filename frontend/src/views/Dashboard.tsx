@@ -13,6 +13,7 @@ import { useContext } from "react";
 
 import { View, World } from "../types";
 import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
+import { WorldCoverImage } from "../components/WorldCover";
 import { formatVisibility } from "../utils/format";
 
 type DashboardProps = {
@@ -100,7 +101,8 @@ export function Dashboard({
                   className="dashboard-world-card"
                   onClick={() => onSelectWorld(world)}
                 >
-                  <div
+                  <WorldCoverImage
+                    world={world}
                     className={`dashboard-world-image ${
                       coverClasses[
                         index % coverClasses.length

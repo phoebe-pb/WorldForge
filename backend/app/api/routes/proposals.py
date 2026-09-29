@@ -115,7 +115,7 @@ def snapshot_from_entity_payload(payload: EntityProposalCreate, entity_type: Ent
     attributes = validate_entity_fields(entity_type, dict(payload.attributes or {}))
     if payload.body:
         attributes["_body"] = payload.body
-    return {
+    snapshot = {
         "name": payload.name,
         "summary": payload.summary,
         "body": payload.body,
@@ -123,6 +123,9 @@ def snapshot_from_entity_payload(payload: EntityProposalCreate, entity_type: Ent
         "entity_type_id": payload.entity_type_id,
         "is_deleted": False,
     }
+    if payload.relationship:
+        snapshot["relationship"] = payload.relationship.model_dump()
+    return snapshot
 
 
 def deleted_entity_snapshot(entity: Entity) -> dict:
@@ -226,6 +229,37 @@ def validate_relationship_snapshot(world_id: str, snapshot: dict, db: Session, e
     )
 
 
+def validate_entity_relationship_intent(
+    world_id: str,
+    entity_id: str | None,
+    intent: dict | None,
+    db: Session,
+) -> None:
+    if not intent:
+        return
+    related = db.get(Entity, intent.get("related_entity_id"))
+    if not related or related.is_deleted or related.world_id != world_id:
+        raise HTTPException(status_code=400, detail="Related entity must belong to this world")
+    if not entity_id:
+        return
+    source_id, target_id = (
+        (entity_id, related.id)
+        if intent.get("direction") == "outgoing"
+        else (related.id, entity_id)
+    )
+    validate_relationship_snapshot(
+        world_id,
+        {
+            "source_entity_id": source_id,
+            "target_entity_id": target_id,
+            "label": intent.get("label", ""),
+            "description": "",
+            "is_deleted": False,
+        },
+        db,
+    )
+
+
 @router.post("/proposals/entities", response_model=EntityProposalRead, status_code=status.HTTP_201_CREATED)
 def create_entity_proposal(
     payload: EntityProposalCreate,
@@ -256,6 +290,13 @@ def create_entity_proposal(
             else snapshot_from_entity_payload(payload, entity_type)
         )
         base_version_no = entity.current_version_no
+
+    validate_entity_relationship_intent(
+        payload.world_id,
+        entity.id if entity else None,
+        proposed_snapshot.get("relationship"),
+        db,
+    )
 
     changed_fields = changed_field_paths(base_snapshot, proposed_snapshot)
     if not changed_fields:
@@ -402,6 +443,7 @@ def update_entity_proposal(
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
     if entity_type.type_kind == EntityTypeKind.CUSTOM and payload.body:
         raise HTTPException(status_code=400, detail="Custom entity types support only name and summary")
+    previous_relationship = (proposal.proposed_snapshot_json or {}).get("relationship")
     if proposal.action_type == ProposalAction.CREATE:
         proposed_snapshot = snapshot_from_entity_payload(payload, entity_type)
     else:
@@ -415,6 +457,14 @@ def update_entity_proposal(
             if proposal.action_type == ProposalAction.DELETE
             else snapshot_from_entity_payload(payload, entity_type)
         )
+    if previous_relationship and "relationship" not in proposed_snapshot:
+        proposed_snapshot["relationship"] = previous_relationship
+    validate_entity_relationship_intent(
+        proposal.world_id,
+        proposal.entity_id,
+        proposed_snapshot.get("relationship"),
+        db,
+    )
     changed_fields = changed_field_paths(proposal.base_snapshot_json or {}, proposed_snapshot)
     if not changed_fields:
         raise HTTPException(status_code=400, detail="Proposal does not change any fields")
@@ -587,6 +637,49 @@ def review_change_proposal(
     return proposal_read(proposal, db)
 
 
+def apply_entity_relationship_intent(
+    entity_proposal: EntityChangeProposal,
+    entity: Entity,
+    snapshot: dict,
+    current_user: User,
+    db: Session,
+    committed_at: datetime,
+) -> None:
+    intent = snapshot.get("relationship")
+    if not intent:
+        return
+    source_id, target_id = (
+        (entity.id, intent["related_entity_id"])
+        if intent["direction"] == "outgoing"
+        else (intent["related_entity_id"], entity.id)
+    )
+    proposed_snapshot = {
+        "source_entity_id": source_id,
+        "target_entity_id": target_id,
+        "label": intent["label"],
+        "description": "",
+        "is_deleted": False,
+    }
+    validate_relationship_snapshot(entity.world_id, proposed_snapshot, db)
+    relationship_proposal = RelationshipChangeProposal(
+        world_id=entity.world_id,
+        relationship_id=None,
+        submitted_by_id=entity_proposal.submitted_by_id,
+        action_type=ProposalAction.CREATE,
+        base_version_no=None,
+        base_snapshot_json={},
+        proposed_snapshot_json=proposed_snapshot,
+        changed_fields_json=changed_field_paths({}, proposed_snapshot),
+        status=ProposalStatus.APPROVED,
+        reviewed_by_id=current_user.id,
+        submitted_at=entity_proposal.submitted_at,
+        reviewed_at=committed_at,
+    )
+    db.add(relationship_proposal)
+    db.flush()
+    apply_relationship_proposal(relationship_proposal, current_user, db, committed_at)
+
+
 def apply_entity_proposal(
     proposal: EntityChangeProposal,
     current_user: User,
@@ -642,6 +735,7 @@ def apply_entity_proposal(
                 )
             ],
         )
+        apply_entity_relationship_intent(proposal, entity, proposed_snapshot, current_user, db, committed_at)
         return True
 
     entity = db.get(Entity, proposal.entity_id)
@@ -749,6 +843,7 @@ def apply_entity_proposal(
             )
         ],
     )
+    apply_entity_relationship_intent(proposal, entity, final_snapshot, current_user, db, committed_at)
     return True
 
 
