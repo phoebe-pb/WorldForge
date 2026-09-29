@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -16,10 +18,25 @@ class GenerateRequest(BaseModel):
         return value.strip()
 
 
+class RelationshipIntent(BaseModel):
+    related_entity_id: str
+    label: str = Field(min_length=1, max_length=150)
+    direction: Literal["outgoing", "incoming"] = "outgoing"
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value):
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("Relationship label is required")
+        return normalized
+
+
 class AdoptRequest(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     entity_type_id: str
     summary: str = Field(min_length=1, max_length=20000)
+    relationship: RelationshipIntent | None = None
 
     @field_validator("name", "summary")
     @classmethod

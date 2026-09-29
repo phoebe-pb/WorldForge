@@ -55,15 +55,16 @@ from the existing proposal, not inferred from draft acceptance.
   `Pending approval`; the world remains unchanged. Owners/co-owners use the
   existing world **Pull Requests** tab to approve or reject. The real proposal's
   status and reviewer determine `Approved` / `Rejected by owner` in the AI view.
-- Owners/co-owners save their own content directly, displayed as `Saved`.
-  This is not labelled self-approval, and does not record the author as a reviewer.
+- Owners/co-owners save their own content directly. After the save completes,
+  the draft leaves the sidebar while its AI origin record remains linked to the
+  saved entity/version. The author is not recorded as a reviewer.
 - The AI view reloads on return/focus and checks pending reviews every 15 seconds
   while visible and idle. There is no manual Refresh status button.
-- Legacy author-discard rows are hidden without silently deleting database
-  history; legacy direct saves display `Saved`. The shared enum's `ACCEPTED`
-  value remains an internal finalized marker to protect submitted/saved rows
-  from the legacy draft-retention cleanup. It is never an AI API/UI approval
-  result. Review decisions and reviewer identity come only from proposals.
+- Legacy author-discard rows and directly saved drafts are hidden without
+  deleting database history. The shared enum's `ACCEPTED` value remains an
+  internal finalized marker to protect submitted/saved rows from the legacy
+  draft-retention cleanup. It is never an AI API/UI approval result. Review
+  decisions and reviewer identity come only from proposals.
 
 Source freshness is not semantic contradiction detection. New records outside the
 supplied source set and changes after proposal submission are not globally checked.

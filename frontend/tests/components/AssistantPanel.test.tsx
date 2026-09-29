@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Entity, EntityType, World } from "../../src/types";
 import { AssistantPanel } from "../../src/ai-assistant/AssistantPanel";
 import * as api from "../../src/ai-assistant/api";
-import type { Draft, GenerationEvent } from "../../src/ai-assistant/api";
+import type { Draft, GenerationEvent, Source } from "../../src/ai-assistant/api";
 
 vi.mock("../../src/ai-assistant/api", async (importOriginal) => {
   const actual = await importOriginal<typeof api>();
@@ -122,8 +122,13 @@ describe("AssistantPanel loading and draft list", () => {
 
     await userEvent.setup().click(screen.getByText(/Guard lore/));
 
-    expect(screen.getByRole("heading", { name: "Edit draft" })).toBeInTheDocument();
+    const editDraft = screen.getByRole("heading", { name: "Edit draft" }).closest("section");
+    const currentSummary = screen.getByText("Current summary");
+    expect(editDraft).toBeInTheDocument();
+    expect(currentSummary).toBeInTheDocument();
+    expect(editDraft).not.toContainElement(currentSummary);
     expect(screen.getByLabelText("Proposed summary")).toHaveValue("Prior text");
+    expect(screen.queryByText(/Only name and summary are adopted/)).not.toBeInTheDocument();
   });
 });
 
@@ -181,6 +186,8 @@ describe("AssistantPanel task and reference selection", () => {
 
     await user.selectOptions(screen.getByLabelText("Entity to improve"), existingEntity.id);
     expect(screen.getByRole("button", { name: "Generate draft" })).toBeEnabled();
+    expect(screen.getByText("Current summary")).toBeInTheDocument();
+    expect(screen.getByText(existingEntity.summary)).toBeInTheDocument();
   });
 });
 
@@ -188,13 +195,17 @@ describe("AssistantPanel generation", () => {
   it("streams status, sources, and text, then opens the finished draft", async () => {
     const user = userEvent.setup();
     mockWorkspace({ types: [entityType] });
+    const sources: Source[] = [
+      { key: "entity:e1", name: "Guard", record: { summary: "Watches the gate." }, origin: "selected" },
+      { key: "entity:e2", name: "Watchtower", record: { summary: "An old tower." }, origin: "retrieved" },
+    ];
     const events: GenerationEvent[] = [
       { type: "status", message: "Finding relevant settings..." },
-      { type: "sources", sources: [{ key: "entity:e1", name: "Guard", record: { summary: "Watches the gate." } }] },
+      { type: "sources", sources },
       { type: "delta", text: "A steadfast " },
       { type: "delta", text: "protector." },
     ];
-    const finished = makeDraft({ id: "new-draft", text: "A steadfast protector.", status: "draft" });
+    const finished = makeDraft({ id: "new-draft", text: "A steadfast protector.", status: "draft", sources });
     vi.mocked(api.streamDraft).mockImplementation((async (_token, _body, signal, onEvent) => {
       for (const event of events) {
         if (signal.aborted) throw new Error("aborted");
@@ -210,6 +221,8 @@ describe("AssistantPanel generation", () => {
 
     await waitFor(() => expect(screen.getByRole("heading", { name: "Edit draft" })).toBeInTheDocument());
     expect(screen.getByLabelText("Proposed summary")).toHaveValue("A steadfast protector.");
+    expect(screen.getByText("Selected")).toBeInTheDocument();
+    expect(screen.getByText("Automatically retrieved")).toBeInTheDocument();
   });
 
   it("shows an error message when generation fails", async () => {
@@ -247,6 +260,74 @@ describe("AssistantPanel generation", () => {
 });
 
 describe("AssistantPanel adopting and discarding", () => {
+  it("adds the selected relationship to the adoption request", async () => {
+    const user = userEvent.setup();
+    const stored = makeDraft({ id: "d1", prompt: "Festival lore", text: "Draft summary" });
+    let adoptionBody: unknown;
+    vi.mocked(api.assistantRequest).mockImplementation((async (path: string, _token: string, body?: unknown) => {
+      if (path.endsWith("/workspace")) return { entities: [existingEntity], entity_types: [entityType] };
+      if (path.startsWith("/assistant/drafts?world_id=")) return [stored];
+      if (/\/adopt$/.test(path)) {
+        adoptionBody = body;
+        return { ...stored, status: "saved", adoption: { kind: "entity", entity_id: "new-entity", relationship_id: "r1" } };
+      }
+      throw new Error(`Unhandled path: ${path}`);
+    }) as typeof api.assistantRequest);
+    render(<AssistantPanel token="t" world={world} />);
+    await waitForLoad();
+    await user.click(screen.getByText(/Festival lore/));
+    await user.type(screen.getByLabelText("Name"), "Festival");
+    await user.click(screen.getByText("Add relationship (optional)"));
+    await user.selectOptions(screen.getByLabelText("Related entity"), existingEntity.id);
+    await user.type(screen.getByLabelText("Relationship label"), "member of");
+    await user.selectOptions(screen.getByLabelText("Direction"), "incoming");
+
+    await user.click(screen.getByRole("button", { name: "Save to world" }));
+
+    await waitFor(() => expect(adoptionBody).toEqual(expect.objectContaining({
+      relationship: {
+        related_entity_id: existingEntity.id,
+        label: "member of",
+        direction: "incoming",
+      },
+    })));
+  });
+
+  it("does not offer relationships when improving an existing entity", async () => {
+    const user = userEvent.setup();
+    const related = { ...existingEntity, id: "e2", name: "Captain" };
+    const stored = makeDraft({ id: "d1", entity_id: existingEntity.id, text: "Improved summary" });
+    mockWorkspace({ entities: [existingEntity, related], drafts: [stored] });
+    render(<AssistantPanel token="t" world={world} />);
+    await waitForLoad();
+    await user.click(screen.getByText(/guard's backstory/));
+
+    expect(screen.queryByText("Add relationship (optional)")).not.toBeInTheDocument();
+  });
+
+  it("removes a directly saved draft from Your drafts", async () => {
+    const user = userEvent.setup();
+    const stored = makeDraft({ id: "d1", prompt: "Festival lore", text: "Draft summary" });
+    vi.mocked(api.assistantRequest).mockImplementation((async (path: string) => {
+      if (path.endsWith("/workspace")) return { entities: [], entity_types: [entityType] };
+      if (path.startsWith("/assistant/drafts?world_id=")) return [stored];
+      if (/\/adopt$/.test(path)) return {
+        ...stored, status: "saved", adoption: { kind: "entity", entity_id: "new-entity" },
+      };
+      throw new Error(`Unhandled path: ${path}`);
+    }) as typeof api.assistantRequest);
+    render(<AssistantPanel token="t" world={world} />);
+    await waitForLoad();
+    await user.click(screen.getByText(/Festival lore/));
+    await user.type(screen.getByLabelText("Name"), "Festival");
+
+    await user.click(screen.getByRole("button", { name: "Save to world" }));
+
+    expect(await screen.findByText("Saved to the world with a version record.")).toBeInTheDocument();
+    expect(screen.getByText("No drafts yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/Festival lore/)).not.toBeInTheDocument();
+  });
+
   it("adopts a draft and reports it was submitted for review", async () => {
     const user = userEvent.setup();
     const stored = makeDraft({ id: "d1", prompt: "Guard lore" });
