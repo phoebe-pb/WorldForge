@@ -51,6 +51,7 @@ function makeDraft(overrides: Partial<Draft> = {}): Draft {
     id: "draft-1",
     world_id: "w1",
     entity_id: null,
+    name: "Festival",
     prompt: "Write a guard's backstory",
     text: "",
     status: "draft",
@@ -115,7 +116,7 @@ describe("AssistantPanel loading and draft list", () => {
   });
 
   it("opens a stored draft from the list", async () => {
-    const stored = makeDraft({ id: "d1", prompt: "Guard lore", text: "Prior text", entity_id: existingEntity.id });
+    const stored = makeDraft({ id: "d1", prompt: "Guard lore", text: "Prior text", entity_id: existingEntity.id, name: "Guard" });
     mockWorkspace({ entities: [existingEntity], drafts: [stored] });
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
@@ -139,9 +140,11 @@ describe("AssistantPanel task and reference selection", () => {
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
 
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Entity type")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Improve an existing entity" }));
     expect(screen.getByLabelText("Entity to improve")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
   });
 
   it("caps reference selection at five", async () => {
@@ -179,6 +182,8 @@ describe("AssistantPanel task and reference selection", () => {
 
     expect(screen.getByRole("button", { name: "Generate draft" })).toBeDisabled();
     await user.type(screen.getByLabelText(/What would you like to create or improve/), "Some prompt");
+    expect(screen.getByRole("button", { name: "Generate draft" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Name"), "Festival");
     expect(screen.getByRole("button", { name: "Generate draft" })).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: "Improve an existing entity" }));
@@ -205,8 +210,10 @@ describe("AssistantPanel generation", () => {
       { type: "delta", text: "A steadfast " },
       { type: "delta", text: "protector." },
     ];
-    const finished = makeDraft({ id: "new-draft", text: "A steadfast protector.", status: "draft", sources });
-    vi.mocked(api.streamDraft).mockImplementation((async (_token, _body, signal, onEvent) => {
+    const finished = makeDraft({ id: "new-draft", name: "Guardian", text: "A steadfast protector.", status: "draft", sources });
+    let requestBody: unknown;
+    vi.mocked(api.streamDraft).mockImplementation((async (_token, body, signal, onEvent) => {
+      requestBody = body;
       for (const event of events) {
         if (signal.aborted) throw new Error("aborted");
         onEvent(event);
@@ -215,12 +222,15 @@ describe("AssistantPanel generation", () => {
     }) as typeof api.streamDraft);
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
+    await user.type(screen.getByLabelText("Name"), "Guardian");
     await user.type(screen.getByLabelText(/What would you like to create or improve/), "Tell me about the guard");
 
     await user.click(screen.getByRole("button", { name: "Generate draft" }));
 
     await waitFor(() => expect(screen.getByRole("heading", { name: "Edit draft" })).toBeInTheDocument());
+    expect(requestBody).toEqual(expect.objectContaining({ name: "Guardian" }));
     expect(screen.getByLabelText("Proposed summary")).toHaveValue("A steadfast protector.");
+    expect(screen.getByLabelText("Name")).toBeDisabled();
     expect(screen.getByText("Selected")).toBeInTheDocument();
     expect(screen.getByText("Automatically retrieved")).toBeInTheDocument();
   });
@@ -231,6 +241,7 @@ describe("AssistantPanel generation", () => {
     vi.mocked(api.streamDraft).mockRejectedValue(new Error("The AI service returned no usable draft."));
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
+    await user.type(screen.getByLabelText("Name"), "Guardian");
     await user.type(screen.getByLabelText(/What would you like to create or improve/), "Tell me about the guard");
 
     await user.click(screen.getByRole("button", { name: "Generate draft" }));
@@ -249,6 +260,7 @@ describe("AssistantPanel generation", () => {
     }) as typeof api.streamDraft);
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
+    await user.type(screen.getByLabelText("Name"), "Guardian");
     await user.type(screen.getByLabelText(/What would you like to create or improve/), "Tell me about the guard");
     await user.click(screen.getByRole("button", { name: "Generate draft" }));
 
@@ -276,7 +288,7 @@ describe("AssistantPanel adopting and discarding", () => {
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
     await user.click(screen.getByText(/Festival lore/));
-    await user.type(screen.getByLabelText("Name"), "Festival");
+    expect(screen.getByLabelText("Name")).toBeDisabled();
     await user.click(screen.getByText("Add relationship (optional)"));
     await user.selectOptions(screen.getByLabelText("Related entity"), existingEntity.id);
     await user.type(screen.getByLabelText("Relationship label"), "member of");
@@ -319,7 +331,7 @@ describe("AssistantPanel adopting and discarding", () => {
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
     await user.click(screen.getByText(/Festival lore/));
-    await user.type(screen.getByLabelText("Name"), "Festival");
+    expect(screen.getByLabelText("Name")).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "Save to world" }));
 
@@ -330,7 +342,7 @@ describe("AssistantPanel adopting and discarding", () => {
 
   it("adopts a draft and reports it was submitted for review", async () => {
     const user = userEvent.setup();
-    const stored = makeDraft({ id: "d1", prompt: "Guard lore" });
+    const stored = makeDraft({ id: "d1", prompt: "Guard lore", name: "Guard" });
     const drafts = mockWorkspace({ entities: [existingEntity], types: [entityType], drafts: [stored] });
     const adopted = { ...stored, status: "pending" as const, adoption: { kind: "proposal", proposal_id: "p1" } };
     vi.mocked(api.assistantRequest).mockImplementation((async (path: string, _t: string, _b?: unknown) => {
@@ -343,7 +355,7 @@ describe("AssistantPanel adopting and discarding", () => {
     render(<AssistantPanel token="t" world={{ ...world, role: "editor" }} onSaved={onSaved} />);
     await waitForLoad();
     await user.click(screen.getByText(/Guard lore/));
-    await user.type(screen.getByLabelText("Name"), "Guard");
+    expect(screen.getByLabelText("Name")).toBeDisabled();
     await user.type(screen.getByLabelText("Proposed summary"), "A summary");
 
     await user.click(screen.getByRole("button", { name: "Submit for owner approval" }));

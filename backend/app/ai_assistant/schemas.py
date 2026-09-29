@@ -7,12 +7,22 @@ class GenerateRequest(BaseModel):
     world_id: str
     entity_id: str | None = None
     entity_type_id: str | None = None
+    name: str | None = Field(default=None, max_length=255)
     reference_ids: list[str] = Field(default_factory=list, max_length=5)
     prompt: str = Field(min_length=1, max_length=4000)
 
+    @field_validator("name")
+    @classmethod
+    def nonblank_name(cls, value):
+        if value is None:
+            return value
+        if not value.strip():
+            raise ValueError("Enter an entity name")
+        return value.strip()
+
     @field_validator("prompt")
     @classmethod
-    def nonblank(cls, value):
+    def nonblank_prompt(cls, value):
         if not value.strip():
             raise ValueError("Enter a generation request")
         return value.strip()

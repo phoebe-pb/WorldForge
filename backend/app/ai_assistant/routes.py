@@ -87,9 +87,13 @@ def draft_read(draft, db):
         lifecycle = "discarded"  # Legacy author-discard, not an owner's rejection.
     elif draft.status == AiGenerationStatus.ACCEPTED:
         lifecycle = "unavailable"  # Legacy row without a traceable save/proposal.
+    target_record = snapshot.get("records", {}).get(f"entity:{draft.entity_id}", {}) if draft.entity_id else {}
     return {
         "id": draft.id, "world_id": draft.world_id, "entity_id": draft.entity_id,
         "entity_type_id": snapshot.get("target_type", {}).get("id"),
+        "name": snapshot.get("adopted_content", {}).get(
+            "name", snapshot.get("target_name", target_record.get("name", ""))
+        ),
         "prompt": draft.prompt,
         "text": snapshot.get("adopted_content", {}).get("summary", draft.output_text),
         "status": lifecycle, "adoption": adoption, "reviewed_by_id": reviewed_by_id,
@@ -112,6 +116,8 @@ def own_draft(db, draft_id, user):
 def prepare_generation(payload, user, db):
     require_world_role(payload.world_id, user.id, ROLES, db)
     records = world_records(db, payload.world_id)
+    if not payload.entity_id and not payload.name:
+        raise HTTPException(422, "Enter an entity name")
     selected = list(dict.fromkeys(([payload.entity_id] if payload.entity_id else []) + payload.reference_ids))
     if any(f"entity:{item}" not in records for item in selected):
         raise HTTPException(400, "Selected entity does not belong to this world or was deleted")
@@ -132,6 +138,8 @@ def model_context(context, target_type, payload):
     lines = ["Task: " + ("replace the existing summary, preserving its facts" if payload.entity_id else "create a new entity summary")]
     if payload.entity_id:
         lines.append("Target: " + context.records[f"entity:{payload.entity_id}"]["name"])
+    elif payload.name:
+        lines.append("Target: " + payload.name)
     if target_type:
         lines.append("Entity type: " + target_type["name"])
     sections = (
@@ -166,6 +174,9 @@ def retain_draft(payload, user, db, context, target_type, output):
         target = db.get(Entity, payload.entity_id)
         if not target or target.is_deleted:
             raise HTTPException(409, "The target entity was deleted during generation. Select another target.")
+        target_name = target.name
+    else:
+        target_name = payload.name
     draft = AiGeneration(
         world_id=payload.world_id, entity_id=payload.entity_id, requested_by_id=user.id,
         generation_type=AiGenerationType.TEXT, prompt=payload.prompt, output_text=output,
@@ -173,6 +184,7 @@ def retain_draft(payload, user, db, context, target_type, output):
         context_snapshot_json={"assistant_version": 1, "records": context.records,
                                "supplied_records": context.supplied,
                                "source_origins": context.origins,
+                               "target_name": target_name,
                                **({"target_type": target_type} if target_type else {}),
                                "embedding_model": settings.embedding_model,
                                "provider": settings.provider},
@@ -291,6 +303,10 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
         return draft_read(draft, db)
     if draft.status != AiGenerationStatus.DRAFT:
         raise HTTPException(409, "Discarded drafts cannot be adopted")
+    target_record = snapshot.get("records", {}).get(f"entity:{draft.entity_id}", {}) if draft.entity_id else {}
+    stored_name = snapshot.get("target_name", target_record.get("name"))
+    if stored_name and payload.name != stored_name:
+        raise HTTPException(400, "Use the entity name selected for generation")
     if draft.entity_id and payload.relationship:
         raise HTTPException(400, "Relationships can only be added when creating a new entity")
     if snapshot.get("target_type"):
