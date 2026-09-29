@@ -52,9 +52,21 @@
 
 .dashboard-account {
   align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: inherit;
   display: flex;
+  font: inherit;
   gap: 10px;
+  padding: 4px 12px 4px 4px;
   position: relative;
+  transition: background-color .15s ease;
+}
+
+.dashboard-account:hover,
+.dashboard-account:focus-visible {
+  background: rgba(23, 101, 79, .08);
 }
 
 .dashboard-avatar {

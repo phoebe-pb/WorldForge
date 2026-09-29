@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bell, Check, ChevronDown, ChevronRight, Mail, X } from "lucide-react";
 import { EditorAccessRequestStatus, InvitationStatus, Notification, View, WorldRole } from "../types";
 import { AppTopBar } from "../components/AppTopBar";
+import { relativeTime } from "../utils/format";
 
 type Props = {
   isSubmitting: boolean;
@@ -23,14 +24,6 @@ const ROLE_LABELS: Record<WorldRole, string> = {
   co_owner: "a co-owner",
   editor: "an editor",
   viewer: "a viewer",
-};
-
-const relativeTime = (value: string) => {
-  const seconds = Math.max(0, (Date.now() - new Date(value).getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
 };
 
 const formatDate = (value: string, style: "medium" | "long" = "medium") =>

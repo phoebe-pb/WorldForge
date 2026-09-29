@@ -113,3 +113,27 @@ def test_ensure_schema_columns_skips_tables_that_do_not_exist_yet(monkeypatch):
     monkeypatch.setattr(db_session, "engine", engine)
 
     db_session.ensure_schema_columns()  # must not raise even though every other table is absent
+
+
+def test_ensure_schema_columns_adds_bio_and_allows_duplicate_display_names(monkeypatch):
+    engine = legacy_engine()
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE worlds (id CHAR(32) PRIMARY KEY)"))
+        connection.execute(
+            text("CREATE TABLE users (id CHAR(32) PRIMARY KEY, email VARCHAR(255), username VARCHAR(100))")
+        )
+        connection.execute(text("CREATE UNIQUE INDEX ix_users_username ON users (username)"))
+
+    monkeypatch.setattr(db_session, "engine", engine)
+
+    db_session.ensure_schema_columns()
+
+    assert {"bio", "avatar_bytes", "avatar_mime_type", "avatar_updated_at"} <= columns_of(engine, "users")
+    assert {"cover_image_bytes", "cover_image_mime_type", "cover_image_updated_at"} <= columns_of(engine, "worlds")
+    username_indexes = [
+        index for index in inspect(engine).get_indexes("users") if index["column_names"] == ["username"]
+    ]
+    assert [index["unique"] for index in username_indexes] == [False]
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO users (id, email, username) VALUES ('a', 'a@test.com', 'Same')"))
+        connection.execute(text("INSERT INTO users (id, email, username) VALUES ('b', 'b@test.com', 'Same')"))

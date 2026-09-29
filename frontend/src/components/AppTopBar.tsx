@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import { ChevronRight } from "lucide-react";
 import { CurrentUser, View } from "../types";
+import { UserAvatar } from "./UserAvatar";
 
 export const CurrentUserContext = createContext<CurrentUser | null>(null);
 
@@ -13,23 +14,20 @@ type Props = {
 export function AppTopBar({ onSetActiveView }: Props) {
   const currentUser = useContext(CurrentUserContext);
   const displayName = currentUser?.display_name.trim() || "User";
-  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <header className="dashboard-topbar">
       <div className="dashboard-user">
-        <div className="dashboard-account">
-          <button
-            className="dashboard-avatar"
-            type="button"
-            aria-label="Open user profile"
-            onClick={() => onSetActiveView("profile")}
-          >
-            {initial}
-          </button>
+        <button
+          className="dashboard-account"
+          type="button"
+          aria-label="Open user profile"
+          onClick={() => onSetActiveView("profile")}
+        >
+          <UserAvatar className="dashboard-avatar" />
           <strong>{displayName}</strong>
           <ChevronRight size={15} className="dashboard-user-arrow" aria-hidden="true" />
-        </div>
+        </button>
       </div>
     </header>
   );

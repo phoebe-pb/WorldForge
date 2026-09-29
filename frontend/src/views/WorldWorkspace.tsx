@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
 import { InlineTextDiff } from "../components/InlineTextDiff";
 import { ForumPanel } from "../components/ForumPanel";
+import { WorldCoverSettings } from "../components/WorldCoverSettings";
 import { AssistantPanel } from "../ai-assistant/AssistantPanel";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
@@ -44,6 +45,7 @@ type Props = {
   unreadNotificationCount: number;
   onSetActiveView: (view: View) => void;
   onOpenAccessSettings: (world: World) => void;
+  onWorldUpdated: (world: World) => void;
 };
 
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "versions" | "settings";
@@ -57,7 +59,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, unreadNotificationCount, onSetActiveView }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, onWorldUpdated, unreadNotificationCount, onSetActiveView }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const mode = defaultWorkspaceMode(world.role);
@@ -2115,6 +2117,12 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           <section>
             <div className="world-section-heading"><div><h2>World Settings</h2><p>Review the current world information and access settings.</p></div></div>
             <div className="settings-card">
+              <WorldCoverSettings
+                api={api}
+                world={world}
+                canEdit={world.role === "owner" || world.role === "co_owner"}
+                onWorldUpdated={onWorldUpdated}
+              />
               <label><span>World Description</span><textarea value={world.description} readOnly/></label>
               <div className="settings-field">
                 <span>Visibility</span>

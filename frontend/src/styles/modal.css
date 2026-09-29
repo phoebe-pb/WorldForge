@@ -307,3 +307,27 @@
 .user-combobox-option:hover {
   background: #edf5f0;
 }
+
+/* Create world: cover image picker with an in-place preview. */
+.create-world-cover-field { display: grid; gap: 7px; }
+.create-world-cover-field > span { color: #35433d; font-size: 15px; font-weight: 600; }
+.create-world-cover-field > span small { color: #7b8580; font-weight: 400; }
+.create-world-form .create-world-cover-picker {
+  align-content: center;
+  background: #f7faf8 center / cover no-repeat;
+  border: 1px dashed #c5d1ca;
+  border-radius: 9px;
+  color: #496158;
+  cursor: pointer;
+  gap: 4px;
+  height: 140px;
+  justify-items: center;
+  position: relative;
+}
+.create-world-form .create-world-cover-picker:hover { border-color: var(--green); }
+.create-world-cover-picker strong { font-size: 14px; }
+.create-world-cover-picker small { color: #7b8580; font-size: 13px; font-weight: 400; }
+.create-world-form .create-world-cover-picker input { height: 1px; opacity: 0; position: absolute; width: 1px; }
+.create-world-cover-actions { display: flex; gap: 14px; }
+.create-world-cover-actions button { background: transparent; border: 0; color: var(--green); font-size: 14px; font-weight: 700; padding: 0; }
+.create-world-cover-actions button:last-child { color: #9d352d; }
