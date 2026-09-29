@@ -19,6 +19,7 @@
 .ai-panel .ai-selected { outline: 2px solid #196b57; }
 .ai-panel details { padding: 10px; background: #f4f7f2; margin: 10px 0; border-radius: 6px; }
 .ai-panel summary { cursor: pointer; font-size: 13px; }
+.ai-panel .ai-relationship-section > summary { font-size: 13px; font-weight: 700; }
 .ai-panel .ai-message { padding: 14px; background: #fff3d7; border-left: 4px solid #b98b32; }
 .ai-panel button:focus-visible, .ai-panel summary:focus-visible { outline: 3px solid #b98b32; outline-offset: 2px; }
 .ai-reference-list { max-height: 180px; overflow: auto; }

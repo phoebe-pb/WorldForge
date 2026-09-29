@@ -55,7 +55,6 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 On macOS/Linux, activate the virtual environment with:
-
 ```bash
 source .venv/bin/activate
 ```
@@ -100,19 +99,24 @@ docker compose up --build
 
 ### 5. Set up AI Assistant (Required for AI generation)
 
-Install [Ollama](https://ollama.com/download) on the machine running the backend, and choose "No thanks, I'll use Ollama locally". Download the default local models:
+Install [Ollama](https://ollama.com/download) on the machine running the backend for local RAG embeddings. Download the embedding model:
 
 ```bash
 ollama pull embeddinggemma
-ollama pull qwen3:1.7b
 ollama list
 ```
 
-Keep Ollama running at `http://127.0.0.1:11434`; if it is not running, use `ollama serve` in another terminal. The default setup uses local embeddings and text generation, with no API key or cloud API fees.
+Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then add it to the root `.env` file:
+
+```dotenv
+AI_GEMINI_API_KEY=your-server-side-key
+```
+
+Keep Ollama running at `http://127.0.0.1:11434`; if it is not running, use `ollama serve` in another terminal. The default setup uses local embeddings and Gemini `gemini-3.1-flash-lite` for text generation. Free-tier access is quota-limited and account-dependent.
 
 With the frontend and backend running, sign in and open **World Management > select a world > AI Assistant** as an owner, co-owner or editor.
 
-For the backend running in Docker Desktop with Ollama on the host, set `AI_OLLAMA_URL=http://host.docker.internal:11434` in the backend container environment. See [AI provider configuration](docs/ai-assistant/embedding-and-providers.md) for other settings.
+For the backend running in Docker Desktop, the Compose configuration connects to Ollama on the host and forwards the Gemini settings from the root `.env`. See [AI provider configuration](docs/ai-assistant/embedding-and-providers.md) for local-generation fallback and other settings.
 
 
 ## Test Account

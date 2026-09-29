@@ -10,7 +10,9 @@ from app.ai_assistant.retrieval import compact_retrieve, index
 from app.ai_assistant.schemas import GenerateRequest
 from app.db.session import SessionLocal
 from app.main import create_app
-from app.models import AiGeneration, AiGenerationStatus, Entity, EntityChangeProposal, EntityType, User, WorldMember, WorldRole
+from app.models import (AiGeneration, AiGenerationStatus, Entity, EntityChangeProposal,
+                        EntityRelationship, EntityType, RelationshipChangeProposal,
+                        User, WorldMember, WorldRole)
 
 @pytest.fixture
 def client():
@@ -80,8 +82,82 @@ def test_owner_create_and_retry_are_one_versioned_entity(alice, world_with_type)
     assert adopt(alice, draft, entity_type, summary="Different").status_code == 409
     with SessionLocal() as db:
         assert db.query(Entity).count() == 1
+        assert db.query(EntityRelationship).count() == 0
         assert db.query(Entity).first().summary == "User edited lore"
         assert db.get(AiGeneration, draft['id']).reviewed_by_id is None
+    assert alice.client.get(
+        f"/api/assistant/drafts?world_id={world['id']}", headers=alice.headers
+    ).json() == []
+
+
+def test_owner_adds_only_the_selected_relationship(alice, world_with_type):
+    world, entity_type = world_with_type
+    related = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Silver Order"}).json()
+    draft = generate(alice, world).json()
+
+    response = adopt(alice, draft, entity_type, relationship={
+        "related_entity_id": related["id"], "label": "member   of", "direction": "outgoing"})
+
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        created = db.query(Entity).filter(Entity.name == "Festival").one()
+        relationship = db.query(EntityRelationship).one()
+        assert relationship.source_entity_id == created.id
+        assert relationship.target_entity_id == related["id"]
+        assert relationship.label == "member of"
+
+
+def test_owner_can_add_an_incoming_relationship_while_improving(alice, world_with_type):
+    world, entity_type = world_with_type
+    target = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"}).json()
+    related = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Captain"}).json()
+    draft = generate(alice, world, target["id"]).json()
+
+    response = adopt(alice, draft, entity_type, relationship={
+        "related_entity_id": related["id"], "label": "commands", "direction": "incoming"})
+
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        relationship = db.query(EntityRelationship).one()
+        assert relationship.source_entity_id == related["id"]
+        assert relationship.target_entity_id == target["id"]
+
+
+def test_editor_relationship_waits_for_entity_proposal_approval(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    related = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Silver Order"}).json()
+    member(world, bob, WorldRole.EDITOR)
+    draft = generate(bob, world).json()
+
+    submitted = adopt(bob, draft, entity_type, relationship={
+        "related_entity_id": related["id"], "label": "member of", "direction": "outgoing"})
+
+    assert submitted.status_code == 200, submitted.text
+    proposal_id = submitted.json()["adoption"]["proposal_id"]
+    with SessionLocal() as db:
+        proposal = db.get(EntityChangeProposal, proposal_id)
+        assert proposal.proposed_snapshot_json["relationship"]["related_entity_id"] == related["id"]
+        assert db.query(EntityRelationship).count() == 0
+
+    approved = alice.client.post(
+        f"/api/proposals/entities/{proposal_id}/review",
+        headers=alice.headers,
+        json={"decision": "approved"},
+    )
+
+    assert approved.status_code == 200, approved.text
+    with SessionLocal() as db:
+        created = db.query(Entity).filter(Entity.name == "Festival").one()
+        relationship = db.query(EntityRelationship).one()
+        relationship_proposal = db.query(RelationshipChangeProposal).one()
+        assert relationship.source_entity_id == created.id
+        assert relationship.target_entity_id == related["id"]
+        assert relationship_proposal.status.value == "approved"
+        assert relationship_proposal.submitted_by_id == bob.id
 
 
 def test_editor_uses_general_approval_and_live_status(alice, bob, world_with_type):

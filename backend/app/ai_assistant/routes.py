@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session, selectinload
 from app.api.deps import get_current_user, require_world_role
 from app.api.routes.entities import create_entity, update_entity
 from app.api.routes.proposals import create_entity_proposal
+from app.api.routes.relationships import create_relationship
 from app.db.session import get_db, SessionLocal
 from app.models import (AiGeneration, AiGenerationStatus, AiGenerationType, Entity, EntityType, EntityTypeTemplate,
                         EntityRelationship, EntityChangeProposal, User, World, WorldRole)
-from app.schemas import EntityCreate, EntityUpdate, EntityProposalCreate
+from app.schemas import EntityCreate, EntityUpdate, EntityProposalCreate, RelationshipCreate
 from .config import settings
 from .schemas import GenerateRequest, AdoptRequest
 from . import providers
@@ -239,7 +240,12 @@ def list_drafts(world_id: str, user: User = Depends(get_current_user), db: Sessi
     visible = []
     for row in rows:
         snapshot = row.context_snapshot_json or {}
-        if snapshot.get("assistant_version") != 1 or (row.status == AiGenerationStatus.REJECTED and not snapshot.get("adoption")):
+        adoption = snapshot.get("adoption") or {}
+        if (
+            snapshot.get("assistant_version") != 1
+            or (row.status == AiGenerationStatus.REJECTED and not adoption)
+            or adoption.get("kind") == "entity"
+        ):
             continue
         visible.append(draft_read(row, db))
         if len(visible) == 50:
@@ -285,6 +291,7 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
     fields = {"entity_type_id": payload.entity_type_id, "name": payload.name,
               "summary": payload.summary, "body": entity.body if entity else "",
               "attributes": entity.attributes if entity else {}}
+    relationship_intent = payload.relationship.model_dump() if payload.relationship else None
     # Defer the existing route's commit until the origin association is also ready.
     # No shared route or Session method is modified.
     mutation_db = DeferredCommit(db)
@@ -292,7 +299,8 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
         if membership.role == WorldRole.EDITOR:
             proposal = create_entity_proposal(EntityProposalCreate(
                 world_id=draft.world_id, entity_id=draft.entity_id,
-                action_type="update" if entity else "create", **fields), user, mutation_db)
+                action_type="update" if entity else "create",
+                relationship=relationship_intent, **fields), user, mutation_db)
             association = {"proposal_id": proposal["id"], "kind": "proposal"}
         elif entity:
             result = update_entity(entity.id, EntityUpdate(**fields), user, mutation_db)
@@ -300,6 +308,23 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
         else:
             result = create_entity(EntityCreate(world_id=draft.world_id, **fields), user, mutation_db)
             association = {"entity_id": result["id"], "kind": "entity"}
+        if relationship_intent and membership.role != WorldRole.EDITOR:
+            source_id, target_id = (
+                (result["id"], relationship_intent["related_entity_id"])
+                if relationship_intent["direction"] == "outgoing"
+                else (relationship_intent["related_entity_id"], result["id"])
+            )
+            relationship = create_relationship(
+                RelationshipCreate(
+                    world_id=draft.world_id,
+                    source_entity_id=source_id,
+                    target_entity_id=target_id,
+                    label=relationship_intent["label"],
+                ),
+                user,
+                mutation_db,
+            )
+            association["relationship_id"] = relationship["id"]
         # Submission/save is not an approval decision. Actual review metadata
         # comes from the existing proposal, never from the author's submit click.
         # Keep the existing storage-only finalized marker so the legacy draft

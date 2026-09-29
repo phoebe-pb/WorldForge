@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
@@ -309,6 +310,20 @@ class EntityUpdate(BaseModel):
         return value
 
 
+class EntityRelationshipIntent(BaseModel):
+    related_entity_id: str
+    label: str = Field(min_length=1, max_length=150)
+    direction: Literal["outgoing", "incoming"] = "outgoing"
+
+    @field_validator("label")
+    @classmethod
+    def normalize_label(cls, value: str) -> str:
+        normalized = " ".join(value.split())
+        if not normalized:
+            raise ValueError("Relationship label is required")
+        return normalized
+
+
 class EntityProposalCreate(BaseModel):
     world_id: str
     entity_id: str | None = None
@@ -317,6 +332,7 @@ class EntityProposalCreate(BaseModel):
     summary: str = ""
     body: str = ""
     attributes: dict = Field(default_factory=dict)
+    relationship: EntityRelationshipIntent | None = None
     action_type: ProposalAction = ProposalAction.UPDATE
 
     @field_validator("name")

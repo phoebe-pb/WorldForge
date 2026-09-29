@@ -22,7 +22,7 @@ def post_json(url, payload, headers=None, *, timeout_seconds=90):
             "Local model loading or CPU generation may be slow. Try a shorter request."
         ) from exc
     except requests.ConnectionError as exc:
-        raise ProviderError("Cannot connect to the AI service. Check that Ollama is running and the backend can reach its configured address.") from exc
+        raise ProviderError("Cannot connect to the configured AI service. Check its availability and the backend network connection.") from exc
     except requests.HTTPError as exc:
         status = exc.response.status_code if exc.response is not None else None
         if status == 429:
@@ -170,4 +170,4 @@ async def stream_generate(context: str, prompt: str):
             message = f"AI service returned HTTP {status}. Check its server logs."
         raise ProviderError(message) from exc
     except (httpx.RequestError, ValueError, AttributeError, TypeError) as exc:
-        raise ProviderError("AI connection failed or its stream was interrupted. Check Ollama; incomplete text was not saved.") from exc
+        raise ProviderError("AI connection failed or its stream was interrupted; incomplete text was not saved.") from exc

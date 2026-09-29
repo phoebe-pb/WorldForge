@@ -6,7 +6,7 @@ export type Draft = {
   entity_type_id?: string | null;
   status: "draft" | "saved" | "pending" | "approved" | "rejected" | "conflict" | "resolved" | "unavailable" | "discarded"; sources: Source[];
   reviewed_by_id?: string | null;
-  adoption: { kind: string; entity_id?: string; proposal_id?: string; proposal_status?: string } | null;
+  adoption: { kind: string; entity_id?: string; relationship_id?: string; proposal_id?: string; proposal_status?: string } | null;
 };
 
 export function draftStatusLabel(status: Draft["status"]): string {
