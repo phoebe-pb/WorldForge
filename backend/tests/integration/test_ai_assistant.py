@@ -50,12 +50,14 @@ def fake_providers(monkeypatch):
 
 def generate(user, world, entity_id=None, **extra):
     return user.client.post("/api/assistant/generate", headers=user.headers, json={
-        "world_id": world["id"], "entity_id": entity_id, "prompt": "Write a winter festival", **extra})
+        "world_id": world["id"], "entity_id": entity_id, "name": "Festival",
+        "prompt": "Write a winter festival", **extra})
 
 
 def adopt(user, draft, entity_type, **extra):
     return user.client.post(f"/api/assistant/drafts/{draft['id']}/adopt", headers=user.headers, json={
-        "entity_type_id": entity_type["id"], "name": "Festival", "summary": "User edited lore", **extra})
+        "entity_type_id": entity_type["id"], "name": draft.get("name", "Festival"),
+        "summary": "User edited lore", **extra})
 
 
 def member(world, user, role):
@@ -70,6 +72,7 @@ def test_owner_create_and_retry_are_one_versioned_entity(alice, world_with_type)
     assert response.status_code == 200, response.text
     draft = response.json()
     assert draft["status"] == "draft"
+    assert draft["name"] == "Festival"
     with SessionLocal() as db:
         assert db.query(Entity).count() == 0
     first = adopt(alice, draft, entity_type)
@@ -88,6 +91,21 @@ def test_owner_create_and_retry_are_one_versioned_entity(alice, world_with_type)
     assert alice.client.get(
         f"/api/assistant/drafts?world_id={world['id']}", headers=alice.headers
     ).json() == []
+
+
+def test_new_entity_name_is_required_before_generation_and_locked_afterward(alice, world_with_type):
+    world, entity_type = world_with_type
+    missing = alice.client.post("/api/assistant/generate", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "prompt": "Write lore"})
+    assert missing.status_code == 422
+
+    draft = generate(alice, world, entity_type_id=entity_type["id"], name="Winter Fair").json()
+    assert draft["name"] == "Winter Fair"
+    renamed = adopt(alice, draft, entity_type, name="Renamed Fair")
+    assert renamed.status_code == 400
+    assert "name selected for generation" in renamed.json()["detail"]
+    with SessionLocal() as db:
+        assert db.query(Entity).count() == 0
 
 
 def test_owner_adds_only_the_selected_relationship(alice, world_with_type):
@@ -177,6 +195,51 @@ def test_editor_uses_general_approval_and_live_status(alice, bob, world_with_typ
     assert rows[0]["adoption"]["proposal_status"] == "approved"
     assert rows[0]["status"] == "approved"
     assert rows[0]["reviewed_by_id"] == alice.id
+
+
+def test_ai_update_reuses_version_control_conflict_resolution(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"],
+        "name": "Guard", "summary": "Original summary"}).json()
+    member(world, bob, WorldRole.EDITOR)
+    draft = generate(bob, world, entity["id"]).json()
+    submitted = adopt(bob, draft, entity_type, summary="AI proposed summary").json()
+    proposal_id = submitted["adoption"]["proposal_id"]
+
+    changed = alice.client.patch(f"/api/entities/{entity['id']}", headers=alice.headers, json={
+        "entity_type_id": entity_type["id"], "name": "Guard", "summary": "Newer owner summary"})
+    assert changed.status_code == 200, changed.text
+
+    conflicted = alice.client.post(
+        f"/api/proposals/entities/{proposal_id}/review",
+        headers=alice.headers,
+        json={"decision": "approved"},
+    ).json()
+    assert conflicted["status"] == "conflict"
+    assert conflicted["conflicting_fields"] == ["summary"]
+
+    resolved_snapshot = {**conflicted["proposed_snapshot"], "summary": "Resolved AI summary"}
+    resolved = alice.client.post(
+        f"/api/proposals/entities/{proposal_id}/resolve",
+        headers=alice.headers,
+        json={"resolved_snapshot": resolved_snapshot},
+    )
+    assert resolved.status_code == 200, resolved.text
+    assert resolved.json()["status"] == "resolved"
+
+    approved = alice.client.post(
+        f"/api/proposals/entities/{proposal_id}/review",
+        headers=alice.headers,
+        json={"decision": "approved"},
+    )
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "approved"
+    saved = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert saved["summary"] == "Resolved AI summary"
+    assert saved["current_version"] == 3
+    rows = bob.client.get(f"/api/assistant/drafts?world_id={world['id']}", headers=bob.headers).json()
+    assert rows[0]["status"] == "approved"
 
 
 def test_foreign_reference_viewer_and_draft_ownership(alice, bob, world_with_type, fake_providers):
@@ -291,6 +354,8 @@ def test_adoption_preserves_other_fields_and_rechecks_role(alice, bob, world_wit
         "world_id": world["id"], "entity_type_id": entity_type["id"],
         "name": "Existing", "body": "Original detailed body"}).json()
     draft = generate(alice, world, entity["id"]).json()
+    assert draft["name"] == "Existing"
+    assert adopt(alice, draft, entity_type, name="Renamed").status_code == 400
     assert adopt(alice, draft, entity_type).status_code == 200
     with SessionLocal() as db:
         assert db.get(Entity, entity["id"]).body == "Original detailed body"
@@ -326,7 +391,8 @@ def test_foreign_generation_type_rejected_before_provider(alice, world_with_type
 
 def stream_events(user, world, **extra):
     response = user.client.post('/api/assistant/generate/stream', headers=user.headers,
-                                json={'world_id': world['id'], 'prompt': 'Write a winter festival', **extra})
+                                json={'world_id': world['id'], 'name': 'Festival',
+                                      'prompt': 'Write a winter festival', **extra})
     assert response.status_code == 200, response.text
     return [json.loads(line) for line in response.text.splitlines() if line]
 
@@ -389,7 +455,9 @@ def test_disconnect_closes_upstream_and_does_not_save(alice, world_with_type, mo
             closed.append(True)
     monkeypatch.setattr(providers, 'stream_generate', slow)
     with SessionLocal() as db:
-        response = routes.generate_stream(GenerateRequest(world_id=world['id'], prompt='Write lore'), db.get(User, alice.id), db)
+        response = routes.generate_stream(
+            GenerateRequest(world_id=world['id'], name='Festival', prompt='Write lore'),
+            db.get(User, alice.id), db)
     async def disconnect():
         ready = anyio.Event()
         async def send(message):
