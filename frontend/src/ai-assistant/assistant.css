@@ -19,6 +19,10 @@
 .ai-panel .ai-selected { outline: 2px solid #196b57; }
 .ai-panel details { padding: 10px; background: #f4f7f2; margin: 10px 0; border-radius: 6px; }
 .ai-panel summary { cursor: pointer; font-size: 13px; }
+.ai-panel .ai-source-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-source-badge { border-radius: 999px; padding: 3px 8px; background: #e5ece8; color: #496158; font-size: 11px; font-weight: 700; }
+.ai-source-badge.selected { background: #d9efe7; color: #196b57; }
+.ai-source-badge.retrieved { background: #e8edf4; color: #435a75; }
 .ai-panel .ai-relationship-section > summary { font-size: 13px; font-weight: 700; }
 .ai-panel .ai-message { padding: 14px; background: #fff3d7; border-left: 4px solid #b98b32; }
 .ai-panel button:focus-visible, .ai-panel summary:focus-visible { outline: 3px solid #b98b32; outline-offset: 2px; }

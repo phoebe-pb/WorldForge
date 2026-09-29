@@ -98,6 +98,7 @@ class GenerationContext:
     # the model and the references UI receive.
     records: dict
     supplied: dict
+    origins: dict[str, str]
 
 
 def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[str]):
@@ -113,6 +114,7 @@ def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[
             scores[chunk.key] = scores.get(chunk.key, 0) + 1 / (60 + rank)
     ranked = sorted([c for c in current if c.key in scores], key=lambda c: scores[c.key], reverse=True)
     supplied = {"world": records["world"]}
+    origins = {"world": "world"}
 
     def core(key):
         record = records[key]
@@ -128,10 +130,13 @@ def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[
         return len(json.dumps(list(value.values()), ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
     for item in selected:
-        supplied[f"entity:{item}"] = core(f"entity:{item}")
+        key = f"entity:{item}"
+        supplied[key] = core(key)
+        origins[key] = "selected"
     for key, record in records.items():
         if key.startswith("relationship:") and (record["source_id"] in selected or record["target_id"] in selected):
             supplied[key] = edge(key)
+            origins[key] = "selected_relationship"
     if size(supplied) > settings.context_chars:
         raise ValueError("Core world setting, selected summaries or direct relationships exceed the context budget. Select fewer references or shorten the source summaries; required facts were not truncated.")
 
@@ -139,6 +144,7 @@ def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[
         proposed = {**supplied, key: value}
         if size(proposed) <= settings.context_chars:
             supplied.update(proposed)
+            origins.setdefault(key, "retrieved")
             return True
         return False
 
@@ -165,7 +171,7 @@ def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[
             value["excerpts"] = [*excerpts, passage]
             if add(key, value) and key not in {f"entity:{item}" for item in selected}:
                 extras.add(key)
-    return GenerationContext({key: records[key] for key in supplied}, supplied)
+    return GenerationContext({key: records[key] for key in supplied}, supplied, origins)
 
 
 def retrieve(namespace: str, records: dict, prompt: str, selected: list[str]):

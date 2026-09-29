@@ -108,7 +108,7 @@ def test_owner_adds_only_the_selected_relationship(alice, world_with_type):
         assert relationship.label == "member of"
 
 
-def test_owner_can_add_an_incoming_relationship_while_improving(alice, world_with_type):
+def test_improving_an_entity_rejects_a_new_relationship(alice, world_with_type):
     world, entity_type = world_with_type
     target = alice.client.post("/api/entities", headers=alice.headers, json={
         "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"}).json()
@@ -119,11 +119,10 @@ def test_owner_can_add_an_incoming_relationship_while_improving(alice, world_wit
     response = adopt(alice, draft, entity_type, relationship={
         "related_entity_id": related["id"], "label": "commands", "direction": "incoming"})
 
-    assert response.status_code == 200, response.text
+    assert response.status_code == 400
+    assert "only be added when creating" in response.json()["detail"]
     with SessionLocal() as db:
-        relationship = db.query(EntityRelationship).one()
-        assert relationship.source_entity_id == related["id"]
-        assert relationship.target_entity_id == target["id"]
+        assert db.query(EntityRelationship).count() == 0
 
 
 def test_editor_relationship_waits_for_entity_proposal_approval(alice, bob, world_with_type):
@@ -510,6 +509,9 @@ def test_model_context_formats_dict_valued_fields(alice, world_with_type, fake_p
     generate(alice, world, entity["id"])
 
     context_text = fake_providers["generate"][0]
+    assert "WORLD SETTING" in context_text
+    assert "USER-SELECTED REFERENCES — PRIMARY CONTEXT" in context_text
+    assert "Prioritize these when answering." in context_text
     assert "age: 26" in context_text
     assert "gender: Female" in context_text
 

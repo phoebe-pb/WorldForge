@@ -72,6 +72,7 @@ def world_records(db: Session, world_id: str, lock=False):
 
 def draft_read(draft, db):
     snapshot = draft.context_snapshot_json or {}
+    source_origins = snapshot.get("source_origins", {})
     adoption = snapshot.get("adoption")
     lifecycle = "draft"
     reviewed_by_id = None
@@ -92,7 +93,8 @@ def draft_read(draft, db):
         "prompt": draft.prompt,
         "text": snapshot.get("adopted_content", {}).get("summary", draft.output_text),
         "status": lifecycle, "adoption": adoption, "reviewed_by_id": reviewed_by_id,
-        "sources": [{"key": key, "name": value["name"], "record": value}
+        "sources": [{"key": key, "name": value["name"], "record": value,
+                     "origin": source_origins.get(key, "world" if key == "world" else "retrieved")}
                     for key, value in snapshot.get("supplied_records", snapshot.get("records", {})).items()],
     }
 
@@ -132,14 +134,27 @@ def model_context(context, target_type, payload):
         lines.append("Target: " + context.records[f"entity:{payload.entity_id}"]["name"])
     if target_type:
         lines.append("Entity type: " + target_type["name"])
-    for number, record in enumerate(context.supplied.values(), 1):
-        lines.append(f"\nReference {number}:")
-        for field, value in record.items():
-            if isinstance(value, list):
-                value = "\n".join(str(item) for item in value)
-            elif isinstance(value, dict):
-                value = "; ".join(f"{key}: {item}" for key, item in value.items())
-            lines.append(f"{field.replace('_', ' ')}: {value}")
+    sections = (
+        ("WORLD SETTING", "world", None),
+        ("USER-SELECTED REFERENCES — PRIMARY CONTEXT", "selected", "Prioritize these when answering."),
+        ("DIRECT RELATIONSHIPS OF SELECTED REFERENCES", "selected_relationship", None),
+        ("AUTOMATICALLY RETRIEVED CONTEXT — SECONDARY", "retrieved", "Use only for consistency and background."),
+    )
+    for heading, origin, guidance in sections:
+        records = [record for key, record in context.supplied.items() if context.origins.get(key) == origin]
+        if not records:
+            continue
+        lines.append(f"\n{heading}")
+        if guidance:
+            lines.append(guidance)
+        for number, record in enumerate(records, 1):
+            lines.append(f"\nReference {number}:")
+            for field, value in record.items():
+                if isinstance(value, list):
+                    value = "\n".join(str(item) for item in value)
+                elif isinstance(value, dict):
+                    value = "; ".join(f"{key}: {item}" for key, item in value.items())
+                lines.append(f"{field.replace('_', ' ')}: {value}")
     return "\n".join(lines)
 
 
@@ -157,6 +172,7 @@ def retain_draft(payload, user, db, context, target_type, output):
         status=AiGenerationStatus.DRAFT,
         context_snapshot_json={"assistant_version": 1, "records": context.records,
                                "supplied_records": context.supplied,
+                               "source_origins": context.origins,
                                **({"target_type": target_type} if target_type else {}),
                                "embedding_model": settings.embedding_model,
                                "provider": settings.provider},
@@ -204,8 +220,9 @@ def generate_stream(payload: GenerateRequest, user: User = Depends(get_current_u
                 # the embedding cache. It cannot generate or persist a draft.
                 context = await anyio.to_thread.run_sync(
                     compact_retrieve, payload.world_id, records, payload.prompt, selected, abandon_on_cancel=True)
-                yield event("sources", sources=[{"key": key, "name": value["name"], "record": value}
-                                                for key, value in context.supplied.items()])
+                yield event("sources", sources=[{"key": key, "name": value["name"], "record": value,
+                                                  "origin": context.origins[key]}
+                                                 for key, value in context.supplied.items()])
                 yield event("status", message="Generating draft...")
                 output = ""
                 async with aclosing(providers.stream_generate(model_context(context, target_type, payload), payload.prompt)) as stream:
@@ -274,6 +291,8 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
         return draft_read(draft, db)
     if draft.status != AiGenerationStatus.DRAFT:
         raise HTTPException(409, "Discarded drafts cannot be adopted")
+    if draft.entity_id and payload.relationship:
+        raise HTTPException(400, "Relationships can only be added when creating a new entity")
     if snapshot.get("target_type"):
         stored_type = snapshot["target_type"]
         current_type = db.get(EntityType, payload.entity_type_id)

@@ -4,9 +4,15 @@ import { assistantRequest, streamDraft, draftStatusLabel, Draft, Source } from "
 import "./assistant.css";
 
 function References({ sources }: { sources: Source[] }) {
+  const labels = {
+    world: "World setting",
+    selected: "Selected",
+    selected_relationship: "Selected relationship",
+    retrieved: "Automatically retrieved",
+  } as const;
   return <details><summary>Settings used for this draft ({sources.length})</summary>
     <p>These are the supplied facts and excerpts, not a guarantee that every suggestion is consistent.</p>
-    {sources.map(source => <details key={source.key}><summary>{source.name}</summary>
+    {sources.map(source => <details key={source.key}><summary className="ai-source-heading"><span>{source.name}</span><span className={`ai-source-badge ${source.origin}`}>{labels[source.origin]}</span></summary>
       <dl>{Object.entries(source.record).map(([field, value]) => <div key={field}>
         <dt>{field.replace(/_/g, " ")}</dt>
         <dd>{Array.isArray(value) ? value.map(item => typeof item === "string" ? item : JSON.stringify(item)).join("\n\n") : typeof value === "object" ? JSON.stringify(value, null, 2) : String(value ?? "")}</dd>
@@ -242,7 +248,7 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
           <label>Name<input required maxLength={255} value={name} onChange={event => setName(event.target.value)} /></label>
           <label>Entity type<select required disabled={!!draft.entity_id || !!draft.entity_type_id} value={type} onChange={event => setType(event.target.value)}>{types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
           <label>Proposed summary<textarea className="ai-output" required maxLength={20000} value={text} onChange={event => setText(event.target.value)} /></label>
-          <details className="ai-relationship-section"><summary>Add relationship (optional)</summary>
+          {!draft.entity_id && <details className="ai-relationship-section"><summary>Add relationship (optional)</summary>
             {relationshipEntities.length ? <>
               <label>Related entity<select value={relatedEntityId} onChange={event => { setRelatedEntityId(event.target.value); if (!event.target.value) setRelationshipLabel(""); }}><option value="">No relationship</option>{relationshipEntities.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
               <label>Relationship label<input value={relationshipLabel} onChange={event => setRelationshipLabel(event.target.value)} required={!!relatedEntityId} disabled={!relatedEntityId} maxLength={150} placeholder="e.g. member of" /></label>
@@ -251,7 +257,7 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
                 <option value="incoming">Related entity → Draft entity</option>
               </select></label>
             </> : <p>No other entities are available to relate.</p>}
-          </details>
+          </details>}
           <button className="ai-primary">{world.role === "editor" ? "Submit for owner approval" : "Save to world"}</button>
           <button type="button" onClick={() => void run(discardDraft)}>Discard draft</button>
         </fieldset></form> : <><p>{draft.text}</p>{draft.adoption?.proposal_id && <button type="button" onClick={onOpenRequests}>View in Pull Requests</button>}</>}

@@ -269,6 +269,9 @@ def test_compact_context_keeps_facts_direction_and_full_freshness_snapshot(
         },
     }
     context = compact_retrieve("compact", records, "winter gate", ["a"])
+    assert context.origins["world"] == "world"
+    assert context.origins["entity:a"] == "selected"
+    assert context.origins["relationship:r"] == "selected_relationship"
     assert context.supplied["entity:a"]["summary"] == records["entity:a"]["summary"]
     assert context.supplied["entity:a"]["attributes"] == {"role": "guard"}
     assert context.supplied["relationship:r"]["source_name"] == "Mira"
@@ -561,6 +564,16 @@ def test_messages_rejects_a_request_that_leaves_no_room_for_the_reply(monkeypatc
 
     with pytest.raises(providers.ProviderError, match="too long"):
         providers.messages("x" * 9000, "request")
+
+
+def test_messages_prioritize_selected_context_and_respect_explicit_word_limits():
+    instruction = providers.messages("context", "Write exactly 50 words")[0]["content"]
+
+    assert "Prioritize user-selected references over automatically retrieved context" in instruction
+    assert "If the user explicitly requests a word limit, follow that limit" in instruction
+    assert "Otherwise, return about 100-150 English words or a comparable length" in instruction
+    assert "Integrate requested changes naturally into the draft prose without proposal labels or brackets" in instruction
+    assert "Mark requested changes as proposals" not in instruction
 
 
 @pytest.mark.parametrize(

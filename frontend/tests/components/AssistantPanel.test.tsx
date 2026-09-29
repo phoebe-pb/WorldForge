@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Entity, EntityType, World } from "../../src/types";
 import { AssistantPanel } from "../../src/ai-assistant/AssistantPanel";
 import * as api from "../../src/ai-assistant/api";
-import type { Draft, GenerationEvent } from "../../src/ai-assistant/api";
+import type { Draft, GenerationEvent, Source } from "../../src/ai-assistant/api";
 
 vi.mock("../../src/ai-assistant/api", async (importOriginal) => {
   const actual = await importOriginal<typeof api>();
@@ -186,6 +186,8 @@ describe("AssistantPanel task and reference selection", () => {
 
     await user.selectOptions(screen.getByLabelText("Entity to improve"), existingEntity.id);
     expect(screen.getByRole("button", { name: "Generate draft" })).toBeEnabled();
+    expect(screen.getByText("Current summary")).toBeInTheDocument();
+    expect(screen.getByText(existingEntity.summary)).toBeInTheDocument();
   });
 });
 
@@ -193,13 +195,17 @@ describe("AssistantPanel generation", () => {
   it("streams status, sources, and text, then opens the finished draft", async () => {
     const user = userEvent.setup();
     mockWorkspace({ types: [entityType] });
+    const sources: Source[] = [
+      { key: "entity:e1", name: "Guard", record: { summary: "Watches the gate." }, origin: "selected" },
+      { key: "entity:e2", name: "Watchtower", record: { summary: "An old tower." }, origin: "retrieved" },
+    ];
     const events: GenerationEvent[] = [
       { type: "status", message: "Finding relevant settings..." },
-      { type: "sources", sources: [{ key: "entity:e1", name: "Guard", record: { summary: "Watches the gate." } }] },
+      { type: "sources", sources },
       { type: "delta", text: "A steadfast " },
       { type: "delta", text: "protector." },
     ];
-    const finished = makeDraft({ id: "new-draft", text: "A steadfast protector.", status: "draft" });
+    const finished = makeDraft({ id: "new-draft", text: "A steadfast protector.", status: "draft", sources });
     vi.mocked(api.streamDraft).mockImplementation((async (_token, _body, signal, onEvent) => {
       for (const event of events) {
         if (signal.aborted) throw new Error("aborted");
@@ -215,6 +221,8 @@ describe("AssistantPanel generation", () => {
 
     await waitFor(() => expect(screen.getByRole("heading", { name: "Edit draft" })).toBeInTheDocument());
     expect(screen.getByLabelText("Proposed summary")).toHaveValue("A steadfast protector.");
+    expect(screen.getByText("Selected")).toBeInTheDocument();
+    expect(screen.getByText("Automatically retrieved")).toBeInTheDocument();
   });
 
   it("shows an error message when generation fails", async () => {
@@ -285,7 +293,7 @@ describe("AssistantPanel adopting and discarding", () => {
     })));
   });
 
-  it("excludes the entity being improved from the relationship choices", async () => {
+  it("does not offer relationships when improving an existing entity", async () => {
     const user = userEvent.setup();
     const related = { ...existingEntity, id: "e2", name: "Captain" };
     const stored = makeDraft({ id: "d1", entity_id: existingEntity.id, text: "Improved summary" });
@@ -294,11 +302,7 @@ describe("AssistantPanel adopting and discarding", () => {
     await waitForLoad();
     await user.click(screen.getByText(/guard's backstory/));
 
-    await user.click(screen.getByText("Add relationship (optional)"));
-
-    const select = screen.getByLabelText("Related entity");
-    expect(select).toHaveTextContent("Captain");
-    expect(select).not.toHaveTextContent("Guard");
+    expect(screen.queryByText("Add relationship (optional)")).not.toBeInTheDocument();
   });
 
   it("removes a directly saved draft from Your drafts", async () => {
