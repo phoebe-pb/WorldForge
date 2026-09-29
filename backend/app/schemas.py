@@ -44,6 +44,8 @@ class UserRead(BaseModel):
     display_name: str
     bio: str = ""
     created_at: datetime | None = None
+    # None when the user has no avatar; changes whenever a new one is uploaded.
+    avatar_updated_at: datetime | None = None
 
     model_config = {"from_attributes": True}
 

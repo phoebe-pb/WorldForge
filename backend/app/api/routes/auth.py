@@ -1,10 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.core.config import settings
+from app.core.images import read_uploaded_image, versioned_image_response
 from app.core.security import create_access_token, hash_password, verify_password
 from app.db.session import get_db
 from app.models import (
@@ -71,6 +74,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
 
 RECENT_ACTIVITY_LIMIT = 8
+# The frontend resizes avatars to ~256px before upload, so real uploads are tens of KB.
+MAX_AVATAR_BYTES = 1024 * 1024
 
 
 @router.get("/me", response_model=UserRead)
@@ -105,6 +110,41 @@ def change_password(
         raise HTTPException(status_code=400, detail="New password must be different from the current password")
     current_user.password_hash = hash_password(payload.new_password)
     db.commit()
+
+
+@router.put("/me/avatar", response_model=UserRead)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    content, mime_type = await read_uploaded_image(file, MAX_AVATAR_BYTES, "Avatars")
+    current_user.avatar_bytes = content
+    current_user.avatar_mime_type = mime_type
+    current_user.avatar_updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.delete("/me/avatar", response_model=UserRead)
+def delete_avatar(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.avatar_bytes = None
+    current_user.avatar_mime_type = None
+    current_user.avatar_updated_at = None
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.get("/me/avatar")
+def read_avatar(current_user: User = Depends(get_current_user)):
+    if current_user.avatar_updated_at is None or current_user.avatar_bytes is None:
+        raise HTTPException(status_code=404, detail="No avatar uploaded")
+    return versioned_image_response(current_user.avatar_bytes, current_user.avatar_mime_type)
 
 
 @router.get("/me/profile", response_model=UserProfileRead)

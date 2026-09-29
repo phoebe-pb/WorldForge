@@ -190,6 +190,14 @@ def ensure_user_profile_columns(connection, inspector) -> None:
     user_columns = {column["name"] for column in inspector.get_columns("users")}
     if "bio" not in user_columns:
         connection.execute(text("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''"))
+    avatar_definitions = {
+        "avatar_bytes": "BYTEA" if engine.dialect.name == "postgresql" else "BLOB",
+        "avatar_mime_type": "VARCHAR(50)",
+        "avatar_updated_at": "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME",
+    }
+    for column_name, column_type in avatar_definitions.items():
+        if column_name not in user_columns:
+            connection.execute(text(f"ALTER TABLE users ADD COLUMN {column_name} {column_type}"))
 
     # Display names (users.username) may repeat; only email stays unique.
     for constraint in inspector.get_unique_constraints("users"):

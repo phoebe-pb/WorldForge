@@ -119,6 +119,10 @@ class User(Base):
     # Stores the display name; only email identifies an account, so names may repeat.
     username: Mapped[str] = mapped_column(String(100), index=True)
     bio: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Deferred so loading a user (every authenticated request) never pulls the image.
+    avatar_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    avatar_mime_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    avatar_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

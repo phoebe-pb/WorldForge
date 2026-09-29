@@ -128,7 +128,7 @@ def test_ensure_schema_columns_adds_bio_and_allows_duplicate_display_names(monke
 
     db_session.ensure_schema_columns()
 
-    assert "bio" in columns_of(engine, "users")
+    assert {"bio", "avatar_bytes", "avatar_mime_type", "avatar_updated_at"} <= columns_of(engine, "users")
     username_indexes = [
         index for index in inspect(engine).get_indexes("users") if index["column_names"] == ["username"]
     ]

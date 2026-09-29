@@ -20,3 +20,10 @@
 @media(min-width:821px){.profile-page{padding-top:calc(var(--app-page-gutter-top) + 40px)}}
 /* Match the top bar avatar so the user reads as the same person everywhere. */
 .profile-avatar{background:radial-gradient(circle at 35% 30%,#95765f,#4c3c34 70%)}
+/* Avatar: an uploaded photo fills the circle; the whole circle is the upload button. */
+.profile-avatar-button{background:transparent;border:0;border-radius:50%;display:block;height:96px;margin:-48px auto 12px;padding:0;position:relative;width:96px}.profile-avatar-button .profile-avatar{margin:0;overflow:hidden}.profile-avatar-button:disabled{cursor:wait}
+.profile-avatar img,.dashboard-avatar img{border-radius:50%;display:block;height:100%;object-fit:cover;width:100%}.dashboard-avatar{overflow:hidden}
+.profile-avatar-overlay{align-items:center;background:rgba(20,30,26,.5);border-radius:50%;color:#fff;display:flex;font-size:13px;font-weight:700;inset:5px;justify-content:center;opacity:0;position:absolute;transition:opacity .15s ease}
+.profile-avatar-button:hover .profile-avatar-overlay,.profile-avatar-button:focus-visible .profile-avatar-overlay,.profile-avatar-button:disabled .profile-avatar-overlay{opacity:1}
+.profile-avatar-remove{background:transparent;border:0;color:#717c77;display:block;font-size:13px;margin:-6px auto 8px;text-decoration:underline}.profile-avatar-remove:hover{color:#9d352d}
+.profile-avatar-error{margin:0 20px 10px;text-align:center}

@@ -3,6 +3,7 @@ import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
+import { avatarPath } from "./api/profile";
 import { submitEntityProposal } from "./api/proposals";
 import { invalidateWorldGraphCache } from "./api/relationships";
 import { AccessModal } from "./components/AccessModal";
@@ -10,6 +11,7 @@ import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CurrentUserContext } from "./components/AppTopBar";
+import { CurrentUserAvatarContext } from "./components/UserAvatar";
 import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
 import {
@@ -63,6 +65,7 @@ const KnowledgeGraph = lazy(() =>
 export function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("");
   const [mode, setMode] = useState<"login" | "register">("login");
   const [activeView, setActiveView] = useState<View>("home");
   const [worldOriginView, setWorldOriginView] = useState<View>("worlds");
@@ -125,6 +128,29 @@ export function App() {
       document.removeEventListener("visibilitychange", refreshVisibleNotifications);
     };
   }, [token]);
+
+  const avatarUpdatedAt = currentUser?.avatar_updated_at ?? null;
+  useEffect(() => {
+    if (!token || !avatarUpdatedAt) {
+      setAvatarUrl("");
+      return;
+    }
+    let objectUrl = "";
+    let cancelled = false;
+    requestApiBlob(avatarPath(avatarUpdatedAt), token)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setAvatarUrl(objectUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setAvatarUrl("");
+      });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [token, avatarUpdatedAt]);
 
   useEffect(() => {
     if (!workspaceMessage) return;
@@ -941,6 +967,7 @@ export function App() {
 
   return (
     <CurrentUserContext.Provider value={currentUser}>
+    <CurrentUserAvatarContext.Provider value={avatarUrl}>
     <main className="app-shell">
       <Sidebar
         activeView={activeView}
@@ -1144,6 +1171,7 @@ export function App() {
         />
       )}
     </main>
+    </CurrentUserAvatarContext.Provider>
     </CurrentUserContext.Provider>
   );
 }

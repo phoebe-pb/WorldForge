@@ -1,9 +1,11 @@
-import { FormEvent, useContext, useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronRight, FileText, Link2, LockKeyhole, MessageCircle, Pencil, Users, X } from "lucide-react";
+import { ChangeEvent, FormEvent, useContext, useEffect, useRef, useState } from "react";
+import { BookOpen, Camera, ChevronRight, FileText, Link2, LockKeyhole, MessageCircle, Pencil, Users, X } from "lucide-react";
 
-import { changePassword, getUserProfile, updateUserProfile } from "../api/profile";
+import { changePassword, deleteAvatar, getUserProfile, updateUserProfile, uploadAvatar } from "../api/profile";
 import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
+import { UserAvatar } from "../components/UserAvatar";
 import { ApiClient, CurrentUser, UserActivity, UserActivityKind, UserProfileSummary, View, World } from "../types";
+import { resizeAvatarImage } from "../utils/imageResize";
 import { relativeTime } from "../utils/format";
 
 const profileCoverClasses = ["world-cover-one", "world-cover-two", "world-cover-three"];
@@ -63,6 +65,9 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
   const [isEditing, setIsEditing] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [notice, setNotice] = useState("");
+  const [avatarError, setAvatarError] = useState("");
+  const [isSavingAvatar, setIsSavingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   // App recreates `api` on every render; load the summary once per visit.
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -83,7 +88,6 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
 
   const user = currentUser ?? profile?.user ?? null;
   const displayName = user?.display_name.trim() || "User";
-  const initial = displayName.charAt(0).toUpperCase();
   const bio = user?.bio?.trim() ?? "";
   const stats = profile?.stats;
   const formatStat = (value?: number) => (value === undefined ? "–" : value);
@@ -93,6 +97,29 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
     setProfile((current) => (current ? { ...current, user: updated } : current));
     setIsEditing(false);
     setNotice("Profile updated.");
+  }
+
+  async function saveAvatar(change: () => Promise<CurrentUser>, successMessage: string) {
+    setNotice("");
+    setAvatarError("");
+    setIsSavingAvatar(true);
+    try {
+      const updated = await change();
+      onUserUpdated(updated);
+      setProfile((current) => (current ? { ...current, user: updated } : current));
+      setNotice(successMessage);
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : "Could not update your photo");
+    } finally {
+      setIsSavingAvatar(false);
+    }
+  }
+
+  function handleAvatarSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    void saveAvatar(async () => uploadAvatar(api, await resizeAvatarImage(file)), "Photo updated.");
   }
 
   function handlePasswordChanged() {
@@ -106,7 +133,37 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
       <div className="profile-page">
       <aside className="profile-card">
         <div className="profile-cover" />
-        <div className="profile-avatar">{initial}</div>
+        <button
+          type="button"
+          className="profile-avatar-button"
+          onClick={() => avatarInputRef.current?.click()}
+          disabled={!user || isSavingAvatar}
+          aria-label={user?.avatar_updated_at ? "Change profile photo" : "Upload profile photo"}
+        >
+          <UserAvatar className="profile-avatar" />
+          <span className="profile-avatar-overlay" aria-hidden="true">
+            {isSavingAvatar ? "Saving…" : <Camera size={22} />}
+          </span>
+        </button>
+        <input
+          ref={avatarInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+          data-testid="avatar-input"
+          onChange={handleAvatarSelected}
+        />
+        {user?.avatar_updated_at && (
+          <button
+            type="button"
+            className="profile-avatar-remove"
+            onClick={() => void saveAvatar(() => deleteAvatar(api), "Photo removed.")}
+            disabled={isSavingAvatar}
+          >
+            Remove photo
+          </button>
+        )}
+        {avatarError && <p className="profile-form-error profile-avatar-error" role="alert">{avatarError}</p>}
         <div className="profile-identity"><h1>{displayName}</h1><p>{user?.email}</p><small>{formatMemberSince(user?.created_at)}</small></div>
         <div className="profile-counts"><div><strong>{formatStat(stats?.owned_worlds)}</strong><span>Worlds</span></div><div><strong>{formatStat(stats?.contributions)}</strong><span>Contributions</span></div></div>
         {isEditing && user ? (

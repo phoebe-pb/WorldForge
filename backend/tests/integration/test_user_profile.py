@@ -163,3 +163,82 @@ def test_profile_summary_counts_collaborations(alice, bob):
 
 def test_profile_summary_requires_authentication(client):
     assert client.get("/api/auth/me/profile").status_code == 401
+
+
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+WEBP_BYTES = b"RIFF\x24\x00\x00\x00WEBPVP8 " + b"\x00" * 24
+
+
+def upload_avatar(user, content=PNG_BYTES, mime_type="image/png"):
+    return user.client.put(
+        "/api/auth/me/avatar",
+        headers=user.headers,
+        files={"file": ("avatar", content, mime_type)},
+    )
+
+
+def test_new_user_has_no_avatar(alice):
+    assert alice.client.get("/api/auth/me", headers=alice.headers).json()["avatar_updated_at"] is None
+    assert alice.client.get("/api/auth/me/avatar", headers=alice.headers).status_code == 404
+
+
+@pytest.mark.parametrize("content,mime_type", [(PNG_BYTES, "image/png"), (WEBP_BYTES, "image/webp")])
+def test_upload_and_read_avatar(alice, content, mime_type):
+    response = upload_avatar(alice, content, mime_type)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["avatar_updated_at"]
+    avatar = alice.client.get("/api/auth/me/avatar", headers=alice.headers)
+    assert avatar.status_code == 200
+    assert avatar.content == content
+    assert avatar.headers["content-type"] == mime_type
+    assert "max-age" in avatar.headers["cache-control"]
+
+
+def test_replacing_avatar_changes_its_version(alice):
+    first = upload_avatar(alice).json()["avatar_updated_at"]
+    second = upload_avatar(alice, WEBP_BYTES, "image/webp").json()["avatar_updated_at"]
+
+    assert second != first
+    assert alice.client.get("/api/auth/me/avatar", headers=alice.headers).content == WEBP_BYTES
+
+
+def test_delete_avatar(alice):
+    upload_avatar(alice)
+
+    response = alice.client.delete("/api/auth/me/avatar", headers=alice.headers)
+
+    assert response.status_code == 200
+    assert response.json()["avatar_updated_at"] is None
+    assert alice.client.get("/api/auth/me/avatar", headers=alice.headers).status_code == 404
+
+
+def test_avatars_are_per_user(alice, bob):
+    upload_avatar(alice)
+
+    assert bob.client.get("/api/auth/me/avatar", headers=bob.headers).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "content,mime_type",
+    [
+        (b"not an image", "image/png"),
+        (PNG_BYTES, "image/gif"),
+        (PNG_BYTES, "image/jpeg"),
+        (b"", "image/png"),
+    ],
+)
+def test_invalid_avatar_is_rejected(alice, content, mime_type):
+    assert upload_avatar(alice, content, mime_type).status_code == 400
+
+
+def test_oversized_avatar_is_rejected(alice):
+    oversized = PNG_BYTES + b"\x00" * (1024 * 1024)
+
+    assert upload_avatar(alice, oversized).status_code == 413
+
+
+def test_avatar_endpoints_require_authentication(client):
+    assert client.get("/api/auth/me/avatar").status_code == 401
+    assert client.delete("/api/auth/me/avatar").status_code == 401
+    assert client.put("/api/auth/me/avatar", files={"file": ("a", PNG_BYTES, "image/png")}).status_code == 401

@@ -1,10 +1,16 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { CurrentUserContext } from "../../src/components/AppTopBar";
+import { CurrentUserAvatarContext } from "../../src/components/UserAvatar";
 import { CurrentUser, UserProfileSummary, World } from "../../src/types";
 import { UserProfile } from "../../src/views/UserProfile";
+
+const resizedAvatar = new Blob(["resized"], { type: "image/webp" });
+vi.mock("../../src/utils/imageResize", () => ({
+  resizeAvatarImage: vi.fn(async () => resizedAvatar),
+}));
 
 const worldA: World = { id: "w1", name: "Elyria", description: "", visibility: "private", role: "owner", updated_at: "2026-01-01T00:00:00Z" };
 const worldB: World = { id: "w2", name: "Duskmere", description: "", visibility: "private", role: "editor", updated_at: "2026-01-01T00:00:00Z" };
@@ -36,11 +42,12 @@ function makeApi(handlers: Partial<Record<string, (options?: RequestInit) => unk
   });
 }
 
-function renderProfile(overrides: Partial<Parameters<typeof UserProfile>[0]> = {}, currentUser: CurrentUser | null = user) {
+function renderProfile(overrides: Partial<Parameters<typeof UserProfile>[0]> = {}, currentUser: CurrentUser | null = user, avatarUrl = "") {
   const callbacks = { onCreateWorld: vi.fn(), onOpenWorld: vi.fn(), onSetActiveView: vi.fn(), onUserUpdated: vi.fn() };
   const api = makeApi();
   render(
     <CurrentUserContext.Provider value={currentUser}>
+      <CurrentUserAvatarContext.Provider value={avatarUrl}>
       <UserProfile
         api={api as never}
         unreadNotificationCount={0}
@@ -48,6 +55,7 @@ function renderProfile(overrides: Partial<Parameters<typeof UserProfile>[0]> = {
         {...callbacks}
         {...overrides}
       />
+      </CurrentUserAvatarContext.Provider>
     </CurrentUserContext.Provider>,
   );
   return { ...callbacks, api };
@@ -182,6 +190,62 @@ describe("UserProfile", () => {
     await userEv.click(within(dialog).getByRole("button", { name: "Change password" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Current password is incorrect");
+  });
+
+  it("shows the initial when the user has no avatar", () => {
+    renderProfile();
+
+    const avatarButton = screen.getByRole("button", { name: "Upload profile photo" });
+    expect(avatarButton).toHaveTextContent("A");
+    expect(avatarButton.querySelector("img")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove photo" })).not.toBeInTheDocument();
+  });
+
+  it("shows the avatar image when the user has one", () => {
+    renderProfile({}, { ...user, avatar_updated_at: "2026-09-29T00:00:00Z" }, "blob:avatar");
+
+    const avatarButton = screen.getByRole("button", { name: "Change profile photo" });
+    expect(avatarButton.querySelector("img")).toHaveAttribute("src", "blob:avatar");
+    expect(screen.getByRole("button", { name: "Remove photo" })).toBeInTheDocument();
+  });
+
+  it("resizes and uploads a chosen photo", async () => {
+    const updated = { ...user, avatar_updated_at: "2026-09-29T00:00:00Z" };
+    const put = vi.fn(() => updated);
+    const api = makeApi({ "PUT /auth/me/avatar": put });
+    const { onUserUpdated } = renderProfile({ api: api as never });
+
+    const photo = new File(["original"], "me.png", { type: "image/png" });
+    fireEvent.change(screen.getByTestId("avatar-input"), { target: { files: [photo] } });
+
+    await waitFor(() => expect(onUserUpdated).toHaveBeenCalledWith(updated));
+    const body = put.mock.calls[0][0]?.body as FormData;
+    expect(body.get("file")).toBeInstanceOf(Blob);
+    expect(await (body.get("file") as Blob).text()).toBe("resized");
+    expect(screen.getByRole("status")).toHaveTextContent("Photo updated.");
+  });
+
+  it("shows an error when the photo upload fails", async () => {
+    const api = makeApi({ "PUT /auth/me/avatar": () => { throw new Error("Avatars must be 1 MB or smaller"); } });
+    renderProfile({ api: api as never });
+
+    fireEvent.change(screen.getByTestId("avatar-input"), { target: { files: [new File(["x"], "me.png", { type: "image/png" })] } });
+
+    expect(await screen.findByText("Avatars must be 1 MB or smaller")).toBeInTheDocument();
+  });
+
+  it("removes the photo", async () => {
+    const userEv = userEvent.setup();
+    const updated = { ...user, avatar_updated_at: null };
+    const del = vi.fn(() => updated);
+    const api = makeApi({ "DELETE /auth/me/avatar": del });
+    const { onUserUpdated } = renderProfile({ api: api as never }, { ...user, avatar_updated_at: "2026-09-29T00:00:00Z" }, "blob:avatar");
+
+    await userEv.click(screen.getByRole("button", { name: "Remove photo" }));
+
+    await waitFor(() => expect(onUserUpdated).toHaveBeenCalledWith(updated));
+    expect(del).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Photo removed.");
   });
 
   it("lists up to 3 worlds as cards", () => {

@@ -17,3 +17,17 @@ export function changePassword(api: ApiClient, payload: { current_password: stri
     body: JSON.stringify(payload),
   });
 }
+
+export function uploadAvatar(api: ApiClient, image: Blob) {
+  const form = new FormData();
+  form.append("file", image, "avatar");
+  return api<CurrentUser>("/auth/me/avatar", { method: "PUT", body: form });
+}
+
+export function deleteAvatar(api: ApiClient) {
+  return api<CurrentUser>("/auth/me/avatar", { method: "DELETE" });
+}
+
+export function avatarPath(avatarUpdatedAt: string) {
+  return `/auth/me/avatar?v=${encodeURIComponent(avatarUpdatedAt)}`;
+}

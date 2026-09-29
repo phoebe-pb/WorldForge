@@ -13,6 +13,8 @@ export type CurrentUser = {
   display_name: string;
   bio?: string;
   created_at?: string | null;
+  /** Null when the user has no avatar; changes on every upload. */
+  avatar_updated_at?: string | null;
 };
 
 export type UserActivityKind = "entity" | "relationship" | "proposal" | "forum_thread" | "forum_post";
