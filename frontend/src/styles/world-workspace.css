@@ -164,3 +164,6 @@
   .entity-management-layout>.entity-detail-panel{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
   .entity-management-layout>.entity-detail-panel .entity-detail-content{flex:none;min-height:auto;overflow:visible}
 }
+.world-cover-settings-preview{background:linear-gradient(145deg,#8fa9b4,#536d75 46%,#284641 75%);border:1px solid #dfe6e1;border-radius:9px;height:180px;max-width:560px}.world-cover-settings-preview.empty{align-items:center;background:#f8faf8;border-style:dashed;display:flex;justify-content:center}.world-cover-settings-preview.empty p{color:#8a938e;font-size:14px;margin:0}
+.world-cover-settings .settings-help{margin-top:10px}.world-cover-settings-actions{display:flex;flex-wrap:wrap;gap:10px}.world-cover-remove{align-items:center;background:#fff;border:1px solid #e8c9c4;border-radius:7px;color:#9d352d;display:flex;font-weight:700;gap:7px;padding:8px 14px}.world-cover-settings-actions button:disabled{cursor:wait;opacity:.65}
+.world-cover-settings-error{background:#fff0ed;border:1px solid #e8c9c4;border-radius:7px;color:#9d352d;font-size:14px;margin:10px 0 0;padding:8px 10px}

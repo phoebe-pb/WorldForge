@@ -45,6 +45,8 @@ export type World = {
   name: string;
   description: string;
   cover_page_image_url?: string | null;
+  /** Null when the world has no uploaded cover; changes on every upload. */
+  cover_image_updated_at?: string | null;
   visibility: WorldVisibility;
   role?: WorldRole;
   is_member?: boolean;

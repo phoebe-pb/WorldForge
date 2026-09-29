@@ -192,3 +192,42 @@ describe("Sidebar create-world modal", () => {
     expect(screen.getByRole("button", { name: "Creating..." })).toBeDisabled();
   });
 });
+
+describe("Sidebar create-world cover image", () => {
+  it("previews a chosen cover and can remove it", async () => {
+    const user = userEvent.setup();
+    const createObjectURL = vi.fn(() => "blob:cover-preview");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    renderSidebar();
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+
+    expect(screen.queryByLabelText(/Cover image URL/)).not.toBeInTheDocument();
+    await user.upload(screen.getByLabelText("Cover image"), new File(["img"], "cover.png", { type: "image/png" }));
+
+    expect(createObjectURL).toHaveBeenCalled();
+    expect(screen.getByText("Change image")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByText("Upload a cover image")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the chosen cover in the create-world form's cover_image field", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
+    const onCreateWorld = vi.fn().mockResolvedValue(true);
+    renderSidebar({ onCreateWorld });
+    await user.click(screen.getByRole("button", { name: /Create New World/ }));
+
+    await user.type(screen.getByPlaceholderText("Enter world name"), "Elyria");
+    await user.type(screen.getByPlaceholderText("Describe your world..."), "A misty realm");
+    const coverInput = screen.getByLabelText("Cover image") as HTMLInputElement;
+    await user.upload(coverInput, new File(["img"], "cover.png", { type: "image/png" }));
+    await user.click(screen.getByRole("button", { name: /^Create World$/ }));
+
+    // jsdom's FormData ignores files set by user-event, so check the field App reads from.
+    expect(coverInput.name).toBe("cover_image");
+    expect(coverInput.files?.[0]?.name).toBe("cover.png");
+    expect(onCreateWorld).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});

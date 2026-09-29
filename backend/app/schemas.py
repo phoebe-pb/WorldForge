@@ -149,6 +149,8 @@ class WorldRead(BaseModel):
     name: str
     description: str
     cover_page_image_url: str | None = None
+    # None when the world has no uploaded cover; changes on every upload.
+    cover_image_updated_at: datetime | None = None
     visibility: WorldVisibility = WorldVisibility.PRIVATE
     created_at: datetime
     updated_at: datetime

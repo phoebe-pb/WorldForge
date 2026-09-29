@@ -58,6 +58,16 @@ def ensure_schema_columns() -> None:
 
         if "cover_page_image_url" not in world_columns:
             connection.execute(text("ALTER TABLE worlds ADD COLUMN cover_page_image_url TEXT"))
+        cover_definitions = {
+            "cover_image_bytes": "BYTEA" if engine.dialect.name == "postgresql" else "BLOB",
+            "cover_image_mime_type": "VARCHAR(50)",
+            "cover_image_updated_at": (
+                "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"
+            ),
+        }
+        for column_name, column_type in cover_definitions.items():
+            if column_name not in world_columns:
+                connection.execute(text(f"ALTER TABLE worlds ADD COLUMN {column_name} {column_type}"))
 
         optional_text_columns = (
             ("world_invitations", "message"),

@@ -148,6 +148,10 @@ class World(Base):
     summary: Mapped[str] = mapped_column(Text, default="")
     visibility: Mapped[str] = mapped_column(String(20), default=WorldVisibility.PRIVATE.value)
     cover_page_image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Uploaded cover image; deferred so listing worlds never loads the bytes.
+    cover_image_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    cover_image_mime_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    cover_image_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

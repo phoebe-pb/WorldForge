@@ -4,6 +4,7 @@ import { BookOpen, Camera, ChevronRight, FileText, Link2, LockKeyhole, MessageCi
 import { changePassword, deleteAvatar, getUserProfile, updateUserProfile, uploadAvatar } from "../api/profile";
 import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
 import { UserAvatar } from "../components/UserAvatar";
+import { WorldCoverImage } from "../components/WorldCover";
 import { ApiClient, CurrentUser, UserActivity, UserActivityKind, UserProfileSummary, View, World } from "../types";
 import { resizeAvatarImage } from "../utils/imageResize";
 import { relativeTime } from "../utils/format";
@@ -214,7 +215,7 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
         <section className="profile-section profile-worlds-section">
           <header><h2>My Worlds</h2><button type="button" onClick={() => onSetActiveView("worlds")}>View all <ChevronRight size={14}/></button></header>
           <div className="profile-world-grid">
-            {worlds.slice(0, 3).map((world, index) => <button type="button" className="profile-world-card" key={world.id} onClick={() => onOpenWorld(world)}><div className={`profile-world-image ${profileCoverClasses[index % profileCoverClasses.length]}`} /><div><h3>{world.name}</h3><span>{world.role === "owner" || world.role === "co_owner" ? "Owner" : "Collaborator"}</span><small>Open world</small></div></button>)}
+            {worlds.slice(0, 3).map((world, index) => <button type="button" className="profile-world-card" key={world.id} onClick={() => onOpenWorld(world)}><WorldCoverImage world={world} className={`profile-world-image ${profileCoverClasses[index % profileCoverClasses.length]}`} /><div><h3>{world.name}</h3><span>{world.role === "owner" || world.role === "co_owner" ? "Owner" : "Collaborator"}</span><small>Open world</small></div></button>)}
             <button type="button" className="profile-create-world" onClick={onCreateWorld}><strong>+</strong><span>Create New World</span></button>
           </div>
         </section>

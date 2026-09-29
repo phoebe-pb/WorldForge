@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useState } from "react";
-import { LogOut, Plus, X } from "lucide-react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { ImagePlus, LogOut, Plus, X } from "lucide-react";
 
 import { navItems } from "../navigation";
 import { UserSearchResult, View } from "../types";
@@ -38,6 +38,22 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
   const [collaboration, setCollaboration] = useState<WorldCollaborationSetting>("disabled");
   const [invitationRole, setInvitationRole] = useState<InvitationRole>("editor");
   const [collaboratorEmails, setCollaboratorEmails] = useState<string[]>([]);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState("");
+  const coverInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => {
+    if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl);
+  }, [coverPreviewUrl]);
+
+  function handleCoverSelected(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    setCoverPreviewUrl(file ? URL.createObjectURL(file) : "");
+  }
+
+  function clearCover() {
+    if (coverInputRef.current) coverInputRef.current.value = "";
+    setCoverPreviewUrl("");
+  }
 
   useEffect(() => {
     if (createWorldRequestKey > 0) setShowCreateWorld(true);
@@ -52,6 +68,7 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
       setCollaboration("disabled");
       setInvitationRole("editor");
       setCollaboratorEmails([]);
+      setCoverPreviewUrl("");
       setShowCreateWorld(false);
     });
     if (!created) return;
@@ -89,7 +106,19 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
             <form className="create-world-form" onSubmit={handleCreateWorld}>
               <label>World Name<input type="text" name="name" placeholder="Enter world name" required /></label>
               <label>World Description<textarea name="description" placeholder="Describe your world..." required /></label>
-              <label>Cover image URL<input type="url" name="cover_page_image_url" placeholder="Optional cover image URL" /></label>
+              <div className="create-world-cover-field">
+                <span>Cover Image <small>(optional)</small></span>
+                <label className="create-world-cover-picker" style={coverPreviewUrl ? { backgroundImage: `url("${coverPreviewUrl}")` } : undefined}>
+                  {!coverPreviewUrl && <><ImagePlus size={22} aria-hidden="true" /><strong>Upload a cover image</strong><small>PNG, JPG or WebP</small></>}
+                  <input ref={coverInputRef} type="file" name="cover_image" accept="image/png,image/jpeg,image/webp" aria-label="Cover image" onChange={handleCoverSelected} />
+                </label>
+                {coverPreviewUrl && (
+                  <div className="create-world-cover-actions">
+                    <button type="button" onClick={() => coverInputRef.current?.click()}>Change image</button>
+                    <button type="button" onClick={clearCover}>Remove</button>
+                  </div>
+                )}
+              </div>
               <label>
                 World Visibility
                 <select value={worldVisibility} onChange={(event) => setWorldVisibility(event.target.value as WorldVisibilitySetting)}>

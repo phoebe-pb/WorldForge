@@ -1,4 +1,5 @@
 export const AVATAR_SIZE = 256;
+export const COVER_MAX_WIDTH = 1600;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 type SourceRect = { x: number; y: number; width: number; height: number };
@@ -39,6 +40,18 @@ export function resizeAvatarImage(file: File): Promise<Blob> {
       source: { x: (width - side) / 2, y: (height - side) / 2, width: side, height: side },
       width: AVATAR_SIZE,
       height: AVATAR_SIZE,
+    };
+  });
+}
+
+/** Scales a cover down to at most COVER_MAX_WIDTH wide, keeping its aspect ratio. */
+export function resizeCoverImage(file: File): Promise<Blob> {
+  return redraw(file, (width, height) => {
+    const scale = Math.min(1, COVER_MAX_WIDTH / width);
+    return {
+      source: { x: 0, y: 0, width, height },
+      width: Math.round(width * scale),
+      height: Math.round(height * scale),
     };
   });
 }
