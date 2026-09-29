@@ -149,6 +149,7 @@ function renderWorkspace(overrides: Partial<Parameters<typeof WorldWorkspace>[0]
     onOpenFullGraph: vi.fn(),
     onSetActiveView: vi.fn(),
     onOpenAccessSettings: vi.fn(),
+    onWorldUpdated: vi.fn(),
   };
   const props = {
     api: fakeApi,

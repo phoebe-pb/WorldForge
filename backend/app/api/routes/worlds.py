@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_current_user, require_world_role
+from app.core.images import read_uploaded_image, versioned_image_response
 from app.db.session import get_db
 from app.models import (
     AiGeneration,
@@ -59,6 +60,8 @@ from app.services.world_versions import (
 
 router = APIRouter()
 OWNER_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
+# The frontend resizes covers to at most 1600px wide before upload.
+MAX_COVER_IMAGE_BYTES = 2 * 1024 * 1024
 PUBLIC_VISIBILITIES = {
     WorldVisibility.PUBLIC_VIEW.value,
     WorldVisibility.PUBLIC_COLLABORATE.value,
@@ -84,6 +87,7 @@ def serialize_world(world: World, role: WorldRole | None, *, is_member: bool = T
         "name": world.name,
         "description": world.description,
         "cover_page_image_url": world.cover_page_image_url,
+        "cover_image_updated_at": world.cover_image_updated_at,
         "visibility": normalized_visibility(world),
         "created_at": world.created_at,
         "updated_at": world.updated_at,
@@ -711,6 +715,53 @@ def review_editor_access_request(
         "status": editor_request.status,
         "created_at": editor_request.created_at,
     }
+
+
+@router.put("/{world_id}/cover", response_model=WorldRead)
+async def upload_world_cover(
+    world_id: str,
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    content, mime_type = await read_uploaded_image(file, MAX_COVER_IMAGE_BYTES, "Cover images")
+    world = db.get(World, world_id)
+    world.cover_image_bytes = content
+    world.cover_image_mime_type = mime_type
+    world.cover_image_updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(world)
+    return serialize_world(world, membership.role)
+
+
+@router.delete("/{world_id}/cover", response_model=WorldRead)
+def delete_world_cover(
+    world_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    world = db.get(World, world_id)
+    world.cover_image_bytes = None
+    world.cover_image_mime_type = None
+    world.cover_image_updated_at = None
+    db.commit()
+    db.refresh(world)
+    return serialize_world(world, membership.role)
+
+
+@router.get("/{world_id}/cover")
+def read_world_cover(
+    world_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    world = db.get(World, world_id)
+    if world.cover_image_updated_at is None or world.cover_image_bytes is None:
+        raise HTTPException(status_code=404, detail="This world has no cover image")
+    return versioned_image_response(world.cover_image_bytes, world.cover_image_mime_type)
 
 
 @router.delete("/{world_id}", status_code=status.HTTP_204_NO_CONTENT)

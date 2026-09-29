@@ -44,6 +44,9 @@ def ensure_schema_columns() -> None:
         if engine.dialect.name == "postgresql":
             connection.execute(text("ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK'"))
 
+        if "users" in table_names:
+            ensure_user_profile_columns(connection, inspector)
+
         if "visibility" in world_columns:
             connection.execute(
                 text("UPDATE worlds SET visibility = 'public_collaborate' WHERE visibility = 'public'")
@@ -55,6 +58,16 @@ def ensure_schema_columns() -> None:
 
         if "cover_page_image_url" not in world_columns:
             connection.execute(text("ALTER TABLE worlds ADD COLUMN cover_page_image_url TEXT"))
+        cover_definitions = {
+            "cover_image_bytes": "BYTEA" if engine.dialect.name == "postgresql" else "BLOB",
+            "cover_image_mime_type": "VARCHAR(50)",
+            "cover_image_updated_at": (
+                "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME"
+            ),
+        }
+        for column_name, column_type in cover_definitions.items():
+            if column_name not in world_columns:
+                connection.execute(text(f"ALTER TABLE worlds ADD COLUMN {column_name} {column_type}"))
 
         optional_text_columns = (
             ("world_invitations", "message"),
@@ -181,6 +194,33 @@ def ensure_schema_columns() -> None:
             for column_name in ("entity_proposal_id", "relationship_proposal_id"):
                 if column_name not in notification_columns:
                     connection.execute(text(f"ALTER TABLE notifications ADD COLUMN {column_name} VARCHAR(36)"))
+
+
+def ensure_user_profile_columns(connection, inspector) -> None:
+    user_columns = {column["name"] for column in inspector.get_columns("users")}
+    if "bio" not in user_columns:
+        connection.execute(text("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''"))
+    avatar_definitions = {
+        "avatar_bytes": "BYTEA" if engine.dialect.name == "postgresql" else "BLOB",
+        "avatar_mime_type": "VARCHAR(50)",
+        "avatar_updated_at": "TIMESTAMP WITH TIME ZONE" if engine.dialect.name == "postgresql" else "DATETIME",
+    }
+    for column_name, column_type in avatar_definitions.items():
+        if column_name not in user_columns:
+            connection.execute(text(f"ALTER TABLE users ADD COLUMN {column_name} {column_type}"))
+
+    # Display names (users.username) may repeat; only email stays unique.
+    for constraint in inspector.get_unique_constraints("users"):
+        if constraint["column_names"] == ["username"] and constraint.get("name"):
+            connection.execute(text(f'ALTER TABLE users DROP CONSTRAINT "{constraint["name"]}"'))
+    for index in inspector.get_indexes("users"):
+        if (
+            index["column_names"] == ["username"]
+            and index.get("unique")
+            and not index.get("duplicates_constraint")
+        ):
+            connection.execute(text(f'DROP INDEX IF EXISTS "{index["name"]}"'))
+            connection.execute(text(f'CREATE INDEX "{index["name"]}" ON users (username)'))
 
 
 def get_db() -> Generator:
