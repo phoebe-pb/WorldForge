@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 
-const PREDEFINED_LABELS = [
+export const PREDEFINED_RELATIONSHIP_LABELS = [
   "friend of", "enemy of", "ally of", "parent of", "child of",
   "member of", "leader of", "rules", "owns", "located in", "part of",
   "created by", "participates in",
@@ -22,9 +22,9 @@ export function RelationshipLabelField({ defaultValue = "", value, onChange, exi
   const label = value ?? localValue;
   const [customMode, setCustomMode] = useState(false);
   const worldLabels = [...new Set(existingLabels.map(item => item.trim()).filter(Boolean))]
-    .filter(item => !PREDEFINED_LABELS.includes(item))
+    .filter(item => !PREDEFINED_RELATIONSHIP_LABELS.includes(item))
     .sort((a, b) => a.localeCompare(b));
-  const isCustom = customMode || Boolean(label && !PREDEFINED_LABELS.includes(label) && !worldLabels.includes(label));
+  const isCustom = customMode || Boolean(label && !PREDEFINED_RELATIONSHIP_LABELS.includes(label) && !worldLabels.includes(label));
 
   function update(next: string) {
     setLocalValue(next);
@@ -48,7 +48,7 @@ export function RelationshipLabelField({ defaultValue = "", value, onChange, exi
       >
         <option value="">Select a relationship</option>
         <optgroup label="Predefined relationships">
-          {PREDEFINED_LABELS.map(item => <option key={item} value={item}>{item}</option>)}
+          {PREDEFINED_RELATIONSHIP_LABELS.map(item => <option key={item} value={item}>{item}</option>)}
         </optgroup>
         {worldLabels.length > 0 && <optgroup label="Used in this world">
           {worldLabels.map(item => <option key={item} value={item}>{item}</option>)}

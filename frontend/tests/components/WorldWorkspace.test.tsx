@@ -243,6 +243,33 @@ describe("WorldWorkspace overview tab", () => {
 });
 
 describe("WorldWorkspace entities tab", () => {
+  it("combines name matching and type filtering, and sorts by update time or name", async () => {
+    const user = userEvent.setup();
+    const location = { ...entityType, id: "location", name: "Location" };
+    renderWorkspace({ entityTypes: [entityType, location], entities: [
+      { ...entityA, updated_at: "2026-09-30T00:00:00Z" },
+      { ...entityB, entity_type_id: "location" },
+    ] });
+    await goToTab("Entities");
+    const rows = () => Array.from(document.querySelectorAll(".entity-table-row")).map(row => row.textContent);
+    expect(rows()[0]).toContain("Guard");
+    await user.selectOptions(screen.getByLabelText("Sort entities"), "name-asc");
+    expect(rows()[0]).toContain("Blacksmith");
+    await user.selectOptions(screen.getByLabelText("Sort entities"), "name-desc");
+    expect(rows()[0]).toContain("Guard");
+    await user.selectOptions(screen.getByLabelText("Type", { exact: true }), "location");
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain("Blacksmith");
+    const search = screen.getByRole("searchbox", { name: "Search entities by name" });
+    await user.type(search, "  BLACK  ");
+    expect(rows()).toHaveLength(1);
+    await user.clear(search);
+    await user.type(search, "Forges weapons");
+    expect(screen.getByText("No entities found")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(rows()).toHaveLength(2);
+  });
+
   it("uses the workspace entity cache instead of refetching when opened", async () => {
     const { onRefresh } = renderWorkspace();
 
@@ -260,7 +287,7 @@ describe("WorldWorkspace entities tab", () => {
     expect(screen.getByText("Guard")).toBeInTheDocument();
     expect(screen.getByText("Blacksmith")).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText(/Search names, types/), "black");
+    await user.type(screen.getByRole("searchbox", { name: "Search entities by name" }), "black");
     expect(screen.queryByText("Guard")).not.toBeInTheDocument();
     expect(screen.getByText("Blacksmith")).toBeInTheDocument();
   });
@@ -398,6 +425,35 @@ describe("WorldWorkspace relationships tab", () => {
     updated_at: "2026-01-01T00:00:00Z",
   };
 
+  it("filters predefined and custom labels, combines filters with search, and sorts labels", async () => {
+    const user = userEvent.setup();
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([
+      relationship,
+      { ...relationship, id: "r2", label: "friend of", source_entity_id: entityB.id, target_entity_id: entityA.id, updated_at: "2026-09-30T00:00:00Z" },
+      { ...relationship, id: "r3", label: "Supplies", source_entity_id: entityB.id, target_entity_id: entityA.id },
+    ]);
+    renderWorkspace();
+    await goToTab("Relationships");
+    const labels = () => Array.from(document.querySelectorAll(".relationship-table-row strong")).map(item => item.textContent);
+    await waitFor(() => expect(labels()).toHaveLength(3));
+    expect(labels()[0]).toBe("friend of");
+    const filter = screen.getByRole("combobox", { name: "Filter relationship label" });
+    expect(within(filter).getAllByRole("option", { name: /supplies/i })).toHaveLength(1);
+    await user.selectOptions(filter, "supplies");
+    expect(labels()).toHaveLength(2);
+    const search = screen.getByRole("searchbox", { name: "Search by entity name or relationship label" });
+    await user.type(search, "Blacksmith");
+    expect(labels()).toHaveLength(2);
+    await user.clear(search);
+    await user.type(search, "friend of");
+    expect(screen.getByText("No relationships found")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Sort relationships" }), "label-desc");
+    expect(labels()[0]?.toLowerCase()).toBe("supplies");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Sort relationships" }), "label-asc");
+    expect(labels()[0]).toBe("friend of");
+  });
+
   it("prefetches once and reuses the relationship list when revisiting the tab", async () => {
     vi.mocked(relationshipsApi.listWorldRelationships).mockClear().mockResolvedValue([relationship]);
     renderWorkspace();
@@ -419,8 +475,26 @@ describe("WorldWorkspace relationships tab", () => {
 
     const table = await screen.findByText("Source Entity");
     expect(within(table.closest(".relationship-table")!).getByText("supplies")).toBeInTheDocument();
-    await user.type(screen.getByPlaceholderText("Search relationships..."), "nothing-matches");
+    await user.type(screen.getByRole("searchbox", { name: "Search by entity name or relationship label" }), "nothing-matches");
     expect(screen.getByText("No relationships found")).toBeInTheDocument();
+  });
+
+  it("matches either endpoint name or the label, but not description alone", async () => {
+    const user = userEvent.setup();
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([{ ...relationship, description: "Secret caravan" }]);
+    renderWorkspace();
+    await goToTab("Relationships");
+    const search = screen.getByRole("searchbox", { name: "Search by entity name or relationship label" });
+    for (const query of [" guard ", "BLACKSMITH", "supplies"]) {
+      await user.clear(search);
+      await user.type(search, query);
+      expect(document.querySelectorAll(".relationship-table-row")).toHaveLength(1);
+    }
+    await user.clear(search);
+    await user.type(search, "Secret caravan");
+    expect(screen.getByText("No relationships found")).toBeInTheDocument();
+    await user.clear(search);
+    expect(document.querySelectorAll(".relationship-table-row")).toHaveLength(1);
   });
 
   it("an owner creates a relationship directly", async () => {
@@ -434,7 +508,7 @@ describe("WorldWorkspace relationships tab", () => {
 
     await user.click(screen.getByRole("button", { name: /New Relationship/ }));
     await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
-    await user.selectOptions(screen.getByLabelText("Relationship label"), "__custom_relationship_label__");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Relationship label", exact: true }), "__custom_relationship_label__");
     await user.type(screen.getByLabelText("Custom relationship label"), "supplies");
     await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
     await user.click(screen.getByRole("button", { name: "Create Relationship" }));
@@ -457,7 +531,7 @@ describe("WorldWorkspace relationships tab", () => {
 
     await user.click(screen.getByRole("button", { name: /New Relationship/ }));
     await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
-    await user.selectOptions(screen.getByLabelText("Relationship label"), "__custom_relationship_label__");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Relationship label", exact: true }), "__custom_relationship_label__");
     await user.type(screen.getByLabelText("Custom relationship label"), "supplies");
     await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
     await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
