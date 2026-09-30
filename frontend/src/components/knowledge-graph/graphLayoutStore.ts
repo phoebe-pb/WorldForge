@@ -1,4 +1,6 @@
 export type GraphPositions = Record<string, { x: number; y: number }>;
+export type GraphLayoutMetadata = { mode: "auto" | "manual"; aspectRatio: number };
+const metadataCache = new Map<string, GraphLayoutMetadata>();
 
 const STORAGE_KEY_PREFIX = "worldforge.graph-layout.";
 // Serves reads when localStorage is unavailable, so a layout still survives
@@ -41,11 +43,23 @@ export function loadGraphPositions(layoutKey: string): GraphPositions {
  * Merges rather than replaces, because a scoped view (one entity's neighbours)
  * only knows about part of the world and must not drop the rest of the layout.
  */
-export function saveGraphPositions(layoutKey: string, positions: GraphPositions) {
+export function loadGraphLayoutMetadata(layoutKey: string): GraphLayoutMetadata {
+  const cached = metadataCache.get(layoutKey);
+  if (cached) return cached;
+  try {
+    const data = JSON.parse(window.localStorage.getItem(`${storageKey(layoutKey)}.metadata`) || "null");
+    if ((data?.mode === "auto" || data?.mode === "manual") && Number.isFinite(data.aspectRatio)) return data;
+  } catch { /* Older position-only layouts are preserved as manual layouts. */ }
+  return { mode: "manual", aspectRatio: 0 };
+}
+
+export function saveGraphPositions(layoutKey: string, positions: GraphPositions, metadata: GraphLayoutMetadata = { mode: "manual", aspectRatio: 0 }) {
   const merged = { ...loadGraphPositions(layoutKey), ...positions };
   memoryCache.set(layoutKey, merged);
+  metadataCache.set(layoutKey, metadata);
   try {
     window.localStorage.setItem(storageKey(layoutKey), JSON.stringify(merged));
+    window.localStorage.setItem(`${storageKey(layoutKey)}.metadata`, JSON.stringify(metadata));
   } catch {
     // Quota or a browser blocking site data: the memory cache still holds it.
   }
@@ -53,8 +67,10 @@ export function saveGraphPositions(layoutKey: string, positions: GraphPositions)
 
 export function clearGraphPositions(layoutKey: string) {
   memoryCache.delete(layoutKey);
+  metadataCache.delete(layoutKey);
   try {
     window.localStorage.removeItem(storageKey(layoutKey));
+    window.localStorage.removeItem(`${storageKey(layoutKey)}.metadata`);
   } catch {
     // Nothing to recover from; the memory cache is already gone.
   }

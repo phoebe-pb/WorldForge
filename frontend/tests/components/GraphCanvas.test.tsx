@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GraphEdge, GraphNode } from "../../src/types";
 
@@ -24,6 +24,7 @@ const layoutRuns = vi.fn(() => {
 const fitCalls = vi.fn();
 let onResize: () => void;
 let elements: FakeElement[] = [];
+const graphHandlers = new Map<string, () => void>();
 
 function wrap(element: FakeElement | undefined) {
   return {
@@ -80,7 +81,7 @@ vi.mock("cytoscape", () => ({
     // A fresh instance starts empty, the way a real remount does.
     elements = [];
     return {
-    on: () => undefined,
+    on: (event: string, selector: unknown, callback?: () => void) => { if (callback) graphHandlers.set(event, callback); },
     resize: () => undefined,
     destroy: () => undefined,
     batch: (callback: () => void) => callback(),
@@ -131,6 +132,7 @@ function positionOf(id: string) {
 }
 
 beforeEach(() => {
+  graphHandlers.clear();
   elements = [];
   layoutRuns.mockClear();
   fitCalls.mockClear();
@@ -144,7 +146,33 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver;
 });
 
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
 describe("GraphCanvas layout stability", () => {
+  it("adapts on an aspect-ratio change, preserves dragged positions, and resumes auto layout on request", () => {
+    vi.useFakeTimers();
+    let bounds = { width: 400, height: 800 };
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => bounds as DOMRect);
+    const handle = { current: null as { reset: () => void } | null };
+    render(<GraphCanvas ref={handle as never} layoutKey="adaptive-resize" nodes={[nodeA, nodeB, nodeC]} edges={[edgeAB, edgeBC]} />);
+    const before = positionOf("n1");
+    bounds = { width: 1400, height: 450 };
+    onResize();
+    vi.advanceTimersByTime(200);
+    expect(positionOf("n1")).not.toEqual(before);
+    expect(layoutRuns).toHaveBeenCalledTimes(1);
+    const placed = elements.find(item => item.id === "n1")!;
+    placed.position = { x: 512, y: 256 };
+    graphHandlers.get("dragfree")!();
+    bounds = { width: 400, height: 800 };
+    onResize();
+    vi.advanceTimersByTime(200);
+    expect(positionOf("n1")).toEqual({ x: 512, y: 256 });
+    handle.current?.reset();
+    expect(positionOf("n1")).not.toEqual({ x: 512, y: 256 });
+    expect(JSON.parse(localStorage.getItem("worldforge.graph-layout.adaptive-resize.metadata")!).mode).toBe("auto");
+  });
+
   it("fits resized viewports without moving saved nodes or rerunning layout", () => {
     render(<GraphCanvas nodes={[nodeA, nodeB]} edges={[edgeAB]} />);
     const placed = elements.find(item => item.id === "n1")!;

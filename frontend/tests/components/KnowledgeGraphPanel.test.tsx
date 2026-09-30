@@ -154,7 +154,7 @@ describe("KnowledgeGraphPanel toolbar, settings, and legend", () => {
     expect(canvasHandle.zoomOut).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Fit graph to view" }));
     expect(canvasHandle.fit).toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Re-arrange layout" }));
+    await user.click(screen.getByRole("button", { name: "Adaptive layout" }));
     expect(canvasHandle.reset).toHaveBeenCalled();
   });
 

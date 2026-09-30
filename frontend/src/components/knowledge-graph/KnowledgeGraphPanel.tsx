@@ -299,6 +299,7 @@ export function KnowledgeGraphPanel({
       <div className="knowledge-graph-surface" ref={surfaceRef}>
         <GraphCanvas
           ref={graphRef}
+          adaptToViewport={variant !== "entity"}
           layoutKey={worldId}
           nodes={scopedData.nodes}
           edges={scopedData.edges}
@@ -324,8 +325,8 @@ export function KnowledgeGraphPanel({
               <button
                 type="button"
                 onClick={() => graphRef.current?.reset()}
-                aria-label="Re-arrange layout"
-                title="Re-arrange layout"
+                aria-label="Adaptive layout"
+                title="Adaptive layout — arrange nodes to fit this canvas"
               >
                 <Shuffle size={14} />
               </button>
