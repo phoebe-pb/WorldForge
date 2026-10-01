@@ -1930,7 +1930,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         )}
 
         {activeTab === "forum" && (
-          <ForumPanel api={api} worldId={world.id} canCreateThreads={canEditContent}/>
+          <ForumPanel api={api} worldId={world.id} canCreateThreads canViewPrivateThreads={world.role !== "viewer"}/>
         )}
 
         {activeTab === "requests" && (

@@ -69,7 +69,7 @@ vi.mock("../../src/ai-assistant/AssistantPanel", () => ({
 }));
 
 vi.mock("../../src/components/ForumPanel", () => ({
-  ForumPanel: (props: { worldId: string; canCreateThreads: boolean }) => (
+  ForumPanel: (props: { worldId: string; canCreateThreads: boolean; canViewPrivateThreads: boolean }) => (
     <div data-testid="forum-panel">Forum {props.worldId} {props.canCreateThreads ? "writable" : "read-only"}</div>
   ),
 }));
@@ -625,7 +625,7 @@ describe("WorldWorkspace assistant and forum tabs", () => {
     renderWorkspace({ world: makeWorld({ role: "viewer" }) });
     await goToTab("Forum");
 
-    expect(screen.getByTestId("forum-panel")).toHaveTextContent("read-only");
+    expect(screen.getByTestId("forum-panel")).toHaveTextContent("writable");
   });
 });
 

@@ -636,12 +636,16 @@ class RelationshipChangeProposal(Base):
 
 class ForumThread(Base):
     __tablename__ = "forum_threads"
-    __table_args__ = (Index("ix_forum_threads_created_by", "created_by"),)
+    __table_args__ = (
+        Index("ix_forum_threads_created_by", "created_by"),
+        Index("ix_forum_threads_world_visibility", "world_id", "visibility"),
+    )
 
     id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
     world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id"), index=True)
     title: Mapped[str] = mapped_column(String(255))
     category: Mapped[str] = mapped_column(String(100), default="General", server_default="General")
+    visibility: Mapped[str] = mapped_column(String(10), default="public", server_default="public")
     created_by_id: Mapped[str] = mapped_column("created_by", UuidType, ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

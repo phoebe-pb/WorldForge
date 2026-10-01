@@ -580,7 +580,8 @@ class GraphRead(BaseModel):
 class ForumThreadCreate(BaseModel):
     world_id: str
     title: str = Field(min_length=1, max_length=255)
-    category: str = Field(min_length=1, max_length=100)
+    category: str = Field(default="General", min_length=1, max_length=100)
+    visibility: Literal["public", "private"] = "public"
     content: str = Field(min_length=1, max_length=10000)
 
     @field_validator("title", "category", "content")
@@ -619,6 +620,7 @@ class ForumThreadSummaryRead(BaseModel):
     world_id: str
     title: str
     category: str
+    visibility: Literal["public", "private"]
     author_id: str
     author_name: str
     created_at: datetime

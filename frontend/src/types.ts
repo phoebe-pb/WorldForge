@@ -234,6 +234,7 @@ export type ForumThreadSummary = {
   world_id: string;
   title: string;
   category: string;
+  visibility: "public" | "private";
   author_id: string;
   author_name: string;
   created_at: string;
