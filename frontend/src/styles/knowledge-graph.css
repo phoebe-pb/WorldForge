@@ -340,6 +340,21 @@
   position: relative;
 }
 
+.relationship-label-field {
+  align-content: start;
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.relationship-label-field label {
+  color: #4e5b55;
+  display: grid;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 5px;
+}
+
 .knowledge-graph-canvas {
   height: min(500px, 56vh);
   min-height: 360px;
@@ -416,6 +431,34 @@
   font-size: 14px;
   font-weight: 700;
   padding: 6px 9px;
+}
+
+.knowledge-graph-create-toggle {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #c9d8cf;
+  border-radius: 7px;
+  color: var(--green);
+  display: flex;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 700;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+.knowledge-graph-create-toggle:hover {
+  background: var(--green-soft);
+}
+
+.knowledge-graph-create-toggle svg.open {
+  transform: rotate(180deg);
+}
+
+.knowledge-graph-create-body {
+  display: grid;
+  gap: 14px;
 }
 
 .knowledge-graph-create-fields {
@@ -507,3 +550,95 @@
   }
 }
 .compact-header .world-back-button{margin-bottom:12px}
+
+/* Let the canvas consume the stretched preview panel, including on tall screens. */
+@media (min-width: 981px) {
+  .world-overview-graph-area > .knowledge-graph-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .world-overview-graph-area .knowledge-graph-panel-header,
+  .world-graph-actions {
+    flex: 0 0 auto;
+  }
+
+  .world-overview-graph-area .knowledge-graph-surface {
+    flex: 1;
+    min-height: 220px;
+  }
+
+  .world-overview-graph-area .knowledge-graph-panel--preview .knowledge-graph-canvas {
+    height: 100%;
+    min-height: 0;
+    position: absolute;
+    inset: 0;
+  }
+}
+
+/* The app shell does not scroll on desktop; bound this page to that shell. */
+@media (min-width: 821px) {
+  .knowledge-graph-page {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .knowledge-graph-page > .dashboard-topbar,
+  .knowledge-graph-page > .workspace-header {
+    flex: 0 0 auto;
+  }
+
+  .knowledge-graph-page > .knowledge-graph-panel {
+    display: flex;
+    flex: 1 0 420px;
+    flex-direction: column;
+    min-height: 420px;
+  }
+
+  .knowledge-graph-page .knowledge-graph-panel-header {
+    flex-shrink: 0;
+  }
+
+  .knowledge-graph-page .knowledge-graph-surface {
+    flex: 1;
+    min-height: 220px;
+  }
+
+  .knowledge-graph-page .knowledge-graph-canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .knowledge-graph-page .knowledge-graph-create,
+  .knowledge-graph-page .knowledge-graph-selection {
+    flex: 0 1 auto;
+    max-height: 32dvh;
+    overflow-y: auto;
+  }
+}
+
+.knowledge-graph-surface:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+}
+
+.knowledge-graph-surface:fullscreen .knowledge-graph-canvas {
+  height: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 680px) {
+  .knowledge-graph-page > .knowledge-graph-panel {
+    margin: 0 18px 22px;
+  }
+
+  .knowledge-graph-toolbar {
+    right: 10px;
+    top: 58px;
+  }
+}

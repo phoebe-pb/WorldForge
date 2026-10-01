@@ -104,6 +104,8 @@ export function App() {
   const worldDetailsRequestRef = useRef(0);
   const worldWorkspaceCacheRef = useRef<Record<string, WorldWorkspace>>({});
   const notificationRequestInFlightRef = useRef(false);
+  // Ids marked read locally whose read state the server has not yet echoed back.
+  const pendingReadNotificationIdsRef = useRef(new Set<string>());
   const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
   const deleteWorldConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 
@@ -267,7 +269,15 @@ export function App() {
     notificationRequestInFlightRef.current = true;
     try {
       const list = await api<AppNotification[]>("/notifications");
-      setNotifications(list);
+      const pendingReadIds = pendingReadNotificationIdsRef.current;
+      setNotifications(list.map((notification) => {
+        if (!pendingReadIds.has(notification.id)) return notification;
+        if (notification.is_read) {
+          pendingReadIds.delete(notification.id);
+          return notification;
+        }
+        return { ...notification, is_read: true };
+      }));
     } catch (error) {
       if (!silent) {
         showWorkspaceMessage(error instanceof Error ? error.message : "Could not load notifications", "error");
@@ -713,7 +723,7 @@ export function App() {
     return updated;
   }
 
-  async function createEntityType(payload: { name: string; color: string; display_size: number }) {
+  async function createEntityType(payload: { name: string; color: string }) {
     if (!selectedWorld || (selectedWorld.role !== "owner" && selectedWorld.role !== "co_owner")) return null;
     try {
       setIsSubmitting(true);
@@ -940,14 +950,17 @@ export function App() {
   }
 
   async function markNotificationRead(notification: AppNotification) {
+    const setReadState = (isRead: boolean) => setNotifications((current) => current.map((item) => (
+      item.id === notification.id ? { ...item, is_read: isRead } : item
+    )));
+    pendingReadNotificationIdsRef.current.add(notification.id);
+    setReadState(true);
     try {
-      setIsSubmitting(true);
       await api(`/notifications/${notification.id}/read`, { method: "POST" });
-      await loadNotifications();
     } catch (error) {
+      pendingReadNotificationIdsRef.current.delete(notification.id);
+      setReadState(false);
       showWorkspaceMessage(error instanceof Error ? error.message : "Could not update notification", "error");
-    } finally {
-      setIsSubmitting(false);
     }
   }
 

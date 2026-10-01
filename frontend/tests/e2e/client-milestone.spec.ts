@@ -165,7 +165,7 @@ test("viewer requests Editor access and owner approves", async ({ browser, reque
   }
 });
 
-test("a relationship created in the browser is persisted in the real graph", async ({ page, request }) => {
+test("a relationship created in the browser is persisted in the real graph", async ({ page, request }, testInfo) => {
   const owner = await register(request, "GraphOwner");
   const token = await tokenFor(request, owner.email);
   const headers = { Authorization: `Bearer ${token}` };
@@ -180,28 +180,94 @@ test("a relationship created in the browser is persisted in the real graph", asy
   expect(typesResponse.ok()).toBeTruthy();
   const types = await typesResponse.json() as { id: string; name: string }[];
   const typeId = types.find((item) => item.name === "Character")?.id;
+  const locationTypeId = types.find((item) => item.name === "Location")?.id;
   expect(typeId).toBeTruthy();
-  const names = [`Alex ${Date.now()}`, `Blair ${Date.now()}`];
+  const names = ["Alex", "Blair", "Cedar", "Dawn", "Ember", "Fern", "Grove", "Hill", "Isle"].map(name => `${name} ${Date.now()}`);
+  const entityIds: string[] = [];
   for (const name of names) {
     const entity = await request.post(`${apiBase}/entities`, {
       headers,
-      data: { world_id: worldId, entity_type_id: typeId, name, summary: "Graph test entity" },
+      data: { world_id: worldId, entity_type_id: names.indexOf(name) >= 7 ? locationTypeId : typeId, name, summary: "Graph test entity" },
     });
     expect(entity.ok(), await entity.text()).toBeTruthy();
+    entityIds.push((await entity.json()).id);
+  }
+
+  for (const [source, target] of [[0, 1], [0, 2], [2, 3], [2, 4], [4, 5]]) {
+    const relationship = await request.post(`${apiBase}/relationships`, {
+      headers, data: { world_id: worldId, source_entity_id: entityIds[source], target_entity_id: entityIds[target], label: "linked to" },
+    });
+    expect(relationship.ok(), await relationship.text()).toBeTruthy();
   }
 
   await login(page, owner.email);
   await page.getByRole("button", { name: "World Management" }).click();
+  const worldSearch = page.getByPlaceholder("Search worlds...");
+  await worldSearch.fill("no-such-world-search");
+  await expect(page.getByText("No worlds found")).toBeVisible();
+  await worldSearch.fill(worldName.toUpperCase());
   await page.locator(".worlds-card").filter({ hasText: worldName }).click();
   await page.getByRole("button", { name: "Open World" }).click();
+  await page.getByRole("button", { name: "Entities", exact: true }).click();
+  const entitySearch = page.getByRole("searchbox", { name: "Search entities by name" });
+  await entitySearch.fill(" BLAIR ");
+  await expect(page.locator(".entity-table-row")).toHaveCount(1);
+  await page.getByLabel("Type", { exact: true }).selectOption(locationTypeId!);
+  await expect(page.getByText("No entities found")).toBeVisible();
+  await entitySearch.clear();
+  await expect(page.locator(".entity-table-row")).toHaveCount(2);
+  await page.getByLabel("Sort entities").selectOption("name-asc");
+  await expect(page.locator(".entity-table-row").first()).toContainText("Hill");
+  await page.getByLabel("Sort entities").selectOption("name-desc");
+  await expect(page.locator(".entity-table-row").first()).toContainText("Isle");
+  await page.screenshot({ path: testInfo.outputPath("entity-search.png") });
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator(".entity-table-row")).toHaveCount(9);
+  await page.getByRole("button", { name: "Relationships", exact: true }).click();
+  const relationshipSearch = page.getByRole("searchbox", { name: "Search by entity name or relationship label" });
+  await relationshipSearch.fill("Blair");
+  await expect(page.locator(".relationship-table-row")).toHaveCount(1);
+  await relationshipSearch.fill("linked to");
+  await expect(page.locator(".relationship-table-row")).toHaveCount(5);
+  await page.getByRole("button", { name: "World Overview" }).click();
+  const preview = page.locator(".knowledge-graph-panel--preview");
+  await expect(preview.locator(".knowledge-graph-canvas")).toHaveAttribute("data-empty", "false");
+  for (const height of [1000, 720]) {
+    await page.setViewportSize({ width: 1440, height });
+    await expect.poll(async () => preview.evaluate(panel => {
+      const surface = panel.querySelector(".knowledge-graph-surface")!.getBoundingClientRect();
+      const canvas = panel.querySelector(".knowledge-graph-canvas")!.getBoundingClientRect();
+      return Math.abs(panel.getBoundingClientRect().bottom - surface.bottom)
+        + Math.abs(surface.height - canvas.height);
+    })).toBeLessThan(5);
+  }
+  await page.screenshot({ path: testInfo.outputPath("overview.png") });
   await page.getByRole("button", { name: /Open full graph/ }).click();
   const graph = page.locator(".knowledge-graph-panel--full");
   await expect(graph.locator(".knowledge-graph-canvas")).toHaveAttribute("data-empty", "false");
+  await graph.getByRole("button", { name: "Adaptive layout" }).click();
+  const layoutRatio = () => page.evaluate((id) => {
+    const points = Object.values(JSON.parse(localStorage.getItem(`worldforge.graph-layout.${id}`) || "{}")) as { x: number; y: number }[];
+    return (Math.max(...points.map(p => p.x)) - Math.min(...points.map(p => p.x)))
+      / (Math.max(...points.map(p => p.y)) - Math.min(...points.map(p => p.y)));
+  }, worldId);
+  await expect.poll(layoutRatio).toBeGreaterThan(2);
+  await graph.getByRole("button", { name: "Enter fullscreen" }).click();
+  await expect(graph.getByRole("button", { name: "Exit fullscreen" })).toBeVisible();
+  await expect.poll(() => graph.locator(".knowledge-graph-canvas").evaluate(canvas =>
+    Math.abs(canvas.getBoundingClientRect().height - window.innerHeight),
+  )).toBeLessThan(5);
+  await graph.getByRole("button", { name: "Exit fullscreen" }).click();
+  await expect(graph.getByRole("button", { name: "Enter fullscreen" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("full-graph.png") });
   const form = graph.locator(".knowledge-graph-create");
+  await expect(form.getByLabel("Source")).toHaveCount(0);
+  await form.getByRole("button", { name: "New relationship" }).click();
   await form.getByLabel("Source").selectOption({ label: `${names[0]} · Character` });
   await form.getByLabel("Target").selectOption({ label: `${names[1]} · Character` });
   const label = `knows ${Date.now()}`;
-  await form.getByLabel("Relationship label").fill(label);
+  await form.getByLabel("Relationship label", { exact: true }).selectOption({ label: "Custom relationship…" });
+  await form.getByLabel("Custom relationship label").fill(label);
   await form.getByRole("button", { name: "Create relationship" }).click();
   await expect(form.getByText("Relationship created.", { exact: true })).toBeVisible();
 
@@ -209,6 +275,16 @@ test("a relationship created in the browser is persisted in the real graph", asy
   expect(graphResponse.ok()).toBeTruthy();
   const graphData = await graphResponse.json() as { edges: { label: string }[] };
   expect(graphData.edges.some((edge) => edge.label === label)).toBeTruthy();
+  await form.getByLabel("Relationship label", { exact: true }).selectOption("friend of");
+  await form.getByRole("button", { name: "Create relationship" }).click();
+  await expect(form.getByText("Relationship created.", { exact: true })).toBeVisible();
+  const saved = await request.get(`${apiBase}/worlds/${worldId}/graph`, { headers });
+  expect((await saved.json()).edges.some((edge: { label: string }) => edge.label === "friend of")).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(layoutRatio).toBeLessThan(1);
+  await expect(form.getByRole("button", { name: "Create relationship" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThan(2);
+  await page.screenshot({ path: testInfo.outputPath("mobile-graph.png"), fullPage: true });
 });
 
 test("an owner creates a discussion and posts a reply", async ({ page, request }) => {

@@ -32,7 +32,7 @@ from app.services.world_versions import (
 
 router = APIRouter()
 DIRECT_COMMIT_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
 IMAGE_SIGNATURES = {
     "image/png": lambda content: content.startswith(b"\x89PNG\r\n\x1a\n"),
     "image/jpeg": lambda content: content.startswith(b"\xff\xd8\xff"),
@@ -348,7 +348,7 @@ async def upload_entity_resource(
     if not content:
         raise HTTPException(status_code=400, detail="The selected image is empty")
     if len(content) > MAX_IMAGE_BYTES:
-        raise HTTPException(status_code=413, detail="Images must be 5 MB or smaller")
+        raise HTTPException(status_code=413, detail="Images must be 20 MB or smaller")
     mime_type = file.content_type or ""
     matches_signature = IMAGE_SIGNATURES.get(mime_type)
     if not matches_signature or not matches_signature(content):

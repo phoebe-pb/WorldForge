@@ -3,7 +3,8 @@ import cytoscape, { Core } from "cytoscape";
 
 import { GraphEdge, GraphNode } from "../../types";
 import { getEntityTypeColor } from "./entityTypeColors";
-import { clearGraphPositions, GraphPositions, loadGraphPositions, saveGraphPositions } from "./graphLayoutStore";
+import { clearGraphPositions, GraphPositions, loadGraphPositions, loadGraphLayoutMetadata, saveGraphPositions } from "./graphLayoutStore";
+import { adaptPositions } from "./adaptiveLayout";
 import { getEdgeVisualCurve } from "./relationshipVisuals";
 
 const FIT_PADDING = 34;
@@ -61,6 +62,7 @@ export type GraphCanvasHandle = {
 };
 
 export type GraphCanvasProps = {
+  adaptToViewport?: boolean;
   alwaysShowRelationshipLabels?: boolean;
   ariaLabel?: string;
   edges: GraphEdge[];
@@ -222,7 +224,7 @@ function applyGraphVisualState(
       "border-width": isSelected || isSelectedEdgeEndpoint ? 3 : 2,
       "border-color": isSelected || isSelectedEdgeEndpoint ? "#1f2d2a" : "rgba(255,255,255,0.9)",
       "text-opacity": isFaded ? 0.5 : 1,
-      "font-size": 10,
+      "font-size": 12,
       "font-weight": isSelected || isSelectedEdgeEndpoint ? 700 : 600,
       "text-max-width": "110px",
       "text-margin-y": 8,
@@ -323,6 +325,7 @@ function applyGraphVisualState(
 
 export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(function GraphCanvas(
   {
+    adaptToViewport = true,
     alwaysShowRelationshipLabels = false,
     ariaLabel = "Interactive knowledge graph",
     edges,
@@ -349,15 +352,36 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
   onHoveredNodeChangeRef.current = onHoveredNodeChange;
   const layoutKeyRef = useRef(layoutKey);
   layoutKeyRef.current = layoutKey;
+  const adaptToViewportRef = useRef(adaptToViewport);
+  adaptToViewportRef.current = adaptToViewport;
   // Node ids this instance has already positioned. Once a node is in here its
   // position is the user's to change, never something a refresh overwrites.
   const placedNodeIdsRef = useRef(new Set<string>());
   const activeLayoutKeyRef = useRef<string | undefined>(undefined);
   const hasFramedRef = useRef(false);
+  const manualLayoutRef = useRef(false);
+  const layoutAspectRef = useRef(0);
+
+  function viewport() {
+    const bounds = containerRef.current?.getBoundingClientRect();
+    return { width: bounds?.width ?? 0, height: bounds?.height ?? 0 };
+  }
+
+  function adaptLayout(graph: Core) {
+    if (!adaptToViewportRef.current) return;
+    const { width, height } = viewport();
+    if (!width || !height) return;
+    const positions = adaptPositions(readPositions(graph), width, height);
+    graph.batch(() => graph.nodes().forEach(node => { node.position(positions[node.id()]); }));
+    layoutAspectRef.current = width / height;
+  }
 
   const persistPositions = () => {
     const graph = cytoscapeRef.current;
-    if (graph && layoutKeyRef.current) saveGraphPositions(layoutKeyRef.current, readPositions(graph));
+    if (graph && layoutKeyRef.current) saveGraphPositions(layoutKeyRef.current, readPositions(graph),
+      (adaptToViewportRef.current || manualLayoutRef.current) ? {
+        mode: manualLayoutRef.current ? "manual" : "auto", aspectRatio: layoutAspectRef.current,
+      } : loadGraphLayoutMetadata(layoutKeyRef.current));
   };
 
   useImperativeHandle(ref, () => ({
@@ -370,7 +394,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       if (!graph) return;
       if (layoutKeyRef.current) clearGraphPositions(layoutKeyRef.current);
       graph.reset();
+      manualLayoutRef.current = false;
       runFullLayout(graph);
+      adaptLayout(graph);
+      fitGraph(graph);
       persistPositions();
     },
     zoomIn: () => {
@@ -389,7 +416,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     const graph = cytoscape({
       container: containerRef.current,
       elements: [],
-      minZoom: 0.25,
+      minZoom: 0.02,
       maxZoom: 2.5,
       style: [
         {
@@ -400,7 +427,7 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
             "border-width": 2,
             color: "#1f2d2a",
             label: "data(label)",
-            "font-size": 10,
+            "font-size": 12,
             "font-weight": 600,
             "text-max-width": "110px",
             "text-margin-y": 8,
@@ -453,15 +480,33 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
       onHoveredNodeChangeRef.current?.(null);
     });
     graph.on("dragfree", "node", () => {
-      if (layoutKeyRef.current) saveGraphPositions(layoutKeyRef.current, readPositions(graph));
+      manualLayoutRef.current = true;
+      persistPositions();
     });
 
-    const resizeObserver = new ResizeObserver(() => graph.resize());
+    let resizeTimer: number | undefined;
+    const resizeObserver = new ResizeObserver(() => {
+      graph.resize();
+      if (graph.nodes().nonempty()) fitGraph(graph);
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        const { width, height } = viewport();
+        const ratio = width / height;
+        const previous = layoutAspectRef.current;
+        if (adaptToViewportRef.current && graph.nodes().nonempty() && width > 0 && height > 0 && !manualLayoutRef.current
+          && (!previous || Math.abs(Math.log(ratio / previous)) > Math.log(1.2))) {
+          adaptLayout(graph);
+          fitGraph(graph);
+          persistPositions();
+        }
+      }, 180);
+    });
     resizeObserver.observe(containerRef.current);
     cytoscapeRef.current = graph;
 
     return () => {
       resizeObserver.disconnect();
+      window.clearTimeout(resizeTimer);
       graph.destroy();
       if (cytoscapeRef.current === graph) cytoscapeRef.current = null;
     };
@@ -476,7 +521,6 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
 
     const incomingNodeIds = new Set(nodes.map((node) => node.id));
     const incomingEdgeIds = new Set(edges.map((edge) => edge.id));
-    const existingNodeIds = new Set(graph.nodes().map((node) => node.id()));
 
     graph.batch(() => {
       graph
@@ -516,6 +560,11 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     });
 
     const savedPositions = layoutKey ? loadGraphPositions(layoutKey) : {};
+    if (!hasFramedRef.current) {
+      const metadata = layoutKey ? loadGraphLayoutMetadata(layoutKey) : null;
+      manualLayoutRef.current = Object.keys(savedPositions).length > 0 && metadata?.mode !== "auto";
+      layoutAspectRef.current = metadata?.aspectRatio ?? 0;
+    }
     const unplacedNodeIds: string[] = [];
     nodes.forEach((node) => {
       if (placedNodeIdsRef.current.has(node.id)) return;
@@ -530,7 +579,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
 
     if (unplacedNodeIds.length) {
       if (unplacedNodeIds.length === nodes.length) {
+        manualLayoutRef.current = false;
         runFullLayout(graph);
+        adaptLayout(graph);
+        fitGraph(graph);
         hasFramedRef.current = true;
       } else {
         placeAddedNodes(graph, unplacedNodeIds);
@@ -542,6 +594,10 @@ export const GraphCanvas = forwardRef<GraphCanvasHandle, GraphCanvasProps>(funct
     // Frame a restored layout once per instance; afterwards the viewport is the
     // user's, so a refresh must not pan or zoom it.
     if (!hasFramedRef.current && nodes.length) {
+      if (!manualLayoutRef.current) {
+        adaptLayout(graph);
+        persistPositions();
+      }
       fitGraph(graph);
       hasFramedRef.current = true;
     }
