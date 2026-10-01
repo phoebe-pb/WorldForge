@@ -16,11 +16,11 @@ def add_member(world_id: str, user_id: str, role: WorldRole) -> None:
         db.close()
 
 
-def create_thread(client, user, world_id, title="Hidden histories", category="Lore", content="Opening idea"):
+def create_thread(client, user, world_id, title="Hidden histories", category="Lore", content="Opening idea", visibility="public"):
     return client.post(
         "/api/forums/threads",
         headers=user.headers,
-        json={"world_id": world_id, "title": title, "category": category, "content": content},
+        json={"world_id": world_id, "title": title, "category": category, "content": content, "visibility": visibility},
     )
 
 
@@ -55,14 +55,13 @@ def test_startup_schema_upgrade_adds_category_to_legacy_sqlite_database(tmp_path
     db_session.ensure_schema_columns()
     db_session.ensure_schema_columns()
 
-    assert "category" in {
-        column["name"] for column in inspect(legacy_engine).get_columns("forum_threads")
-    }
+    columns = {column["name"] for column in inspect(legacy_engine).get_columns("forum_threads")}
+    assert {"category", "visibility"} <= columns
     with legacy_engine.connect() as connection:
         row = connection.execute(
-            text("SELECT title, category FROM forum_threads WHERE id = 'thread-1'")
+            text("SELECT title, category, visibility FROM forum_threads WHERE id = 'thread-1'")
         ).one()
-    assert row == ("Existing discussion", "General")
+    assert row == ("Existing discussion", "General", "public")
 
 
 def test_owner_can_create_and_world_member_can_read_and_reply(client, alice, bob):
@@ -74,6 +73,7 @@ def test_owner_can_create_and_world_member_can_read_and_reply(client, alice, bob
     thread = created.json()
     assert thread["title"] == "Hidden histories"
     assert thread["category"] == "Lore"
+    assert thread["visibility"] == "public"
     assert thread["author_name"] == "Alice"
     assert thread["reply_count"] == 0
     assert thread["posts"][0]["content"] == "Opening idea"
@@ -93,18 +93,59 @@ def test_owner_can_create_and_world_member_can_read_and_reply(client, alice, bob
     assert detail.json()["reply_count"] == 1
 
 
-def test_editor_can_create_thread_but_viewer_cannot(client, alice, bob, make_user):
+def test_editor_and_viewer_can_create_threads_but_viewer_is_forced_public(client, alice, bob, make_user):
     viewer = make_user(display_name="Viewer")
     world = alice.create_world(visibility="private_group")
     add_member(world["id"], bob.id, WorldRole.EDITOR)
     add_member(world["id"], viewer.id, WorldRole.VIEWER)
 
     assert create_thread(client, bob, world["id"], title="Editor topic").status_code == 201
-    denied = create_thread(client, viewer, world["id"], title="Viewer topic")
-    assert denied.status_code == 403
+    created = create_thread(
+        client, viewer, world["id"], title="Viewer topic", visibility="private"
+    )
+    assert created.status_code == 201
+    assert created.json()["visibility"] == "public"
 
 
-def test_public_world_viewer_can_read_and_reply_but_not_create(client, alice, bob):
+def test_viewer_cannot_list_open_or_reply_to_private_threads(client, alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.VIEWER)
+    public_thread = create_thread(client, alice, world["id"], title="Public topic").json()
+    private_thread = create_thread(
+        client, alice, world["id"], title="Private topic", visibility="private"
+    ).json()
+
+    owner_listing = client.get(
+        "/api/forums/threads", headers=alice.headers, params={"world_id": world["id"]}
+    )
+    assert {item["id"] for item in owner_listing.json()} == {
+        public_thread["id"], private_thread["id"]
+    }
+    private_listing = client.get(
+        "/api/forums/threads", headers=alice.headers,
+        params={"world_id": world["id"], "visibility": "private"},
+    )
+    assert [item["id"] for item in private_listing.json()] == [private_thread["id"]]
+
+    listing = client.get(
+        "/api/forums/threads", headers=bob.headers, params={"world_id": world["id"]}
+    )
+    assert [item["id"] for item in listing.json()] == [public_thread["id"]]
+    assert client.get(
+        "/api/forums/threads", headers=bob.headers,
+        params={"world_id": world["id"], "visibility": "private"},
+    ).status_code == 403
+    assert client.get(
+        f"/api/forums/threads/{private_thread['id']}", headers=bob.headers
+    ).status_code == 403
+    assert client.post(
+        f"/api/forums/threads/{private_thread['id']}/posts",
+        headers=bob.headers,
+        json={"content": "Not allowed"},
+    ).status_code == 403
+
+
+def test_public_world_viewer_can_read_reply_and_create_public_discussions(client, alice, bob):
     world = alice.create_world(visibility="public_view")
     thread = create_thread(client, alice, world["id"]).json()
 
@@ -120,7 +161,9 @@ def test_public_world_viewer_can_read_and_reply_but_not_create(client, alice, bo
         headers=bob.headers,
         json={"content": "Public reply"},
     ).status_code == 201
-    assert create_thread(client, bob, world["id"], title="Not allowed").status_code == 403
+    created = create_thread(client, bob, world["id"], title="Viewer discussion")
+    assert created.status_code == 201
+    assert created.json()["visibility"] == "public"
 
 
 def test_thread_search_matches_title_category_and_post_content(client, alice):

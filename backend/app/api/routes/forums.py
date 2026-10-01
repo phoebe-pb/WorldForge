@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import exists, func, or_
@@ -17,7 +18,7 @@ from app.schemas import (
 
 
 router = APIRouter()
-THREAD_CREATOR_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
+THREAD_CREATOR_ROLES = set(WorldRole)
 
 
 def thread_or_404(thread_id: str, db: Session) -> ForumThread:
@@ -27,12 +28,19 @@ def thread_or_404(thread_id: str, db: Session) -> ForumThread:
     return thread
 
 
+def require_thread_access(thread: ForumThread, user_id: str, db: Session) -> None:
+    membership = require_world_role(thread.world_id, user_id, set(WorldRole), db)
+    if thread.visibility == "private" and membership.role == WorldRole.VIEWER:
+        raise HTTPException(status_code=403, detail="Private discussion access is restricted")
+
+
 def serialize_thread_summary(thread: ForumThread, author_name: str, post_count: int) -> dict:
     return {
         "id": thread.id,
         "world_id": thread.world_id,
         "title": thread.title,
         "category": thread.category,
+        "visibility": thread.visibility,
         "author_id": thread.created_by_id,
         "author_name": author_name,
         "created_at": thread.created_at,
@@ -45,16 +53,23 @@ def serialize_thread_summary(thread: ForumThread, author_name: str, post_count: 
 def list_threads(
     world_id: str,
     q: str = Query(default="", max_length=255),
+    visibility: Literal["all", "public", "private"] = "all",
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    membership = require_world_role(world_id, current_user.id, set(WorldRole), db)
+    if membership.role == WorldRole.VIEWER:
+        if visibility == "private":
+            raise HTTPException(status_code=403, detail="Private discussion access is restricted")
+        visibility = "public"
     query = (
         db.query(ForumThread, User.username, func.count(ForumPost.id))
         .join(User, User.id == ForumThread.created_by_id)
         .outerjoin(ForumPost, ForumPost.thread_id == ForumThread.id)
         .filter(ForumThread.world_id == world_id)
     )
+    if visibility != "all":
+        query = query.filter(ForumThread.visibility == visibility)
     search = q.strip()
     if search:
         pattern = f"%{search}%"
@@ -80,11 +95,13 @@ def create_thread(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(payload.world_id, current_user.id, THREAD_CREATOR_ROLES, db)
+    membership = require_world_role(payload.world_id, current_user.id, THREAD_CREATOR_ROLES, db)
+    visibility = "public" if membership.role == WorldRole.VIEWER else payload.visibility
     thread = ForumThread(
         world_id=payload.world_id,
         title=payload.title,
         category=payload.category,
+        visibility=visibility,
         created_by_id=current_user.id,
     )
     db.add(thread)
@@ -122,7 +139,7 @@ def get_thread(
     db: Session = Depends(get_db),
 ):
     thread = thread_or_404(thread_id, db)
-    require_world_role(thread.world_id, current_user.id, set(WorldRole), db)
+    require_thread_access(thread, current_user.id, db)
     author = db.get(User, thread.created_by_id)
     rows = (
         db.query(ForumPost, User.username)
@@ -154,7 +171,7 @@ def create_post(
     db: Session = Depends(get_db),
 ):
     thread = thread_or_404(thread_id, db)
-    require_world_role(thread.world_id, current_user.id, set(WorldRole), db)
+    require_thread_access(thread, current_user.id, db)
     posted_at = datetime.now(timezone.utc)
     post = ForumPost(
         thread_id=thread.id,

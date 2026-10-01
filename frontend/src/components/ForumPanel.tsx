@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { MessageCircle, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, Filter, MessageCircle, Plus, Search, X } from "lucide-react";
 
 import { createForumReply, createForumThread, getForumThread, listForumThreads } from "../api/forums";
 import { ApiClient, ForumThread, ForumThreadSummary } from "../types";
@@ -8,7 +8,10 @@ type Props = {
   api: ApiClient;
   worldId: string;
   canCreateThreads: boolean;
+  canViewPrivateThreads: boolean;
 };
+
+type VisibilityFilter = "all" | "public" | "private";
 
 function formatForumDate(value: string) {
   return new Intl.DateTimeFormat(undefined, {
@@ -17,22 +20,25 @@ function formatForumDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
+export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThreads }: Props) {
   const [threads, setThreads] = useState<ForumThreadSummary[]>([]);
   const [selectedThread, setSelectedThread] = useState<ForumThread | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [showFilterMenu, setShowFilterMenu] = useState(false);
+  const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>(canViewPrivateThreads ? "all" : "public");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const listRequestRef = useRef(0);
   const skipNextSearchLoadRef = useRef(true);
+  const searchTimeoutRef = useRef<number | null>(null);
 
-  async function loadThreads(query = searchQuery) {
+  async function loadThreads(query = searchQuery, visibility = visibilityFilter) {
     const requestId = ++listRequestRef.current;
     setIsLoading(true);
     try {
-      const result = await listForumThreads(api, worldId, query);
+      const result = await listForumThreads(api, worldId, query, visibility);
       if (requestId === listRequestRef.current) {
         setThreads(result);
         setMessage("");
@@ -48,20 +54,26 @@ export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
   }
 
   useEffect(() => {
+    const initialVisibility = canViewPrivateThreads ? "all" : "public";
+    if (searchTimeoutRef.current !== null) window.clearTimeout(searchTimeoutRef.current);
     setSelectedThread(null);
     if (searchQuery) skipNextSearchLoadRef.current = true;
     setSearchQuery("");
+    setVisibilityFilter(initialVisibility);
+    setShowFilterMenu(false);
     setShowCreateForm(false);
-    void loadThreads("");
-  }, [worldId]);
+    void loadThreads("", initialVisibility);
+  }, [worldId, canViewPrivateThreads]);
 
   useEffect(() => {
     if (skipNextSearchLoadRef.current) {
       skipNextSearchLoadRef.current = false;
       return;
     }
-    const timeout = window.setTimeout(() => void loadThreads(searchQuery), 250);
-    return () => window.clearTimeout(timeout);
+    searchTimeoutRef.current = window.setTimeout(() => void loadThreads(searchQuery), 250);
+    return () => {
+      if (searchTimeoutRef.current !== null) window.clearTimeout(searchTimeoutRef.current);
+    };
   }, [searchQuery]);
 
   async function openThread(threadId: string) {
@@ -83,19 +95,30 @@ export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
       const created = await createForumThread(api, {
         world_id: worldId,
         title: String(data.get("title")),
-        category: String(data.get("category")),
         content: String(data.get("content")),
+        visibility: canViewPrivateThreads
+          ? String(data.get("visibility")) as "public" | "private"
+          : "public",
       });
+      const nextVisibility = canViewPrivateThreads ? "all" : "public";
       setSelectedThread(created);
       setShowCreateForm(false);
       setSearchQuery("");
+      setVisibilityFilter(nextVisibility);
       form.reset();
-      await loadThreads("");
+      await loadThreads("", nextVisibility);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not create the discussion.");
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function selectVisibilityFilter(visibility: VisibilityFilter) {
+    if (searchTimeoutRef.current !== null) window.clearTimeout(searchTimeoutRef.current);
+    setVisibilityFilter(visibility);
+    setShowFilterMenu(false);
+    void loadThreads(searchQuery, visibility);
   }
 
   async function handleReply(event: FormEvent<HTMLFormElement>) {
@@ -125,37 +148,48 @@ export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
   }
 
   return (
-    <section className="forum-page">
-      <aside className="forum-list">
+    <section className={`forum-page ${selectedThread ? "forum-page--thread" : "forum-page--list"}`}>
+      {!selectedThread ? <div className="forum-list">
         <div className="forum-toolbar">
           <label><Search size={16}/><input type="search" value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder="Search discussions..." aria-label="Search discussions"/></label>
-          {canCreateThreads && <button className="world-primary-button" type="button" onClick={() => setShowCreateForm(true)}><Plus size={14}/>New</button>}
+          <div className="forum-toolbar-actions">
+            <div className="forum-filter">
+              <button type="button" className="forum-filter-button" aria-label="Filter discussions" aria-expanded={showFilterMenu} onClick={() => setShowFilterMenu(current => !current)}><Filter size={15}/></button>
+              {showFilterMenu && <div className="forum-filter-menu" role="menu">
+                {canViewPrivateThreads && <button type="button" role="menuitem" className={visibilityFilter === "all" ? "active" : ""} onClick={() => selectVisibilityFilter("all")}>All discussions</button>}
+                <button type="button" role="menuitem" className={visibilityFilter === "public" ? "active" : ""} onClick={() => selectVisibilityFilter("public")}>Public</button>
+                {canViewPrivateThreads && <button type="button" role="menuitem" className={visibilityFilter === "private" ? "active" : ""} onClick={() => selectVisibilityFilter("private")}>Private</button>}
+              </div>}
+            </div>
+            {canCreateThreads && <button className="world-primary-button" type="button" onClick={() => setShowCreateForm(true)}><Plus size={14}/>Add Discussion</button>}
+          </div>
         </div>
         {message && <p className="forum-message" role="alert">{message}</p>}
         {showCreateForm && (
           <form className="forum-create-form" onSubmit={handleCreateThread}>
             <div><strong>New discussion</strong><button type="button" aria-label="Close new discussion form" onClick={() => setShowCreateForm(false)}><X size={15}/></button></div>
             <label>Title<input name="title" maxLength={255} required autoFocus/></label>
-            <label>Category or tag<input name="category" maxLength={100} placeholder="e.g. Lore" required/></label>
+            {canViewPrivateThreads && <label>Visibility<select name="visibility" defaultValue="public"><option value="public">Public</option><option value="private">Private</option></select></label>}
             <label>Opening post<textarea name="content" maxLength={10000} required/></label>
             <button className="world-primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Creating..." : "Create discussion"}</button>
           </form>
         )}
+        <div className="forum-list-summary">
+          <span>Showing {threads.length} {threads.length === 1 ? "discussion" : "discussions"}</span>
+        </div>
         <div className="forum-thread-list">
           {isLoading ? <div className="world-empty-compact">Loading discussions...</div> : threads.length ? threads.map(thread => (
-            <button key={thread.id} type="button" className={selectedThread?.id === thread.id ? "active" : ""} onClick={() => void openThread(thread.id)}>
-              <span className="forum-category">{thread.category}</span>
-              <strong>{thread.title}</strong>
-              <small>By {thread.author_name} · {formatForumDate(thread.created_at)}</small>
-              <small>{thread.reply_count} {thread.reply_count === 1 ? "reply" : "replies"}</small>
+            <button key={thread.id} type="button" onClick={() => void openThread(thread.id)}>
+              <span className="forum-thread-card-heading"><strong>{thread.title}</strong><span className={`forum-visibility ${thread.visibility}`}>{thread.visibility}</span></span>
+              <span className="forum-thread-card-meta"><span className="forum-avatar" aria-hidden="true">{thread.author_name.slice(0, 1).toUpperCase()}</span><small>by {thread.author_name}</small><span aria-hidden="true">·</span><small>{thread.reply_count} {thread.reply_count === 1 ? "reply" : "replies"}</small></span>
+              <time className="forum-thread-time" dateTime={thread.updated_at}>{formatForumDate(thread.updated_at)}</time>
             </button>
           )) : <div className="world-empty-state small"><MessageCircle size={30}/><h3>No discussions found</h3><p>{searchQuery ? "Try a different search." : "Discussions for this world will appear here."}</p></div>}
         </div>
-      </aside>
-      <div className="forum-thread">
-        {selectedThread ? (
-          <>
-            <header className="forum-thread-header"><span className="forum-category">{selectedThread.category}</span><h2>{selectedThread.title}</h2><p>Started by {selectedThread.author_name} · {formatForumDate(selectedThread.created_at)}</p></header>
+      </div> : (
+        <div className="forum-thread">
+            <button type="button" className="forum-back-button" onClick={() => setSelectedThread(null)}><ArrowLeft size={15}/>Back to discussions</button>
+            <header className="forum-thread-header"><span className={`forum-visibility ${selectedThread.visibility}`}>{selectedThread.visibility}</span><h2>{selectedThread.title}</h2><p>Started by {selectedThread.author_name} · {formatForumDate(selectedThread.created_at)}</p></header>
             <div className="forum-posts">
               {selectedThread.posts.map((post, index) => <article className="forum-post" key={post.id}>
                 <header><div className="forum-avatar" aria-hidden="true">{post.author_name.slice(0, 1).toUpperCase()}</div><div><strong>{post.author_name}</strong><time dateTime={post.created_at}>{formatForumDate(post.created_at)}</time></div><span>{index === 0 ? "Opening post" : `Reply ${index}`}</span></header>
@@ -167,9 +201,8 @@ export function ForumPanel({ api, worldId, canCreateThreads }: Props) {
               <textarea id="forum-reply" name="content" maxLength={10000} placeholder="Share your thoughts..." required/>
               <button className="world-primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Posting..." : "Post reply"}</button>
             </form>
-          </>
-        ) : <div className="world-empty-state"><MessageCircle size={38}/><h3>Select a discussion</h3><p>Choose a discussion on the left to read it and join the conversation.</p></div>}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

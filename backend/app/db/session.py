@@ -130,6 +130,13 @@ def ensure_schema_columns() -> None:
                         "ADD COLUMN category VARCHAR(100) NOT NULL DEFAULT 'General'"
                     )
                 )
+            if "visibility" not in forum_thread_columns:
+                connection.execute(
+                    text(
+                        "ALTER TABLE forum_threads "
+                        "ADD COLUMN visibility VARCHAR(10) NOT NULL DEFAULT 'public'"
+                    )
+                )
 
         if "entity_resources" in table_names:
             resource_columns = {
