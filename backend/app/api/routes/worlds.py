@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.deps import get_current_user, require_world_role
+from app.api.deps import get_current_user, get_optional_current_user, require_world_role
 from app.core.images import read_uploaded_image, versioned_image_response
 from app.db.session import get_db
 from app.models import (
@@ -45,6 +45,7 @@ from app.schemas import (
     WorldAccessRead,
     WorldAccessUpdate,
     WorldCreate,
+    WorldDescriptionUpdate,
     WorldListResponse,
     WorldRead,
     WorldVersionRead,
@@ -60,6 +61,7 @@ from app.services.world_versions import (
 
 router = APIRouter()
 OWNER_ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER}
+OWNER_ONLY = {WorldRole.OWNER}
 # The frontend resizes covers to at most 1600px wide before upload.
 MAX_COVER_IMAGE_BYTES = 2 * 1024 * 1024
 PUBLIC_VISIBILITIES = {
@@ -348,11 +350,79 @@ def apply_world_access(db: Session, world: World, payload: WorldCreate | WorldAc
             invitation.status = InvitationStatus.REJECTED
             invitation.responded_at = datetime.utcnow()
 
+
+def validate_co_owner_access_update(
+    db: Session,
+    world: World,
+    payload: WorldAccessUpdate,
+) -> None:
+    """Limit co-owners to editor invitations and editor/viewer transitions."""
+    if payload.visibility.value != normalized_visibility(world):
+        raise HTTPException(
+            status_code=403,
+            detail="Only the owner can change world visibility or collaboration settings",
+        )
+
+    rows = (
+        db.query(User.email, WorldMember.role)
+        .join(WorldMember, WorldMember.user_id == User.id)
+        .filter(WorldMember.world_id == world.id)
+        .all()
+    )
+    current = {email.lower(): role for email, role in rows}
+    desired = {
+        **{email.lower(): WorldRole.VIEWER for email in payload.viewer_emails},
+        **{email.lower(): WorldRole.EDITOR for email in payload.editor_emails},
+        **{email.lower(): WorldRole.CO_OWNER for email in payload.co_owner_emails},
+    }
+
+    current_co_owners = {email for email, role in current.items() if role == WorldRole.CO_OWNER}
+    desired_co_owners = {email for email, role in desired.items() if role == WorldRole.CO_OWNER}
+    if desired_co_owners != current_co_owners:
+        raise HTTPException(
+            status_code=403,
+            detail="Only the owner can invite, upgrade, downgrade, or remove co-owners",
+        )
+
+    for email, role in current.items():
+        if role == WorldRole.OWNER:
+            continue
+        next_role = desired.get(email)
+        if next_role is None:
+            raise HTTPException(status_code=403, detail="Only the owner can remove world access")
+        if role == WorldRole.CO_OWNER and next_role != WorldRole.CO_OWNER:
+            raise HTTPException(status_code=403, detail="Only the owner can change a co-owner's role")
+        if role in {WorldRole.EDITOR, WorldRole.VIEWER} and next_role not in {
+            WorldRole.EDITOR,
+            WorldRole.VIEWER,
+        }:
+            raise HTTPException(status_code=403, detail="Co-owners can only manage editor and viewer roles")
+
+    new_co_owners = {
+        email for email, role in desired.items()
+        if email not in current and role == WorldRole.CO_OWNER
+    }
+    if new_co_owners:
+        raise HTTPException(status_code=403, detail="Only the owner can invite co-owners")
+
 @router.get("", response_model=WorldListResponse)
 def list_worlds(
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
+    if current_user is None:
+        public_worlds = (
+            db.query(World)
+            .filter(World.visibility.in_(PUBLIC_VISIBILITIES))
+            .order_by(World.updated_at.desc())
+            .all()
+        )
+        return {
+            "worlds": [serialize_world(world, WorldRole.VIEWER, is_member=False) for world in public_worlds],
+            "total_world_count": len(public_worlds),
+            "owned_world_count": 0,
+            "collaborator_count": 0,
+        }
     member_rows = (
         db.query(World, WorldMember.role)
         .join(WorldMember, WorldMember.world_id == World.id)
@@ -455,18 +525,36 @@ def create_world(
 @router.get("/{world_id}", response_model=WorldRead)
 def get_world(
     world_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    membership = require_world_role(world_id, current_user.id, set(WorldRole), db)
+    user_id = current_user.id if current_user else None
+    membership = require_world_role(world_id, user_id, set(WorldRole), db)
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
     is_member = db.query(WorldMember).filter(
         WorldMember.world_id == world_id,
-        WorldMember.user_id == current_user.id,
+        WorldMember.user_id == user_id,
     ).first() is not None
     return serialize_world(world, membership.role, is_member=is_member)
+
+
+@router.patch("/{world_id}", response_model=WorldRead)
+def update_world_description(
+    world_id: str,
+    payload: WorldDescriptionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    membership = require_world_role(world_id, current_user.id, OWNER_ONLY, db)
+    world = db.get(World, world_id)
+    if not world:
+        raise HTTPException(status_code=404, detail="World not found")
+    world.summary = payload.description.strip()
+    db.commit()
+    db.refresh(world)
+    return serialize_world(world, membership.role)
 
 
 @router.get("/{world_id}/access", response_model=WorldAccessRead)
@@ -580,12 +668,12 @@ def update_world_access(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    if payload.visibility == WorldVisibility.PRIVATE and current_user.id != world.created_by_id:
-        raise HTTPException(status_code=403, detail="Only the original owner can make a world private")
+    if membership.role == WorldRole.CO_OWNER:
+        validate_co_owner_access_update(db, world, payload)
     apply_world_access(db, world, payload, current_user.id)
     db.commit()
     db.refresh(world)
@@ -724,7 +812,7 @@ async def upload_world_cover(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    membership = require_world_role(world_id, current_user.id, OWNER_ONLY, db)
     content, mime_type = await read_uploaded_image(file, MAX_COVER_IMAGE_BYTES, "Cover images")
     world = db.get(World, world_id)
     world.cover_image_bytes = content
@@ -741,7 +829,7 @@ def delete_world_cover(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    membership = require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    membership = require_world_role(world_id, current_user.id, OWNER_ONLY, db)
     world = db.get(World, world_id)
     world.cover_image_bytes = None
     world.cover_image_mime_type = None
@@ -754,10 +842,10 @@ def delete_world_cover(
 @router.get("/{world_id}/cover")
 def read_world_cover(
     world_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     world = db.get(World, world_id)
     if world.cover_image_updated_at is None or world.cover_image_bytes is None:
         raise HTTPException(status_code=404, detail="This world has no cover image")
@@ -770,7 +858,7 @@ def delete_world(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, OWNER_ROLES, db)
+    require_world_role(world_id, current_user.id, OWNER_ONLY, db)
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
@@ -819,10 +907,10 @@ def delete_world(
 @router.get("/{world_id}/workspace", response_model=WorldWorkspaceRead)
 def get_world_workspace(
     world_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     entity_types = (
         db.query(EntityType)
         .options(selectinload(EntityType.template).selectinload(EntityTypeTemplate.fields))
@@ -846,10 +934,10 @@ def get_world_workspace(
 @router.get("/{world_id}/entity-types", response_model=list[EntityTypeRead])
 def list_entity_types(
     world_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     return (
         db.query(EntityType)
         .options(selectinload(EntityType.template).selectinload(EntityTypeTemplate.fields))

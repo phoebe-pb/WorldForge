@@ -10,9 +10,10 @@ type AuthPanelProps = {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onSwitchMode: (mode: "login" | "register") => void;
   onResetLocalPassword: (form: HTMLFormElement | null) => void;
+  onExploreWorlds?: () => void;
 };
 
-export function AuthPanel({ isSubmitting, message, mode, onSubmit, onSwitchMode, onResetLocalPassword }: AuthPanelProps) {
+export function AuthPanel({ isSubmitting, message, mode, onSubmit, onSwitchMode, onResetLocalPassword, onExploreWorlds }: AuthPanelProps) {
   const [showPassword, setShowPassword] = useState(false);
   const isLogin = mode === "login";
 
@@ -24,7 +25,7 @@ export function AuthPanel({ isSubmitting, message, mode, onSubmit, onSwitchMode,
         </button>
         <nav className="auth-nav" aria-label="Main navigation">
           <button type="button">Features</button>
-          <button type="button">Explore Worlds</button>
+          <button type="button" onClick={onExploreWorlds}>Explore Worlds</button>
           <button type="button" className="auth-header-login" onClick={() => onSwitchMode("login")}>Log in</button>
         </nav>
       </header>

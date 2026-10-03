@@ -70,7 +70,7 @@ export function WorldCoverSettings({ api, world, canEdit, onWorldUpdated }: Prop
           {error && <p className="world-cover-settings-error" role="alert">{error}</p>}
         </>
       ) : (
-        <p className="settings-help">Only owners and co-owners can change the cover image.</p>
+        <p className="settings-help">Only the world owner can change the cover image.</p>
       )}
     </div>
   );

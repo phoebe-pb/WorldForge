@@ -79,11 +79,11 @@ def test_owner_removes_cover(alice):
     assert alice.client.get(f"/api/worlds/{world['id']}/cover", headers=alice.headers).status_code == 404
 
 
-def test_co_owner_can_change_cover(alice, bob):
+def test_co_owner_cannot_change_cover(alice, bob):
     world = alice.create_world()
     add_member(world["id"], bob, WorldRole.CO_OWNER)
 
-    assert upload_cover(bob, world["id"]).status_code == 200
+    assert upload_cover(bob, world["id"]).status_code == 403
 
 
 @pytest.mark.parametrize("role", [WorldRole.EDITOR, WorldRole.VIEWER])

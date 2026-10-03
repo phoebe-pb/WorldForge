@@ -33,6 +33,7 @@ vi.mock("../../src/views/WorldManagement", () => ({
           <button onClick={() => props.onOpenWorld(world)}>Manage-Open {world.name}</button>
           <button onClick={() => props.onDeleteWorld(world)}>Manage-Delete {world.name}</button>
           <button onClick={() => props.onOpenAccessSettings(world)}>Manage-Access {world.name}</button>
+          <button onClick={() => props.onRequestEditAccess(world)}>Manage-Request {world.name}</button>
         </div>
       ))}
     </div>
@@ -209,6 +210,27 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(apiClient.requestApi).mockReset();
   vi.mocked(apiClient.requestApiBlob).mockReset();
+});
+
+describe("App guest exploration", () => {
+  it("loads public worlds without a token and sends protected actions to registration", async () => {
+    const world = makeWorld({ visibility: "public_collaborate", role: "viewer", is_member: false });
+    setupApi({
+      "GET /worlds": { worlds: [world], total_world_count: 1, owned_world_count: 0, collaborator_count: 0 },
+    });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Explore Worlds" }));
+    await screen.findByTestId("world-management");
+    expect(apiClient.requestApi).toHaveBeenCalledWith("/worlds", "", {}, expect.any(Function));
+
+    await userEvent.click(screen.getByRole("button", { name: `Manage-Request ${world.name}` }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Register an account to continue");
+    expect(screen.getByText(/request editor access/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Go to Register" }));
+    expect(screen.getByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+  });
 });
 
 describe("App entity mutation outcomes", () => {

@@ -120,6 +120,15 @@ input, textarea, select { border:1px solid #cfd6d1; border-radius:6px; padding:1
 .confirm-dialog-actions button { border-radius:7px; padding:9px 16px; }
 .confirm-dialog-actions .danger-button { background:#b84a3f; border:1px solid #b84a3f; color:#fff; }
 .confirm-dialog-actions .danger-button:hover { background:#9f3c33; }
+.registration-prompt-backdrop { align-items:center; background:rgba(14,28,23,.64); display:flex; inset:0; justify-content:center; padding:24px; position:fixed; z-index:80; }
+.registration-prompt { background:#fff; border:1px solid #d8e3dd; border-radius:18px; box-shadow:0 28px 90px rgba(14,35,27,.3); max-width:620px; padding:48px 44px 40px; position:relative; text-align:center; width:min(100%,620px); }
+.registration-prompt-close { align-items:center; background:transparent; border:0; color:#6b7771; display:flex; padding:8px; position:absolute; right:14px; top:14px; }
+.registration-prompt-icon { align-items:center; background:#eaf4ee; border-radius:50%; color:#17654f; display:flex; height:72px; justify-content:center; margin:0 auto 22px; width:72px; }
+.registration-prompt h2 { color:#1e3028; font-family:Georgia,"Times New Roman",serif; font-size:30px; margin:0 0 14px; }
+.registration-prompt p { color:#64716b; font-size:18px; line-height:1.55; margin:0 auto 30px; max-width:470px; }
+.registration-prompt-actions { display:flex; gap:12px; justify-content:center; }
+.registration-prompt-actions button { border-radius:8px; font-weight:700; min-width:150px; padding:12px 18px; }
+.registration-prompt-primary { background:#17654f; border:1px solid #17654f; color:#fff; }
 .entity-edit-attribute-grid { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); }
 .entity-edit-attribute-grid label { display:grid; gap:6px; }
 .access-form { display:grid; gap:14px; }

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from sqlalchemy import String, cast, func, or_
 from sqlalchemy.orm import Session, selectinload
 
-from app.api.deps import get_current_user, require_world_role
+from app.api.deps import get_current_user, get_optional_current_user, require_world_role
 from app.db.session import get_db
 from app.models import (
     CommitSource,
@@ -99,10 +99,10 @@ def list_entities(
     world_id: str,
     q: str | None = None,
     deleted_only: bool = False,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     query = db.query(Entity).options(selectinload(Entity.created_by)).join(EntityType).filter(
         Entity.world_id == world_id,
         Entity.is_deleted.is_(deleted_only),
@@ -184,26 +184,26 @@ def create_entity(
 @router.get("/{entity_id}", response_model=EntityRead)
 def get_entity(
     entity_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(entity.world_id, current_user.id if current_user else None, set(WorldRole), db)
     return entity_read(entity)
 
 
 @router.get("/{entity_id}/versions", response_model=list[EntityVersionRead])
 def list_entity_versions(
     entity_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
     if not entity:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(entity.world_id, current_user.id if current_user else None, set(WorldRole), db)
     versions = (
         db.query(EntityVersion)
         .filter(EntityVersion.entity_id == entity_id)
@@ -310,13 +310,13 @@ def rollback_entity_version(
 @router.get("/{entity_id}/resources", response_model=list[EntityResourceRead])
 def list_entity_resources(
     entity_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(entity.world_id, current_user.id if current_user else None, set(WorldRole), db)
     return (
         db.query(EntityResource)
         .filter(EntityResource.entity_id == entity_id)
@@ -392,13 +392,13 @@ def get_entity_resource_content(
     entity_id: str,
     resource_id: str,
     download: bool = Query(default=False),
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(entity.world_id, current_user.id if current_user else None, set(WorldRole), db)
     resource = db.get(EntityResource, resource_id)
     if not resource or resource.entity_id != entity_id or resource.content_bytes is None:
         raise HTTPException(status_code=404, detail="Image resource not found")

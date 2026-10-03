@@ -11,7 +11,8 @@ import { AccessModal } from "./components/AccessModal";
 import { AuthPanel } from "./components/AuthPanel";
 import { ComingSoon } from "./components/ComingSoon";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { CurrentUserContext } from "./components/AppTopBar";
+import { RegistrationPrompt } from "./components/RegistrationPrompt";
+import { CurrentUserContext, GuestModeContext } from "./components/AppTopBar";
 import { CurrentUserAvatarContext } from "./components/UserAvatar";
 import { WorldCoverLoader, WorldCoverLoaderContext } from "./components/WorldCover";
 import { EntityEditModal } from "./components/EntityEditModal";
@@ -67,6 +68,8 @@ const KnowledgeGraph = lazy(() =>
 
 export function App() {
   const [token, setToken] = useState(localStorage.getItem("access_token") ?? "");
+  const [isGuest, setIsGuest] = useState(false);
+  const [registrationAction, setRegistrationAction] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -114,8 +117,10 @@ export function App() {
       loadCurrentUser();
       loadWorlds();
       loadNotifications();
+    } else if (isGuest) {
+      loadWorlds();
     }
-  }, [token]);
+  }, [token, isGuest]);
 
   useEffect(() => {
     if (!token) return;
@@ -243,6 +248,7 @@ export function App() {
   function clearSession(reason = "") {
     localStorage.removeItem("access_token");
     setToken("");
+    setIsGuest(false);
     setCurrentUser(null);
     setWorlds([]);
     setNotifications([]);
@@ -329,6 +335,7 @@ export function App() {
         body: JSON.stringify(payload),
       });
       localStorage.setItem("access_token", result.access_token);
+      setIsGuest(false);
       setIsWorldLoading(true);
       setToken(result.access_token);
       setMessage("");
@@ -548,7 +555,7 @@ export function App() {
   }
 
   async function deleteWorld(world: World) {
-    if (world.role !== "owner" && world.role !== "co_owner") {
+    if (world.role !== "owner") {
       showWorkspaceMessage("Only owners can delete a world.", "error");
       return;
     }
@@ -936,6 +943,10 @@ export function App() {
   }
 
   async function requestEditAccess(world: World) {
+    if (isGuest) {
+      setRegistrationAction("request editor access");
+      return;
+    }
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
@@ -1008,7 +1019,21 @@ export function App() {
     setMessage("");
   }
 
-  if (!token) {
+  function enterGuestMode() {
+    setMessage("");
+    setIsGuest(true);
+    setActiveView("worlds");
+  }
+
+  function leaveGuestForAuth(nextMode: "login" | "register") {
+    setRegistrationAction(null);
+    setIsGuest(false);
+    setSelectedWorld(null);
+    setWorlds([]);
+    switchMode(nextMode);
+  }
+
+  if (!token && !isGuest) {
     return (
       <AuthPanel
         isSubmitting={isSubmitting}
@@ -1017,12 +1042,14 @@ export function App() {
         onResetLocalPassword={resetLocalPassword}
         onSubmit={handleAuth}
         onSwitchMode={switchMode}
+        onExploreWorlds={enterGuestMode}
       />
     );
   }
 
   return (
     <CurrentUserContext.Provider value={currentUser}>
+    <GuestModeContext.Provider value={isGuest}>
     <CurrentUserAvatarContext.Provider value={avatarUrl}>
     <WorldCoverLoaderContext.Provider value={loadWorldCover}>
     <main className="app-shell">
@@ -1035,6 +1062,9 @@ export function App() {
         onLogout={logout}
         onSearchUsers={searchRegisteredUsers}
         onSetActiveView={setActiveView}
+        isGuest={isGuest}
+        onLogin={() => leaveGuestForAuth("login")}
+        onRegister={() => leaveGuestForAuth("register")}
       />
       {workspaceMessage && (
         <div className={`toast ${workspaceMessageType}`} role="status" aria-live="polite">
@@ -1095,6 +1125,7 @@ export function App() {
             onSetSearchQuery={setSearchQuery}
             unreadNotificationCount={unreadNotificationCount}
             onSetActiveView={setActiveView}
+            isGuest={isGuest}
           />
         )}
         {activeView === "notifications" && (
@@ -1148,6 +1179,8 @@ export function App() {
             onWorldUpdated={replaceWorld}
             unreadNotificationCount={unreadNotificationCount}
             onSetActiveView={setActiveView}
+            isGuest={isGuest}
+            onRequireRegistration={setRegistrationAction}
           />
         )}
         {activeView === "agent" && <ComingSoon icon={<Bot />} title="AI Agent Chatbot" text="This space will host world-aware AI discussion, lore brainstorming, and generated draft review." unreadNotificationCount={unreadNotificationCount} onSetActiveView={setActiveView} />}
@@ -1228,9 +1261,17 @@ export function App() {
           onConfirm={() => resolveDeleteWorldConfirmation(true)}
         />
       )}
+      {registrationAction && (
+        <RegistrationPrompt
+          action={registrationAction}
+          onClose={() => setRegistrationAction(null)}
+          onRegister={() => leaveGuestForAuth("register")}
+        />
+      )}
     </main>
     </WorldCoverLoaderContext.Provider>
     </CurrentUserAvatarContext.Provider>
+    </GuestModeContext.Provider>
     </CurrentUserContext.Provider>
   );
 }

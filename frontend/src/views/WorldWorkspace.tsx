@@ -47,6 +47,8 @@ type Props = {
   onSetActiveView: (view: View) => void;
   onOpenAccessSettings: (world: World) => void;
   onWorldUpdated: (world: World) => void;
+  isGuest?: boolean;
+  onRequireRegistration?: (action: string) => void;
 };
 
 type WorldTab = "overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "versions" | "settings";
@@ -60,7 +62,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, onWorldUpdated, unreadNotificationCount, onSetActiveView }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, onWorldUpdated, unreadNotificationCount, onSetActiveView, isGuest = false, onRequireRegistration }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [entityTypeFilter, setEntityTypeFilter] = useState("");
@@ -125,6 +127,30 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [worldVersionMessage, setWorldVersionMessage] = useState("");
   const [deletedEntities, setDeletedEntities] = useState<Entity[]>([]);
   const [deletedRelationships, setDeletedRelationships] = useState<Relationship[]>([]);
+  const [worldDescription, setWorldDescription] = useState(world.description);
+  const [isSavingWorldDescription, setIsSavingWorldDescription] = useState(false);
+  const [worldSettingsMessage, setWorldSettingsMessage] = useState("");
+
+  useEffect(() => setWorldDescription(world.description), [world.id, world.description]);
+
+  async function saveWorldDescription(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (world.role !== "owner") return;
+    setIsSavingWorldDescription(true);
+    setWorldSettingsMessage("");
+    try {
+      const updated = await api<World>(`/worlds/${world.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ description: worldDescription }),
+      });
+      onWorldUpdated(updated);
+      setWorldSettingsMessage("World description updated.");
+    } catch (error) {
+      setWorldSettingsMessage(error instanceof Error ? error.message : "Could not update the world description.");
+    } finally {
+      setIsSavingWorldDescription(false);
+    }
+  }
 
   const filteredEntities = useMemo(() => {
     const q = entitySearch.trim().toLowerCase();
@@ -1930,7 +1956,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         )}
 
         {activeTab === "forum" && (
-          <ForumPanel api={api} worldId={world.id} canCreateThreads canViewPrivateThreads={world.role !== "viewer"}/>
+          <ForumPanel api={api} worldId={world.id} canCreateThreads canViewPrivateThreads={world.role !== "viewer"} isGuest={isGuest} onRequireRegistration={onRequireRegistration}/>
         )}
 
         {activeTab === "requests" && (
@@ -2148,10 +2174,18 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               <WorldCoverSettings
                 api={api}
                 world={world}
-                canEdit={world.role === "owner" || world.role === "co_owner"}
+                canEdit={world.role === "owner"}
                 onWorldUpdated={onWorldUpdated}
               />
-              <label><span>World Description</span><textarea value={world.description} readOnly/></label>
+              {world.role === "owner" ? (
+                <form className="settings-field" onSubmit={saveWorldDescription}>
+                  <label><span>World Description</span><textarea value={worldDescription} maxLength={10000} onChange={(event) => setWorldDescription(event.target.value)}/></label>
+                  <button type="submit" className="world-primary-outline" disabled={isSavingWorldDescription || worldDescription === world.description}>{isSavingWorldDescription ? "Saving..." : "Save description"}</button>
+                  {worldSettingsMessage && <p className="settings-help" role="status">{worldSettingsMessage}</p>}
+                </form>
+              ) : (
+                <label><span>World Description</span><textarea value={world.description} readOnly/><small className="settings-help">Only the world owner can change the description.</small></label>
+              )}
               <div className="settings-field">
                 <span>Visibility</span>
                 <div className="visibility-option active">
@@ -2168,10 +2202,10 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
               </div>
               <div className="settings-field">
                 <span>Collaborators & Access</span>
-                <p className="settings-help">Manage viewers, editors, co-owners and world visibility.</p>
+                <p className="settings-help">{world.role === "owner" ? "Manage roles, invitations, visibility and collaboration." : "Invite editors and manage editor/viewer roles. Owner-only settings remain locked."}</p>
                 <button type="button" className="world-primary-outline" onClick={() => onOpenAccessSettings(world)}><Users size={16}/>Manage access</button>
               </div>
-              {(world.role === "owner" || world.role === "co_owner") && (
+              {world.role === "owner" && (
                 <div className="settings-field settings-danger-zone">
                   <span>Delete World</span>
                   <p>Permanently delete this world and all of its content. This action cannot be undone.</p>

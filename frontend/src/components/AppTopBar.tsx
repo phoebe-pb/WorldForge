@@ -4,6 +4,7 @@ import { CurrentUser, View } from "../types";
 import { UserAvatar } from "./UserAvatar";
 
 export const CurrentUserContext = createContext<CurrentUser | null>(null);
+export const GuestModeContext = createContext(false);
 
 type Props = {
   unreadNotificationCount: number;
@@ -13,7 +14,8 @@ type Props = {
 /** The bell + account strip shared by every top-level page. */
 export function AppTopBar({ onSetActiveView }: Props) {
   const currentUser = useContext(CurrentUserContext);
-  const displayName = currentUser?.display_name.trim() || "User";
+  const isGuest = useContext(GuestModeContext);
+  const displayName = isGuest ? "Guest" : currentUser?.display_name.trim() || "User";
 
   return (
     <header className="dashboard-topbar">
@@ -21,8 +23,9 @@ export function AppTopBar({ onSetActiveView }: Props) {
         <button
           className="dashboard-account"
           type="button"
-          aria-label="Open user profile"
-          onClick={() => onSetActiveView("profile")}
+          aria-label={isGuest ? "Guest account" : "Open user profile"}
+          disabled={isGuest}
+          onClick={() => !isGuest && onSetActiveView("profile")}
         >
           <UserAvatar className="dashboard-avatar" />
           <strong>{displayName}</strong>

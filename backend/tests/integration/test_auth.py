@@ -91,8 +91,9 @@ def test_login_with_unknown_email_is_unauthorized(client):
     assert response.status_code == 401
 
 
-def test_protected_route_requires_token(client):
-    assert client.get("/api/worlds").status_code == 401
+def test_guest_world_discovery_is_public_but_account_routes_require_token(client):
+    assert client.get("/api/worlds").status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
 
 
 def test_current_user_returns_authenticated_profile(alice):

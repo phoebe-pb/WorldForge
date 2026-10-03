@@ -9,6 +9,7 @@ function renderPanel(overrides: Partial<Parameters<typeof AuthPanel>[0]> = {}) {
     onSubmit: vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault()),
     onSwitchMode: vi.fn(),
     onResetLocalPassword: vi.fn(),
+    onExploreWorlds: vi.fn(),
   };
   render(<AuthPanel isSubmitting={false} message="" mode="login" {...callbacks} {...overrides} />);
   return callbacks;
@@ -47,6 +48,15 @@ describe("AuthPanel", () => {
     expect(onSwitchMode).toHaveBeenNthCalledWith(1, "register");
     expect(onSwitchMode).toHaveBeenNthCalledWith(2, "login");
     expect(onSwitchMode).toHaveBeenNthCalledWith(3, "login");
+  });
+
+  it("enters guest exploration from the header", async () => {
+    const user = userEvent.setup();
+    const { onExploreWorlds } = renderPanel();
+
+    await user.click(screen.getByRole("button", { name: "Explore Worlds" }));
+
+    expect(onExploreWorlds).toHaveBeenCalledTimes(1);
   });
 
   it("toggles the password field's visibility", async () => {

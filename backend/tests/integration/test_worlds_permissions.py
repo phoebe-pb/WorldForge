@@ -6,6 +6,9 @@ worlds, so each role is checked against each protected operation.
 
 import pytest
 
+from app.db.session import SessionLocal
+from app.models import WorldMember, WorldRole
+
 
 def test_creator_becomes_owner(alice):
     world = alice.create_world()
@@ -87,6 +90,32 @@ def test_non_owner_cannot_delete_world(client, alice, bob):
     world = alice.create_world(visibility="public_collaborate")
     assert client.delete(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 403
     assert client.get(f"/api/worlds/{world['id']}", headers=alice.headers).status_code == 200
+
+
+def test_co_owner_cannot_delete_world_or_change_description(client, alice, bob):
+    world = alice.create_world(visibility="private_group")
+    with SessionLocal() as db:
+        db.add(WorldMember(world_id=world["id"], user_id=bob.id, role=WorldRole.CO_OWNER))
+        db.commit()
+
+    assert client.delete(f"/api/worlds/{world['id']}", headers=bob.headers).status_code == 403
+    assert client.patch(
+        f"/api/worlds/{world['id']}",
+        headers=bob.headers,
+        json={"description": "Changed by co-owner"},
+    ).status_code == 403
+
+
+def test_owner_can_change_world_description(client, alice):
+    world = alice.create_world()
+    response = client.patch(
+        f"/api/worlds/{world['id']}",
+        headers=alice.headers,
+        json={"description": "Updated owner description"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["description"] == "Updated owner description"
 
 
 def test_owner_can_delete_world(client, alice):
