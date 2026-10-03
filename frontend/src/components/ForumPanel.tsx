@@ -9,6 +9,8 @@ type Props = {
   worldId: string;
   canCreateThreads: boolean;
   canViewPrivateThreads: boolean;
+  isGuest?: boolean;
+  onRequireRegistration?: (action: string) => void;
 };
 
 type VisibilityFilter = "all" | "public" | "private";
@@ -20,7 +22,7 @@ function formatForumDate(value: string) {
   }).format(new Date(value));
 }
 
-export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThreads }: Props) {
+export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThreads, isGuest = false, onRequireRegistration }: Props) {
   const [threads, setThreads] = useState<ForumThreadSummary[]>([]);
   const [selectedThread, setSelectedThread] = useState<ForumThread | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -87,6 +89,10 @@ export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThrea
 
   async function handleCreateThread(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isGuest) {
+      onRequireRegistration?.("start a forum discussion");
+      return;
+    }
     const form = event.currentTarget;
     const data = new FormData(form);
     setIsSubmitting(true);
@@ -123,6 +129,10 @@ export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThrea
 
   async function handleReply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isGuest) {
+      onRequireRegistration?.("reply to forum posts");
+      return;
+    }
     if (!selectedThread) return;
     const form = event.currentTarget;
     const data = new FormData(form);
@@ -161,7 +171,7 @@ export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThrea
                 {canViewPrivateThreads && <button type="button" role="menuitem" className={visibilityFilter === "private" ? "active" : ""} onClick={() => selectVisibilityFilter("private")}>Private</button>}
               </div>}
             </div>
-            {canCreateThreads && <button className="world-primary-button" type="button" onClick={() => setShowCreateForm(true)}><Plus size={14}/>Add Discussion</button>}
+            {canCreateThreads && <button className="world-primary-button" type="button" onClick={() => isGuest ? onRequireRegistration?.("start a forum discussion") : setShowCreateForm(true)}><Plus size={14}/>Add Discussion</button>}
           </div>
         </div>
         {message && <p className="forum-message" role="alert">{message}</p>}

@@ -246,7 +246,7 @@ def test_only_the_original_owner_can_make_a_world_private(alice, bob):
     )
 
     assert response.status_code == 403
-    assert "original owner" in response.json()["detail"]
+    assert "Only the owner" in response.json()["detail"]
 
 
 def test_put_access_adds_new_invitations(alice, bob):
@@ -400,11 +400,81 @@ def test_a_co_owner_cannot_demote_or_remove_themselves(alice, bob):
     )
     remove_response = put_access(bob, world, visibility="private_group")
 
-    assert demote_response.status_code == 200, demote_response.text
-    assert remove_response.status_code == 200, remove_response.text
+    assert demote_response.status_code == 403
+    assert remove_response.status_code == 403
     body = get_access(alice, world).json()
     assert body["co_owner_emails"] == [bob.email]
     assert body["viewer_emails"] == []
+
+
+def test_co_owner_can_invite_editor_and_change_editor_viewer_roles(alice, bob, make_user):
+    editor = make_user()
+    invited = make_user()
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+    add_member(world["id"], editor.id, WorldRole.EDITOR)
+
+    demoted = put_access(
+        bob,
+        world,
+        visibility="private_group",
+        viewer_emails=[editor.email],
+        editor_emails=[invited.email],
+        co_owner_emails=[bob.email],
+    )
+
+    assert demoted.status_code == 200, demoted.text
+    access = get_access(alice, world).json()
+    assert access["viewer_emails"] == [editor.email]
+    assert pending_emails(access) == [invited.email]
+
+    promoted = put_access(
+        bob,
+        world,
+        visibility="private_group",
+        editor_emails=[editor.email, invited.email],
+        co_owner_emails=[bob.email],
+    )
+    assert promoted.status_code == 200, promoted.text
+    assert get_access(alice, world).json()["editor_emails"] == [editor.email]
+
+
+def test_co_owner_cannot_change_owner_only_access_settings(alice, bob, make_user):
+    other_co_owner = make_user()
+    editor = make_user()
+    outsider = make_user()
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.CO_OWNER)
+    add_member(world["id"], other_co_owner.id, WorldRole.CO_OWNER)
+    add_member(world["id"], editor.id, WorldRole.EDITOR)
+
+    unchanged_roles = {
+        "editor_emails": [editor.email],
+        "co_owner_emails": [bob.email, other_co_owner.email],
+    }
+    assert put_access(
+        bob, world, visibility="public_collaborate", **unchanged_roles
+    ).status_code == 403
+    assert put_access(
+        bob,
+        world,
+        visibility="private_group",
+        editor_emails=[editor.email],
+        co_owner_emails=[bob.email, other_co_owner.email, outsider.email],
+    ).status_code == 403
+    assert put_access(
+        bob,
+        world,
+        visibility="private_group",
+        editor_emails=[editor.email, other_co_owner.email],
+        co_owner_emails=[bob.email],
+    ).status_code == 403
+    assert put_access(
+        bob,
+        world,
+        visibility="private_group",
+        co_owner_emails=[bob.email, other_co_owner.email],
+    ).status_code == 403
 
 
 # --- visibility modes --------------------------------------------------------

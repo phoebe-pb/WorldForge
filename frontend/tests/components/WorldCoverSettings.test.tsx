@@ -92,6 +92,6 @@ describe("WorldCoverSettings", () => {
     renderSettings({ canEdit: false });
 
     expect(screen.queryByRole("button", { name: /Upload cover/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Only owners and co-owners can change the cover image.")).toBeInTheDocument();
+    expect(screen.getByText("Only the world owner can change the cover image.")).toBeInTheDocument();
   });
 });

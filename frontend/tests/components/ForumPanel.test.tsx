@@ -168,6 +168,31 @@ describe("ForumPanel", () => {
     expect(screen.getByText(/2 replies/)).toBeInTheDocument();
   });
 
+  it("prompts guests to register instead of posting a reply", async () => {
+    const user = userEvent.setup();
+    const onRequireRegistration = vi.fn();
+    const api = fakeApi();
+    render(
+      <ForumPanel
+        api={api}
+        worldId="w1"
+        canCreateThreads
+        canViewPrivateThreads={false}
+        isGuest
+        onRequireRegistration={onRequireRegistration}
+      />,
+    );
+    await user.click(await screen.findByText("Origins of the guard"));
+    await user.type(screen.getByLabelText("Add a reply"), "Guest reply");
+    await user.click(screen.getByRole("button", { name: "Post reply" }));
+
+    expect(onRequireRegistration).toHaveBeenCalledWith("reply to forum posts");
+    expect(api).not.toHaveBeenCalledWith(
+      "/forums/threads/t1/posts",
+      expect.objectContaining({ method: "POST" }),
+    );
+  });
+
   it("debounces search input into a query parameter", async () => {
     const user = userEvent.setup();
     const onList = vi.fn();

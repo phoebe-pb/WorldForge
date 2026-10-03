@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import Session, aliased
 
-from app.api.deps import get_current_user, require_world_role
+from app.api.deps import get_current_user, get_optional_current_user, require_world_role
 from app.db.session import get_db
 from app.models import ForumPost, ForumThread, User, WorldRole
 from app.schemas import (
@@ -28,7 +28,7 @@ def thread_or_404(thread_id: str, db: Session) -> ForumThread:
     return thread
 
 
-def require_thread_access(thread: ForumThread, user_id: str, db: Session) -> None:
+def require_thread_access(thread: ForumThread, user_id: str | None, db: Session) -> None:
     membership = require_world_role(thread.world_id, user_id, set(WorldRole), db)
     if thread.visibility == "private" and membership.role == WorldRole.VIEWER:
         raise HTTPException(status_code=403, detail="Private discussion access is restricted")
@@ -54,10 +54,10 @@ def list_threads(
     world_id: str,
     q: str = Query(default="", max_length=255),
     visibility: Literal["all", "public", "private"] = "all",
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    membership = require_world_role(world_id, current_user.id, set(WorldRole), db)
+    membership = require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     if membership.role == WorldRole.VIEWER:
         if visibility == "private":
             raise HTTPException(status_code=403, detail="Private discussion access is restricted")
@@ -135,11 +135,11 @@ def create_thread(
 @router.get("/threads/{thread_id}", response_model=ForumThreadRead)
 def get_thread(
     thread_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     thread = thread_or_404(thread_id, db)
-    require_thread_access(thread, current_user.id, db)
+    require_thread_access(thread, current_user.id if current_user else None, db)
     author = db.get(User, thread.created_by_id)
     rows = (
         db.query(ForumPost, User.username)

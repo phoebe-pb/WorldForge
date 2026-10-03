@@ -144,6 +144,10 @@ class WorldAccessUpdate(BaseModel):
     co_owner_emails: list[EmailStr] = Field(default_factory=list)
 
 
+class WorldDescriptionUpdate(BaseModel):
+    description: str = Field(max_length=10000)
+
+
 class WorldRead(BaseModel):
     id: str
     name: str

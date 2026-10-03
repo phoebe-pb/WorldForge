@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_world_role
+from app.api.deps import get_current_user, get_optional_current_user, require_world_role
 from app.db.session import get_db
 from app.models import (
     CommitSource,
@@ -123,10 +123,10 @@ def ensure_not_duplicate(
 def list_relationships(
     world_id: str,
     deleted_only: bool = False,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     relationships = (
         db.query(EntityRelationship)
         .filter(
@@ -209,13 +209,13 @@ def create_relationship(
 @router.get("/entity/{entity_id}", response_model=list[RelationshipRead])
 def list_entity_relationships(
     entity_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     entity = db.get(Entity, entity_id)
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
-    require_world_role(entity.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(entity.world_id, current_user.id if current_user else None, set(WorldRole), db)
     relationships = (
         db.query(EntityRelationship)
         .filter(
@@ -235,22 +235,22 @@ def list_entity_relationships(
 @router.get("/{relationship_id}", response_model=RelationshipRead)
 def get_relationship(
     relationship_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     relationship = get_relationship_or_404(relationship_id, db)
-    require_world_role(relationship.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(relationship.world_id, current_user.id if current_user else None, set(WorldRole), db)
     return relationship_read(relationship)
 
 
 @router.get("/{relationship_id}/versions", response_model=list[RelationshipVersionRead])
 def list_relationship_versions(
     relationship_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     relationship = get_relationship_or_404(relationship_id, db, include_deleted=True)
-    require_world_role(relationship.world_id, current_user.id, set(WorldRole), db)
+    require_world_role(relationship.world_id, current_user.id if current_user else None, set(WorldRole), db)
     versions = (
         db.query(RelationshipVersion)
         .filter(RelationshipVersion.relationship_id == relationship_id)
@@ -474,10 +474,10 @@ def delete_relationship(
 @graph_router.get("/{world_id}/graph", response_model=GraphRead)
 def get_world_graph(
     world_id: str,
-    current_user: User = Depends(get_current_user),
+    current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    require_world_role(world_id, current_user.id, set(WorldRole), db)
+    require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
     entity_rows = (
         db.query(Entity, EntityType)
         .join(EntityType, EntityType.id == Entity.entity_type_id)

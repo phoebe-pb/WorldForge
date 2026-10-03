@@ -108,7 +108,8 @@ ollama list
 
 Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then add it to the root `.env` file:
 
-```dotenv
+```.env
+AI_GEMINI_MODEL=gemini-3.1-flash-lite
 AI_GEMINI_API_KEY=your-server-side-key
 ```
 

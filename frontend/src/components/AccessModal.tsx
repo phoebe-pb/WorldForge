@@ -56,6 +56,8 @@ export function AccessModal({
   const [openMemberMenuEmail, setOpenMemberMenuEmail] = useState<string | null>(null);
   const worldVisibility = getWorldVisibilitySetting(visibility);
   const collaboration = getWorldCollaborationSetting(visibility);
+  const isOwner = world.role === "owner";
+  const isCoOwner = world.role === "co_owner";
   const pendingInvitations = invitations.filter((invitation) => invitation.status === "pending");
   const memberEmails = useMemo(() => new Set(members.map((member) => member.email)), [members]);
   const memberRoles = useMemo(
@@ -139,19 +141,19 @@ export function AccessModal({
             <div className="access-setting-grid">
               <label className="access-setting-field">
                 <span><Globe2 size={16} />World Visibility</span>
-                <select value={worldVisibility} onChange={(event) => setWorldVisibility(event.target.value as WorldVisibilitySetting)}>
+                <select disabled={!isOwner} value={worldVisibility} onChange={(event) => setWorldVisibility(event.target.value as WorldVisibilitySetting)}>
                   <option value="public">Public</option>
                   <option value="private" disabled={world.role !== "owner" && collaboration === "disabled"}>Private</option>
                 </select>
-                <small>{worldVisibility === "public" ? "Anyone on the platform can view this world." : "Only the owner and invited collaborators can view this world."}</small>
+                <small>{!isOwner ? "Only the owner can change visibility." : worldVisibility === "public" ? "Anyone on the platform can view this world." : "Only the owner and invited collaborators can view this world."}</small>
               </label>
               <label className="access-setting-field">
                 <span><Users size={16} />Collaboration</span>
-                <select value={collaboration} onChange={(event) => setCollaboration(event.target.value as WorldCollaborationSetting)}>
+                <select disabled={!isOwner} value={collaboration} onChange={(event) => setCollaboration(event.target.value as WorldCollaborationSetting)}>
                   <option value="enabled">Enabled</option>
                   <option value="disabled" disabled={world.role !== "owner" && worldVisibility === "private"}>Disabled</option>
                 </select>
-                <small>{collaboration === "enabled" ? "Editors and co-owners can contribute to this world." : "Contribution and collaborator invitations are closed."}</small>
+                <small>{!isOwner ? "Only the owner can change collaboration settings." : collaboration === "enabled" ? "Editors and co-owners can contribute to this world." : "Contribution and collaborator invitations are closed."}</small>
               </label>
             </div>
           </section>
@@ -175,7 +177,7 @@ export function AccessModal({
                     <small className="member-role-badge">{formatRole(member.role)}</small>
                     {member.role !== "owner" &&
                       member.email.toLowerCase() !== currentUserEmail.toLowerCase() &&
-                      (world.role === "owner" || world.role === "co_owner") && (
+                      (isOwner || (isCoOwner && (member.role === "editor" || member.role === "viewer"))) && (
                         <div className="member-role-actions">
                           <button
                             type="button"
@@ -192,16 +194,16 @@ export function AccessModal({
                               {collaboration === "enabled" && member.role === "viewer" && (
                                 <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Upgrade to editor</button>
                               )}
-                              {collaboration === "enabled" && (member.role === "viewer" || member.role === "editor") && (
+                              {isOwner && collaboration === "enabled" && (member.role === "viewer" || member.role === "editor") && (
                                 <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "co_owner")}>Upgrade to co-owner</button>
                               )}
-                              {member.role === "co_owner" && (
+                              {isOwner && member.role === "co_owner" && (
                                 <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "editor")}>Downgrade to editor</button>
                               )}
-                              {!isWorldPublic(visibility) && member.role !== "viewer" && (
+                              {((isOwner && member.role !== "viewer") || (isCoOwner && member.role === "editor")) && (
                                 <button type="button" role="menuitem" onClick={() => changeMemberRole(member.email, "viewer")}>Downgrade to viewer</button>
                               )}
-                              <button type="button" role="menuitem" className="member-remove-action" onClick={() => changeMemberRole(member.email, "remove")}>Remove access</button>
+                              {isOwner && <button type="button" role="menuitem" className="member-remove-action" onClick={() => changeMemberRole(member.email, "remove")}>Remove access</button>}
                             </div>
                           )}
                         </div>
@@ -239,11 +241,11 @@ export function AccessModal({
               </div>
               <label className="access-setting-field access-invitation-role">
                 <span>Invitation role</span>
-                <select value={invitationRole} onChange={(event) => setInvitationRole(event.target.value as "editor" | "co_owner")}>
+                <select value={isOwner ? invitationRole : "editor"} onChange={(event) => setInvitationRole(event.target.value as "editor" | "co_owner")}>
                   <option value="editor">Invite Editor</option>
-                  <option value="co_owner">Invite Co-owner</option>
+                  {isOwner && <option value="co_owner">Invite Co-owner</option>}
                 </select>
-                <small>Choose the permission level new collaborators receive after accepting.</small>
+                <small>{isOwner ? "Choose the permission level new collaborators receive after accepting." : "Co-owners can invite editors; only the owner can invite co-owners."}</small>
               </label>
               <div className="invite-grid invite-grid-single">
                 <InvitePicker

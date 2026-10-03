@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
-import { ImagePlus, LogOut, Plus, X } from "lucide-react";
+import { BookOpen, ImagePlus, LogIn, LogOut, Plus, UserPlus, X } from "lucide-react";
 
 import { navItems } from "../navigation";
 import { UserSearchResult, View } from "../types";
@@ -30,9 +30,12 @@ type SidebarProps = {
   onLogout: () => void;
   onSearchUsers: (query: string) => Promise<UserSearchResult[]>;
   onSetActiveView: (view: View) => void;
+  isGuest?: boolean;
+  onLogin?: () => void;
+  onRegister?: () => void;
 };
 
-export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, createWorldRequestKey, onCreateWorld, onLogout, onSearchUsers, onSetActiveView }: SidebarProps) {
+export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, createWorldRequestKey, onCreateWorld, onLogout, onSearchUsers, onSetActiveView, isGuest = false, onLogin, onRegister }: SidebarProps) {
   const [showCreateWorld, setShowCreateWorld] = useState(false);
   const [worldVisibility, setWorldVisibility] = useState<WorldVisibilitySetting>("private");
   const [collaboration, setCollaboration] = useState<WorldCollaborationSetting>("disabled");
@@ -81,7 +84,7 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
           <img src="/assets/logo.png" alt="WorldForge" className="worldforge-logo" />
         </button>
         <nav className="worldforge-nav">
-          {navItems.map((item) => {
+          {(isGuest ? [{ id: "worlds" as View, label: "Explore Worlds", icon: BookOpen }] : navItems).map((item) => {
             const Icon = item.icon;
             return (
               <button key={item.id} type="button" className={activeView === item.id ? "active" : ""} onClick={() => onSetActiveView(item.id)}>
@@ -95,11 +98,20 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
           })}
         </nav>
         <div className="worldforge-sidebar-bottom">
-          <button className="create-world-button" type="button" onClick={() => setShowCreateWorld(true)}><Plus size={17} />Create New World</button>
-          <button className="sidebar-logout" type="button" onClick={onLogout}><LogOut size={16} />Logout</button>
+          {isGuest ? (
+            <>
+              <button className="create-world-button" type="button" onClick={onRegister}><UserPlus size={17} />Register</button>
+              <button className="sidebar-logout" type="button" onClick={onLogin}><LogIn size={16} />Log in</button>
+            </>
+          ) : (
+            <>
+              <button className="create-world-button" type="button" onClick={() => setShowCreateWorld(true)}><Plus size={17} />Create New World</button>
+              <button className="sidebar-logout" type="button" onClick={onLogout}><LogOut size={16} />Logout</button>
+            </>
+          )}
         </div>
       </aside>
-      {showCreateWorld && (
+      {!isGuest && showCreateWorld && (
         <div className="create-world-backdrop" onMouseDown={() => setShowCreateWorld(false)}>
           <div className="create-world-modal" onMouseDown={(event) => event.stopPropagation()}>
             <div className="create-world-modal-header"><div><h2>Create New World</h2><p>Enter some basic information to start building your world.</p></div><button type="button" className="create-world-close" onClick={() => setShowCreateWorld(false)}><X size={18} /></button></div>
