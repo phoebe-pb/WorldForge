@@ -33,6 +33,7 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
   const [references, setReferences] = useState<string[]>([]);
   const [referenceSearch, setReferenceSearch] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [requestedWords, setRequestedWords] = useState("");
   const [text, setText] = useState("");
   const [name, setName] = useState("");
   const [type, setType] = useState("");
@@ -51,6 +52,7 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
   const editable = !readOnly && ["owner", "co_owner", "editor"].includes(world.role ?? "viewer");
   const api = <T,>(path: string, body?: unknown, signal?: AbortSignal) => assistantRequest<T>(path, token, body, signal);
   const entity = entities.find(item => item.id === (draft?.entity_id ?? target));
+  const currentSummaryWords = entity?.summary.trim() ? entity.summary.trim().split(/\s+/).length : 0;
   const relationshipEntities = entities.filter(item => item.id !== draft?.entity_id);
   const hasPendingReview = drafts.some(row => ["pending", "conflict", "resolved"].includes(row.status));
 
@@ -106,6 +108,7 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
     setType(types[0]?.id ?? "");
     setName("");
     setPrompt("");
+    setRequestedWords("");
     setText("");
     setRelatedEntityId("");
     setRelationshipLabel("");
@@ -152,6 +155,7 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
         name: task === "create" ? name : undefined,
         entity_type_id: task === "create" ? type : entities.find(item => item.id === target)?.entity_type_id,
         reference_ids: references, prompt,
+        requested_words: requestedWords ? Number(requestedWords) : null,
       }, signal, event => {
         if (!mounted.current || signal.aborted) return;
         if (event.type === "status") setGenerationStatus(event.message);
@@ -193,6 +197,17 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
     if (mounted.current) setEntities(workspace.entities);
   }
 
+  async function saveDraft(signal: AbortSignal) {
+    if (!draft) return;
+    const value = await api<Draft>(`/assistant/drafts/${draft.id}/save`, {
+      name, entity_type_id: type, summary: text,
+    }, signal);
+    if (!mounted.current) return;
+    setDraft(value);
+    setDrafts(rows => rows.map(row => row.id === value.id ? value : row));
+    setMessage("Draft saved.");
+  }
+
   async function discardDraft(signal: AbortSignal) {
     if (!draft || draft.status !== "draft") return;
     const id = draft.id;
@@ -217,8 +232,8 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
       <form onSubmit={event => { event.preventDefault(); void run(generate); }}>
         <fieldset disabled={busy}><legend>What would you like to work on?</legend>
           <div className="ai-task-options">
-            <button type="button" aria-pressed={task === "create"} onClick={() => { setTask("create"); setTarget(""); setName(""); setDraft(null); setRelatedEntityId(""); }}>Create a new entity</button>
-            <button type="button" aria-pressed={task === "update"} onClick={() => { setTask("update"); setName(""); setDraft(null); setRelatedEntityId(""); }}>Improve an existing entity</button>
+            <button type="button" aria-pressed={task === "create"} onClick={() => { setTask("create"); setTarget(""); setName(""); setDraft(null); setRelatedEntityId(""); setRequestedWords(""); }}>Create a new entity</button>
+            <button type="button" aria-pressed={task === "update"} onClick={() => { setTask("update"); setName(""); setDraft(null); setRelatedEntityId(""); setRequestedWords(""); }}>Improve an existing entity</button>
           </div>
           {task === "update" ? <label>Entity to improve<select required value={target} onChange={event => { setTarget(event.target.value); setName(entities.find(item => item.id === event.target.value)?.name ?? ""); setDraft(null); setRelatedEntityId(""); }}><option value="">Select an entity</option>{entities.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
             : <><label>Name<input required maxLength={255} value={name} disabled={!!draft} onChange={event => setName(event.target.value)} /></label>
@@ -230,6 +245,13 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
             <p>Selected: {references.map(id => entities.find(item => item.id === id)?.name).filter(Boolean).join(", ") || "None — automatic retrieval is still enabled."}</p>
           </details>
           {entity && <details><summary>Current summary</summary><p>{entity.summary || "Empty"}</p></details>}
+          {task === "create" ? <label className="ai-word-count-field">
+            <span className="ai-word-count-line">Desired summary <input aria-label="Desired summary" type="number" min="1" step="1" value={requestedWords} onChange={event => setRequestedWords(event.target.value)} /> words (optional)</span>
+            <small>Leave blank to generate approximately 100–150 words.</small>
+          </label> : <label className="ai-word-count-field">
+            <span className="ai-word-count-line">Current summary [{currentSummaryWords}] words, Additional words to generate <input aria-label="Additional words to generate" type="number" min="1" step="1" value={requestedWords} onChange={event => setRequestedWords(event.target.value)} /> words (optional)</span>
+            <small>Leave blank to add approximately 100–150 words.</small>
+          </label>}
           <label>What would you like to create or improve?<textarea ref={promptInput} required maxLength={4000} value={prompt} onChange={event => setPrompt(event.target.value)} placeholder="Expand this character's background while preserving their faction and role." /></label>
           <button className="ai-primary" disabled={!prompt.trim() || (task === "update" ? !target : !type || !name.trim())}>{busy ? "Working…" : draft ? "Generate another draft" : "Generate draft"}</button>
         </fieldset>
@@ -259,7 +281,8 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
               </select></label>
             </> : <p>No other entities are available to relate.</p>}
           </details>}
-          <button className="ai-primary">{world.role === "editor" ? "Submit for owner approval" : "Save to world"}</button>
+          <button type="button" onClick={() => void run(saveDraft)}>Save draft</button>
+          <button className="ai-primary">{world.role === "editor" ? "Submit request" : draft.entity_id ? "Update Entity" : "Create Entity"}</button>
           <button type="button" onClick={() => void run(discardDraft)}>Discard draft</button>
         </fieldset></form> : <><p>{draft.text}</p>{draft.adoption?.proposal_id && <button type="button" onClick={onOpenRequests}>View in Pull Requests</button>}</>}
       </section>}

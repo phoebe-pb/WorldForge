@@ -33,6 +33,10 @@
 .ai-panel dt { font-weight: 700; }
 .ai-panel dd { margin: 0; overflow-wrap: anywhere; }
 .ai-task-options { display: flex; flex-wrap: wrap; }
+.ai-panel .ai-word-count-field { margin: 12px 0; }
+.ai-word-count-line { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ai-panel .ai-word-count-line input { display: inline-block; flex: 0 0 64px; width: 64px; margin: 0; padding: 6px 7px; }
+.ai-word-count-field small { display: block; margin-top: 6px; font-size: 13px; font-weight: 400; }
 .ai-panel dd { white-space: pre-wrap; }
 .ai-stream-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; min-height: 100px; padding: 16px; border: 1px solid #dde5e1; border-radius: 8px; font-size: 14px; }
 @media (max-width: 700px) {
