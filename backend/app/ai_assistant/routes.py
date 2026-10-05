@@ -2,6 +2,7 @@ import json
 import logging
 from contextlib import aclosing
 import anyio
+from pydantic import Field
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
@@ -22,6 +23,10 @@ from .retrieval import fingerprint, compact_retrieve
 
 router = APIRouter(prefix="/api/assistant", tags=["AI assistant"])
 ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
+
+
+class LengthAwareGenerateRequest(GenerateRequest):
+    requested_words: int | None = Field(default=None, ge=1)
 
 
 class DeferredCommit:
@@ -136,6 +141,14 @@ def prepare_generation(payload, user, db):
 
 def model_context(context, target_type, payload):
     lines = ["Task: " + ("replace the existing summary, preserving its facts" if payload.entity_id else "create a new entity summary")]
+    current_summary = (context.records.get(f"entity:{payload.entity_id}", {}).get("summary") or "") if payload.entity_id else ""
+    current_words = len(current_summary.split())
+    requested_words_value = getattr(payload, "requested_words", None)
+    requested_words = requested_words_value if requested_words_value is not None else "default"
+    lines.append(
+        f"[SUMMARY_LENGTH mode={'update' if payload.entity_id else 'create'} "
+        f"current_words={current_words} requested_words={requested_words}]"
+    )
     if payload.entity_id:
         lines.append("Target: " + context.records[f"entity:{payload.entity_id}"]["name"])
     elif payload.name:
@@ -195,7 +208,7 @@ def retain_draft(payload, user, db, context, target_type, output):
 
 
 @router.post("/generate")
-def generate_draft(payload: GenerateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def generate_draft(payload: LengthAwareGenerateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     records, selected, target_type = prepare_generation(payload, user, db)
     try:
         context = compact_retrieve(payload.world_id, records, payload.prompt, selected)
@@ -208,7 +221,7 @@ def generate_draft(payload: GenerateRequest, user: User = Depends(get_current_us
 
 
 @router.post("/generate/stream")
-def generate_stream(payload: GenerateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def generate_stream(payload: LengthAwareGenerateRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     # Authenticate and validate before opening a stream. Never reuse a dependency
     # session inside StreamingResponse (FastAPI may already have closed it).
     records, selected, target_type = prepare_generation(payload, user, db)
@@ -290,6 +303,17 @@ def discard(draft_id: str, user: User = Depends(get_current_user), db: Session =
     db.delete(draft)
     db.commit()
     return Response(status_code=204)
+
+
+@router.post("/drafts/{draft_id}/save")
+def save_draft(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    draft, _ = own_draft(db, draft_id, user)
+    if draft.status != AiGenerationStatus.DRAFT or (draft.context_snapshot_json or {}).get("adoption"):
+        raise HTTPException(409, "Only an unsubmitted draft can be saved")
+    draft.output_text = payload.summary
+    db.commit()
+    db.refresh(draft)
+    return draft_read(draft, db)
 
 
 @router.post("/drafts/{draft_id}/adopt")
