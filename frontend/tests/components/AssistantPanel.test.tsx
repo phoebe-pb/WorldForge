@@ -294,7 +294,7 @@ describe("AssistantPanel adopting and discarding", () => {
     await user.type(screen.getByLabelText("Relationship label"), "member of");
     await user.selectOptions(screen.getByLabelText("Direction"), "incoming");
 
-    await user.click(screen.getByRole("button", { name: "Save to world" }));
+    await user.click(screen.getByRole("button", { name: "Create Entity" }));
 
     await waitFor(() => expect(adoptionBody).toEqual(expect.objectContaining({
       relationship: {
@@ -333,7 +333,7 @@ describe("AssistantPanel adopting and discarding", () => {
     await user.click(screen.getByText(/Festival lore/));
     expect(screen.getByLabelText("Name")).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "Save to world" }));
+    await user.click(screen.getByRole("button", { name: "Create Entity" }));
 
     expect(await screen.findByText("Saved to the world with a version record.")).toBeInTheDocument();
     expect(screen.getByText("No drafts yet.")).toBeInTheDocument();
@@ -358,7 +358,7 @@ describe("AssistantPanel adopting and discarding", () => {
     expect(screen.getByLabelText("Name")).toBeDisabled();
     await user.type(screen.getByLabelText("Proposed summary"), "A summary");
 
-    await user.click(screen.getByRole("button", { name: "Submit for owner approval" }));
+    await user.click(screen.getByRole("button", { name: "Submit request" }));
 
     expect(await screen.findByText(/Submitted to the existing Pull Requests queue/)).toBeInTheDocument();
     expect(onSaved).toHaveBeenCalledTimes(1);
