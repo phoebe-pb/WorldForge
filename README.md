@@ -121,7 +121,7 @@ For the backend running in Docker Desktop, the Compose configuration connects to
 
 
 ## Test Account
-testuser1@gamil.com     Testuser1
+testuser1@gmail.com     Testuser1
 testuser2@gmail.com     Testuser2
 
 Registration is enabled for creating new demo account.

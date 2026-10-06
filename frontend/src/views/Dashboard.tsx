@@ -1,3 +1,4 @@
+import { GuideTopic, WorldForgeGuide } from "../components/WorldForgeGuide";
 import {
   BarChart3,
   Bell,
@@ -9,10 +10,11 @@ import {
   Users,
   WandSparkles,
 } from "lucide-react";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 
-import { View, World } from "../types";
+import { Notification, View, World } from "../types";
 import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
+import { UserAvatar } from "../components/UserAvatar";
 import { WorldCoverImage } from "../components/WorldCover";
 import { formatVisibility } from "../utils/format";
 
@@ -25,6 +27,9 @@ type DashboardProps = {
   viewOnlyWorldCount: number;
   isWorldLoading: boolean;
   worlds: World[];
+  notifications?: Notification[];
+  onTryGuide?: (topic: GuideTopic) => void;
+  onOpenNotification?: (notification: Notification) => void;
   onSelectWorld: (world: World) => void;
   onSetActiveView: (view: View) => void;
 };
@@ -44,10 +49,15 @@ export function Dashboard({
   viewOnlyWorldCount,
   isWorldLoading,
   worlds,
+  notifications = [],
+  onOpenNotification,
+  onTryGuide,
   onSelectWorld,
   onSetActiveView,
 }: DashboardProps) {
+  const [guideStep, setGuideStep] = useState<number | null>(null);
   const currentUser = useContext(CurrentUserContext);
+  const recentNotifications = [...notifications].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 3);
   const displayName = currentUser?.display_name.trim() || "User";
 
   // "My Worlds" 只列自己拥有的;worlds 里还混着所有公开世界
@@ -57,6 +67,7 @@ export function Dashboard({
 
   return (
     <div className="dashboard-page">
+      {guideStep !== null && <WorldForgeGuide initialStep={guideStep} onClose={() => setGuideStep(null)} onTry={topic => { setGuideStep(null); if (onTryGuide) onTryGuide(topic); else onSetActiveView("worlds"); }}/>}
       <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
 
       <div className="dashboard-body">
@@ -144,82 +155,9 @@ export function Dashboard({
             <h2>Get Started</h2>
 
             <div className="dashboard-actions">
-              {/* AI Assistant */}
-              <button
-                type="button"
-                className="dashboard-action"
-                onClick={() =>
-                  onSetActiveView("agent")
-                }
-              >
-                <span className="dashboard-action-icon">
-                  <WandSparkles size={29} />
-                </span>
-
-                <h3>Try AI Assistant</h3>
-
-                <p>
-                  Generate lore using
-                  <br />
-                  your world context
-                </p>
-
-                <span className="dashboard-action-cta">
-                  Open AI Assistant
-                </span>
-              </button>
-
-              {/* Collaborators */}
-              <button
-                type="button"
-                className="dashboard-action"
-                onClick={() =>
-                  onSetActiveView("collaboration")
-                }
-              >
-                <span className="dashboard-action-icon">
-                  <UserRoundPlus size={29} />
-                </span>
-
-                <h3>
-                  Invite Collaborators
-                </h3>
-
-                <p>
-                  Bring your friends and
-                  <br />
-                  build together
-                </p>
-
-                <span className="dashboard-action-cta">
-                  Invite People
-                </span>
-              </button>
-
-              {/* Help */}
-              <button
-                type="button"
-                className="dashboard-action"
-                onClick={() =>
-                  onSetActiveView("worlds")
-                }
-              >
-                <span className="dashboard-action-icon">
-                  <BookOpen size={29} />
-                </span>
-
-                <h3>View Help Center</h3>
-
-                <p>
-                  Learn how to build
-                  <br />
-                  amazing worlds
-                </p>
-
-                <span className="dashboard-action-cta">
-                  Go to Help Center
-                </span>
-              </button>
+              <button type="button" className="dashboard-action" onClick={() => setGuideStep(0)}><span className="dashboard-action-icon"><BookOpen size={29}/></span><h3>Learn WorldForge</h3><p>Learn the basics of building and managing a world.</p><span className="dashboard-action-cta">Start Guide</span></button>
+              <button type="button" className="dashboard-action" onClick={() => setGuideStep(2)}><span className="dashboard-action-icon"><WandSparkles size={29}/></span><h3>Explore AI Assistant</h3><p>Learn how AI can help develop your world.</p><span className="dashboard-action-cta">Start Guide</span></button>
+              <button type="button" className="dashboard-action" onClick={() => setGuideStep(3)}><span className="dashboard-action-icon"><UserRoundPlus size={29}/></span><h3>Collaborate with Others</h3><p>Learn how to invite and work with collaborators.</p><span className="dashboard-action-cta">Start Guide</span></button>
             </div>
           </section>
         </main>
@@ -265,27 +203,15 @@ export function Dashboard({
 
           {/* Notifications */}
           <section className="dashboard-panel notifications-panel">
-            <div className="dashboard-panel-heading">
-              <h2><Bell size={18} aria-hidden="true" /><span>Notifications</span></h2>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onSetActiveView("notifications")
-                }
-              >
-                View all
-                <ChevronRight size={13} />
-              </button>
-            </div>
-
-            <div className="dashboard-empty-notification">
-              <p>
-                {unreadNotificationCount
-                  ? `${unreadNotificationCount} unread ${unreadNotificationCount === 1 ? "notification" : "notifications"}.`
-                  : "No unread notifications."}
-              </p>
-            </div>
+            <div className="dashboard-panel-heading"><h2><Bell size={18} aria-hidden="true"/><span>Notifications</span></h2></div>
+            {recentNotifications.length ? <ul className="dashboard-notification-preview">
+              {recentNotifications.map(notification => <li key={notification.id} className={notification.is_read ? "read" : "unread"}><button type="button" className="dashboard-notification-link" onClick={() => onOpenNotification ? onOpenNotification(notification) : onSetActiveView("notifications")}>
+                {notification.requester_name && <UserAvatar size="small" user={{ display_name: notification.requester_name, avatar_url: notification.requester_avatar_url }}/>}
+                <div><strong>{notification.title}</strong>{notification.body && <p>{notification.body}</p>}<small>{notification.type.replace(/_/g, " ")} · <time dateTime={notification.created_at}>{new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(notification.created_at))}</time></small></div>
+                <span className="dashboard-notification-state">{notification.is_read ? "Read" : "Unread"}</span>
+              </button></li>)}
+            </ul> : <div className="dashboard-empty-notification"><p>No notifications</p></div>}
+            <button className="dashboard-view-notifications" type="button" onClick={() => onSetActiveView("notifications")}>View all notifications <ChevronRight size={13}/></button>
           </section>
         </aside>
       </div>

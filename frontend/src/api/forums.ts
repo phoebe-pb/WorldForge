@@ -26,9 +26,9 @@ export function createForumThread(
   });
 }
 
-export function createForumReply(api: ApiClient, threadId: string, content: string) {
+export function createForumReply(api: ApiClient, threadId: string, content: string, parentPostId?: string) {
   return api<ForumPost>(`/forums/threads/${threadId}/posts`, {
     method: "POST",
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({ content, ...(parentPostId ? { parent_post_id: parentPostId } : {}) }),
   });
 }

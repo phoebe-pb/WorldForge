@@ -220,11 +220,13 @@ export type WorldGraph = {
 };
 
 export type ForumPost = {
+  parent_post_id?: string | null;
   id: string;
   thread_id: string;
   content: string;
   author_id: string;
   author_name: string;
+  author_avatar_url?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -237,6 +239,7 @@ export type ForumThreadSummary = {
   visibility: "public" | "private";
   author_id: string;
   author_name: string;
+  author_avatar_url?: string | null;
   created_at: string;
   updated_at: string;
   reply_count: number;
@@ -322,6 +325,7 @@ export type Notification = {
   inviter_name?: string | null;
   request_status?: EditorAccessRequestStatus | null;
   requester_name?: string | null;
+  requester_avatar_url?: string | null;
   requester_email?: string | null;
   requester_joined_at?: string | null;
   requester_world_count?: number | null;

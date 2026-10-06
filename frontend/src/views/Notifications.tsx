@@ -1,3 +1,4 @@
+import { UserAvatar } from "../components/UserAvatar";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, Check, ChevronDown, ChevronRight, Mail, X } from "lucide-react";
 import { EditorAccessRequestStatus, InvitationStatus, Notification, View, WorldRole } from "../types";
@@ -5,6 +6,7 @@ import { AppTopBar } from "../components/AppTopBar";
 import { relativeTime } from "../utils/format";
 
 type Props = {
+  initialNotification?: Notification | null;
   isSubmitting: boolean;
   notifications: Notification[];
   onMarkRead: (notification: Notification) => void;
@@ -33,6 +35,7 @@ const byDate = (order: SortOrder) => (a: Notification, b: Notification) =>
   (new Date(b.created_at).getTime() - new Date(a.created_at).getTime()) * (order === "newest" ? 1 : -1);
 
 export function Notifications({
+  initialNotification,
   isSubmitting,
   notifications,
   onMarkRead,
@@ -45,6 +48,13 @@ export function Notifications({
   const [tab, setTab] = useState<RequestTab>("pending");
   const [sort, setSort] = useState<SortOrder>("newest");
   const [selected, setSelected] = useState<Notification | null>(null);
+
+  useEffect(() => {
+    if (!initialNotification) return;
+    setChannel(initialNotification.invitation_id ? "invitations" : initialNotification.editor_request_id ? "access" : "pullRequests");
+    setTab("all");
+    setSelected(initialNotification);
+  }, [initialNotification]);
 
   useEffect(() => {
     if (!selected) return;
@@ -336,9 +346,7 @@ export function Notifications({
                     className={selected?.id === item.id ? "selected" : ""}
                     onClick={() => setSelected(item)}
                   >
-                    <div className="requester-avatar">
-                      {item.requester_name?.charAt(0).toUpperCase() || "?"}
-                    </div>
+                    <UserAvatar className="requester-avatar" user={{ display_name: item.requester_name || "Unknown user", avatar_url: item.requester_avatar_url }}/>
                     <div className="requester-info">
                       <h2>{item.requester_name || "Unknown user"}</h2>
                       <p>{item.requester_email}</p>
@@ -481,7 +489,7 @@ export function Notifications({
               </button>
             </header>
             <div className="request-details-person">
-              <div className="requester-avatar">{selected.requester_name?.charAt(0).toUpperCase() || "?"}</div>
+              <UserAvatar className="requester-avatar" user={{ display_name: selected.requester_name || "Unknown user", avatar_url: selected.requester_avatar_url }}/>
               <div>
                 <h3>{selected.requester_name}</h3>
                 <p>{selected.requester_email}</p>

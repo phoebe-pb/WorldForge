@@ -279,6 +279,7 @@ class NotificationRead(BaseModel):
     inviter_name: str | None = None
     request_status: EditorAccessRequestStatus | None = None
     requester_name: str | None = None
+    requester_avatar_url: str | None = None
     requester_email: EmailStr | None = None
     requester_joined_at: datetime | None = None
     requester_world_count: int | None = None
@@ -598,6 +599,12 @@ class ForumThreadCreate(BaseModel):
 
 
 class ForumPostCreate(BaseModel):
+    parent_post_id: str | None = Field(
+        default=None,
+        min_length=36,
+        max_length=36,
+        pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+    )
     content: str = Field(min_length=1, max_length=10000)
 
     @field_validator("content")
@@ -610,11 +617,13 @@ class ForumPostCreate(BaseModel):
 
 
 class ForumPostRead(BaseModel):
+    parent_post_id: str | None = None
     id: str
     thread_id: str
     content: str
     author_id: str
     author_name: str
+    author_avatar_url: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -627,6 +636,7 @@ class ForumThreadSummaryRead(BaseModel):
     visibility: Literal["public", "private"]
     author_id: str
     author_name: str
+    author_avatar_url: str | None = None
     created_at: datetime
     updated_at: datetime
     reply_count: int

@@ -324,12 +324,24 @@ describe("App entity mutation outcomes", () => {
       "POST /proposals/entities": {},
     });
     fireEvent.submit(screen.getByRole("form", { name: operation === "create" ? "Create entity" : "Update entity" }));
-    expect(await screen.findByRole("status")).toHaveTextContent("for owner review.");
+    expect(await screen.findByRole("status")).toHaveTextContent("Entity proposal submitted successfully.");
+    expect(screen.getByRole("status")).toHaveClass("toast", "success");
     expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
     const calls = vi.mocked(apiClient.requestApi).mock.calls;
     const proposal = calls.find(([path]) => path === "/proposals/entities");
     expect(JSON.parse(proposal?.[2]?.body as string)).toMatchObject({ action_type: operation, world_id: "w1", attributes: {} });
     expect(calls.some(([path, , options]) => path.startsWith("/entities") && ["POST", "PATCH"].includes(options?.method ?? ""))).toBe(false);
+  });
+
+  it("shows an error toast when an editor entity proposal fails", async () => {
+    await openWorkspace({
+      "GET /worlds": { worlds: [makeWorld({ role: "editor" })], total_world_count: 1, owned_world_count: 0, collaborator_count: 1 },
+      "POST /proposals/entities": new Error("Failed to submit proposal. Please try again."),
+    });
+    fireEvent.submit(screen.getByRole("form", { name: "Create entity" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Failed to submit proposal. Please try again.");
+    expect(screen.getByRole("status")).toHaveClass("toast", "error");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
   });
 
   it("blocks a viewer's update even when the callback is invoked", async () => {

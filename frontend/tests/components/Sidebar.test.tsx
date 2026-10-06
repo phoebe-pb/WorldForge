@@ -29,6 +29,7 @@ describe("Sidebar navigation", () => {
     const user = userEvent.setup();
     const { onSetActiveView } = renderSidebar({ activeView: "worlds" });
 
+    expect(screen.queryByRole("button", { name: "Setting", exact: true })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "World Management" })).toHaveClass("active");
     expect(screen.getByRole("button", { name: "Dashboard" })).not.toHaveClass("active");
 

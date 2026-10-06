@@ -1,3 +1,5 @@
+import { GuideTopic } from "./components/WorldForgeGuide";
+import { WorkspaceToast } from "./components/WorkspaceToast";
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Bot, Settings, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
@@ -13,7 +15,7 @@ import { ComingSoon } from "./components/ComingSoon";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { RegistrationPrompt } from "./components/RegistrationPrompt";
 import { CurrentUserContext, GuestModeContext } from "./components/AppTopBar";
-import { CurrentUserAvatarContext } from "./components/UserAvatar";
+import { CurrentUserAvatarContext, UserAvatarLoaderContext } from "./components/UserAvatar";
 import { WorldCoverLoader, WorldCoverLoaderContext } from "./components/WorldCover";
 import { EntityEditModal } from "./components/EntityEditModal";
 import { Sidebar } from "./components/Sidebar";
@@ -79,7 +81,9 @@ export function App() {
   const [worlds, setWorlds] = useState<World[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedWorld, setSelectedWorld] = useState<World | null>(null);
-  const [worldInitialTab, setWorldInitialTab] = useState<"requests" | undefined>();
+  const [notificationToOpen, setNotificationToOpen] = useState<AppNotification | null>(null);
+  const [worldInitialProposalId, setWorldInitialProposalId] = useState<string | undefined>();
+  const [worldInitialTab, setWorldInitialTab] = useState<"overview" | "entities" | "relationships" | "assistant" | "forum" | "requests" | "settings" | undefined>();
   const [entityTypes, setEntityTypes] = useState<EntityType[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [entityResourceRevision, setEntityResourceRevision] = useState(0);
@@ -139,6 +143,7 @@ export function App() {
     };
   }, [token]);
 
+  const loadUserAvatar = useMemo(() => (path: string) => requestApiBlob(path, token), [token]);
   const avatarUpdatedAt = currentUser?.avatar_updated_at ?? null;
   useEffect(() => {
     if (!token || !avatarUpdatedAt) {
@@ -257,6 +262,7 @@ export function App() {
     setCollaboratorCount(0);
     setSelectedWorld(null);
     setWorldInitialTab(undefined);
+    setWorldInitialProposalId(undefined);
     setEntityTypes([]);
     setEntities([]);
     setEditingEntity(null);
@@ -427,6 +433,7 @@ export function App() {
     try {
       setIsSubmitting(true);
       setWorldInitialTab("requests");
+      setWorldInitialProposalId(notification.entity_proposal_id ?? notification.relationship_proposal_id ?? undefined);
       if (activeView !== "world") setWorldOriginView(activeView);
       setActiveView("world");
       await loadWorldDetails(world);
@@ -622,7 +629,7 @@ export function App() {
           action_type: "create",
         });
         form.reset();
-        showWorkspaceMessage(`Submitted new entity "${payload.name}" for owner review.`);
+        showWorkspaceMessage("Entity proposal submitted successfully.", "success");
         return null;
       }
       const entity = await api<Entity>("/entities", {
@@ -644,7 +651,7 @@ export function App() {
       }
       return entity;
     } catch (error) {
-      showWorkspaceMessage(error instanceof Error ? error.message : "Could not create entity", "error");
+      showWorkspaceMessage(error instanceof Error ? error.message : selectedWorld.role === "editor" ? "Failed to submit proposal. Please try again." : "Could not create entity", "error");
       return null;
     } finally {
       setIsSubmitting(false);
@@ -672,7 +679,7 @@ export function App() {
           attributes: isCustomType ? {} : attributesFromForm(data),
           action_type: "update",
         });
-        showWorkspaceMessage(`Submitted proposed changes for "${entity.name}" for owner review.`);
+        showWorkspaceMessage("Entity proposal submitted successfully.", "success");
         return entity;
       }
       const payload = {
@@ -960,6 +967,57 @@ export function App() {
     }
   }
 
+  async function tryGuideFeature(topic: GuideTopic) {
+    if (topic === "create") {
+      if (isGuest) setRegistrationAction("create a world");
+      else setCreateWorldRequestKey(key => key + 1);
+      return;
+    }
+    const canTry = (world: World) => {
+      if (topic === "collaboration") return (world.role === "owner" || world.role === "co_owner") && (world.visibility === "private_group" || world.visibility === "public_collaborate");
+      if (topic === "assistant" || topic === "entities" || topic === "proposals") return world.role !== "viewer";
+      return true;
+    };
+    const world = (selectedWorld && canTry(selectedWorld) ? selectedWorld : null) ?? worlds.find(canTry);
+    if (!world) {
+      setActiveView("worlds");
+      showWorkspaceMessage(topic === "collaboration" ? "Choose a world you own or co-own with collaboration enabled, or create one to invite people." : "Choose or create a world with access to this feature to get started.");
+      return;
+    }
+    if (topic === "collaboration") {
+      await openAccessSettings(world);
+      return;
+    }
+    setWorldInitialProposalId(undefined);
+    setWorldInitialTab(topic === "proposals" ? "requests" : topic === "overview" ? "overview" : topic);
+    setWorldOriginView("home");
+    setActiveView("world");
+    await loadWorldDetails(world);
+  }
+
+  async function openNotification(notification: AppNotification) {
+    if (notification.entity_proposal_id || notification.relationship_proposal_id) {
+      if (notification.world_id && worlds.some(world => world.id === notification.world_id)) {
+        await openWorldPullRequests(notification);
+        return;
+      }
+    }
+    if (notification.invitation_id || notification.editor_request_id) {
+      setNotificationToOpen(notification);
+      setActiveView("notifications");
+      return;
+    }
+    const world = worlds.find(item => item.id === notification.world_id);
+    if (world) {
+      await openWorld(world);
+      if (!notification.is_read) await markNotificationRead(notification);
+      return;
+    }
+    setNotificationToOpen(notification);
+    setActiveView("notifications");
+    showWorkspaceMessage("Open the notification details; its linked content may no longer be available.");
+  }
+
   async function markNotificationRead(notification: AppNotification) {
     const setReadState = (isRead: boolean) => setNotifications((current) => current.map((item) => (
       item.id === notification.id ? { ...item, is_read: isRead } : item
@@ -1051,6 +1109,7 @@ export function App() {
     <CurrentUserContext.Provider value={currentUser}>
     <GuestModeContext.Provider value={isGuest}>
     <CurrentUserAvatarContext.Provider value={avatarUrl}>
+    <UserAvatarLoaderContext.Provider value={loadUserAvatar}>
     <WorldCoverLoaderContext.Provider value={loadWorldCover}>
     <main className="app-shell">
       <Sidebar
@@ -1066,17 +1125,13 @@ export function App() {
         onLogin={() => leaveGuestForAuth("login")}
         onRegister={() => leaveGuestForAuth("register")}
       />
-      {workspaceMessage && (
-        <div className={`toast ${workspaceMessageType}`} role="status" aria-live="polite">
-          <p>{workspaceMessage}</p>
-          <button type="button" className="toast-close" onClick={() => setWorkspaceMessage("")} aria-label="Dismiss message">
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      {workspaceMessage && <WorkspaceToast message={workspaceMessage} type={workspaceMessageType} onDismiss={() => setWorkspaceMessage("")}/>}
       <section className="workspace">
         {activeView === "home" && (
           <Dashboard
+            notifications={notifications}
+            onOpenNotification={openNotification}
+            onTryGuide={tryGuideFeature}
             editableWorldCount={editableWorlds.length}
             ownedWorldCount={ownedWorldCount}
             collaboratorCount={collaboratorCount}
@@ -1086,7 +1141,7 @@ export function App() {
             isWorldLoading={isWorldLoading}
             worlds={worlds}
             onSelectWorld={openWorld}
-            onSetActiveView={setActiveView}
+            onSetActiveView={view => { if (view === "notifications") setNotificationToOpen(null); setActiveView(view); }}
           />
         )}
         {activeView === "profile" && (
@@ -1130,6 +1185,7 @@ export function App() {
         )}
         {activeView === "notifications" && (
           <Notifications
+            initialNotification={notificationToOpen}
             isSubmitting={isSubmitting}
             notifications={notifications}
             onMarkRead={markNotificationRead}
@@ -1171,6 +1227,7 @@ export function App() {
             onBackToWorlds={() => setActiveView(worldOriginView)}
             backLabel={BACK_LABELS[worldOriginView] ?? "Back"}
             initialTab={worldInitialTab}
+            initialProposalId={worldInitialProposalId}
             onOpenFullGraph={() => {
               setGraphOriginView("world");
               setActiveView("graph");
@@ -1270,6 +1327,7 @@ export function App() {
       )}
     </main>
     </WorldCoverLoaderContext.Provider>
+    </UserAvatarLoaderContext.Provider>
     </CurrentUserAvatarContext.Provider>
     </GuestModeContext.Provider>
     </CurrentUserContext.Provider>

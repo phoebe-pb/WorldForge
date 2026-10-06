@@ -351,9 +351,21 @@ describe("WorldWorkspace entities tab", () => {
 
     await user.click(screen.getByRole("button", { name: /New Entity/ }));
     expect(screen.getByRole("heading", { name: "Add to this world" })).toBeInTheDocument();
+    expect(document.querySelector(".entity-table-head")).toHaveTextContent("NameTypeUpdated");
+    expect(document.querySelector(".entity-table-head")).not.toHaveTextContent("Actions");
     await user.type(screen.getByLabelText(/Name \*/), "Herald");
     await user.click(screen.getByRole("button", { name: "Create Entity" }));
 
+    expect(onCreateEntity).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["editor", "co_owner"] as const)("uses the existing %s approval workflow for entity creation", async (role) => {
+    const user = userEvent.setup();
+    const { onCreateEntity } = renderWorkspace({ world: makeWorld({ role }) });
+    await goToTab("Entities");
+    await user.click(screen.getByRole("button", { name: /New Entity/ }));
+    await user.type(screen.getByLabelText(/Name \*/), "Herald");
+    await user.click(screen.getByRole("button", { name: role === "editor" ? "Submit Proposal" : "Create Entity" }));
     expect(onCreateEntity).toHaveBeenCalledTimes(1);
   });
 
@@ -536,7 +548,26 @@ describe("WorldWorkspace relationships tab", () => {
     await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
     await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
 
-    expect(await screen.findByText(/Submitted relationship proposal p-123/)).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Relationship proposal submitted successfully.");
+    expect(screen.getByRole("status")).toHaveClass("toast", "success");
+    expect(relationshipsApi.createRelationship).not.toHaveBeenCalled();
+  });
+
+  it("shows an error toast and preserves the form when a relationship proposal fails", async () => {
+    const user = userEvent.setup();
+    vi.mocked(proposalsApi.submitRelationshipProposal).mockRejectedValue(new Error("Failed to submit proposal. Please try again."));
+    renderWorkspace({ world: makeWorld({ role: "editor" }) });
+    await goToTab("Relationships");
+    await user.click(screen.getByRole("button", { name: /New Relationship/ }));
+    await user.selectOptions(screen.getByLabelText("Source entity"), entityA.id);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Relationship label", exact: true }), "__custom_relationship_label__");
+    await user.type(screen.getByLabelText("Custom relationship label"), "supplies");
+    await user.selectOptions(screen.getByLabelText("Target entity"), entityB.id);
+    await user.click(screen.getByRole("button", { name: "Submit Proposal" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Failed to submit proposal. Please try again.");
+    expect(screen.getByRole("status")).toHaveClass("toast", "error");
+    expect(screen.getByLabelText("Custom relationship label")).toHaveValue("supplies");
+    expect(relationshipsApi.createRelationship).not.toHaveBeenCalled();
   });
 
   it("removes a relationship through the confirm dialog", async () => {

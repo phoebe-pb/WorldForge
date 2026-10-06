@@ -302,17 +302,27 @@ test("an owner creates a discussion and posts a reply", async ({ page, request }
   await page.locator(".worlds-card").filter({ hasText: worldName }).click();
   await page.getByRole("button", { name: "Open World" }).click();
   await page.getByRole("button", { name: "Forum" }).click();
-  await page.locator(".forum-toolbar").getByRole("button", { name: "New" }).click();
+  await page.locator(".forum-toolbar").getByRole("button", { name: "New Post" }).click();
   const form = page.locator(".forum-create-form");
   const title = `Lore discussion ${Date.now()}`;
   await form.getByLabel("Title").fill(title);
-  await form.getByLabel("Category or tag").fill("Lore");
   await form.getByLabel("Opening post").fill("How should this world begin?");
   await form.getByRole("button", { name: "Create discussion" }).click();
   await expect(page.locator(".forum-thread-header").getByRole("heading", { name: title })).toBeVisible();
   await page.getByLabel("Add a reply").fill("Start with the northern city.");
-  await page.getByRole("button", { name: "Post reply" }).click();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.locator(".forum-posts")).toContainText("Start with the northern city.");
+  const response = page.locator(".forum-post").filter({ hasText: "Start with the northern city." });
+  await response.getByRole("button", { name: "Reply", exact: true }).click();
+  await response.getByRole("textbox").fill("What should we call it?");
+  await response.getByRole("button", { name: "Send reply" }).click();
+  const followUp = page.locator(".forum-reply-children").getByText("What should we call it?", { exact: true });
+  await expect(followUp).toBeVisible();
+  await response.getByRole("button", { name: "Hide 1 reply" }).click();
+  await expect(followUp).toBeHidden();
+  await response.getByRole("button", { name: "Show 1 reply" }).click();
+  await expect(followUp).toBeVisible();
+
 });
 
 test("an owner reviews and merges another user's pending proposal", async ({ page, request }) => {

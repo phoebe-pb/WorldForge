@@ -397,3 +397,15 @@ def test_relationship_proposal_notification_carries_the_relationship_label(alice
     assert notice["proposal_target_type"] == "relationship"
     assert notice["proposal_target_name"] == "knows"
     assert notice["proposal_action"] == "update"
+
+
+def test_requester_avatar_uses_existing_photo_and_is_inbox_scoped(alice, bob):
+    image = b"\x89PNG\r\n\x1a\nBob photo"
+    assert bob.client.put("/api/auth/me/avatar", headers=bob.headers, files={"file": ("bob.png", image, "image/png")}).status_code == 200
+    world = alice.create_world(visibility="public_collaborate")
+    assert bob.client.post(f"/api/worlds/{world['id']}/editor-requests", headers=bob.headers).status_code == 201
+    notification = next(n for n in inbox(alice) if n["type"] == "editor_access_request")
+    path = "/api" + notification["requester_avatar_url"]
+    assert alice.client.get(path, headers=alice.headers).content == image
+    assert bob.client.get(path, headers=bob.headers).status_code == 404
+    assert alice.client.get(path).status_code == 401
