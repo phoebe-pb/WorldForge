@@ -1,4 +1,5 @@
 from datetime import datetime
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.api.routes.worlds import apply_membership, invitation_role_is_allowed
 from app.db.session import get_db
+from app.core.images import versioned_image_response
 from app.models import (
     EditorAccessRequest,
     Entity,
@@ -26,6 +28,18 @@ from app.schemas import InvitationResponse, NotificationRead
 
 
 router = APIRouter()
+
+
+@router.get("/{notification_id}/requester-avatar")
+def read_requester_avatar(notification_id: str, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    notification = db.get(Notification, notification_id)
+    if notification is None or notification.user_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Notification not found")
+    request = db.get(EditorAccessRequest, notification.editor_request_id) if notification.editor_request_id else None
+    user = db.get(User, request.requested_by_id) if request else None
+    if user is None or user.avatar_bytes is None or user.avatar_updated_at is None:
+        raise HTTPException(status_code=404, detail="No avatar available")
+    return versioned_image_response(user.avatar_bytes, user.avatar_mime_type)
 
 
 def serialize_notifications(notifications: list[Notification], db: Session) -> list[dict]:
@@ -139,6 +153,7 @@ def serialize_notifications(notifications: list[Notification], db: Session) -> l
                 result.update({
                     "request_status": request.status,
                     "requester_name": requester.display_name,
+                    "requester_avatar_url": f"/notifications/{notification.id}/requester-avatar?v={quote(requester.avatar_updated_at.isoformat())}" if requester.avatar_updated_at else None,
                     "requester_email": requester.email,
                     "requester_joined_at": requester.created_at,
                     "requester_world_count": requester_world_counts.get(requester.id, 0),

@@ -1,5 +1,6 @@
+import { WorkspaceToast } from "../components/WorkspaceToast";
 import { DragEvent, FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, MoreHorizontal, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Bot, GitBranch, GitPullRequest, Globe2, List, Lock, MessageCircle, Network, Plus, RotateCcw, Search, Settings, Trash2, Upload, Users, X } from "lucide-react";
 import { listWorldProposals, resolveProposal, reviewProposal, submitEntityProposal, submitRelationshipProposal, updateEntityProposal, updateRelationshipProposal } from "../api/proposals";
 import { createRelationship, deleteRelationship, getWorldGraph, invalidateWorldGraphCache, listEntityRelationships, listWorldRelationships, updateRelationship } from "../api/relationships";
 import { listWorldVersions } from "../api/worldVersions";
@@ -41,7 +42,8 @@ type Props = {
   onDeleteWorld: (world: World) => void;
   onBackToWorlds: () => void;
   backLabel?: string;
-  initialTab?: "requests";
+  initialTab?: WorldTab;
+  initialProposalId?: string;
   onOpenFullGraph: (canEdit: boolean) => void;
   unreadNotificationCount: number;
   onSetActiveView: (view: View) => void;
@@ -62,7 +64,7 @@ function defaultWorkspaceMode(role?: World["role"]): WorkspaceMode {
   return "viewer";
 }
 
-export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, onOpenFullGraph, onOpenAccessSettings, onWorldUpdated, unreadNotificationCount, onSetActiveView, isGuest = false, onRequireRegistration }: Props) {
+export function WorldWorkspace({ api, token, binaryApi, world, entities, entityTypes, entityResourceRevision, isLoading, isSubmitting, onRefresh, onCreateEntity, onUpdateEntity, onCreateEntityType, onDeleteEntity, onDuplicateEntity, onDeleteWorld, onBackToWorlds, backLabel = "Back to World Board", initialTab, initialProposalId, onOpenFullGraph, onOpenAccessSettings, onWorldUpdated, unreadNotificationCount, onSetActiveView, isGuest = false, onRequireRegistration }: Props) {
   const [activeTab, setActiveTab] = useState<WorldTab>("overview");
   const [entitySearch, setEntitySearch] = useState("");
   const [entityTypeFilter, setEntityTypeFilter] = useState("");
@@ -100,6 +102,15 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [editingRelationship, setEditingRelationship] = useState<Relationship | null>(null);
   const [pendingRemoveRelationship, setPendingRemoveRelationship] = useState<Relationship | null>(null);
   const [relationshipMessage, setRelationshipMessage] = useState("");
+  const [proposalToast, setProposalToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+
+  useEffect(() => {
+    if (!proposalToast) return;
+    const timeout = window.setTimeout(() => setProposalToast(null), 5000);
+    return () => window.clearTimeout(timeout);
+  }, [proposalToast]);
+
+  useEffect(() => setProposalToast(null), [world.id]);
   const [isRelationshipLoading, setIsRelationshipLoading] = useState(false);
   const [relationshipDetailTab, setRelationshipDetailTab] = useState<"overview" | "history">("overview");
   const [relationshipVersions, setRelationshipVersions] = useState<RelationshipVersion[]>([]);
@@ -427,8 +438,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }, [api, world.id]);
 
   useEffect(() => {
-    const shouldOpenRequests = initialTab === "requests" && (world.role === "owner" || world.role === "co_owner");
-    setActiveTab(shouldOpenRequests ? "requests" : "overview");
+    const allowedInitialTab = initialTab && (world.role !== "viewer" || ["overview", "entities", "relationships", "forum"].includes(initialTab)) && (initialTab !== "settings" || world.role === "owner" || world.role === "co_owner");
+    setActiveTab(allowedInitialTab ? initialTab : "overview");
     setOverviewMode("graph");
     setRelationships([]);
     setEntityPanelMode("closed");
@@ -453,16 +464,16 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setWorldGraph(null);
     localGraphEdgesRef.current.clear();
     setProposals([]);
-    setSelectedProposalId(null);
+    setSelectedProposalId(initialProposalId ?? null);
     setEditingProposalId(null);
-    setProposalFilter("pending");
+    setProposalFilter(initialProposalId ? "all" : "pending");
     setProposalMessage("");
     setResolutionValues({});
     setWorldVersions([]);
     setSelectedWorldVersionId(null);
     setWorldVersionMessage("");
     setEntityRollbackTarget(null);
-  }, [world.id, world.role, initialTab]);
+  }, [world.id, world.role, initialTab, initialProposalId]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
@@ -806,6 +817,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       label: String(data.get("label")).trim(),
       description: String(data.get("description") || "").trim(),
     };
+    setProposalToast(null);
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
 
@@ -874,13 +886,14 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
 
     try {
       if (world.role === "editor") {
-        const proposal = await submitRelationshipProposal(api, {
+        await submitRelationshipProposal(api, {
           world_id: world.id,
           relationship_id: editingRelationship?.id ?? null,
           ...payload,
           action_type: editingRelationship ? "update" : "create",
         });
-        setRelationshipMessage(`Submitted relationship proposal ${proposal.id.slice(0, 8)} for owner review.`);
+        setRelationshipMessage("");
+        setProposalToast({ message: "Relationship proposal submitted successfully.", type: "success" });
         setShowRelationshipForm(false);
         setEditingRelationship(null);
         setIsRelationshipLoading(false);
@@ -948,7 +961,12 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         throw error;
       }
     } catch (error) {
-      setRelationshipMessage(error instanceof Error ? error.message : "Could not save the relationship.");
+      if (world.role === "editor") {
+        setRelationshipMessage("");
+        setProposalToast({ message: error instanceof Error ? error.message : "Failed to submit proposal. Please try again.", type: "error" });
+      } else {
+        setRelationshipMessage(error instanceof Error ? error.message : "Could not save the relationship.");
+      }
       setIsRelationshipLoading(false);
     }
   }
@@ -1132,6 +1150,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     try {
       const list = await listWorldProposals(api, world.id);
       setProposals(list);
+      if (initialProposalId && !list.some(item => item.id === initialProposalId)) setProposalMessage("This pull request is no longer available. You can browse the remaining pull requests.");
       setSelectedProposalId(current => current && list.some(item => item.id === current) ? current : null);
     } catch (error) {
       setProposalMessage(error instanceof Error ? error.message : "Could not load pull requests.");
@@ -1538,6 +1557,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
 
   return (
     <div className="world-workspace">
+      {proposalToast && <WorkspaceToast message={proposalToast.message} type={proposalToast.type} onDismiss={() => setProposalToast(null)}/>}
       <AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} />
       <header className="world-workspace-header">
         <div className="world-heading">
@@ -1736,7 +1756,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                   {(entitySearch || entityTypeFilter) && <button type="button" className="world-primary-outline" onClick={() => { setEntitySearch(""); setEntityTypeFilter(""); }}>Clear filters</button>}
                 </div>
                 <div className="entity-table">
-                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Updated</span><span>Actions</span></div>
+                  <div className="entity-table-head"><span>Name</span><span>Type</span><span>Updated</span></div>
                   {isLoading ? (
                     <div className="world-empty-state"><List size={30}/><h3>Loading entities...</h3></div>
                   ) : filteredEntities.length ? filteredEntities.map(entity => {
@@ -1746,7 +1766,6 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                         <strong>{entity.name}</strong>
                         <span className="entity-type-cell"><i style={{ backgroundColor: entityType?.color }}/>{entityType?.name ?? "Unknown"}</span>
                         <time>{formatEntityDate(entity.updated_at)}</time>
-                        <MoreHorizontal size={17}/>
                       </button>
                     );
                   }) : (
@@ -1840,7 +1859,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     {canEditContent && (
                       <div className="entity-editor-actions">
                         <button type="button" className="world-primary-outline" disabled={isSubmitting} onClick={() => entityPanelMode === "edit" && selectedEntity ? openEntityDetail(selectedEntity) : closeEntityPanel()}>Cancel</button>
-                        <button className="world-primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Working..." : entityPanelMode === "edit" && world.role === "editor" ? "Submit Proposal" : entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
+                        <button className="world-primary-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Working..." : world.role === "editor" ? "Submit Proposal" : entityPanelMode === "edit" ? "Save Changes" : "Create Entity"}</button>
                       </div>
                     )}
                   </section>

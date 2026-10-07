@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from urllib.parse import quote
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session, aliased
 
 from app.api.deps import get_current_user, get_optional_current_user, require_world_role
 from app.db.session import get_db
+from app.core.images import versioned_image_response
 from app.models import ForumPost, ForumThread, User, WorldRole
 from app.schemas import (
     ForumPostCreate,
@@ -34,7 +36,31 @@ def require_thread_access(thread: ForumThread, user_id: str | None, db: Session)
         raise HTTPException(status_code=403, detail="Private discussion access is restricted")
 
 
-def serialize_thread_summary(thread: ForumThread, author_name: str, post_count: int) -> dict:
+def forum_avatar_url(thread_id: str, author_id: str, updated_at: datetime | None) -> str | None:
+    if updated_at is None:
+        return None
+    return f"/forums/threads/{thread_id}/authors/{author_id}/avatar?v={quote(updated_at.isoformat())}"
+
+
+@router.get("/threads/{thread_id}/authors/{author_id}/avatar")
+def read_author_avatar(
+    thread_id: str,
+    author_id: str,
+    current_user: User | None = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    thread = thread_or_404(thread_id, db)
+    require_thread_access(thread, current_user.id if current_user else None, db)
+    is_author = db.query(ForumPost.id).filter(
+        ForumPost.thread_id == thread.id, ForumPost.author_id == author_id
+    ).first()
+    author = db.get(User, author_id) if is_author else None
+    if author is None or author.avatar_bytes is None or author.avatar_updated_at is None:
+        raise HTTPException(status_code=404, detail="No avatar available")
+    return versioned_image_response(author.avatar_bytes, author.avatar_mime_type)
+
+
+def serialize_thread_summary(thread: ForumThread, author_name: str, post_count: int, avatar_updated_at: datetime | None = None) -> dict:
     return {
         "id": thread.id,
         "world_id": thread.world_id,
@@ -43,6 +69,7 @@ def serialize_thread_summary(thread: ForumThread, author_name: str, post_count: 
         "visibility": thread.visibility,
         "author_id": thread.created_by_id,
         "author_name": author_name,
+        "author_avatar_url": forum_avatar_url(thread.id, thread.created_by_id, avatar_updated_at),
         "created_at": thread.created_at,
         "updated_at": thread.updated_at,
         "reply_count": max(post_count - 1, 0),
@@ -63,7 +90,7 @@ def list_threads(
             raise HTTPException(status_code=403, detail="Private discussion access is restricted")
         visibility = "public"
     query = (
-        db.query(ForumThread, User.username, func.count(ForumPost.id))
+        db.query(ForumThread, User.username, func.count(ForumPost.id), User.avatar_updated_at)
         .join(User, User.id == ForumThread.created_by_id)
         .outerjoin(ForumPost, ForumPost.thread_id == ForumThread.id)
         .filter(ForumThread.world_id == world_id)
@@ -82,11 +109,11 @@ def list_threads(
             or_(ForumThread.title.ilike(pattern), ForumThread.category.ilike(pattern), matching_post)
         )
     rows = (
-        query.group_by(ForumThread.id, User.username)
+        query.group_by(ForumThread.id, User.username, User.avatar_updated_at)
         .order_by(ForumThread.updated_at.desc(), ForumThread.created_at.desc())
         .all()
     )
-    return [serialize_thread_summary(thread, author_name, post_count) for thread, author_name, post_count in rows]
+    return [serialize_thread_summary(thread, author_name, post_count, avatar_updated_at) for thread, author_name, post_count, avatar_updated_at in rows]
 
 
 @router.post("/threads", response_model=ForumThreadRead, status_code=status.HTTP_201_CREATED)
@@ -117,15 +144,17 @@ def create_thread(
     db.commit()
     db.refresh(thread)
     db.refresh(first_post)
-    summary = serialize_thread_summary(thread, current_user.display_name, 1)
+    summary = serialize_thread_summary(thread, current_user.display_name, 1, current_user.avatar_updated_at)
     return {
         **summary,
         "posts": [{
             "id": first_post.id,
             "thread_id": thread.id,
             "content": first_post.content,
+            "parent_post_id": first_post.parent_post_id,
             "author_id": current_user.id,
             "author_name": current_user.display_name,
+            "author_avatar_url": forum_avatar_url(thread.id, current_user.id, current_user.avatar_updated_at),
             "created_at": first_post.created_at,
             "updated_at": first_post.updated_at,
         }],
@@ -142,7 +171,7 @@ def get_thread(
     require_thread_access(thread, current_user.id if current_user else None, db)
     author = db.get(User, thread.created_by_id)
     rows = (
-        db.query(ForumPost, User.username)
+        db.query(ForumPost, User.username, User.avatar_updated_at)
         .join(User, User.id == ForumPost.author_id)
         .filter(ForumPost.thread_id == thread.id)
         .order_by(ForumPost.created_at.asc(), ForumPost.id.asc())
@@ -152,13 +181,15 @@ def get_thread(
         "id": post.id,
         "thread_id": post.thread_id,
         "content": post.content,
+        "parent_post_id": post.parent_post_id,
         "author_id": post.author_id,
         "author_name": author_name,
+        "author_avatar_url": forum_avatar_url(thread.id, post.author_id, avatar_updated_at),
         "created_at": post.created_at,
         "updated_at": post.updated_at,
-    } for post, author_name in rows]
+    } for post, author_name, avatar_updated_at in rows]
     return {
-        **serialize_thread_summary(thread, author.display_name if author else "Unknown user", len(posts)),
+        **serialize_thread_summary(thread, author.display_name if author else "Unknown user", len(posts), author.avatar_updated_at if author else None),
         "posts": posts,
     }
 
@@ -172,11 +203,16 @@ def create_post(
 ):
     thread = thread_or_404(thread_id, db)
     require_thread_access(thread, current_user.id, db)
+    if payload.parent_post_id is not None:
+        parent = db.get(ForumPost, payload.parent_post_id)
+        if parent is None or parent.thread_id != thread.id:
+            raise HTTPException(status_code=404, detail="Parent reply not found in this discussion")
     posted_at = datetime.now(timezone.utc)
     post = ForumPost(
         thread_id=thread.id,
         author_id=current_user.id,
         content=payload.content,
+        parent_post_id=payload.parent_post_id,
         created_at=posted_at,
         updated_at=posted_at,
     )
@@ -188,8 +224,10 @@ def create_post(
         "id": post.id,
         "thread_id": post.thread_id,
         "content": post.content,
+        "parent_post_id": post.parent_post_id,
         "author_id": post.author_id,
         "author_name": current_user.display_name,
+        "author_avatar_url": forum_avatar_url(thread.id, current_user.id, current_user.avatar_updated_at),
         "created_at": post.created_at,
         "updated_at": post.updated_at,
     }

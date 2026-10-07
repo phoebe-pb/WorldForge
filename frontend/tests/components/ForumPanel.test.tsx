@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -110,7 +110,7 @@ describe("ForumPanel", () => {
     render(<ForumPanel api={api} worldId="w1" canCreateThreads canViewPrivateThreads={false} />);
 
     await screen.findByText("Origins of the guard");
-    await user.click(screen.getByRole("button", { name: /Add Discussion/ }));
+    await user.click(screen.getByRole("button", { name: /New Post/ }));
     expect(screen.queryByLabelText("Visibility")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Title"), "Viewer topic");
     await user.type(screen.getByLabelText("Opening post"), "A public idea");
@@ -128,11 +128,10 @@ describe("ForumPanel", () => {
 
     expect(await screen.findByRole("heading", { name: "Origins of the guard" })).toBeInTheDocument();
     expect(screen.getByText("How did the guard begin?")).toBeInTheDocument();
-    expect(screen.getByText("Opening post")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Search discussions")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Back to discussions" }));
+    expect(screen.getByText("Alice", { selector: ".forum-opening-author strong" })).toBeInTheDocument();
     expect(screen.getByLabelText("Search discussions")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Origins of the guard/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getAllByText("Lore")).toHaveLength(2);
   });
 
   it("creates a new thread and selects it", async () => {
@@ -142,7 +141,7 @@ describe("ForumPanel", () => {
     render(<ForumPanel api={api} worldId="w1" canCreateThreads canViewPrivateThreads />);
     await screen.findByText("Origins of the guard");
 
-    await user.click(screen.getByRole("button", { name: /Add Discussion/ }));
+    await user.click(screen.getByRole("button", { name: /New Post/ }));
     await user.type(screen.getByLabelText("Title"), "A brand new topic");
     await user.selectOptions(screen.getByLabelText("Visibility"), "private");
     await user.type(screen.getByLabelText("Opening post"), "First post here.");
@@ -161,11 +160,12 @@ describe("ForumPanel", () => {
     await screen.findByText("How did the guard begin?");
 
     await user.type(screen.getByLabelText("Add a reply"), "Great question!");
-    await user.click(screen.getByRole("button", { name: "Post reply" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     expect(await screen.findByText("Great question!")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Back to discussions" }));
-    expect(screen.getByText(/2 replies/)).toBeInTheDocument();
+    expect(screen.getAllByText(/2 replies/)).toHaveLength(2);
+    expect(screen.getByRole("heading", { name: "Origins of the guard" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Add a reply")).toHaveValue("");
   });
 
   it("prompts guests to register instead of posting a reply", async () => {
@@ -184,7 +184,7 @@ describe("ForumPanel", () => {
     );
     await user.click(await screen.findByText("Origins of the guard"));
     await user.type(screen.getByLabelText("Add a reply"), "Guest reply");
-    await user.click(screen.getByRole("button", { name: "Post reply" }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
 
     expect(onRequireRegistration).toHaveBeenCalledWith("reply to forum posts");
     expect(api).not.toHaveBeenCalledWith(
@@ -231,16 +231,125 @@ describe("ForumPanel", () => {
     expect(onList).toHaveBeenLastCalledWith("", "private");
   });
 
-  it("limits viewers to the public visibility filter", async () => {
+  it("lets viewers show all authorised discussions and disables private filtering", async () => {
     const user = userEvent.setup();
     const onList = vi.fn();
     render(<ForumPanel api={fakeApi({ onList })} worldId="w1" canCreateThreads canViewPrivateThreads={false} />);
     await screen.findByText("Origins of the guard");
 
-    expect(onList).toHaveBeenCalledWith("", "public");
+    expect(onList).toHaveBeenCalledWith("", "all");
     await user.click(screen.getByRole("button", { name: "Filter discussions" }));
     expect(screen.getByRole("menuitem", { name: "Public" })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "Private" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: "All discussions" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Private" })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "All discussions" })).toBeInTheDocument();
   });
+  it("combines the visibility filter with search", async () => {
+    const user = userEvent.setup();
+    const onList = vi.fn();
+    render(<ForumPanel api={fakeApi({ onList })} worldId="w1" canCreateThreads canViewPrivateThreads />);
+    await screen.findByText("Origins of the guard");
+    await user.click(screen.getByRole("button", { name: "Filter discussions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Private" }));
+    await user.type(screen.getByLabelText("Search discussions"), "character");
+    await waitFor(() => expect(onList).toHaveBeenLastCalledWith("character", "private"));
+    await user.click(screen.getByRole("button", { name: "Filter discussions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Public" }));
+    await waitFor(() => expect(onList).toHaveBeenLastCalledWith("character", "public"));
+  });
+
+  it("ignores an older detail response after another discussion is selected", async () => {
+    const user = userEvent.setup();
+    let resolveFirst!: (thread: ForumThread) => void;
+    const first = new Promise<ForumThread>(resolve => { resolveFirst = resolve; });
+    const second = { ...detail, id: "t2", title: "Second discussion" };
+    const api = vi.fn(async (path: string) => {
+      if (path.includes("?")) return [summary, second];
+      if (path.endsWith("t1")) return first;
+      return second;
+    }) as unknown as ApiClient;
+    render(<ForumPanel api={api} worldId="w1" canCreateThreads canViewPrivateThreads />);
+    await user.click(await screen.findByText("Origins of the guard"));
+    expect(screen.getByText("Loading discussion...")).toBeInTheDocument();
+    await user.click(screen.getByText("Second discussion"));
+    await screen.findByRole("heading", { name: "Second discussion" });
+    resolveFirst(detail);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Second discussion" })).toBeInTheDocument());
+    expect(screen.queryByRole("heading", { name: "Origins of the guard" })).not.toBeInTheDocument();
+  });
+
+  it("submits message replies with their parent and keeps top-level replies separate", async () => {
+    const user = userEvent.setup();
+    const parent: ForumPost = { ...openingPost, id: "p2", author_name: "Bob", content: "An answer" };
+    const child: ForumPost = { ...openingPost, id: "p3", author_name: "Alice", content: "A follow-up", parent_post_id: "p2" };
+    const api = fakeApi({ detail: { ...detail, posts: [openingPost, parent] }, onReply: () => child });
+    render(<ForumPanel api={api} worldId="w1" canCreateThreads canViewPrivateThreads />);
+    await user.click(await screen.findByText("Origins of the guard"));
+    const response = await screen.findByRole("article", { name: "Reply by Bob" });
+    await user.click(within(response).getByRole("button", { name: "Reply", exact: true }));
+    await user.type(screen.getByLabelText("Reply to Bob"), "A follow-up");
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    expect(api).toHaveBeenCalledWith("/forums/threads/t1/posts", expect.objectContaining({ body: JSON.stringify({ content: "A follow-up", parent_post_id: "p2" }) }));
+    expect(await screen.findByText("A follow-up")).toBeVisible();
+    expect(screen.getByText("Replying to Bob")).toBeVisible();
+    expect(screen.queryByLabelText("Reply to Bob")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hide 1 reply" }));
+    expect(screen.getByText("A follow-up")).not.toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show 1 reply" }));
+    expect(screen.getByText("A follow-up")).toBeVisible();
+    await user.type(screen.getByLabelText("Add a reply"), "Separate response");
+    await user.click(screen.getByRole("button", { name: "Send", exact: true }));
+    expect(api).toHaveBeenLastCalledWith("/forums/threads/t1/posts", expect.objectContaining({ body: JSON.stringify({ content: "Separate response" }) }));
+  });
+
+  it("keeps an inline draft when submission fails and allows cancelling", async () => {
+    const user = userEvent.setup();
+    const parent = { ...openingPost, id: "p2", author_name: "Bob", content: "An answer" };
+    const baseApi = fakeApi({ detail: { ...detail, posts: [openingPost, parent] } });
+    const api: ApiClient = (path, options) => options?.method === "POST" ? Promise.reject(new Error("Reply failed")) : baseApi(path, options);
+    render(<ForumPanel api={api} worldId="w1" canCreateThreads canViewPrivateThreads />);
+    await user.click(await screen.findByText("Origins of the guard"));
+    await user.click(within(await screen.findByRole("article", { name: "Reply by Bob" })).getByRole("button", { name: "Reply", exact: true }));
+    await user.type(screen.getByLabelText("Reply to Bob"), "Keep this draft");
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Reply failed");
+    expect(screen.getByLabelText("Reply to Bob")).toHaveValue("Keep this draft");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByLabelText("Reply to Bob")).not.toBeInTheDocument();
+  });
+
+  it("requires guest registration before opening a message reply composer", async () => {
+    const user = userEvent.setup();
+    const onRequireRegistration = vi.fn();
+    const parent = { ...openingPost, id: "p2", author_name: "Bob", content: "An answer" };
+    render(<ForumPanel api={fakeApi({ detail: { ...detail, posts: [openingPost, parent] } })} worldId="w1" canCreateThreads canViewPrivateThreads={false} isGuest onRequireRegistration={onRequireRegistration}/>);
+    await user.click(await screen.findByText("Origins of the guard"));
+    await user.click(within(await screen.findByRole("article", { name: "Reply by Bob" })).getByRole("button", { name: "Reply", exact: true }));
+    expect(onRequireRegistration).toHaveBeenCalledWith("reply to forum posts");
+    expect(screen.queryByLabelText("Reply to Bob")).not.toBeInTheDocument();
+  });
+
+  it("groups saved child replies immediately beneath their parent after reopening", async () => {
+    const user = userEvent.setup();
+    const parent: ForumPost = { ...openingPost, id: "parent", author_name: "User 1", content: "Test reply" };
+    const other: ForumPost = { ...openingPost, id: "other", author_name: "Other user", content: "Independent answer" };
+    const child: ForumPost = { ...openingPost, id: "child", author_name: "Test5", content: "okay sure", parent_post_id: "parent" };
+    const api = fakeApi({ detail: { ...detail, posts: [openingPost, parent, other, child] } });
+    render(<ForumPanel api={api} worldId="w1" canCreateThreads canViewPrivateThreads />);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await user.click(await screen.findByRole("button", { name: /Origins of the guard/ }));
+      const childArticle = await screen.findByRole("article", { name: "Reply by Test5" });
+      const childBranch = childArticle.closest("[data-post-id]");
+      expect(childBranch).toHaveAttribute("data-parent-post-id", "parent");
+      expect(childBranch?.parentElement).toHaveClass("forum-reply-children");
+      expect(childBranch?.parentElement?.parentElement).toHaveAttribute("data-post-id", "parent");
+      expect(within(childArticle).getByText(/Replying to User 1/)).toBeVisible();
+      const roots = childBranch?.closest(".forum-posts");
+      expect(Array.from(roots?.children ?? []).map(el => el.getAttribute("data-post-id"))).toEqual(["parent", "other"]);
+    }
+    await user.click(within(screen.getByRole("article", { name: "Reply by User 1" })).getByRole("button", { name: "Reply", exact: true }));
+    expect(screen.getByText("Replying to User 1", { selector: "label" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Cancel reply to User 1" }));
+    expect(screen.queryByLabelText("Reply to User 1")).not.toBeInTheDocument();
+  });
+
 });

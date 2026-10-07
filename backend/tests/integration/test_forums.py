@@ -233,3 +233,70 @@ def test_forum_requires_auth_and_rejects_blank_content(client, alice):
     assert client.get("/api/forums/threads", params={"world_id": world["id"]}).status_code == 401
     invalid = create_thread(client, alice, world["id"], content="   ")
     assert invalid.status_code == 422
+
+
+def test_nested_replies_persist_and_keep_top_level_replies_separate(client, alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    thread = create_thread(client, alice, world["id"]).json()
+    endpoint = f"/api/forums/threads/{thread['id']}/posts"
+    parent = client.post(endpoint, headers=bob.headers, json={"content": "First answer"}).json()
+    assert parent["parent_post_id"] is None
+    child = client.post(endpoint, headers=alice.headers, json={"content": "Follow-up", "parent_post_id": parent["id"]})
+    assert child.status_code == 201
+    assert child.json()["parent_post_id"] == parent["id"]
+    grandchild = client.post(endpoint, headers=bob.headers, json={"content": "More detail", "parent_post_id": child.json()["id"]})
+    assert grandchild.status_code == 201
+    top = client.post(endpoint, headers=bob.headers, json={"content": "Separate answer"}).json()
+    assert top["parent_post_id"] is None
+    detail = client.get(f"/api/forums/threads/{thread['id']}", headers=alice.headers).json()
+    by_id = {post["id"]: post for post in detail["posts"]}
+    assert by_id[child.json()["id"]]["parent_post_id"] == parent["id"]
+    assert by_id[grandchild.json()["id"]]["parent_post_id"] == child.json()["id"]
+    assert detail["reply_count"] == 4
+
+
+def test_nested_reply_rejects_invalid_or_cross_discussion_parents(client, alice):
+    world = alice.create_world()
+    first = create_thread(client, alice, world["id"]).json()
+    other = create_thread(client, alice, world["id"]).json()
+    endpoint = f"/api/forums/threads/{first['id']}/posts"
+    for parent_id in [other["posts"][0]["id"], "00000000-0000-0000-0000-000000000000"]:
+        response = client.post(endpoint, headers=alice.headers, json={"content": "Invalid parent", "parent_post_id": parent_id})
+        assert response.status_code == 404
+    assert client.post(endpoint, headers=alice.headers, json={"content": "Bad ID", "parent_post_id": "invalid"}).status_code == 422
+    detail = client.get(f"/api/forums/threads/{first['id']}", headers=alice.headers).json()
+    assert detail["reply_count"] == 0
+
+
+def test_nested_reply_preserves_private_permissions(client, alice, bob):
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.VIEWER)
+    thread = create_thread(client, alice, world["id"], visibility="private").json()
+    endpoint = f"/api/forums/threads/{thread['id']}/posts"
+    parent = client.post(endpoint, headers=alice.headers, json={"content": "Private answer"}).json()
+    response = client.post(endpoint, headers=bob.headers, json={"content": "Not permitted", "parent_post_id": parent["id"]})
+    assert response.status_code == 403
+    assert client.post(endpoint, json={"content": "Guest", "parent_post_id": parent["id"]}).status_code == 401
+
+
+def test_forum_avatars_belong_to_each_author_and_respect_discussion_access(client, alice, bob):
+    image = b"\x89PNG\r\n\x1a\nBob photo"
+    assert client.put("/api/auth/me/avatar", headers=bob.headers, files={"file": ("bob.png", image, "image/png")}).status_code == 200
+    world = alice.create_world(visibility="private_group")
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    thread = create_thread(client, alice, world["id"], visibility="private").json()
+    assert thread["author_avatar_url"] is None
+    parent = client.post(f"/api/forums/threads/{thread['id']}/posts", headers=bob.headers, json={"content": "Bob answer"}).json()
+    child = client.post(f"/api/forums/threads/{thread['id']}/posts", headers=bob.headers, json={"content": "Bob follow up", "parent_post_id": parent["id"]}).json()
+    for reply in [parent, child]:
+        assert f"/authors/{bob.id}/avatar" in reply["author_avatar_url"]
+        response = client.get("/api" + reply["author_avatar_url"], headers=alice.headers)
+        assert response.status_code == 200
+        assert response.content == image
+        assert client.get("/api" + reply["author_avatar_url"]).status_code == 401
+    detail = client.get(f"/api/forums/threads/{thread['id']}", headers=alice.headers).json()
+    assert detail["posts"][0]["author_avatar_url"] is None
+    assert detail["posts"][1]["author_avatar_url"] == parent["author_avatar_url"]
+    assert client.delete("/api/auth/me/avatar", headers=bob.headers).status_code == 200
+    assert client.get("/api" + parent["author_avatar_url"], headers=alice.headers).status_code == 404

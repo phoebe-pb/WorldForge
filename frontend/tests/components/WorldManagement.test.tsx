@@ -59,6 +59,8 @@ describe("WorldManagement listing", () => {
       editableWorlds: [world({ id: "w2", name: "Duskmere", role: "editor" })],
     });
 
+    expect(screen.getByRole("heading", { name: "World Management", level: 1 })).toBeInTheDocument();
+    expect(screen.getByText("View and manage worlds you own, collaborate on, or can publicly access.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Elyria" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Duskmere" })).toBeInTheDocument();
   });
@@ -89,7 +91,7 @@ describe("WorldManagement listing", () => {
     expect(screen.getByRole("heading", { name: "Duskmere" })).toBeInTheDocument();
   });
 
-  it("keeps discovery-only public worlds out of My Worlds until the Public tab is selected", async () => {
+  it("includes discovery-only public worlds in All Worlds and the Public tab", async () => {
     const user = userEvent.setup();
     renderPage({
       ownedWorlds: [world({ id: "w1", name: "My Real World" })],
@@ -104,10 +106,27 @@ describe("WorldManagement listing", () => {
     });
 
     expect(screen.getByRole("heading", { name: "My Real World" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Public editable 123456" })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Public editable 123456" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Public world" }));
     expect(screen.getByRole("heading", { name: "Public editable 123456" })).toBeInTheDocument();
+  });
+
+  it("includes accepted co-owner/editor access and keeps public discovery out of Collaborating", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      ownedWorlds: [world({ id: "co", name: "Co-owned world", visibility: "private_group", role: "co_owner", is_member: true })],
+      editableWorlds: [world({ id: "edit", name: "Editor world", visibility: "private_group", role: "editor", is_member: true })],
+      viewOnlyWorlds: [world({ id: "pub", name: "Public discovery", visibility: "public_view", role: "viewer", is_member: false })],
+    });
+    for (const name of ["Co-owned world", "Editor world", "Public discovery"]) {
+      expect(screen.getByRole("heading", { name })).toBeInTheDocument();
+    }
+    await user.click(screen.getByRole("button", { name: "Collaborating", exact: true }));
+    expect(screen.getByRole("heading", { name: "Editor world" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Public discovery" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "All Worlds" }));
+    expect(screen.getByRole("heading", { name: "Public discovery" })).toBeInTheDocument();
   });
 
   it("deduplicates a world that appears in more than one list", () => {
