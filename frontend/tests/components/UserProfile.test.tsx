@@ -1,16 +1,28 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CurrentUserContext } from "../../src/components/AppTopBar";
 import { CurrentUserAvatarContext } from "../../src/components/UserAvatar";
 import { CurrentUser, UserProfileSummary, World } from "../../src/types";
 import { UserProfile } from "../../src/views/UserProfile";
 
-const resizedAvatar = new Blob(["resized"], { type: "image/webp" });
-vi.mock("../../src/utils/imageResize", () => ({
-  resizeAvatarImage: vi.fn(async () => resizedAvatar),
+const resizedAvatar = new Blob(["cropped"], { type: "image/jpeg" });
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderSquareCrop: vi.fn(async () => resizedAvatar),
 }));
+
+beforeEach(() => {
+  Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:crop") });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+});
+
+function loadCropPreview() {
+  const image = screen.getByAltText("Profile crop preview");
+  Object.defineProperties(image, { naturalWidth: { configurable: true, value: 800 }, naturalHeight: { configurable: true, value: 600 } });
+  fireEvent.load(image);
+}
 
 const worldA: World = { id: "w1", name: "Elyria", description: "", visibility: "private", role: "owner", updated_at: "2026-01-01T00:00:00Z" };
 const worldB: World = { id: "w2", name: "Duskmere", description: "", visibility: "private", role: "editor", updated_at: "2026-01-01T00:00:00Z" };
@@ -209,7 +221,7 @@ describe("UserProfile", () => {
     expect(screen.getByRole("button", { name: "Remove photo" })).toBeInTheDocument();
   });
 
-  it("resizes and uploads a chosen photo", async () => {
+  it("previews a chosen photo and uploads only after confirming its crop", async () => {
     const updated = { ...user, avatar_updated_at: "2026-09-29T00:00:00Z" };
     const put = vi.fn(() => updated);
     const api = makeApi({ "PUT /auth/me/avatar": put });
@@ -217,11 +229,16 @@ describe("UserProfile", () => {
 
     const photo = new File(["original"], "me.png", { type: "image/png" });
     fireEvent.change(screen.getByTestId("avatar-input"), { target: { files: [photo] } });
+    await screen.findByRole("dialog", { name: "Crop profile photo" });
+    expect(put).not.toHaveBeenCalled();
+    loadCropPreview();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Resize bottom right crop corner" }), { key: "ArrowUp", shiftKey: true });
+    await userEvent.click(screen.getByRole("button", { name: "Save photo" }));
 
     await waitFor(() => expect(onUserUpdated).toHaveBeenCalledWith(updated));
     const body = put.mock.calls[0][0]?.body as FormData;
     expect(body.get("file")).toBeInstanceOf(Blob);
-    expect(await (body.get("file") as Blob).text()).toBe("resized");
+    expect(await (body.get("file") as Blob).text()).toBe("cropped");
     expect(screen.getByRole("status")).toHaveTextContent("Photo updated.");
   });
 
@@ -230,8 +247,29 @@ describe("UserProfile", () => {
     renderProfile({ api: api as never });
 
     fireEvent.change(screen.getByTestId("avatar-input"), { target: { files: [new File(["x"], "me.png", { type: "image/png" })] } });
+    await screen.findByRole("dialog", { name: "Crop profile photo" });
+    loadCropPreview();
+    await userEvent.click(screen.getByRole("button", { name: "Save photo" }));
 
     expect(await screen.findByText("Avatars must be 1 MB or smaller")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("cancels a photo crop without uploading", async () => {
+    const put = vi.fn();
+    renderProfile({ api: makeApi({ "PUT /auth/me/avatar": put }) as never });
+    fireEvent.change(screen.getByTestId("avatar-input"), { target: { files: [new File(["x"], "me.png", { type: "image/png" })] } });
+    await screen.findByRole("dialog");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(put).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the current photo for recropping", async () => {
+    renderProfile({}, { ...user, avatar_updated_at: "2026-09-29T00:00:00Z" }, "blob:current-avatar");
+    await userEvent.click(screen.getByRole("button", { name: "Adjust photo crop" }));
+    expect(screen.getByRole("dialog", { name: "Crop profile photo" })).toBeInTheDocument();
+    expect(screen.getByAltText("Profile crop preview")).toHaveAttribute("src", "blob:current-avatar");
   });
 
   it("removes the photo", async () => {

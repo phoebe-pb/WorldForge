@@ -3,10 +3,10 @@ import { BookOpen, Camera, ChevronRight, FileText, Link2, LockKeyhole, MessageCi
 
 import { changePassword, deleteAvatar, getUserProfile, updateUserProfile, uploadAvatar } from "../api/profile";
 import { AppTopBar, CurrentUserContext } from "../components/AppTopBar";
-import { UserAvatar } from "../components/UserAvatar";
+import { CurrentUserAvatarContext, UserAvatar } from "../components/UserAvatar";
+import { ImageCropModal } from "../components/ImageCropModal";
 import { WorldCoverImage } from "../components/WorldCover";
 import { ApiClient, CurrentUser, UserActivity, UserActivityKind, UserProfileSummary, View, World } from "../types";
-import { resizeAvatarImage } from "../utils/imageResize";
 import { relativeTime } from "../utils/format";
 
 const profileCoverClasses = ["world-cover-one", "world-cover-two", "world-cover-three"];
@@ -68,6 +68,8 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
   const [notice, setNotice] = useState("");
   const [avatarError, setAvatarError] = useState("");
   const [isSavingAvatar, setIsSavingAvatar] = useState(false);
+  const [cropSource, setCropSource] = useState<Blob | string | null>(null);
+  const currentAvatarUrl = useContext(CurrentUserAvatarContext);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   // App recreates `api` on every render; load the summary once per visit.
   const apiRef = useRef(api);
@@ -100,7 +102,7 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
     setNotice("Profile updated.");
   }
 
-  async function saveAvatar(change: () => Promise<CurrentUser>, successMessage: string) {
+  async function saveAvatar(change: () => Promise<CurrentUser>, successMessage: string, throwOnError = false) {
     setNotice("");
     setAvatarError("");
     setIsSavingAvatar(true);
@@ -110,6 +112,7 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
       setProfile((current) => (current ? { ...current, user: updated } : current));
       setNotice(successMessage);
     } catch (error) {
+      if (throwOnError) throw error;
       setAvatarError(error instanceof Error ? error.message : "Could not update your photo");
     } finally {
       setIsSavingAvatar(false);
@@ -120,7 +123,16 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    void saveAvatar(async () => uploadAvatar(api, await resizeAvatarImage(file)), "Photo updated.");
+    setAvatarError("");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setAvatarError("Choose a PNG, JPG or WebP image.");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setAvatarError("Images must be 20 MB or smaller.");
+      return;
+    }
+    setCropSource(file);
   }
 
   function handlePasswordChanged() {
@@ -154,6 +166,10 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
           data-testid="avatar-input"
           onChange={handleAvatarSelected}
         />
+        {user?.avatar_updated_at && (
+          <button type="button" className="profile-avatar-remove" disabled={isSavingAvatar || !currentAvatarUrl}
+            onClick={() => { setAvatarError(""); setCropSource(currentAvatarUrl); }}>Adjust photo crop</button>
+        )}
         {user?.avatar_updated_at && (
           <button
             type="button"
@@ -225,6 +241,11 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
       {isChangingPassword && (
         <ChangePasswordModal api={api} onClose={() => setIsChangingPassword(false)} onChanged={handlePasswordChanged} />
       )}
+      {cropSource && <ImageCropModal source={cropSource} circular outputSize={256} confirmLabel="Save photo"
+        onCancel={() => setCropSource(null)} onConfirm={async image => {
+          await saveAvatar(() => uploadAvatar(api, image), "Photo updated.", true);
+          setCropSource(null);
+        }} />}
     </div>
   );
 }
