@@ -116,7 +116,7 @@ export function EntityDetailCard({
       .filter(field => JSON.stringify(currentValues[field] ?? "") !== JSON.stringify(versionValues[field] ?? ""))
       .map(field => ({ field, current: currentValues[field], selected: versionValues[field] }));
   }, [compareVersion, entity, selectedVersion]);
-  const profileResource = resources.find(resource => resource.is_profile_image) ?? null;
+  const profileResource = resources.find(resource => resource.is_profile_image) ?? resources[0] ?? null;
   const tabs: Array<[EntityDetailTab, string]> = [
     ["overview", "Overview"],
     ["relationships", "Relationships"],

@@ -228,6 +228,17 @@ describe("EntityDetailCard resources tab", () => {
     expect(screen.getByRole("tab", { name: "Resource (1)" })).toBeInTheDocument();
   });
 
+  it("shows an existing gallery image when no display image is marked", () => {
+    renderCard({ resources: [{ ...resource, is_profile_image: false }], resourceUrls: { [resource.id]: "blob:existing-image" } });
+    expect(screen.getByAltText(`${entity.name} profile`)).toHaveAttribute("src", "blob:existing-image");
+  });
+
+  it("prefers the marked display image over the gallery fallback", () => {
+    const gallery = { ...resource, id: "gallery", is_profile_image: false };
+    renderCard({ resources: [gallery, resource], resourceUrls: { gallery: "blob:gallery", [resource.id]: "blob:profile" } });
+    expect(screen.getByAltText(`${entity.name} profile`)).toHaveAttribute("src", "blob:profile");
+  });
+
   it("lists resources and previews the selected one", async () => {
     const user = userEvent.setup();
     const { onPreviewResource, onDownloadResource } = renderCard({
