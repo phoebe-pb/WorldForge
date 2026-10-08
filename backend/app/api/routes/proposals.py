@@ -393,7 +393,10 @@ def list_world_proposals(
         key=lambda item: (item.submitted_at or datetime.min, item.id),
         reverse=True,
     )
-    return [proposal_read(proposal, db) for proposal in proposals]
+    from app.ai_assistant.image_routes import list_image_proposals
+    rows = [proposal_read(proposal, db) for proposal in proposals]
+    rows.extend(list_image_proposals(db, world_id, current_user.id, membership.role))
+    return sorted(rows, key=lambda item: (datetime.fromisoformat(str(item["submitted_at"])).replace(tzinfo=None), item["id"]), reverse=True)
 
 
 @router.get("/proposals/entities/{proposal_id}", response_model=EntityProposalRead)
