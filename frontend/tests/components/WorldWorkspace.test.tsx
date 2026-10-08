@@ -19,6 +19,10 @@ import * as proposalsApi from "../../src/api/proposals";
 import * as relationshipsApi from "../../src/api/relationships";
 import * as worldVersionsApi from "../../src/api/worldVersions";
 import * as objectVersionsApi from "../../src/api/objectVersions";
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderSquareCrop: vi.fn(async () => new Blob(["cropped profile"], { type: "image/jpeg" })),
+}));
 
 vi.mock("../../src/api/proposals", async (importOriginal) => {
   const actual = await importOriginal<typeof proposalsApi>();
@@ -402,7 +406,32 @@ describe("WorldWorkspace entities tab", () => {
     const textFile = new File(["hi"], "notes.txt", { type: "text/plain" });
     fireEvent.drop(dropzone, { dataTransfer: { files: [textFile] } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG or JPG image.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG, JPG or WebP image.");
+  });
+
+  it("previews an entity photo crop and retains it for form submission", async () => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:crop") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const user = userEvent.setup();
+    const { onCreateEntity } = renderWorkspace();
+    await goToTab("Entities");
+    await user.click(screen.getByRole("button", { name: /New Entity/ }));
+    const input = document.querySelector(".entity-image-dropzone input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["original"], "guardian.png", { type: "image/png" })] } });
+    await screen.findByRole("dialog", { name: "Crop entity profile image" });
+    expect(onCreateEntity).not.toHaveBeenCalled();
+    const image = screen.getByAltText("Profile crop preview");
+    Object.defineProperties(image, { naturalWidth: { value: 800 }, naturalHeight: { value: 600 } });
+    fireEvent.load(image);
+    await user.click(screen.getByRole("button", { name: "Use this crop" }));
+    expect(screen.getByText("guardian-profile.jpg")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Name \*/), "Guardian");
+    await user.click(screen.getByRole("button", { name: "Create Entity" }));
+    await waitFor(() => expect(onCreateEntity).toHaveBeenCalledOnce());
+    const selected = onCreateEntity.mock.calls[0][1] as File;
+    expect(selected.type).toBe("image/jpeg");
+    expect(await selected.text()).toBe("cropped profile");
   });
 
   it("creates a custom entity type", async () => {

@@ -7,6 +7,7 @@ import { listWorldVersions } from "../api/worldVersions";
 import { listDeletedEntities, listDeletedRelationships, listEntityVersions, listRelationshipVersions, rollbackEntityVersion, rollbackRelationshipVersion } from "../api/objectVersions";
 import { AppTopBar } from "../components/AppTopBar";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { ImageCropModal } from "../components/ImageCropModal";
 import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCard";
 import { InlineTextDiff } from "../components/InlineTextDiff";
 import { ForumPanel } from "../components/ForumPanel";
@@ -88,6 +89,8 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [entityDetailMessage, setEntityDetailMessage] = useState("");
   const [previewResourceId, setPreviewResourceId] = useState<string | null>(null);
   const [pendingImage, setPendingImage] = useState<File | null>(null);
+  const [entityCropSource, setEntityCropSource] = useState<Blob | string | null>(null);
+  const [entityCropName, setEntityCropName] = useState("profile.jpg");
   const [imageDragActive, setImageDragActive] = useState(false);
   const [customTypeColor, setCustomTypeColor] = useState(CUSTOM_COLOR_PALETTE[4]);
   const [customTypeMessage, setCustomTypeMessage] = useState("");
@@ -653,6 +656,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setEntityPanelMode("detail");
     setEntityDetailTab(detailTab);
     setPendingImage(null);
+    setEntityCropSource(null);
     void loadEntityDetail(entity.id);
   }
 
@@ -716,6 +720,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setSelectedEntityId(null);
     setEntityPanelMode("closed");
     setPendingImage(null);
+    setEntityCropSource(null);
     setEntityDetailMessage("");
     setEntityResources([]);
     setEntityVersions([]);
@@ -726,15 +731,16 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   function chooseEntityImage(file?: File) {
     setEntityDetailMessage("");
     if (!file) return;
-    if (!["image/png", "image/jpeg"].includes(file.type)) {
-      setEntityDetailMessage("Choose a PNG or JPG image.");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setEntityDetailMessage("Choose a PNG, JPG or WebP image.");
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
       setEntityDetailMessage("Images must be 20 MB or smaller.");
       return;
     }
-    setPendingImage(file);
+    setEntityCropName(file.name.replace(/\.[^.]+$/, "") + "-profile.jpg");
+    setEntityCropSource(file);
   }
 
   function handleImageDrop(event: DragEvent<HTMLLabelElement>) {
@@ -1851,10 +1857,15 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     </div>
                     <h4 className="entity-image-heading"><span>3</span>Image</h4>
                     <label className={`entity-image-dropzone${imageDragActive ? " active" : ""}`} onDragOver={event => { event.preventDefault(); if (!isSubmitting) setImageDragActive(true); }} onDragLeave={() => setImageDragActive(false)} onDrop={handleImageDrop}>
-                      <input type="file" accept="image/png,image/jpeg" disabled={isSubmitting} onChange={event => chooseEntityImage(event.target.files?.[0])}/>
+                      <input type="file" accept="image/png,image/jpeg,image/webp" disabled={isSubmitting} onChange={event => { chooseEntityImage(event.target.files?.[0]); event.target.value = ""; }}/>
                       {(pendingImageUrl || (profileResource && resourceUrls[profileResource.id])) ? <img src={pendingImageUrl || resourceUrls[profileResource!.id]} alt="Selected entity profile"/> : <Upload size={24}/>}
-                      <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG up to 20 MB</small></span>
+                      <span><strong>{pendingImage ? pendingImage.name : "Drag and drop an image here, or click to upload"}</strong><small>PNG, JPG, WebP up to 20 MB · Crop before saving</small></span>
                     </label>
+                    {(pendingImage || (profileResource && resourceUrls[profileResource.id])) && <button type="button" disabled={isSubmitting}
+                      onClick={() => {
+                        setEntityCropName(pendingImage?.name ?? "profile.jpg");
+                        setEntityCropSource(pendingImage ?? resourceUrls[profileResource!.id]);
+                      }}>Adjust profile crop</button>}
                     {entityDetailMessage && <p className="entity-detail-message" role="alert">{entityDetailMessage}</p>}
                     {canEditContent && (
                       <div className="entity-editor-actions">
@@ -2235,6 +2246,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           </section>
         )}
       </main>
+      {entityCropSource && <ImageCropModal source={entityCropSource} title="Crop entity profile image"
+        onCancel={() => setEntityCropSource(null)} onConfirm={image => {
+          setPendingImage(new File([image], entityCropName, { type: image.type }));
+          setEntityCropSource(null);
+        }} />}
       {pendingRemoveRelationship && (
         <ConfirmDialog
           confirmLabel={world.role === "editor" ? "Submit request" : "Remove relationship"}
