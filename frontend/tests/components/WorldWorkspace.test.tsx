@@ -19,6 +19,11 @@ import * as proposalsApi from "../../src/api/proposals";
 import * as relationshipsApi from "../../src/api/relationships";
 import * as worldVersionsApi from "../../src/api/worldVersions";
 import * as objectVersionsApi from "../../src/api/objectVersions";
+import * as imageApi from "../../src/ai-assistant/imageApi";
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderSquareCrop: vi.fn(async () => new Blob(["cropped profile"], { type: "image/jpeg" })),
+}));
 
 vi.mock("../../src/api/proposals", async (importOriginal) => {
   const actual = await importOriginal<typeof proposalsApi>();
@@ -402,7 +407,32 @@ describe("WorldWorkspace entities tab", () => {
     const textFile = new File(["hi"], "notes.txt", { type: "text/plain" });
     fireEvent.drop(dropzone, { dataTransfer: { files: [textFile] } });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG or JPG image.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG, JPG or WebP image.");
+  });
+
+  it("previews an entity photo crop and retains it for form submission", async () => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:crop") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const user = userEvent.setup();
+    const { onCreateEntity } = renderWorkspace();
+    await goToTab("Entities");
+    await user.click(screen.getByRole("button", { name: /New Entity/ }));
+    const input = document.querySelector(".entity-image-dropzone input") as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(["original"], "guardian.png", { type: "image/png" })] } });
+    await screen.findByRole("dialog", { name: "Crop entity profile image" });
+    expect(onCreateEntity).not.toHaveBeenCalled();
+    const image = screen.getByAltText("Profile crop preview");
+    Object.defineProperties(image, { naturalWidth: { value: 800 }, naturalHeight: { value: 600 } });
+    fireEvent.load(image);
+    await user.click(screen.getByRole("button", { name: "Use this crop" }));
+    expect(screen.getByText("guardian-profile.jpg")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText(/Name \*/), "Guardian");
+    await user.click(screen.getByRole("button", { name: "Create Entity" }));
+    await waitFor(() => expect(onCreateEntity).toHaveBeenCalledOnce());
+    const selected = onCreateEntity.mock.calls[0][1] as File;
+    expect(selected.type).toBe("image/jpeg");
+    expect(await selected.text()).toBe("cropped profile");
   });
 
   it("creates a custom entity type", async () => {
@@ -730,6 +760,75 @@ describe("WorldWorkspace pull requests tab", () => {
 
     expect(await screen.findByText("Proposal approved and merged.")).toBeInTheDocument();
     expect(onRefresh).toHaveBeenCalled();
+  });
+
+  it("previews and approves an image proposal as a co-owner", async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:image-proposal") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const preview = vi.spyOn(imageApi, "imageBlob").mockResolvedValue(new Blob(["image"], { type: "image/png" }));
+    const proposal: EntityProposal = { ...pendingProposal, target_type: "image", action_type: "create",
+      changed_fields: ["image"], base_snapshot: {}, proposed_snapshot: {
+        target_kind: "world_cover", prompt: "A misty skyline", aspect_ratio: "16:9",
+        image_url: "/assistant/images/drafts/p1/content",
+      } };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([proposal]);
+    // Use the real API dispatcher to check that approval reaches the image endpoint.
+    const actual = await vi.importActual<typeof proposalsApi>("../../src/api/proposals");
+    vi.mocked(proposalsApi.reviewProposal).mockImplementation(actual.reviewProposal);
+    vi.mocked(fakeApi).mockImplementation(async () => ({ ...proposal, status: "approved",
+      proposed_snapshot: { ...proposal.proposed_snapshot, cover_image_updated_at: "new-cover" } }) as never);
+    const onWorldUpdated = vi.fn();
+    const { onRefresh } = renderWorkspace({ world: makeWorld({ role: "co_owner" }), onWorldUpdated });
+    await goToTab("Pull Request");
+    expect(await screen.findByRole("img", { name: "Generated illustration for Guard" })).toHaveAttribute("src", "blob:image-proposal");
+    expect(preview).toHaveBeenCalledWith("/assistant/images/drafts/p1/content", "t", expect.any(AbortSignal));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Proposal approved and merged.")).toBeInTheDocument();
+    expect(fakeApi).toHaveBeenCalledWith("/assistant/images/drafts/p1/review", { method: "POST", body: JSON.stringify({ decision: "approved" }) });
+    expect(onRefresh).toHaveBeenCalled();
+    expect(onWorldUpdated).toHaveBeenCalledWith(expect.objectContaining({ cover_image_updated_at: "new-cover" }));
+    preview.mockRestore();
+  });
+
+  it.each(["current", "proposal"])("resolves an image conflict using %s through the existing resolution handler", async choice => {
+    const user = userEvent.setup();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:image-resolution") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const preview = vi.spyOn(imageApi, "imageBlob").mockResolvedValue(new Blob(["image"], { type: "image/png" }));
+    const conflict: EntityProposal = { ...pendingProposal, target_type: "image", status: "conflict",
+      action_type: "update", changed_fields: ["image"], conflicting_fields: ["image"],
+      base_snapshot: { image: "base-state", cover: "old-cover", records: { world: { name: "Elyria", description: "Old settings" } } },
+      current_snapshot: { image: "current-state", cover: "current-cover", cover_url: "/worlds/w1/cover?v=current-cover",
+        records: { world: { name: "Elyria", description: "New settings" } } },
+      proposed_snapshot: { image: "draft:p1", target_kind: "world_cover", aspect_ratio: "16:9", image_url: "/assistant/images/drafts/p1/content" },
+    };
+    const selectedImage = choice === "current" ? "current-state" : "draft:p1";
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([conflict]);
+    const actual = await vi.importActual<typeof proposalsApi>("../../src/api/proposals");
+    vi.mocked(proposalsApi.resolveProposal).mockImplementation(actual.resolveProposal);
+    vi.mocked(proposalsApi.reviewProposal).mockImplementation(actual.reviewProposal);
+    vi.mocked(fakeApi).mockImplementation(async path => ({ ...conflict,
+      status: path.endsWith("/resolve") ? "resolved" : "approved", conflicting_fields: [],
+      resolved_snapshot: { image: selectedImage }, changed_fields: choice === "current" ? [] : ["image"],
+    }) as never);
+    renderWorkspace({ world: makeWorld({ role: "co_owner" }) });
+    await goToTab("Pull Request");
+    expect(await screen.findByText("Resolve image conflict")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Merged Image")).not.toBeInTheDocument();
+    expect(screen.getByText("Changed source settings (1)")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: choice === "current" ? "Use current" : "Use proposal" }));
+    await user.click(screen.getByRole("button", { name: "Save resolution" }));
+    expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
+    expect(fakeApi).toHaveBeenCalledWith("/assistant/images/drafts/p1/resolve", {
+      method: "POST", body: JSON.stringify({ resolved_snapshot: { image: selectedImage, resolution_base_image: "current-state" } }),
+    });
+    expect(vi.mocked(fakeApi).mock.calls.some(([path]) => path.endsWith("/review"))).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Proposal approved and merged.")).toBeInTheDocument();
+    expect(fakeApi).toHaveBeenCalledWith("/assistant/images/drafts/p1/review", { method: "POST", body: JSON.stringify({ decision: "approved" }) });
+    preview.mockRestore();
   });
 
   it("an owner rejects a pending proposal", async () => {

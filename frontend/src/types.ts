@@ -145,7 +145,7 @@ export type WorldVersion = {
 export type EntityProposal = {
   id: string;
   world_id: string;
-  target_type: "entity" | "relationship";
+  target_type: "entity" | "relationship" | "image";
   entity_id?: string | null;
   entity_name: string;
   relationship_id?: string | null;
