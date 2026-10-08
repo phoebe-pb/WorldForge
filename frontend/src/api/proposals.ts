@@ -74,6 +74,11 @@ export function updateRelationshipProposal(api: ApiClient, proposalId: string, p
 }
 
 export function reviewProposal(api: ApiClient, proposal: EntityProposal, decision: Extract<ProposalStatus, "approved" | "rejected">) {
+  if (proposal.target_type === "image") {
+    return api<EntityProposal>(`/assistant/images/drafts/${proposal.id}/review`, {
+      method: "POST", body: JSON.stringify({ decision }),
+    });
+  }
   const target = proposal.target_type === "relationship" ? "relationships" : "entities";
   return api<EntityProposal>(`/proposals/${target}/${proposal.id}/review`, {
     method: "POST",
@@ -82,6 +87,13 @@ export function reviewProposal(api: ApiClient, proposal: EntityProposal, decisio
 }
 
 export function resolveProposal(api: ApiClient, proposal: EntityProposal, resolvedSnapshot: Record<string, unknown>) {
+  if (proposal.target_type === "image") {
+    return api<EntityProposal>(`/assistant/images/drafts/${proposal.id}/resolve`, {
+      method: "POST", body: JSON.stringify({ resolved_snapshot: {
+        image: resolvedSnapshot.image, resolution_base_image: proposal.current_snapshot?.image,
+      } }),
+    });
+  }
   const target = proposal.target_type === "relationship" ? "relationships" : "entities";
   return api<EntityProposal>(`/proposals/${target}/${proposal.id}/resolve`, {
     method: "POST",

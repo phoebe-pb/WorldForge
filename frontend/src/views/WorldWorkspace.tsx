@@ -12,7 +12,10 @@ import { EntityDetailCard, EntityDetailTab } from "../components/EntityDetailCar
 import { InlineTextDiff } from "../components/InlineTextDiff";
 import { ForumPanel } from "../components/ForumPanel";
 import { WorldCoverSettings } from "../components/WorldCoverSettings";
-import { AssistantPanel } from "../ai-assistant/AssistantPanel";
+import { WorldAssistantPanel } from "../ai-assistant/WorldAssistantPanel";
+import { ImagePreview } from "../ai-assistant/ImageAssistantPanel";
+import type { ImageRatio } from "../ai-assistant/imageApi";
+import { ImageProposalResolution, imageProposalTargetKey } from "../ai-assistant/ImageProposalResolution";
 import { RelationshipThumbnail } from "../components/knowledge-graph/RelationshipThumbnail";
 import { PREDEFINED_RELATIONSHIP_LABELS, RelationshipLabelField } from "../components/RelationshipLabelField";
 import { CUSTOM_COLOR_PALETTE, getEntityTypeColor } from "../components/knowledge-graph/entityTypeColors";
@@ -1195,6 +1198,12 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
       if (reviewed.status === "approved") {
         onRefresh();
         void refreshWorldGraph();
+        if (reviewed.target_type === "image") {
+          if (reviewed.proposed_snapshot.cover_image_updated_at) {
+            onWorldUpdated?.({ ...world, cover_image_updated_at: String(reviewed.proposed_snapshot.cover_image_updated_at) });
+          }
+          if (selectedEntityId) void loadEntityDetail(selectedEntityId);
+        }
         if (activeTab === "versions") void loadWorldVersions();
         setProposalMessage("Proposal approved and merged.");
       } else if (reviewed.status === "conflict") {
@@ -1264,6 +1273,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   function proposalTargetKey(proposal: EntityProposal) {
+    if (proposal.target_type === "image") return imageProposalTargetKey(proposal);
     const targetId = proposal.target_type === "relationship" ? proposal.relationship_id : proposal.entity_id;
     return `${proposal.target_type}:${targetId ?? proposal.id}`;
   }
@@ -1447,7 +1457,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   function canEditOwnPendingProposal(proposal: EntityProposal) {
-    return mode === "editor" && proposal.status === "pending";
+    return mode === "editor" && proposal.status === "pending" && proposal.target_type !== "image";
   }
 
   function proposalFieldComparison(proposal: EntityProposal, field: string) {
@@ -1464,6 +1474,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   function proposalFieldChangeSummary(proposal: EntityProposal, field: string) {
+    if (proposal.target_type === "image") return `Create ${proposal.proposed_snapshot.target_kind === "world_cover" ? "world" : "entity"} image for ${proposal.target_name}.`;
     const { before, after, keptCurrent } = proposalFieldComparison(proposal, field);
     const beforeText = formatProposalValue(before, field);
     const afterText = formatProposalValue(after, field);
@@ -1491,6 +1502,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   function proposalFieldChangeDetail(proposal: EntityProposal, field: string) {
+    if (proposal.target_type === "image") return String(proposal.proposed_snapshot.prompt ?? "");
     const { before, after, keptCurrent } = proposalFieldComparison(proposal, field);
     const label = proposalFieldLabel(field);
     const afterText = formatProposalValue(after, field);
@@ -1972,11 +1984,17 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         )}
 
         {activeTab === "assistant" && (
-          <AssistantPanel
+          <WorldAssistantPanel
             key={`${world.id}:${mode}`}
             token={token}
             world={world}
             readOnly={!canEditContent}
+            onWorldUpdated={onWorldUpdated}
+            onImageSaved={() => {
+              invalidateWorldGraphCache(world.id);
+              onRefresh();
+              if (selectedEntityId) void loadEntityDetail(selectedEntityId);
+            }}
             onSaved={() => {
               invalidateWorldGraphCache(world.id);
               onRefresh();
@@ -2033,6 +2051,11 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                     <div><dt>Status</dt><dd>{selectedProposal.status}</dd></div>
                   </dl>
                   {selectedProposal.conflicting_fields.length > 0 && <div className="relationship-message" role="alert">Conflict on {selectedProposal.conflicting_fields.map(proposalFieldLabel).join(", ")}</div>}
+                  {selectedProposal.target_type === "image" && selectedProposal.status !== "conflict" && <ImagePreview token={token} draft={{
+                    id: selectedProposal.id, target_name: selectedProposal.target_name ?? selectedProposal.entity_name,
+                    image_url: String(selectedProposal.proposed_snapshot.image_url ?? ""),
+                    aspect_ratio: selectedProposal.proposed_snapshot.aspect_ratio as ImageRatio,
+                  }} />}
                   <section className="proposal-change-list">
                     <h4>Field changes</h4>
                     {visibleProposalFields(selectedProposal).map(field => (
@@ -2068,10 +2091,15 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
                       <strong>{selectedProposal.status}</strong>
                       {canEditOwnPendingProposal(selectedProposal) && selectedProposal.action_type !== "delete"
                         ? <button type="button" className="world-primary-outline" onClick={() => setEditingProposalId(selectedProposal.id)}>Edit request</button>
-                        : <span>{selectedProposal.status === "pending" ? "Delete requests are ready for owner review." : "Reviewed requests are locked."}</span>}
+                        : <span>{selectedProposal.status === "pending" ? (selectedProposal.target_type === "image" ? "Image requests are ready for owner or co-owner review." : "Delete requests are ready for owner review.") : "Reviewed requests are locked."}</span>}
                     </div>
                   )}
-                  {canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel proposal-merge-workspace">
+                  {canUseOwnerFeatures && selectedProposal.target_type === "image" && <ImageProposalResolution
+                    proposal={selectedProposal} token={token} selected={resolutionValues.image} busy={isProposalLoading}
+                    onSelect={image => setResolutionValues(current => ({ ...current, image }))}
+                    onSave={() => void handleResolveProposal(selectedProposal)}
+                  />}
+                  {selectedProposal.target_type !== "image" && canUseOwnerFeatures && selectedProposal.status === "conflict" && selectedProposal.current_snapshot && <section className="proposal-resolution-panel proposal-merge-workspace">
                     <div className="proposal-merge-heading">
                       <div><span>Three-way merge</span><h4>Resolve {selectedProposal.conflicting_fields.length} conflict{selectedProposal.conflicting_fields.length === 1 ? "" : "s"}</h4><p>Compare the shared base with the current world and this proposal. Choose a final value for every field.</p></div>
                       <div><button type="button" onClick={() => setAllConflictValues(selectedProposal, "current")}>Use all current</button><button type="button" onClick={() => setAllConflictValues(selectedProposal, "proposal")}>Use all proposal</button></div>
