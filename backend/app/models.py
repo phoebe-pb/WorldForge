@@ -744,6 +744,31 @@ class Notification(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class AiImageDraft(Base):
+    """Image-only drafts; text generation and its review lifecycle stay independent."""
+    __tablename__ = "ai_image_drafts"
+    __table_args__ = (Index("ix_ai_image_drafts_author_world", "requested_by", "world_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(UuidType, primary_key=True, default=new_id)
+    world_id: Mapped[str] = mapped_column(UuidType, ForeignKey("worlds.id", ondelete="CASCADE"), index=True)
+    entity_id: Mapped[str | None] = mapped_column(UuidType, ForeignKey("entities.id", ondelete="CASCADE"), nullable=True)
+    requested_by_id: Mapped[str] = mapped_column("requested_by", UuidType, ForeignKey("users.id"))
+    target_kind: Mapped[str] = mapped_column(String(20))
+    target_name: Mapped[str] = mapped_column(String(255))
+    prompt: Mapped[str] = mapped_column(Text)
+    style: Mapped[str] = mapped_column(String(40))
+    aspect_ratio: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(20), default="prepared")
+    context_snapshot_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType))
+    visual_brief_json: Mapped[dict] = mapped_column(MutableDict.as_mutable(JsonType))
+    output_bytes: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
+    mime_type: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    adoption_json: Mapped[dict | None] = mapped_column(MutableDict.as_mutable(JsonType), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    generation_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class AiGeneration(Base):
     __tablename__ = "ai_generations"
     __table_args__ = (
