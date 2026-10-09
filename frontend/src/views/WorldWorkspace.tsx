@@ -1988,6 +1988,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             key={`${world.id}:${mode}`}
             token={token}
             world={world}
+            existingRelationshipLabels={relationships.map(item => item.label)}
             readOnly={!canEditContent}
             onWorldUpdated={onWorldUpdated}
             onImageSaved={() => {
@@ -1998,6 +1999,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
             onSaved={() => {
               invalidateWorldGraphCache(world.id);
               onRefresh();
+              void loadRelationships(true);
             }}
             onOpenRequests={() => setActiveTab("requests")}
           />

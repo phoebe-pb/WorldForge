@@ -272,7 +272,11 @@ describe("AssistantPanel generation", () => {
 });
 
 describe("AssistantPanel adopting and discarding", () => {
-  it("adds the selected relationship to the adoption request", async () => {
+  it.each([
+    { mode: "predefined", label: "member of" },
+    { mode: "existing", label: "protects" },
+    { mode: "custom", label: "trades with" },
+  ])("adds a $mode relationship label to the adoption request", async ({ mode, label }) => {
     const user = userEvent.setup();
     const stored = makeDraft({ id: "d1", prompt: "Festival lore", text: "Draft summary" });
     let adoptionBody: unknown;
@@ -285,13 +289,20 @@ describe("AssistantPanel adopting and discarding", () => {
       }
       throw new Error(`Unhandled path: ${path}`);
     }) as typeof api.assistantRequest);
-    render(<AssistantPanel token="t" world={world} />);
+    render(<AssistantPanel token="t" world={world} existingRelationshipLabels={["protects"]} />);
     await waitForLoad();
     await user.click(screen.getByText(/Festival lore/));
     expect(screen.getByLabelText("Name")).toBeDisabled();
     await user.click(screen.getByText("Add relationship (optional)"));
+    const labelSelect = screen.getByRole("combobox", { name: "Relationship label" });
+    expect(labelSelect).toBeDisabled();
     await user.selectOptions(screen.getByLabelText("Related entity"), existingEntity.id);
-    await user.type(screen.getByLabelText("Relationship label"), "member of");
+    if (mode === "custom") {
+      await user.selectOptions(labelSelect, screen.getByRole("option", { name: "Custom relationship…" }));
+      await user.type(screen.getByLabelText("Custom relationship label"), label);
+    } else {
+      await user.selectOptions(labelSelect, label);
+    }
     await user.selectOptions(screen.getByLabelText("Direction"), "incoming");
 
     await user.click(screen.getByRole("button", { name: "Create Entity" }));
@@ -299,7 +310,7 @@ describe("AssistantPanel adopting and discarding", () => {
     await waitFor(() => expect(adoptionBody).toEqual(expect.objectContaining({
       relationship: {
         related_entity_id: existingEntity.id,
-        label: "member of",
+        label,
         direction: "incoming",
       },
     })));
