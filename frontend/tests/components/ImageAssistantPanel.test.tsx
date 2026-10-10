@@ -184,8 +184,8 @@ describe("Image illustration", () => {
     const handler = vi.mocked(imageApi.imageRequest).getMockImplementation()!;
     let attempts = 0;
     vi.mocked(imageApi.imageRequest).mockImplementation((async (path, token, body, signal) => {
-      if (path.endsWith("/generate") && attempts++ === 0) throw new Error("Cloudflare quota reached");
-      if (path.includes("/drafts?") && attempts) return [{ ...prepared, error_message: "Cloudflare quota reached" }];
+      if (path.endsWith("/generate") && attempts++ === 0) throw new Error("OpenAI quota reached");
+      if (path.includes("/drafts?") && attempts) return [{ ...prepared, error_message: "OpenAI quota reached" }];
       return handler(path, token, body, signal);
     }) as typeof imageApi.imageRequest);
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();

@@ -17,8 +17,8 @@ def png():
     return output.getvalue()
 
 
-def cloudflare_response(content):
-    return {"success": True, "result": {"image": base64.b64encode(content).decode()}}
+def openai_response(content):
+    return {"data": [{"b64_json": base64.b64encode(content).decode()}]}
 
 
 def response(parts, finish="STOP"):
@@ -51,8 +51,8 @@ def test_image_transport_retries_transient_gemini_failure_with_same_request(monk
 
 @pytest.mark.parametrize("stage,status,retry,expected_calls,message", [
     ("Gemini image context", 503, True, 3, "Retried 2 times"),
-    ("Cloudflare image generation", 503, False, 1, "not retried automatically"),
-    ("Cloudflare image generation", 429, False, 1, "quota reached"),
+    ("OpenAI image generation", 503, False, 1, "not retried automatically"),
+    ("OpenAI image generation", 429, False, 1, "quota reached"),
     ("Gemini image context", 403, True, 1, "AI_GEMINI_API_KEY"),
 ])
 def test_image_transport_errors_identify_stage_and_bound_retries(monkeypatch, stage, status, retry, expected_calls, message):
@@ -68,12 +68,12 @@ def test_image_transport_errors_identify_stage_and_bound_retries(monkeypatch, st
     assert len(calls) == expected_calls
 
 
-def test_image_uses_cloudflare_scene_and_style_without_calling_gemini(monkeypatch, png):
+def test_image_uses_openai_scene_and_style_without_calling_gemini(monkeypatch, png):
     calls = []
     def call(payload):
         calls.append(payload)
-        return cloudflare_response(png)
-    monkeypatch.setattr(provider, "cloudflare_run", call)
+        return openai_response(png)
+    monkeypatch.setattr(provider, "openai_run", call)
     monkeypatch.setattr(provider, "call_model", lambda *args: pytest.fail("Images must not call Gemini"))
     content, mime = provider.generate_image({"world": {"body": "RAW_RECORD " * 1000}},
         {"target_name": "Silver City", "aspect_ratio": "16:9", "style": "watercolor"},
@@ -81,27 +81,31 @@ def test_image_uses_cloudflare_scene_and_style_without_calling_gemini(monkeypatc
     assert mime == "image/jpeg"
     with Image.open(BytesIO(content)) as image:
         assert image.size == (64, 36)
-    assert calls[0]["steps"] == 4
+    assert calls[0]["size"] == "1536x864"
+    assert calls[0]["n"] == 1
+    assert calls[0]["quality"] == "medium"
+    assert calls[0]["output_format"] == "jpeg"
+    assert calls[0]["output_compression"] == 80
     assert "Silver City" in calls[0]["prompt"]
     assert "without magic" in calls[0]["prompt"]
     assert "watercolor painting" in calls[0]["prompt"]
     assert "16:9" in calls[0]["prompt"]
     assert "RAW_RECORD" not in calls[0]["prompt"]
-    assert len(calls[0]["prompt"]) <= 2048
+    assert len(calls[0]["prompt"]) <= 32000
 
 
-@pytest.mark.parametrize("data", [{"success": False}, {"success": True, "result": {}},
-    {"success": True, "result": {"image": "not base64"}}, {"success": True, "result": {"image": None}},
-    cloudflare_response(b"not an image"), cloudflare_response(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32), []])
-def test_failed_missing_and_invalid_cloudflare_images_are_rejected(monkeypatch, data):
-    monkeypatch.setattr(provider, "cloudflare_run", lambda payload: data)
+@pytest.mark.parametrize("data", [{"data": []}, {"data": [{}]},
+    {"data": [{"b64_json": "not base64"}]}, {"data": [{"b64_json": None}]},
+    openai_response(b"not an image"), openai_response(b"\x89PNG\r\n\x1a\n" + b"\x00" * 32), []])
+def test_failed_missing_and_invalid_openai_images_are_rejected(monkeypatch, data):
+    monkeypatch.setattr(provider, "openai_run", lambda payload: data)
     with pytest.raises(provider.ProviderError):
         provider.generate_image({}, {"aspect_ratio": "1:1"}, {"scene": "A portrait"})
 
 
 @pytest.mark.parametrize("ratio,size", [("1:1", (64, 64)), ("3:4", (48, 64)), ("4:3", (64, 48)), ("16:9", (64, 36))])
 def test_generated_preview_has_selected_ratio_and_keeps_center(monkeypatch, png, ratio, size):
-    monkeypatch.setattr(provider, "cloudflare_run", lambda payload: cloudflare_response(png))
+    monkeypatch.setattr(provider, "openai_run", lambda payload: openai_response(png))
     content, mime = provider.generate_image({}, {"aspect_ratio": ratio}, {"scene": "A portrait"})
     assert mime == "image/jpeg"
     with Image.open(BytesIO(content)) as image:
@@ -110,41 +114,39 @@ def test_generated_preview_has_selected_ratio_and_keeps_center(monkeypatch, png,
         assert blue > 240 and red < 15 and green < 15
 
 
-@pytest.mark.parametrize("brief", [{"scene": "A portrait", "conflicts": ["Wrong species"]}, {"scene": "   "}, {"scene": "x" * 2048}])
+@pytest.mark.parametrize("brief", [{"scene": "A portrait", "conflicts": ["Wrong species"]}, {"scene": "   "}, {"scene": "x" * 32000}])
 def test_invalid_briefs_do_not_spend_image_quota(monkeypatch, brief):
-    monkeypatch.setattr(provider, "cloudflare_run", lambda *args: pytest.fail("Invalid brief must not call API"))
+    monkeypatch.setattr(provider, "openai_run", lambda *args: pytest.fail("Invalid brief must not call API"))
     with pytest.raises(provider.ProviderError):
         provider.generate_image({}, {"aspect_ratio": "1:1"}, brief)
 
 
-def test_cloudflare_uses_account_endpoint_and_separate_token(monkeypatch):
-    monkeypatch.setattr(provider.settings, "cloudflare_account_id", "a" * 32)
-    monkeypatch.setattr(provider.settings, "cloudflare_api_token", "test-cloudflare-token")
-    monkeypatch.setattr(provider.settings, "model", "@cf/black-forest-labs/flux-1-schnell")
+def test_openai_uses_image_endpoint_and_separate_key(monkeypatch):
+    monkeypatch.setattr(provider.settings, "openai_api_key", "test-openai-key")
+    monkeypatch.setattr(provider.settings, "model", "gpt-image-2.5-flare")
     monkeypatch.setattr(provider.text_settings, "gemini_api_key", "test-gemini-key")
     calls = []
     def post(url, payload, headers, **kwargs):
         calls.append((url, payload, headers))
-        return {"success": True}
+        return {"data": []}
     monkeypatch.setattr(provider, "post_json", post)
-    provider.cloudflare_run({"prompt": "A portrait", "steps": 4})
-    assert calls[0][0] == f"https://api.cloudflare.com/client/v4/accounts/{'a' * 32}/ai/run/@cf/black-forest-labs/flux-1-schnell"
-    assert calls[0][2] == {"Authorization": "Bearer test-cloudflare-token"}
+    provider.openai_run({"prompt": "A portrait"})
+    assert calls[0][0] == "https://api.openai.com/v1/images/generations"
+    assert calls[0][1]["model"] == "gpt-image-2.5-flare"
+    assert calls[0][2] == {"Authorization": "Bearer test-openai-key"}
 
 
-@pytest.mark.parametrize("account,token,model,message", [
-    ("", "", "@cf/black-forest-labs/flux-1-schnell", "CLOUDFLARE_ACCOUNT_ID"),
-    ("a" * 32, "", "@cf/black-forest-labs/flux-1-schnell", "CLOUDFLARE_API_TOKEN"),
-    ("not-an-account-id", "test-token", "@cf/black-forest-labs/flux-1-schnell", "32-character"),
-    ("a" * 32, "test-token", "gemini-3.1-flash-image", "AI_IMAGE_MODEL")])
-def test_cloudflare_configuration_errors_do_not_fall_back(monkeypatch, account, token, model, message):
-    monkeypatch.setattr(provider.settings, "cloudflare_account_id", account)
-    monkeypatch.setattr(provider.settings, "cloudflare_api_token", token)
+@pytest.mark.parametrize("key,model,message", [
+    ("", "gpt-image-2.5-flare", "OPENAI_API_KEY"),
+    ("   ", "gpt-image-2.5-flare", "OPENAI_API_KEY"),
+    ("test-key", "gemini-3.1-flash-image", "AI_IMAGE_MODEL")])
+def test_openai_configuration_errors_do_not_fall_back(monkeypatch, key, model, message):
+    monkeypatch.setattr(provider.settings, "openai_api_key", key)
     monkeypatch.setattr(provider.settings, "model", model)
     monkeypatch.setattr(provider.text_settings, "gemini_api_key", "test-gemini-key")
     monkeypatch.setattr(provider, "post_json", lambda *args, **kwargs: pytest.fail("Invalid settings must not call API"))
     with pytest.raises(provider.ProviderError, match=message):
-        provider.cloudflare_run({"prompt": "A portrait"})
+        provider.openai_run({"prompt": "A portrait"})
 
 
 def test_brief_uses_gemini_key_and_full_non_english_visual_facts(monkeypatch):
@@ -161,7 +163,7 @@ def test_brief_uses_gemini_key_and_full_non_english_visual_facts(monkeypatch):
     assert calls[0][0].endswith("/gemini-3.1-flash-lite:generateContent")
     assert calls[0][2] == {"x-goog-api-key": "test-gemini-key"}
     assert "银色头发" in calls[0][1]["contents"][0]["parts"][0]["text"]
-    assert calls[0][1]["generationConfig"]["responseJsonSchema"]["properties"]["scene"]["maxLength"] == 1400
+    assert calls[0][1]["generationConfig"]["responseJsonSchema"]["properties"]["scene"]["maxLength"] == 6000
 
 
 def test_manual_profile_crop_saves_selected_area(png):
@@ -188,7 +190,7 @@ def test_missing_physical_description_is_a_creative_choice_and_allows_image_gene
     prepared = provider.prepare_brief({"entity:harry": {"summary": "Harry Potter is a Gryffindor student."}}, request)
     assert prepared["conflicts"] == []
     assert "No specific hair, eye color or physical description is saved." in prepared["creative_choices"]
-    monkeypatch.setattr(provider, "cloudflare_run", lambda payload: cloudflare_response(png))
+    monkeypatch.setattr(provider, "openai_run", lambda payload: openai_response(png))
     assert provider.generate_image({}, request, prepared)[1] == "image/jpeg"
 
 

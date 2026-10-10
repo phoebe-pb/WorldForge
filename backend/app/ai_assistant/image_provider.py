@@ -1,4 +1,4 @@
-"""Gemini visual briefs and Cloudflare images; independent of summary generation."""
+"""Gemini visual briefs and OpenAI images; independent of summary generation."""
 import base64
 import binascii
 import json
@@ -18,11 +18,10 @@ from .image_schemas import VisualBrief
 
 
 class ImageSettings(BaseSettings):
-    provider: Literal["cloudflare"] = "cloudflare"
-    model: str = "@cf/black-forest-labs/flux-1-schnell"
+    provider: Literal["openai"] = "openai"
+    model: str = "gpt-image-2.5-flare"
     brief_model: str = "gemini-3.1-flash-lite"
-    cloudflare_account_id: str = Field(default="", validation_alias="CLOUDFLARE_ACCOUNT_ID")
-    cloudflare_api_token: str = Field(default="", validation_alias="CLOUDFLARE_API_TOKEN")
+    openai_api_key: str = Field(default="", validation_alias="OPENAI_API_KEY")
     timeout_seconds: int = Field(default=180, ge=10, le=180)
     context_bytes: int = Field(default=24000, ge=6000, le=64000)
     model_config = SettingsConfigDict(env_prefix="AI_IMAGE_", env_file=("../.env", ".env"), extra="ignore")
@@ -30,6 +29,8 @@ class ImageSettings(BaseSettings):
 
 settings = ImageSettings()
 MAX_IMAGE_BYTES = 2 * 1024 * 1024  # Fits the existing world-cover limit.
+MAX_PROVIDER_IMAGE_BYTES = 10 * 1024 * 1024  # Allow larger originals before resizing.
+IMAGE_SIZES = {"1:1": "1024x1024", "3:4": "768x1024", "4:3": "1024x768", "16:9": "1536x864"}
 logger = logging.getLogger(__name__)
 
 
@@ -58,7 +59,7 @@ def image_post_json(stage, url, payload, headers, *, retry_unavailable=False):
             elif status == 429:
                 message = f"{stage} rate limit or quota reached (HTTP 429). Retry later or check that provider's usage."
             elif status in {401, 403}:
-                credential = "AI_GEMINI_API_KEY" if retry_unavailable else "CLOUDFLARE_API_TOKEN and account permissions"
+                credential = "AI_GEMINI_API_KEY" if retry_unavailable else "OPENAI_API_KEY and image model permissions"
                 message = f"{stage} access denied (HTTP {status}). Check {credential}."
             elif status is not None:
                 message = f"{stage} returned HTTP {status}. Check the configured model and provider account."
@@ -105,11 +106,11 @@ def prepare_brief(context: dict, request: dict) -> dict:
         "request_quote (the EXACT user-prompt text requesting the incompatible change), and reason. "
         "Example: saved 'has silver hair', user 'make their hair red' is a contradiction. "
         "Unspecified traits, lighting, artistic interpretation and unavailable franchise details are not contradictions. "
-        "The scene must be a self-contained English drawing prompt of at most 1400 characters for FLUX: "
+        "The scene must be a self-contained English drawing prompt of at most 6000 characters for GPT Image: "
         "describe all essential target/world visual constraints, requested action, setting and composition. "
         "The image model will receive this scene and art style, not the raw records or original request. "
-        "Translate relevant non-English facts faithfully. Keep essential subjects near the center because "
-        "the square output will be center-cropped to the requested aspect ratio. "
+        "Translate relevant non-English facts faithfully. Compose for the requested aspect ratio; "
+        "keep essential subjects fully visible within the frame. "
         "If required visual constraints cannot fit, set context_too_large=true rather than silently dropping them. "
         "Do not claim an image was generated or saved."
     )
@@ -117,7 +118,7 @@ def prepare_brief(context: dict, request: dict) -> dict:
         "systemInstruction": {"parts": [{"text": instruction}]},
         "contents": [{"parts": [{"text": json.dumps({"records": context, "request": request}, ensure_ascii=False)}]}],
         "generationConfig": {
-            "temperature": 0.2, "maxOutputTokens": 4096,
+            "temperature": 0.2, "maxOutputTokens": 8192,
             "responseMimeType": "application/json", "responseJsonSchema": VisualBrief.model_json_schema(),
         },
     })
@@ -166,25 +167,22 @@ def strings(value):
             yield from strings(item)
 
 
-def validate_image(content: bytes, mime_type: str) -> None:
+def validate_image(content: bytes, mime_type: str, *, max_bytes: int = MAX_IMAGE_BYTES) -> None:
     signature = IMAGE_SIGNATURES.get(mime_type)
-    if not content or len(content) > MAX_IMAGE_BYTES or not signature or not signature(content):
-        raise ProviderError("The image service returned an invalid image or one larger than 2 MB.")
+    if not content or len(content) > max_bytes or not signature or not signature(content):
+        raise ProviderError(f"The image service returned an invalid image or one larger than {max_bytes // (1024 * 1024)} MB.")
 
 
-def cloudflare_run(payload: dict) -> dict:
-    account_id = settings.cloudflare_account_id.strip()
-    token = settings.cloudflare_api_token.strip()
-    if not account_id or not token:
-        raise ProviderError("Configure CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in the root .env file to generate images.")
-    if not re.fullmatch(r"[a-fA-F0-9]{32}", account_id):
-        raise ProviderError("CLOUDFLARE_ACCOUNT_ID must be the 32-character account ID from Workers AI, not a zone ID or email.")
-    if settings.model != "@cf/black-forest-labs/flux-1-schnell":
-        raise ProviderError("Set AI_IMAGE_MODEL=@cf/black-forest-labs/flux-1-schnell for the Cloudflare image adapter.")
+def openai_run(payload: dict) -> dict:
+    key = settings.openai_api_key.strip()
+    if not key:
+        raise ProviderError("Configure OPENAI_API_KEY in the root .env file to generate images.")
+    if not re.fullmatch(r"gpt-image-2(?:[a-zA-Z0-9._-]*)", settings.model):
+        raise ProviderError("Set AI_IMAGE_MODEL to a GPT Image 2 or 2.5 model for the OpenAI image adapter.")
     return image_post_json(
-        "Cloudflare image generation",
-        f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{settings.model}",
-        payload, {"Authorization": f"Bearer {token}"},
+        "OpenAI image generation",
+        "https://api.openai.com/v1/images/generations",
+        {**payload, "model": settings.model}, {"Authorization": f"Bearer {key}"},
     )
 
 
@@ -199,11 +197,11 @@ def drawing_prompt(request: dict, brief: dict) -> str:
     prompt = (
         f"Fictional-world illustration of {request.get('target_name', 'the selected world')}. "
         f"{scene}\nArt style: {styles.get(request.get('style'), 'painterly illustration')}. "
-        f"Compose for a central {request['aspect_ratio']} crop; keep essential subjects in that area. "
+        f"Compose for a {request['aspect_ratio']} image; keep essential subjects fully within the frame. "
         "No lettering, titles, logos or captions."
     )
-    if len(prompt) > 2048:
-        raise ProviderError("This visual brief exceeds FLUX's 2048-character prompt limit. Prepare a new, shorter visual brief; no settings were silently truncated.")
+    if len(prompt) > 32000:
+        raise ProviderError("This visual brief exceeds GPT Image's 32,000-character prompt limit. Prepare a new, shorter visual brief; no settings were silently truncated.")
     return prompt
 
 
@@ -230,7 +228,7 @@ def crop_image(content: bytes, aspect_ratio: str) -> tuple[bytes, str]:
             validate_image(result, "image/jpeg")
             return result, "image/jpeg"
     except (KeyError, ValueError, OSError, UnidentifiedImageError, Image.DecompressionBombError) as exc:
-        raise ProviderError("Cloudflare returned an invalid image or unsupported aspect ratio. Retry or adjust the scene.") from exc
+        raise ProviderError("The image service returned an invalid image or unsupported aspect ratio. Retry or adjust the scene.") from exc
 
 
 def crop_profile_image(content: bytes, mime_type: str, crop: dict) -> tuple[bytes, str]:
@@ -265,19 +263,22 @@ def crop_profile_image(content: bytes, mime_type: str, crop: dict) -> tuple[byte
 
 
 def generate_image(context: dict, request: dict, brief: dict) -> tuple[bytes, str]:
-    # The complete canonical context grounds the brief; FLUX receives its concise visual scene.
-    # Never forward long reference JSON or truncate it to fit the diffusion prompt.
+    # Gemini grounds the brief in canonical records; OpenAI draws its visual scene.
     prompt = drawing_prompt(request, brief)
-    data = cloudflare_run({"prompt": prompt, "steps": 4})
+    size = IMAGE_SIZES.get(request["aspect_ratio"])
+    if size is None:
+        raise ProviderError("Choose a supported image aspect ratio.")
+    data = openai_run({
+        "prompt": prompt, "n": 1, "size": size, "quality": "medium",
+        "output_format": "jpeg", "output_compression": 80,
+    })
     try:
-        if data.get("success") is not True:
-            raise ValueError("Cloudflare reported a failed generation")
-        encoded = data["result"]["image"]
-        if not isinstance(encoded, str) or len(encoded) > (MAX_IMAGE_BYTES + 2) // 3 * 4:
+        encoded = data["data"][0]["b64_json"]
+        if not isinstance(encoded, str) or len(encoded) > (MAX_PROVIDER_IMAGE_BYTES + 2) // 3 * 4:
             raise ValueError("Oversized image")
         content = base64.b64decode(encoded, validate=True)
         mime_type = next((mime for mime, signature in IMAGE_SIGNATURES.items() if signature(content)), "")
-        validate_image(content, mime_type)
+        validate_image(content, mime_type, max_bytes=MAX_PROVIDER_IMAGE_BYTES)
     except (AttributeError, KeyError, IndexError, TypeError, ValueError, binascii.Error) as exc:
-        raise ProviderError("Cloudflare returned no complete usable image. Check Workers AI quota and permissions, then retry.") from exc
+        raise ProviderError("OpenAI returned no complete usable image. Check image model access and quota, then retry.") from exc
     return crop_image(content, request["aspect_ratio"])

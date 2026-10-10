@@ -58,44 +58,29 @@ Interrupted requests recover for retry after the provider timeout plus 30 second
 Gemini context requests rejected with HTTP 502/503/504 retry at most twice with
 short backoff using the same model and the remaining request time budget.
 Error messages identify the failed stage (Ollama retrieval, Gemini context or
-Cloudflare image generation). No automatic paid-provider fallback or Cloudflare
-image regeneration occurs. Use **Retry image** for a failed Cloudflare request.
+OpenAI image generation). No automatic provider fallback or image regeneration
+occurs. Use **Retry image** for a failed OpenAI request.
 
 ## Configuration
 
 Text summaries keep the existing Gemini provider. The independent image adapter
-uses Gemini for grounded visual briefs and Cloudflare Workers AI for images.
+uses Gemini for grounded visual briefs and OpenAI for images.
 Set the following in the root `.env`:
 
 ```dotenv
 AI_PROVIDER=gemini
 AI_GEMINI_MODEL=gemini-3.1-flash-lite
 AI_GEMINI_API_KEY=your-gemini-api-key
-AI_IMAGE_PROVIDER=cloudflare
-AI_IMAGE_MODEL=@cf/black-forest-labs/flux-1-schnell
+OPENAI_API_KEY=your-openai-api-key
+AI_IMAGE_PROVIDER=openai
+AI_IMAGE_MODEL=gpt-image-2.5-flare
 AI_IMAGE_BRIEF_MODEL=gemini-3.1-flash-lite
-CLOUDFLARE_ACCOUNT_ID=your-32-character-account-id
-CLOUDFLARE_API_TOKEN=your-workers-ai-api-token
 ```
 
-In the [Cloudflare dashboard](https://dash.cloudflare.com/), select the account,
-open **AI > Workers AI > Use REST API**, and choose **Create a Workers AI API Token**.
-Copy that token into `CLOUDFLARE_API_TOKEN` and the page's Account ID into
-`CLOUDFLARE_ACCOUNT_ID`. A manually created token needs Workers AI Read and Edit
-account permissions. Use the API Token, not the Global API Key, and the Account ID,
-not the Zone ID. No Worker deployment is required. See the
-[REST API setup guide](https://developers.cloudflare.com/workers-ai/get-started/rest-api/).
-
-Image generation reads only the Cloudflare credential; it does not fall back to
-the Gemini key. `AI_IMAGE_API_KEY` is no longer used. Replace any old Gemini image
-model value with the FLUX model above. The brief model uses `AI_GEMINI_API_KEY`,
-independently of the text provider selection. Local RAG still requires Ollama/EmbeddingGemma.
-
-Workers AI currently includes 10,000 Neurons per account per day shared across
-Workers AI models. On the free plan, exhausting that allocation stops further
-requests; paid accounts may incur charges above the allocation. Check
-[current pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
-and your account's usage before the demo. Gemini brief requests use their own quota.
+Image generation uses `OPENAI_API_KEY` with a GPT Image 2 or 2.5 model; it does not
+fall back to Gemini. The brief model uses `AI_GEMINI_API_KEY`, independently of the
+text provider selection. Local RAG still requires Ollama/EmbeddingGemma.
+The OpenAI account needs access and quota for the selected image model.
 
 Install the updated `backend/requirements.txt` (including Pillow for image processing).
 For a Docker backend, rebuild the image; Compose forwards both providers' credentials.
@@ -121,10 +106,10 @@ still applies before the image-specific body is added.
 
 Established-fact quotes must match an actual supplied field; unsupported quotes
 reject the brief. Gemini receives the canonical records and composes a self-contained
-English scene (up to 1,400 characters), translating non-English visual facts.
-FLUX receives that scene, target name, art style and composition instructions.
-Raw records and the original request are not sent to FLUX: its prompt limit is
-2,048 characters. Prompts exceeding that limit fail instead of being silently truncated.
+English scene (up to 6,000 characters), translating non-English visual facts.
+OpenAI receives that scene, target name, art style and composition instructions.
+Raw records and the original request are not sent to OpenAI. Drawing prompts over
+32,000 characters fail instead of being silently truncated.
 If required constraints cannot fit, the provider reports a context-length error.
 Missing-detail concerns are normalized to artistic choices. A blocking conflict
 must cite both an exact saved-fact quotation from an authorized source and an exact
@@ -133,10 +118,11 @@ These evidence checks do not certify that the scene includes every fact or that
 the generated image follows it: review the image and open its details when useful.
 Creative choices never update written entity settings.
 
-The adapter uses four inference steps. The FLUX REST schema does not expose width
-or height settings, so the backend center-crops its output to the selected ratio
-and converts it to JPEG, with a longest edge of at most 1,024 pixels. Keep essential
-subjects centered; the preview, download and applied image all use the same crop.
+The adapter requests one medium-quality JPEG at the selected aspect ratio:
+1:1 uses 1024x1024, 3:4 uses 768x1024, 4:3 uses 1024x768 and 16:9 uses 1536x864.
+Provider originals may be up to 10 MB. The backend normalizes the result to the
+selected ratio and a longest edge of at most 1,024 pixels, with a 2 MB storage limit.
+The preview, download and applied image all use the same processed image.
 
 Full snapshots detect source changes before generation and application. Images
 generated while sources change can be retained/downloaded. Direct application is
@@ -159,14 +145,14 @@ an entity image creates an `EntityResource`; applying a cover updates the existi
 world cover fields/cache timestamp. Neither action changes entity text or its
 version number. Existing image upload flows do not provide content-version rollback.
 
-The image API follows the [Cloudflare FLUX.1-schnell model schema](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/).
+The image API follows the [OpenAI image generation schema](https://developers.openai.com/api/reference/resources/images/methods/generate).
 
 ## Validation
 
 `tests/integration/test_ai_images.py` covers target access, role rules, source/image
 freshness, failure recovery, idempotency, private assets, world deletion and text
 isolation. `tests/unit/test_image_provider.py` validates grounded facts, separate
-provider credentials, FLUX payload/output handling and image cropping.
+provider credentials, OpenAI payload/output handling and image cropping.
 All test providers are stubbed; no image quota is consumed.
 Frontend component tests cover mode preservation, existing-entity selection,
 conflicts, preview-before-apply behavior, permission controls and cover refresh.
