@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Entity, EntityType, World } from "../types";
+import { RelationshipLabelField } from "../components/RelationshipLabelField";
 import { assistantRequest, streamDraft, draftStatusLabel, Draft, Source } from "./api";
 import "./assistant.css";
 
@@ -21,8 +22,8 @@ function References({ sources }: { sources: Source[] }) {
   </details>;
 }
 
-export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpenRequests }: {
-  token: string; world: World; readOnly?: boolean; onSaved?: () => void; onOpenRequests?: () => void;
+export function AssistantPanel({ token, world, readOnly = false, existingRelationshipLabels = [], onSaved, onOpenRequests }: {
+  token: string; world: World; readOnly?: boolean; existingRelationshipLabels?: string[]; onSaved?: () => void; onOpenRequests?: () => void;
 }) {
   const [entities, setEntities] = useState<Entity[]>([]);
   const [types, setTypes] = useState<EntityType[]>([]);
@@ -274,7 +275,13 @@ export function AssistantPanel({ token, world, readOnly = false, onSaved, onOpen
           {!draft.entity_id && <details className="ai-relationship-section"><summary>Add relationship (optional)</summary>
             {relationshipEntities.length ? <>
               <label>Related entity<select value={relatedEntityId} onChange={event => { setRelatedEntityId(event.target.value); if (!event.target.value) setRelationshipLabel(""); }}><option value="">No relationship</option>{relationshipEntities.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-              <label>Relationship label<input value={relationshipLabel} onChange={event => setRelationshipLabel(event.target.value)} required={!!relatedEntityId} disabled={!relatedEntityId} maxLength={150} placeholder="e.g. member of" /></label>
+              <RelationshipLabelField
+                key={draft.id}
+                value={relationshipLabel}
+                onChange={setRelationshipLabel}
+                existingLabels={existingRelationshipLabels}
+                disabled={!relatedEntityId}
+              />
               <label>Direction<select value={relationshipDirection} onChange={event => setRelationshipDirection(event.target.value as "outgoing" | "incoming")} disabled={!relatedEntityId}>
                 <option value="outgoing">Draft entity → Related entity</option>
                 <option value="incoming">Related entity → Draft entity</option>
