@@ -61,4 +61,5 @@ fixed examples before tuning chunk size or result counts. A reference list shows
 what the model received; it does not certify every generated sentence. Human review
 of real outputs must verify preservation of the agreed world's constraints.
 The UI shows the exact supplied fields/excerpts. Complete source records are
-retained separately for freshness checks, not inserted into the generation prompt.
+retained separately for provenance and the target summary's merge base, not
+inserted into the generation prompt. Reference changes do not block adoption.
