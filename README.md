@@ -114,16 +114,13 @@ AI_GEMINI_MODEL=gemini-3.1-flash-lite
 AI_GEMINI_API_KEY=your-gemini-api-key
 ```
 
-3. For image generation, add the client's [OpenAI API key](https://platform.openai.com/api-keys). Gemini still prepares visual briefs:
+3. For image generation:
 
 ```env
 OPENAI_API_KEY=your-openai-api-key
 AI_IMAGE_PROVIDER=openai
 AI_IMAGE_MODEL=gpt-image-2.5-flare
-AI_IMAGE_BRIEF_MODEL=gemini-3.1-flash-lite
 ```
-
-4. Restart the backend after editing `.env`. For Docker Desktop, set `AI_OLLAMA_URL=http://host.docker.internal:11434` in `.env` and run `docker compose up --build`.
 
 ## Test Account
 testuser1@gmail.com     Testuser1
