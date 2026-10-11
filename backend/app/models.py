@@ -337,14 +337,25 @@ class Entity(Base):
 
     @property
     def attributes(self) -> dict:
-        return {key: value for key, value in (self.attributes_json or {}).items() if key != "_body"}
+        return {key: value for key, value in (self.attributes_json or {}).items()
+                if key not in {"_body", "_display_image"}}
 
     @attributes.setter
     def attributes(self, value: dict) -> None:
         body = self.body
+        image_state = {key: item for key, item in (self.attributes_json or {}).items() if key == "_display_image"}
         self.attributes_json = dict(value or {})
+        self.attributes_json.update(image_state)
         if body:
             self.attributes_json["_body"] = body
+
+    @property
+    def display_image(self) -> str | None:
+        if "_display_image" in (self.attributes_json or {}):
+            return self.attributes_json["_display_image"]
+        resources = sorted(self.resources, key=lambda row: (row.display_order, row.created_at, row.id))
+        resource = next((row for row in resources if row.is_profile_image), resources[0] if resources else None)
+        return resource.resource_url if resource else None
 
     @property
     def body(self) -> str:

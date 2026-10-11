@@ -391,6 +391,7 @@ class EntityProposalCreate(BaseModel):
     attributes: dict = Field(default_factory=dict)
     relationship: EntityRelationshipIntent | None = None
     action_type: ProposalAction = ProposalAction.UPDATE
+    rollback_target_version_id: str | None = None
 
     @field_validator("name")
     @classmethod
@@ -437,6 +438,7 @@ class EntityRead(BaseModel):
     id: str
     world_id: str
     entity_type_id: str
+    display_image: str | None = None
     name: str
     summary: str
     body: str
