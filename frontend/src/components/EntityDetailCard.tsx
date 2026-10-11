@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Copy, Download, GitCompare, Image as ImageIcon, RotateCcw, X } from "lucide-react";
 
-import { Entity, EntityResource, EntityType, EntityVersion, Relationship } from "../types";
+import { BinaryApiClient, Entity, EntityResource, EntityType, EntityVersion, Relationship } from "../types";
 import { InlineTextDiff } from "./InlineTextDiff";
 
 export type EntityDetailTab = "overview" | "relationships" | "history" | "resources";
 
 type EntityDetailCardProps = {
   activeTab: EntityDetailTab;
+  binaryApi?: BinaryApiClient;
   canEdit: boolean;
   entity: Entity;
   entityNames: Map<string, string>;
@@ -51,8 +52,34 @@ function formatDateTime(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
+function VersionImage({ image, binaryApi, alt }: { image: unknown; binaryApi?: BinaryApiClient; alt: string }) {
+  const path = typeof image === "string" ? image : "";
+  const [preview, setPreview] = useState<{ path: string; url: string } | null>(null);
+  useEffect(() => {
+    setPreview(null);
+    if (!path || !binaryApi) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    void binaryApi(path, { signal: controller.signal }).then(blob => {
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(blob);
+      setPreview({ path, url });
+    }).catch(() => {});
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [binaryApi, path]);
+  if (image === undefined) return <p>Not recorded in this version</p>;
+  if (!path) return <p>Empty</p>;
+  return preview?.path === path
+    ? <img src={preview.url} alt={alt} style={{ maxWidth: "100%", maxHeight: 160, objectFit: "contain" }} />
+    : <ImageIcon size={30}/>;
+}
+
 export function EntityDetailCard({
   activeTab,
+  binaryApi,
   canEdit,
   entity,
   entityNames,
@@ -88,6 +115,8 @@ export function EntityDetailCard({
     if (compareVersionId !== "current" && !versions.some(version => version.id === compareVersionId)) setCompareVersionId("current");
   }, [compareVersionId, versions]);
   const compareVersion = versions.find(version => version.id === compareVersionId) ?? null;
+  const profileResource = resources.find(resource => resource.is_profile_image) ?? resources[0] ?? null;
+  const currentImage = entity.display_image !== undefined ? entity.display_image : profileResource?.resource_url ?? null;
   useEffect(() => {
     if (selectedVersionId && compareVersionId === selectedVersionId) setCompareVersionId("current");
   }, [compareVersionId, selectedVersionId]);
@@ -112,11 +141,19 @@ export function EntityDetailCard({
       entity_type_id: snapshot.entity_type_id,
       ...Object.fromEntries(Object.entries((snapshot.attributes as Record<string, unknown> | undefined) ?? {}).map(([key, value]) => [`attributes.${key}`, value])),
     };
+    currentValues.display_image = compareSnapshot ? compareSnapshot.display_image : currentImage;
+    versionValues.display_image = snapshot.display_image;
     return [...new Set([...Object.keys(currentValues), ...Object.keys(versionValues)])]
-      .filter(field => JSON.stringify(currentValues[field] ?? "") !== JSON.stringify(versionValues[field] ?? ""))
+      .filter(field => {
+        if (currentValues[field] === versionValues[field]) return false;
+        // An unrecorded legacy image needs a comparison row only when the other side has an image.
+        if (field === "display_image" && (currentValues[field] === undefined || versionValues[field] === undefined)) {
+          return Boolean(currentValues[field] || versionValues[field]);
+        }
+        return JSON.stringify(currentValues[field] ?? "") !== JSON.stringify(versionValues[field] ?? "");
+      })
       .map(field => ({ field, current: currentValues[field], selected: versionValues[field] }));
-  }, [compareVersion, entity, selectedVersion]);
-  const profileResource = resources.find(resource => resource.is_profile_image) ?? resources[0] ?? null;
+  }, [compareVersion, currentImage, entity, selectedVersion]);
   const tabs: Array<[EntityDetailTab, string]> = [
     ["overview", "Overview"],
     ["relationships", "Relationships"],
@@ -132,7 +169,9 @@ export function EntityDetailCard({
       </div>
       <div className="entity-detail-profile">
         <div className="entity-profile-image">
-          {profileResource && resourceUrls[profileResource.id]
+          {entity.display_image !== undefined
+            ? entity.display_image ? <VersionImage image={entity.display_image} binaryApi={binaryApi} alt={`${entity.name} profile`} /> : <ImageIcon size={30}/>
+            : profileResource && resourceUrls[profileResource.id]
             ? <img src={resourceUrls[profileResource.id]} alt={`${entity.name} profile`} />
             : <ImageIcon size={30}/>
           }
@@ -215,11 +254,11 @@ export function EntityDetailCard({
                 {versionChanges.length ? <div className="object-version-diffs">
                   {versionChanges.map(change => <article key={change.field}>
                     <strong>{change.field.replace(/^attributes\./, "").replace(/_/g, " ")}</strong>
-                    <div><span>{compareVersion ? `Version ${compareVersion.version_no}` : "Current"}</span><InlineTextDiff before={change.current || "Empty"} after={change.selected || "Empty"} side="before"/></div>
+                    <div className={change.field === "display_image" ? "object-version-image" : undefined}><span>{compareVersion ? `Version ${compareVersion.version_no}` : "Current"}</span>{change.field === "display_image" ? <VersionImage image={change.current} binaryApi={binaryApi} alt={`${entity.name} comparison image`} /> : <InlineTextDiff before={change.current || "Empty"} after={change.selected || "Empty"} side="before"/>}</div>
                     <ArrowRight size={15}/>
-                    <div><span>Version {selectedVersion.version_no}</span><InlineTextDiff before={change.current || "Empty"} after={change.selected || "Empty"} side="after"/></div>
+                    <div className={change.field === "display_image" ? "object-version-image" : undefined}><span>Version {selectedVersion.version_no}</span>{change.field === "display_image" ? <VersionImage image={change.selected} binaryApi={binaryApi} alt={`${entity.name} version ${selectedVersion.version_no} image`} /> : <InlineTextDiff before={change.current || "Empty"} after={change.selected || "Empty"} side="after"/>}</div>
                   </article>)}
-                </div> : <p className="object-version-match">This snapshot matches the current entity.</p>}
+                </div> : <p className="object-version-match">No differences in recorded fields.</p>}
                 {canRollback && selectedVersion.version_no !== entity.current_version && (
                   <button type="button" className="object-rollback-button" onClick={() => onRollbackVersion(selectedVersion)}>
                     <RotateCcw size={15}/>{canRollback === "proposal" ? "Propose rollback of this entity" : "Roll back only this entity"}

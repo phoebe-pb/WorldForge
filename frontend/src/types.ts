@@ -71,6 +71,7 @@ export type EntityType = {
 };
 
 export type Entity = {
+  display_image?: string | null;
   id: string;
   world_id: string;
   entity_type_id: string;

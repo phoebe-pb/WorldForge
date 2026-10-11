@@ -13,6 +13,7 @@ export function submitEntityProposal(api: ApiClient, payload: {
   body: string;
   attributes: Record<string, unknown>;
   action_type?: "create" | "update" | "delete" | "rollback";
+  rollback_target_version_id?: string;
 }) {
   return api<EntityProposal>("/proposals/entities", {
     method: "POST",
