@@ -1,7 +1,7 @@
 import { GuideTopic } from "./components/WorldForgeGuide";
 import { WorkspaceToast } from "./components/WorkspaceToast";
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Settings, Users, X } from "lucide-react";
+import { Bot, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
@@ -1250,15 +1250,6 @@ export function App() {
             onOpenPullRequests={openWorldPullRequests}
             onRespondInvitation={respondInvitation}
             onReviewEditorRequest={reviewEditorRequest}
-            onSetActiveView={setActiveView}
-          />
-        )}
-        {activeView === "settings" && (
-          <ComingSoon
-            icon={<Settings />}
-            title="Settings"
-            text="Account and application preferences will be available here."
-            unreadNotificationCount={unreadNotificationCount}
             onSetActiveView={setActiveView}
           />
         )}

@@ -83,6 +83,12 @@ describe("UserProfile", () => {
     expect(screen.getByText(/Worldbuilder since .*2026/)).toBeInTheDocument();
   });
 
+  it("does not link to a separate settings page", () => {
+    renderProfile();
+
+    expect(screen.queryByRole("button", { name: "Settings" })).not.toBeInTheDocument();
+  });
+
   it("shows stats from the profile summary", async () => {
     renderProfile();
 
