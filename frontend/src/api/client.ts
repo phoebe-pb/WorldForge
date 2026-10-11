@@ -1,5 +1,9 @@
 export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000/api";
 
+// A slow backend (cold start, large world) must still deliver its result, so requests
+// only give up once the backend has clearly hung rather than after a few seconds.
+const REQUEST_TIMEOUT_MS = 120000;
+
 export function formatApiError(detail: unknown, fallback: string) {
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
@@ -18,8 +22,7 @@ export async function requestApi<T = unknown>(
   onUnauthorized?: (message: string) => void,
 ) {
   const controller = new AbortController();
-  const timeoutMs = path.endsWith("/workspace") ? 30000 : 10000;
-  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   let response: Response;
   try {
@@ -60,7 +63,7 @@ export async function requestApiBlob(
   onUnauthorized?: (message: string) => void,
 ) {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
