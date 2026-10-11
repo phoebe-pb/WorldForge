@@ -1,8 +1,20 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { Sidebar } from "../../src/components/Sidebar";
+
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderRectCrop: vi.fn(async () => new Blob(["cropped cover"], { type: "image/jpeg" })),
+}));
+
+async function confirmCoverCrop(user: ReturnType<typeof userEvent.setup>) {
+  const image = screen.getByAltText("Cover crop preview");
+  Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
+  fireEvent.load(image);
+  await user.click(screen.getByRole("button", { name: "Use this crop" }));
+}
 
 function renderSidebar(overrides: Partial<Parameters<typeof Sidebar>[0]> = {}) {
   const callbacks = {
@@ -206,13 +218,16 @@ describe("Sidebar create-world cover image", () => {
     await user.upload(screen.getByLabelText("Cover image"), new File(["img"], "cover.png", { type: "image/png" }));
 
     expect(createObjectURL).toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /^Create World$/ })).toBeDisabled();
+    expect(screen.queryByText("Change image")).not.toBeInTheDocument();
+    await confirmCoverCrop(user);
     expect(screen.getByText("Change image")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.getByText("Upload a cover image")).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 
-  it("keeps the chosen cover in the create-world form's cover_image field", async () => {
+  it("passes the confirmed cropped cover to world creation", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
     const onCreateWorld = vi.fn().mockResolvedValue(true);
@@ -223,12 +238,16 @@ describe("Sidebar create-world cover image", () => {
     await user.type(screen.getByPlaceholderText("Describe your world..."), "A misty realm");
     const coverInput = screen.getByLabelText("Cover image") as HTMLInputElement;
     await user.upload(coverInput, new File(["img"], "cover.png", { type: "image/png" }));
+    expect(onCreateWorld).not.toHaveBeenCalled();
+    await confirmCoverCrop(user);
     await user.click(screen.getByRole("button", { name: /^Create World$/ }));
 
-    // jsdom's FormData ignores files set by user-event, so check the field App reads from.
     expect(coverInput.name).toBe("cover_image");
-    expect(coverInput.files?.[0]?.name).toBe("cover.png");
     expect(onCreateWorld).toHaveBeenCalledTimes(1);
+    const submittedCover = onCreateWorld.mock.calls[0][3] as File;
+    expect(submittedCover.name).toBe("cover.jpg");
+    expect(submittedCover.type).toBe("image/jpeg");
+    expect(await submittedCover.text()).toBe("cropped cover");
     vi.unstubAllGlobals();
   });
 });

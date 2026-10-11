@@ -8,8 +8,20 @@ import { World } from "../../src/types";
 
 const resizedCover = new Blob(["resized"], { type: "image/webp" });
 vi.mock("../../src/utils/imageResize", () => ({
+  COVER_MAX_WIDTH: 1600,
   resizeCoverImage: vi.fn(async () => resizedCover),
 }));
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderRectCrop: vi.fn(async () => new Blob(["cropped"], { type: "image/jpeg" })),
+}));
+
+async function confirmCoverCrop() {
+  const image = screen.getByAltText("Cover crop preview");
+  Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
+  fireEvent.load(image);
+  await userEvent.click(screen.getByRole("button", { name: "Save cover" }));
+}
 
 const world: World = {
   id: "w1",
@@ -50,7 +62,7 @@ describe("WorldCoverSettings", () => {
     expect(screen.getByRole("button", { name: /Remove/ })).toBeInTheDocument();
   });
 
-  it("resizes and uploads a chosen cover", async () => {
+  it("uploads a chosen cover only after crop confirmation", async () => {
     const updated = { ...world, cover_image_updated_at: "2026-09-29T00:00:00Z" };
     const { api, onWorldUpdated } = renderSettings();
     api.mockResolvedValue(updated);
@@ -59,6 +71,8 @@ describe("WorldCoverSettings", () => {
       target: { files: [new File(["img"], "cover.png", { type: "image/png" })] },
     });
 
+    expect(api).not.toHaveBeenCalled();
+    await confirmCoverCrop();
     await waitFor(() => expect(onWorldUpdated).toHaveBeenCalledWith(updated));
     const [path, options] = api.mock.calls[0];
     expect(path).toBe("/worlds/w1/cover");
@@ -85,7 +99,9 @@ describe("WorldCoverSettings", () => {
       target: { files: [new File(["img"], "cover.png", { type: "image/png" })] },
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Cover images must be 2 MB or smaller");
+    await confirmCoverCrop();
+    expect((await screen.findAllByRole("alert")).every(alert => alert.textContent?.includes("Cover images must be 2 MB or smaller"))).toBe(true);
+    expect(screen.getByRole("dialog", { name: "Crop world cover" })).toBeInTheDocument();
   });
 
   it("is read-only for members who cannot edit", () => {

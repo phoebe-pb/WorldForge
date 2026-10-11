@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.schemas import EntityProposalCreate, EntityProposalRead, ProposalResolve, ProposalReview, RelationshipProposalCreate
 from app.services.proposal_merge import changed_field_paths, conflicting_field_paths, merge_changed_fields
+from app.ai_assistant.entity_images import restore_display_image
 from app.services.world_versions import (
     build_entity_change,
     build_relationship_change,
@@ -132,6 +133,15 @@ def deleted_entity_snapshot(entity: Entity) -> dict:
     return {**entity_snapshot(entity), "is_deleted": True}
 
 
+def proposal_display_image(payload, entity, db):
+    if payload.action_type == ProposalAction.ROLLBACK and payload.rollback_target_version_id:
+        target = db.get(EntityVersion, payload.rollback_target_version_id)
+        if not target or target.entity_id != entity.id:
+            raise HTTPException(404, "Entity version not found")
+        return target.snapshot_json.get("display_image", entity.display_image)
+    return entity.display_image
+
+
 def snapshot_from_relationship_payload(payload: RelationshipProposalCreate) -> dict:
     return {
         "source_entity_id": payload.source_entity_id,
@@ -150,7 +160,8 @@ def apply_entity_snapshot(entity: Entity, snapshot: dict, actor_id: str) -> None
     entity.entity_type_id = snapshot["entity_type_id"]
     entity.name = snapshot["name"]
     entity.summary = snapshot.get("summary") or ""
-    entity.attributes_json = attributes
+    image_state = {key: value for key, value in (entity.attributes_json or {}).items() if key == "_display_image"}
+    entity.attributes_json = {**attributes, **image_state}
     entity.updated_by_id = actor_id
     entity.current_version_no += 1
 
@@ -290,6 +301,7 @@ def create_entity_proposal(
             else snapshot_from_entity_payload(payload, entity_type)
         )
         base_version_no = entity.current_version_no
+        proposed_snapshot["display_image"] = proposal_display_image(payload, entity, db)
 
     validate_entity_relationship_intent(
         payload.world_id,
@@ -462,6 +474,11 @@ def update_entity_proposal(
         )
     if previous_relationship and "relationship" not in proposed_snapshot:
         proposed_snapshot["relationship"] = previous_relationship
+    if proposal.entity_id:
+        if proposal.action_type == ProposalAction.ROLLBACK and not payload.rollback_target_version_id:
+            proposed_snapshot["display_image"] = proposal.proposed_snapshot_json.get("display_image", entity.display_image)
+        else:
+            proposed_snapshot["display_image"] = proposal_display_image(payload, entity, db)
     validate_entity_relationship_intent(
         proposal.world_id,
         proposal.entity_id,
@@ -814,6 +831,8 @@ def apply_entity_proposal(
     if not entity_type or entity_type.world_id != entity.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
     apply_entity_snapshot(entity, final_snapshot, current_user.id)
+    if "display_image" in final_snapshot and final_snapshot["display_image"] != current_snapshot.get("display_image"):
+        restore_display_image(db, entity, final_snapshot["display_image"], current_user.id)
     version = EntityVersion(
         entity_id=entity.id,
         version_no=entity.current_version_no,

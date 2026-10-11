@@ -1,4 +1,5 @@
 from typing import Literal
+from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -33,32 +34,8 @@ class ImageBriefRequest(BaseModel):
         return self
 
 
-class VisualFact(BaseModel):
-    source_key: str = Field(min_length=1, max_length=100)
-    quote: str = Field(min_length=1, max_length=2000)
-
-
-class VisualConflict(BaseModel):
-    kind: Literal["contradiction", "missing_detail"]
-    reason: str = Field(min_length=1, max_length=1000)
-    source_key: str = Field(default="", max_length=100)
-    quote: str = Field(default="", max_length=2000)
-    request_quote: str = Field(default="", max_length=1000)
-
-
-class VisualBrief(BaseModel):
-    scene: str = Field(min_length=1, max_length=1400)
-    established_facts: list[VisualFact] = Field(max_length=30)
-    creative_choices: list[str] = Field(max_length=20)
-    conflicts: list[VisualConflict] = Field(max_length=20)
-    context_too_large: bool = False
-
-    @field_validator("creative_choices")
-    @classmethod
-    def bounded_items(cls, values):
-        if any(not value.strip() or len(value) > 1000 for value in values):
-            raise ValueError("Invalid visual brief detail")
-        return values
+class ImageGenerateRequest(ImageBriefRequest):
+    generation_id: UUID = Field(default_factory=uuid4)
 
 
 class ProfileCrop(BaseModel):

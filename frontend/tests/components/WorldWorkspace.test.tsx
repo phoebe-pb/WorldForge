@@ -814,11 +814,10 @@ describe("WorldWorkspace pull requests tab", () => {
     }) as never);
     renderWorkspace({ world: makeWorld({ role: "co_owner" }) });
     await goToTab("Pull Request");
-    expect(await screen.findByText("Resolve image conflict")).toBeInTheDocument();
+    expect(await screen.findByText("Resolve 1 conflict")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Merged Image")).not.toBeInTheDocument();
-    expect(screen.getByText("Changed source settings (1)")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: choice === "current" ? "Use current" : "Use proposal" }));
+    expect(screen.queryByText("Changed source settings (1)")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: choice === "current" ? "Use all current" : "Use all proposal" }));
     await user.click(screen.getByRole("button", { name: "Save resolution" }));
     expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
     expect(fakeApi).toHaveBeenCalledWith("/assistant/images/drafts/p1/resolve", {
@@ -844,7 +843,7 @@ describe("WorldWorkspace pull requests tab", () => {
     expect(await screen.findByText("Proposal rejected.")).toBeInTheDocument();
   });
 
-  it("shows dynamic conflict indicators without batch merge controls", async () => {
+  it("uses backend conflict results without treating pending field overlap as a conflict", async () => {
     const secondProposal: EntityProposal = {
       ...pendingProposal,
       id: "p2",
@@ -864,8 +863,8 @@ describe("WorldWorkspace pull requests tab", () => {
     renderWorkspace({ world: makeWorld({ role: "owner" }) });
     await goToTab("Pull Request");
 
-    expect(await screen.findAllByText("Has conflicts")).toHaveLength(2);
-    expect(screen.getByText("No conflicts")).toBeInTheDocument();
+    expect(await screen.findAllByText("No conflicts")).toHaveLength(3);
+    expect(screen.queryByText("Has conflicts")).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByText("Merge queue")).not.toBeInTheDocument();
   });

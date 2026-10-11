@@ -21,6 +21,7 @@ from app.models import (
     WorldRole,
 )
 from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpdate, EntityVersionRead
+from app.ai_assistant.entity_images import ensure_archived, record_entity_image, restore_display_image
 from app.services.world_versions import (
     build_entity_change,
     build_relationship_change,
@@ -47,6 +48,7 @@ def entity_snapshot(entity: Entity) -> dict:
         "attributes": entity.attributes,
         "entity_type_id": entity.entity_type_id,
         "is_deleted": entity.is_deleted,
+        "display_image": entity.display_image,
     }
 
 
@@ -65,6 +67,7 @@ def entity_read(entity: Entity) -> dict:
         "attributes": entity.attributes,
         "current_version": entity.current_version,
         "is_deleted": entity.is_deleted,
+        "display_image": entity.display_image,
         "created_by_name": entity.created_by_name,
         "created_at": entity.created_at,
         "updated_at": entity.updated_at,
@@ -262,12 +265,16 @@ def rollback_entity_version(
         attributes["_body"] = body
 
     before_snapshot = world_entity_snapshot(entity)
+    image_state = {key: value for key, value in (entity.attributes_json or {}).items() if key == "_display_image"}
     entity.entity_type_id = entity_type.id
     entity.name = str(snapshot.get("name") or "").strip()
     if not entity.name:
         raise HTTPException(status_code=409, detail="The selected version has no valid entity name")
     entity.summary = str(snapshot.get("summary") or "")
     entity.attributes_json = attributes
+    entity.attributes_json.update(image_state)
+    if "display_image" in snapshot:
+        restore_display_image(db, entity, snapshot["display_image"], current_user.id)
     entity.is_deleted = bool(snapshot.get("is_deleted", False))
     entity.updated_by_id = current_user.id
     entity.current_version_no += 1
@@ -354,6 +361,13 @@ async def upload_entity_resource(
     if not matches_signature or not matches_signature(content):
         raise HTTPException(status_code=400, detail="Only valid PNG and JPG images are supported")
 
+    image_was_explicit = "_display_image" in (entity.attributes_json or {})
+    previous_image = entity.display_image
+    changes_display_image = is_profile_image or (not previous_image and not image_was_explicit)
+    if changes_display_image:
+        ensure_archived(db, entity, current_user.id)
+        before_snapshot = world_entity_snapshot(entity)
+
     if is_profile_image:
         db.query(EntityResource).filter(
             EntityResource.entity_id == entity_id,
@@ -382,6 +396,9 @@ async def upload_entity_resource(
     db.add(resource)
     db.flush()
     resource.resource_url = f"/entities/{entity_id}/resources/{resource.id}/content"
+    db.flush()
+    if changes_display_image:
+        record_entity_image(db, entity, resource, before_snapshot, current_user)
     db.commit()
     db.refresh(resource)
     return resource
@@ -409,6 +426,23 @@ def get_entity_resource_content(
         media_type=resource.mime_type or "application/octet-stream",
         headers={"Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(filename)}"},
     )
+
+
+@router.get("/{entity_id}/images/{archive_id}/content")
+def get_entity_version_image(entity_id: str, archive_id: str,
+                             current_user: User | None = Depends(get_optional_current_user),
+                             db: Session = Depends(get_db)):
+    from app.models import AiImageDraft
+    entity = db.get(Entity, entity_id)
+    if not entity:
+        raise HTTPException(404, "Entity not found")
+    require_world_role(entity.world_id, current_user.id if current_user else None, set(WorldRole), db)
+    archive = db.get(AiImageDraft, archive_id)
+    if (not archive or archive.entity_id != entity_id or archive.world_id != entity.world_id
+            or not archive.context_snapshot_json.get("image_archive") or archive.output_bytes is None):
+        raise HTTPException(404, "Version image not found")
+    return Response(archive.output_bytes, media_type=archive.mime_type,
+                    headers={"Cache-Control": "private, no-store"})
 
 
 @router.patch("/{entity_id}", response_model=EntityRead)
@@ -439,13 +473,16 @@ def update_entity(
         "attributes": {key: value for key, value in attributes.items() if key != "_body"},
         "entity_type_id": payload.entity_type_id,
         "is_deleted": False,
+        "display_image": entity.display_image,
     }
     if desired_snapshot == entity_snapshot(entity):
         return entity_read(entity)
     entity.entity_type_id = payload.entity_type_id
     entity.name = payload.name
     entity.summary = payload.summary
+    image_state = {key: value for key, value in (entity.attributes_json or {}).items() if key == "_display_image"}
     entity.attributes_json = attributes
+    entity.attributes_json.update(image_state)
     entity.updated_by_id = current_user.id
     entity.current_version_no += 1
     version = EntityVersion(

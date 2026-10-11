@@ -253,15 +253,37 @@ def test_foreign_reference_viewer_and_draft_ownership(alice, bob, world_with_typ
     assert adopt(bob, draft, entity_type).status_code == 404
 
 
-def test_source_change_requires_regeneration(alice, world_with_type):
+@pytest.mark.parametrize("role", [WorldRole.OWNER, WorldRole.CO_OWNER])
+def test_owner_summary_updates_directly_after_canonical_changes(alice, bob, world_with_type, role):
     world, entity_type = world_with_type
     entity = alice.client.post("/api/entities", headers=alice.headers, json={"world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Guard"}).json()
-    draft = generate(alice, world, entity["id"]).json()
+    author = alice if role == WorldRole.OWNER else bob
+    if role == WorldRole.CO_OWNER:
+        member(world, bob, role)
+    draft = generate(author, world, entity["id"]).json()
     alice.client.patch(f"/api/entities/{entity['id']}", headers=alice.headers, json={"entity_type_id": entity_type["id"], "name": "Changed guard", "summary": "New canon"})
-    response = adopt(alice, draft, entity_type)
-    assert response.status_code == 409, response.text
+    response = adopt(author, draft, entity_type)
+    assert response.status_code == 200, response.text
+    assert response.json()["adoption"]["kind"] == "entity"
     with SessionLocal() as db:
-        assert db.get(Entity, entity["id"]).summary == "New canon"
+        assert db.get(Entity, entity["id"]).summary == "User edited lore"
+        assert db.get(Entity, entity["id"]).name == "Changed guard"
+        assert db.query(EntityChangeProposal).count() == 0
+
+
+def test_reference_edits_do_not_block_summary_adoption(alice, world_with_type):
+    world, entity_type = world_with_type
+    reference = alice.client.post("/api/entities", headers=alice.headers,
+        json={"world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Reference"}).json()
+    draft = generate(alice, world, reference_ids=[reference["id"]]).json()
+    with SessionLocal() as db:
+        db.get(Entity, reference["id"]).summary = "Changed reference"
+        db.commit()
+    response = adopt(alice, draft, entity_type)
+    assert response.status_code == 200, response.text
+    assert response.json()["adoption"]["kind"] == "entity"
+    with SessionLocal() as db:
+        assert db.get(Entity, reference["id"]).summary == "Changed reference"
 
 
 def test_discard_and_provider_error_do_not_save(alice, world_with_type, monkeypatch):
@@ -680,7 +702,7 @@ def test_adopting_a_manually_rejected_draft_is_blocked(alice, world_with_type):
     assert "cannot be adopted" in response.json()["detail"]
 
 
-def test_adopting_after_the_entity_type_changed_is_blocked(alice, world_with_type):
+def test_adopting_after_entity_type_rename_uses_current_type(alice, world_with_type):
     world, entity_type = world_with_type
     draft = generate(alice, world, entity_type_id=entity_type["id"]).json()
 
@@ -690,8 +712,7 @@ def test_adopting_after_the_entity_type_changed_is_blocked(alice, world_with_typ
 
     response = adopt(alice, draft, entity_type)
 
-    assert response.status_code == 409
-    assert "Regenerate before adopting" in response.json()["detail"]
+    assert response.status_code == 200, response.text
 
 
 # --- request schema validation ----------------------------------------------

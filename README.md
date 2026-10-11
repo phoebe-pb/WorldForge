@@ -114,17 +114,13 @@ AI_GEMINI_MODEL=gemini-3.1-flash-lite
 AI_GEMINI_API_KEY=your-gemini-api-key
 ```
 
-3. For image generation, open [Cloudflare](https://dash.cloudflare.com/) > **AI > Workers AI > Use REST API**. Copy the **Account ID**, create a **Workers AI API Token**, and add:
+3. For image generation:
 
 ```env
-AI_IMAGE_PROVIDER=cloudflare
-AI_IMAGE_MODEL=@cf/black-forest-labs/flux-1-schnell
-AI_IMAGE_BRIEF_MODEL=gemini-3.1-flash-lite
-CLOUDFLARE_ACCOUNT_ID=your-account-id
-CLOUDFLARE_API_TOKEN=your-workers-ai-api-token
+OPENAI_API_KEY=your-openai-api-key
+AI_IMAGE_PROVIDER=openai
+AI_IMAGE_MODEL=gpt-image-2.5-flare
 ```
-
-4. Restart the backend after editing `.env`. For Docker Desktop, set `AI_OLLAMA_URL=http://host.docker.internal:11434` in `.env` and run `docker compose up --build`.
 
 ## Test Account
 testuser1@gmail.com     Testuser1

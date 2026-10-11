@@ -12,9 +12,4 @@
 .ai-image-preview img { width: 100%; height: 100%; object-fit: contain; }
 .ai-image-thumbnail { width: 100%; height: 80px; overflow: hidden; border-radius: 5px; margin-bottom: 8px; background: #e5ece8; }
 .ai-image-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
-.ai-image-resolution-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ai-image-resolution .proposal-merge-side { min-width: 0; padding: 12px; }
-.ai-image-resolution pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 250px; overflow: auto; }
-.ai-image-resolution .ai-image-preview { max-height: 240px; }
-@media (max-width: 700px) { .ai-image-resolution-options { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .ai-image-options { grid-template-columns: 1fr; gap: 0; } }

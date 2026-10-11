@@ -224,7 +224,7 @@ export function ForumPanel({ api, worldId, canCreateThreads, canViewPrivateThrea
     if (await submitReply(String(new FormData(form).get("content")))) form.reset();
   }
 
-  const replies = selectedThread?.posts.slice(1) ?? [];
+  const replies = selectedThread?.posts.slice(1).reverse() ?? [];
   const replyIds = new Set(replies.map(post => post.id));
   const childrenByParent = new Map<string, ForumPost[]>();
   const topLevelReplies: ForumPost[] = [];

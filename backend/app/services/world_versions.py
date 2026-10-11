@@ -51,6 +51,7 @@ def entity_snapshot(entity: Entity) -> dict:
         "body": entity.body,
         "attributes": entity.attributes,
         "is_deleted": entity.is_deleted,
+        "display_image": entity.display_image,
     }
 
 

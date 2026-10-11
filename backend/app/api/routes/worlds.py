@@ -108,6 +108,7 @@ def serialize_entity(entity: Entity) -> dict:
         "body": entity.body,
         "attributes": entity.attributes,
         "current_version": entity.current_version,
+        "display_image": entity.display_image,
         "created_by_name": entity.created_by_name,
         "created_at": entity.created_at,
         "updated_at": entity.updated_at,

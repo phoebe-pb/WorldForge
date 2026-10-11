@@ -36,9 +36,11 @@ deadline for large worlds; this is a small-demo baseline, not production indexin
 Exact source records are saved with the completed generation, separately from the
 compact fields/excerpts supplied to the model and displayed in the UI. Incomplete,
 cancelled or output-limited streams do not create a draft. Adoption rechecks permissions,
-locks the draft/current records on PostgreSQL, and compares source hashes. Changed
-or missing sources return 409 and require regeneration. This prevents relabelling
-an old draft with a new submission-time base version.
+locks the draft/current target on PostgreSQL, and preserves the generation-time
+summary as an editor proposal's merge base. Reference edits or deletions do not block
+adoption. Editor proposals use the original three-way conflict review flow;
+the live name, type, body and attributes are kept. Deleted write targets and
+invalid current schemas still prevent application.
 
 Existing entity/proposal functions are called through a commit-deferring adapter.
 Their mutation and AI origin metadata commit atomically in the caller's transaction;
@@ -55,7 +57,9 @@ from the existing proposal, not inferred from draft acceptance.
   `Pending approval`; the world remains unchanged. Owners/co-owners use the
   existing world **Pull Requests** tab to approve or reject. The real proposal's
   status and reviewer determine `Approved` / `Rejected by owner` in the AI view.
-- Owners/co-owners save their own content directly. After the save completes,
+- Owners/co-owners save their own content directly through the original entity
+  mutation functions, without submitting proposals or checking competing edits.
+  After the save completes,
   the draft leaves the sidebar while its AI origin record remains linked to the
   saved entity/version. The author is not recorded as a reviewer.
 - The AI view reloads on return/focus and checks pending reviews every 15 seconds
@@ -66,9 +70,8 @@ from the existing proposal, not inferred from draft acceptance.
   draft-retention cleanup. It is never an AI API/UI approval result. Review
   decisions and reviewer identity come only from proposals.
 
-Source freshness is not semantic contradiction detection. New records outside the
-supplied source set and changes after proposal submission are not globally checked.
-Post-submission conflicts follow the existing target-field merge logic. Concurrent
+Reference snapshots provide provenance rather than semantic contradiction detection.
+Conflicts follow the existing target-field merge logic from generation through review. Concurrent
 PostgreSQL deletion, schema and membership races need dedicated integration tests;
 SQLite tests cannot establish row-lock guarantees.
 

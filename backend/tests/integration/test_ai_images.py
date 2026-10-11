@@ -1,11 +1,18 @@
 """Image workflow tests use isolated SQLite and never call paid providers."""
+import asyncio
+import base64
+import json
 from datetime import datetime, timezone, timedelta
 from io import BytesIO
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
+import httpx
 from PIL import Image
 
-from app.ai_assistant import image_provider
+from app.ai_assistant import image_provider, image_routes
+from app.ai_assistant.image_schemas import ImageGenerateRequest
 from app.db.session import SessionLocal
 from app.models import AiGeneration, AiImageDraft, Entity, EntityResource, World, WorldMember, WorldRole
 
@@ -18,7 +25,8 @@ def provider(monkeypatch):
     monkeypatch.setattr("app.ai_assistant.providers.embed", lambda texts, query=False: [[1.0] + [0.0] * 767 for _ in texts])
     def brief(context, request):
         calls["brief"].append((context, request))
-        return {"scene": "A silver-haired guardian at dusk", "established_facts": [],
+        return {"input_mode": "direct", "generation_prompt": "A silver-haired guardian at dusk",
+                "scene": "A silver-haired guardian at dusk", "established_facts": [],
                 "creative_choices": ["Warm lighting"], "conflicts": []}
     def image(context, request, brief):
         calls["image"].append((context, request, brief))
@@ -72,6 +80,129 @@ def test_entity_body_is_pinned_and_brief_does_not_generate_or_change_lore(alice,
         assert db.query(AiGeneration).count() == 0
         assert db.query(EntityResource).count() == 0
         assert db.get(Entity, entity["id"]).summary == entity["summary"]
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_stream_only_retains_a_completed_image(alice, world_with_type, entity, monkeypatch, complete):
+    generation_id = str(uuid4())
+    async def stream(request, brief):
+        with SessionLocal() as db:
+            assert db.get(AiImageDraft, generation_id) is None
+        yield {"type": "preview", "content": PNG, "mime_type": "image/png"}
+        if complete:
+            yield {"type": "complete", "content": PNG, "mime_type": "image/png"}
+    monkeypatch.setattr(image_provider, "stream_image", stream)
+    response = alice.client.post("/api/assistant/images/generate/stream", headers=alice.headers, json={
+        "world_id": world_with_type[0]["id"], "entity_id": entity["id"], "target_kind": "entity_image",
+        "prompt": "A portrait", "aspect_ratio": "1:1", "generation_id": generation_id,
+    })
+    assert response.status_code == 200
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert any(event["type"] == "preview" for event in events)
+    assert events[-1]["type"] == ("done" if complete else "error")
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, generation_id)
+        assert (row is not None) == complete
+        if complete:
+            assert row.status == "draft" and row.output_bytes == PNG
+        assert db.query(EntityResource).count() == 0
+
+
+@pytest.mark.parametrize("status,long_world", [(429, False), (400, True)])
+def test_stream_fallback_saves_only_cloudflare_result_and_actual_model(alice, world_with_type, monkeypatch, status, long_world):
+    monkeypatch.setattr(image_provider.settings, "openai_api_key", "test-openai-key")
+    monkeypatch.setattr(image_provider.settings, "cloudflare_account_id", "a" * 32)
+    monkeypatch.setattr(image_provider.settings, "cloudflare_api_token", "test-cloudflare-token")
+    monkeypatch.setattr(image_provider, "prepare_brief", lambda context, request: {
+        "input_mode": "direct", "generation_prompt": image_provider.drawing_prompt(context, request)})
+    if long_world:
+        with SessionLocal() as db:
+            db.get(World, world_with_type[0]["id"]).summary = "A city of silver towers and stone bridges. " * 300
+            db.commit()
+    output = BytesIO()
+    Image.new("RGB", (64, 64), "blue").save(output, format="PNG")
+    calls = []
+    def handle(request):
+        calls.append(request.url.host)
+        if request.url.host == "api.openai.com":
+            return httpx.Response(status, json={"error": {
+                "code": "moderation_blocked" if status == 400 else "rate_limit_exceeded",
+                "message": "Request rejected" if status == 400 else "Quota reached"}})
+        assert len(json.loads(request.content)["prompt"]) <= 2048
+        return httpx.Response(200, json={"success": True, "result": {"image": base64.b64encode(output.getvalue()).decode()}})
+    original_client = httpx.AsyncClient
+    monkeypatch.setattr(image_provider.httpx, "AsyncClient", lambda **kw: original_client(transport=httpx.MockTransport(handle), **kw))
+    response = alice.client.post("/api/assistant/images/generate/stream", headers=alice.headers, json={
+        "world_id": world_with_type[0]["id"], "target_kind": "world_cover", "prompt": "City at dusk",
+    })
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert events[-1]["type"] == "done", events
+    assert not any(event["type"] == "error" for event in events)
+    assert any(event["type"] == "status" and "Cloudflare" in event["message"] for event in events)
+    requests = [event["payload"] for event in events if event["type"] == "request"]
+    assert requests[-1]["model"] == image_provider.settings.fallback_model
+    assert "City at dusk" in requests[-1]["prompt"]
+    if long_world:
+        assert len(requests[0]["prompt"]) > 2048
+    assert "test-cloudflare-token" not in response.text and "test-openai-key" not in response.text
+    draft = events[-1]["draft"]
+    assert draft["image_model"] == image_provider.settings.fallback_model
+    assert calls == ["api.openai.com", "api.cloudflare.com"]
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row.context_snapshot_json["image_provider"] == "cloudflare"
+        assert row.context_snapshot_json["aspect_ratio_mode"] == "center_crop"
+        assert row.context_snapshot_json["fallback_prompt"] == requests[-1]["prompt"]
+        assert row.status == "draft" and row.mime_type == "image/jpeg"
+        assert db.query(EntityResource).count() == 0
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_closing_an_image_stream_discards_its_draft(alice, world_with_type, monkeypatch, retry):
+    closed = []
+    async def stream(request, brief):
+        try:
+            yield {"type": "preview", "content": PNG, "mime_type": "image/png"}
+            pytest.fail("A stopped stream must not ask for a completed image")
+        finally:
+            closed.append(True)
+    monkeypatch.setattr(image_provider, "stream_image", stream)
+    async def connected():
+        return False
+    request = SimpleNamespace(is_disconnected=connected)
+    world = world_with_type[0]
+    draft_id = prepare(alice, world).json()["id"] if retry else str(uuid4())
+    with SessionLocal() as db:
+        if retry:
+            response = image_routes.retry_stream(draft_id, request, alice, db)
+        else:
+            payload = ImageGenerateRequest(world_id=world["id"], target_kind="world_cover", prompt="City panorama", generation_id=draft_id)
+            response = image_routes.generate_stream(payload, request, alice, db)
+    async def consume():
+        async for line in response.body_iterator:
+            if json.loads(line)["type"] == "preview":
+                await response.body_iterator.aclose()
+                break
+    asyncio.run(consume())
+    assert closed == [True]
+    with SessionLocal() as db:
+        assert db.get(AiImageDraft, draft_id) is None
+
+
+def test_stop_removes_a_completed_stream_result_but_preserves_explicitly_saved_images(alice, world_with_type):
+    draft = prepare(alice, world_with_type[0]).json()
+    generate(alice, draft)
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        row.context_snapshot_json = {**row.context_snapshot_json, "stream_generation_id": draft["id"]}
+        db.commit()
+    path = f"/api/assistant/images/drafts/{draft['id']}/stop"
+    assert alice.client.post(path, headers=alice.headers, json={}).status_code == 204
+    assert alice.client.post(path, headers=alice.headers, json={}).status_code == 204
+    kept = prepare(alice, world_with_type[0]).json()
+    generate(alice, kept)
+    alice.client.post(f"/api/assistant/images/drafts/{kept['id']}/save", headers=alice.headers, json={})
+    assert alice.client.post(f"/api/assistant/images/drafts/{kept['id']}/stop", headers=alice.headers, json={}).status_code == 409
 
 
 @pytest.mark.parametrize("crop,valid", [({"x": 0.25, "y": 0.25, "size": 0.5}, True),
@@ -146,7 +277,7 @@ def test_gallery_apply_is_idempotent_and_preserves_entity_content(alice, world_w
         assert sum(resource.is_profile_image for resource in resources) == 1
         target = db.get(Entity, entity["id"])
         assert (target.summary, target.body, target.attributes, target.current_version_no) == (
-            entity["summary"], entity["body"], entity["attributes"], entity["current_version"])
+            entity["summary"], entity["body"], entity["attributes"], entity["current_version"] + 2)
     assert alice.client.get("/api/assistant/drafts", params={"world_id": world["id"]}, headers=alice.headers).json() == []
 
 
@@ -160,6 +291,75 @@ def test_cover_requires_review_then_updates_existing_cover_endpoint(alice, world
     assert result.json()["world"]["cover_image_updated_at"]
     assert alice.client.get(f"/api/worlds/{world['id']}/cover", headers=alice.headers).content == PNG
     assert adopt(alice, draft, "world_cover").status_code == 200
+
+
+def test_entity_history_restores_image_bytes_and_empty_selection(alice, world_with_type, entity, monkeypatch):
+    world, _ = world_with_type
+    path = f"/api/entities/{entity['id']}"
+    baseline = alice.client.get(f"{path}/versions", headers=alice.headers).json()[0]
+    first = prepare(alice, world, entity["id"]).json()
+    assert generate(alice, first).status_code == 200
+    applied = adopt(alice, first, "entity_image")
+    assert applied.status_code == 200, applied.text
+    image_version = alice.client.get(f"{path}/versions", headers=alice.headers).json()[0]
+    image_url = image_version["snapshot"]["display_image"]
+    assert image_version["version_no"] == baseline["version_no"] + 1
+    assert alice.client.get(f"/api{image_url}", headers=alice.headers).content == PNG
+    edited = alice.client.patch(path, headers=alice.headers, json={
+        "entity_type_id": entity["entity_type_id"], "name": entity["name"],
+        "summary": "Updated summary", "body": entity["body"], "attributes": {},
+    })
+    assert edited.status_code == 200 and edited.json()["display_image"] == image_url
+    monkeypatch.setattr(image_provider, "generate_image", lambda *args: (PNG + b"second", "image/png"))
+    second = prepare(alice, world, entity["id"]).json()
+    assert generate(alice, second).status_code == 200
+    assert adopt(alice, second, "entity_image").status_code == 200
+    with SessionLocal() as db:
+        db.delete(db.get(EntityResource, applied.json()["draft"]["adoption"]["resource_id"]))
+        db.commit()
+    restored = alice.client.post(f"{path}/versions/{image_version['id']}/rollback", headers=alice.headers)
+    assert restored.status_code == 200, restored.text
+    assert restored.json()["display_image"] == image_url
+    assert restored.json()["summary"] == entity["summary"]
+    assert alice.client.get(f"/api{image_url}", headers=alice.headers).content == PNG
+    empty = alice.client.post(f"{path}/versions/{baseline['id']}/rollback", headers=alice.headers)
+    assert empty.status_code == 200 and empty.json()["display_image"] is None
+    versions = alice.client.get(f"{path}/versions", headers=alice.headers).json()
+    assert len(versions) == 6
+    assert versions[0]["rollback_target_version_id"] == baseline["id"]
+    with SessionLocal() as db:
+        resources = db.query(EntityResource).filter(EntityResource.entity_id == entity["id"]).all()
+        assert len(resources) == 2 and not any(row.is_profile_image for row in resources)
+        assert db.get(Entity, entity["id"]).attributes == entity["attributes"]
+    assert alice.client.get("/api/assistant/images/drafts", headers=alice.headers,
+                            params={"world_id": world["id"]}).json() == []
+
+
+def test_editor_proposes_image_rollback_through_original_entity_workflow(alice, bob, world_with_type, entity):
+    world, _ = world_with_type
+    member(world, bob, WorldRole.EDITOR)
+    path = f"/api/entities/{entity['id']}"
+    baseline = alice.client.get(f"{path}/versions", headers=alice.headers).json()[0]
+    draft = prepare(alice, world, entity["id"]).json()
+    assert generate(alice, draft).status_code == 200
+    assert adopt(alice, draft, "entity_image").status_code == 200
+    direct = bob.client.post(f"{path}/versions/{baseline['id']}/rollback", headers=bob.headers)
+    assert direct.status_code == 403
+    result = bob.client.post("/api/proposals/entities", headers=bob.headers, json={
+        "world_id": world["id"], "entity_id": entity["id"], "action_type": "rollback",
+        "rollback_target_version_id": baseline["id"], "entity_type_id": entity["entity_type_id"],
+        "name": entity["name"], "summary": entity["summary"], "body": entity["body"], "attributes": {},
+    })
+    assert result.status_code == 201, result.text
+    proposal = result.json()
+    assert proposal["target_type"] == "entity" and proposal["changed_fields"] == ["display_image"]
+    assert alice.client.get(path, headers=alice.headers).json()["display_image"]
+    review_path = f"/api/proposals/entities/{proposal['id']}/review"
+    assert bob.client.post(review_path, headers=bob.headers, json={"decision": "approved"}).status_code == 403
+    approved = alice.client.post(review_path, headers=alice.headers, json={"decision": "approved"})
+    assert approved.status_code == 200 and approved.json()["status"] == "approved", approved.text
+    assert alice.client.get(path, headers=alice.headers).json()["display_image"] is None
+    assert len(alice.client.get(f"{path}/resources", headers=alice.headers).json()) == 1
 
 
 @pytest.mark.parametrize("role", [WorldRole.EDITOR, WorldRole.CO_OWNER])
@@ -229,7 +429,7 @@ def test_image_proposal_review_applies_once_and_respects_permissions(alice, bob,
         assert alice.client.get(f"/api/worlds/{world['id']}/cover", headers=alice.headers).content == PNG
 
 
-def test_image_proposal_rejects_stale_sources_and_can_be_rejected(alice, bob, world_with_type, entity):
+def test_image_proposal_approves_after_source_settings_change(alice, bob, world_with_type, entity):
     world, _ = world_with_type
     member(world, bob, WorldRole.EDITOR)
     draft = prepare(bob, world, entity["id"]).json()
@@ -241,12 +441,11 @@ def test_image_proposal_rejects_stale_sources_and_can_be_rejected(alice, bob, wo
         db.commit()
     stale = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"})
     assert stale.status_code == 200, stale.text
-    assert stale.json()["status"] == "conflict" and stale.json()["conflicting_fields"] == ["image"]
-    rejected = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "rejected"})
-    assert rejected.status_code == 200 and rejected.json()["status"] == "rejected"
-    assert bob.client.get(f"/api/worlds/{world['id']}/proposals", headers=bob.headers).json()[0]["status"] == "rejected"
+    assert stale.json()["status"] == "approved" and stale.json()["conflicting_fields"] == []
+    assert bob.client.get(f"/api/worlds/{world['id']}/proposals", headers=bob.headers).json()[0]["status"] == "approved"
     with SessionLocal() as db:
-        assert db.query(EntityResource).count() == 0
+        assert db.query(EntityResource).count() == 1
+        assert db.get(Entity, entity["id"]).summary == "A changed setting"
 
 
 @pytest.mark.parametrize("cover", [False, True])
@@ -266,6 +465,10 @@ def test_image_conflict_resolution_reuses_merge_and_applies_selected_image(alice
         else:
             db.get(Entity, entity["id"]).summary = "Current saved settings"
         db.commit()
+    if not cover:
+        changed = prepare(alice, world, entity["id"]).json()
+        assert generate(alice, changed).status_code == 200
+        assert adopt(alice, changed, "entity_image").status_code == 200
     listed = alice.client.get(f"/api/worlds/{world['id']}/proposals", headers=alice.headers).json()[0]
     assert listed["conflicting_fields"] == ["image"]
     conflict = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"}).json()
@@ -284,14 +487,15 @@ def test_image_conflict_resolution_reuses_merge_and_applies_selected_image(alice
     assert resolved.json()["changed_fields"] == ([] if choice == "current" else ["image"])
     # Saving a resolution does not apply pixels or change the canonical text.
     with SessionLocal() as db:
-        assert db.query(EntityResource).count() == 0
-        assert db.get(AiImageDraft, draft["id"]).context_snapshot_json["records"] == conflict["base_snapshot"]["records"]
+        assert db.query(EntityResource).count() == (0 if cover else 1)
+        if not cover:
+            assert db.get(AiImageDraft, draft["id"]).context_snapshot_json["records"][f"entity:{entity['id']}"]["summary"] == entity["summary"]
     approved = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"})
     assert approved.status_code == 200 and approved.json()["status"] == "approved", approved.text
     assert bob.client.get("/api/assistant/images/drafts", params={"world_id": world["id"]}, headers=bob.headers).json() == []
     assert alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"}).json() == approved.json()
     with SessionLocal() as db:
-        assert db.query(EntityResource).count() == (1 if not cover and choice == "proposal" else 0)
+        assert db.query(EntityResource).count() == (0 if cover else 2 if choice == "proposal" else 1)
         if cover:
             assert db.get(World, world["id"]).cover_image_bytes == (PNG if choice == "proposal" else PNG + b"current")
         else:
@@ -306,29 +510,25 @@ def test_image_resolution_rechecks_changes_during_save_and_before_approval(alice
     draft = prepare(bob, world, entity["id"]).json()
     assert generate(bob, draft).status_code == 200
     path = f"/api/assistant/images/drafts/{draft['id']}"
-    # A completed image may be submitted after its source changed; it enters
-    # the same review/resolution path instead of being lost to a 409.
-    with SessionLocal() as db:
-        db.get(Entity, entity["id"]).summary = "Changed before submission"
-        db.commit()
+    def replace_image():
+        replacement = prepare(alice, world, entity["id"]).json()
+        assert generate(alice, replacement).status_code == 200
+        assert adopt(alice, replacement, "entity_image").status_code == 200
+    replace_image()
     assert bob.client.post(f"{path}/submit", headers=bob.headers, json={}).status_code == 200
     conflict = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"}).json()
     def resolution(row):
         return {"resolved_snapshot": {"image": row["proposed_snapshot"]["image"], "resolution_base_image": row["current_snapshot"]["image"]}}
-    with SessionLocal() as db:
-        db.get(Entity, entity["id"]).summary = "Changed during resolution"
-        db.commit()
+    replace_image()
     assert alice.client.post(f"{path}/resolve", headers=alice.headers, json=resolution(conflict)).status_code == 409
     latest = alice.client.get(f"/api/worlds/{world['id']}/proposals", headers=alice.headers).json()[0]
     assert alice.client.post(f"{path}/resolve", headers=alice.headers, json=resolution(latest)).json()["status"] == "resolved"
-    with SessionLocal() as db:
-        db.get(Entity, entity["id"]).summary = "Changed after resolution"
-        db.commit()
+    replace_image()
     retry = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"})
     assert retry.status_code == 200 and retry.json()["status"] == "conflict"
-    assert retry.json()["resolved_snapshot"] is None
+    assert retry.json()["resolved_snapshot"] is not None
     with SessionLocal() as db:
-        assert db.query(EntityResource).count() == 0
+        assert db.query(EntityResource).count() == 3
     assert alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "rejected"}).json()["status"] == "rejected"
 
 
@@ -345,7 +545,7 @@ def test_competing_entity_images_require_resolution_before_replacing_profile(ali
     conflict = alice.client.post(f"{path}/review", headers=alice.headers, json={"decision": "approved"})
     assert conflict.status_code == 200 and conflict.json()["status"] == "conflict"
     current = conflict.json()["current_snapshot"]
-    assert current["profiles"] and current["profile_url"]
+    assert current["image"].startswith(f"/entities/{entity['id']}/resources/")
     with SessionLocal() as db:
         assert db.query(EntityResource).count() == 1
     resolution = alice.client.post(f"{path}/resolve", headers=alice.headers, json={"resolved_snapshot": {
@@ -409,17 +609,23 @@ def test_viewer_cannot_use_image_workflow(alice, bob, world_with_type):
     assert bob.client.get("/api/assistant/images/drafts", params={"world_id": world["id"]}, headers=bob.headers).status_code == 403
 
 
-def test_conflicts_block_image_generation(alice, world_with_type, monkeypatch, provider):
+def test_legacy_prepared_draft_requires_a_new_draft(alice, world_with_type, monkeypatch, provider):
     world, _ = world_with_type
     monkeypatch.setattr(image_provider, "prepare_brief", lambda context, request: {
         "scene": "Scene", "established_facts": [], "creative_choices": [], "conflicts": ["Magic is forbidden in this world."]})
     draft = prepare(alice, world).json()
-    assert generate(alice, draft).status_code == 409
+    response = generate(alice, draft)
+    assert response.status_code == 409
+    assert "Create a new image draft" in response.json()["detail"]
     assert provider["image"] == []
+    with SessionLocal() as db:
+        stored = db.get(AiImageDraft, draft["id"])
+        assert stored.status == "prepared"
+        assert stored.visual_brief_json == draft["brief"]
 
 
 @pytest.mark.parametrize("when", ["before_generation", "before_adoption"])
-def test_changed_source_blocks_generation_or_adoption(alice, world_with_type, entity, when):
+def test_changed_source_allows_generation_or_adoption(alice, world_with_type, entity, when):
     world, _ = world_with_type
     draft = prepare(alice, world, entity["id"]).json()
     if when == "before_adoption":
@@ -428,11 +634,12 @@ def test_changed_source_blocks_generation_or_adoption(alice, world_with_type, en
         db.get(Entity, entity["id"]).body = "The guardian now wears a red cloak."
         db.commit()
     response = generate(alice, draft) if when == "before_generation" else adopt(alice, draft, "entity_image")
-    assert response.status_code == 409
-    assert f"entity:{entity['id']}" in response.json()["detail"]["changed_sources"]
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        assert db.get(Entity, entity["id"]).body == "The guardian now wears a red cloak."
 
 
-def test_settings_change_during_generation_retains_preview_but_blocks_adoption(alice, world_with_type, entity, monkeypatch):
+def test_settings_change_during_generation_retains_preview_and_allows_adoption(alice, world_with_type, entity, monkeypatch):
     world, _ = world_with_type
     draft = prepare(alice, world, entity["id"]).json()
     def changed(context, request, brief):
@@ -443,31 +650,35 @@ def test_settings_change_during_generation_retains_preview_but_blocks_adoption(a
     monkeypatch.setattr(image_provider, "generate_image", changed)
     assert generate(alice, draft).status_code == 200
     assert alice.client.get(f"/api/assistant/images/drafts/{draft['id']}/content", headers=alice.headers).content == PNG
-    assert adopt(alice, draft, "entity_image").status_code == 409
+    assert adopt(alice, draft, "entity_image").status_code == 200
 
 
-def test_new_cover_is_not_silently_overwritten(alice, world_with_type):
+def test_owner_applies_cover_directly_after_current_cover_changes(alice, world_with_type):
     world, _ = world_with_type
     draft = prepare(alice, world).json()
     assert generate(alice, draft).status_code == 200
+    assert alice.client.post(f"/api/assistant/images/drafts/{draft['id']}/submit",
+                             headers=alice.headers, json={}).status_code == 403
     assert alice.client.put(f"/api/worlds/{world['id']}/cover", headers=alice.headers,
         files={"file": ("new.png", PNG, "image/png")}).status_code == 200
     result = adopt(alice, draft, "world_cover")
-    assert result.status_code == 409
-    assert "cover changed" in result.json()["detail"]
+    assert result.status_code == 200, result.text
+    assert alice.client.get(f"/api/worlds/{world['id']}/cover", headers=alice.headers).content == PNG
 
 
-def test_new_profile_is_not_overwritten_by_stale_entity_image(alice, world_with_type, entity):
+@pytest.mark.parametrize("destination", ["entity_profile", "entity_image"])
+def test_owner_applies_image_directly_after_current_profile_changes(alice, world_with_type, entity, destination):
     world, _ = world_with_type
     draft = prepare(alice, world, entity["id"]).json()
     assert generate(alice, draft).status_code == 200
     assert alice.client.post(f"/api/entities/{entity['id']}/resources", headers=alice.headers,
         data={"is_profile_image": "true"}, files={"file": ("new.png", PNG, "image/png")}).status_code == 201
-    assert adopt(alice, draft, "entity_profile").status_code == 409
-    assert adopt(alice, draft, "entity_image").status_code == 409
+    result = adopt(alice, draft, destination)
+    assert result.status_code == 200, result.text
     with SessionLocal() as db:
-        assert db.query(EntityResource).count() == 1
-        assert db.query(EntityResource).one().is_profile_image
+        assert db.query(EntityResource).count() == 2
+        selected = db.query(EntityResource).filter(EntityResource.is_profile_image.is_(True)).one()
+        assert selected.id == result.json()["draft"]["adoption"]["resource_id"]
 
 
 def test_wrong_destination_does_not_apply_image(alice, world_with_type, entity):

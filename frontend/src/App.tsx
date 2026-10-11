@@ -499,12 +499,13 @@ export function App() {
     event: FormEvent<HTMLFormElement>,
     invites: { editorEmails: string[]; coOwnerEmails: string[] },
     onCreated: () => void,
+    coverImage?: File | null,
   ) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
     const visibility = String(data.get("visibility")) as WorldVisibility;
-    const coverFile = data.get("cover_image");
+    const coverFile = coverImage ?? data.get("cover_image");
     try {
       setIsSubmitting(true);
       setWorkspaceMessage("");
@@ -597,6 +598,9 @@ export function App() {
       upload.append("title", image.name);
       upload.append("is_profile_image", "true");
       await api(`/entities/${entityId}/resources`, { method: "POST", body: upload });
+      const updated = await api<Entity>(`/entities/${entityId}`);
+      setEntities(current => current.map(item => item.id === updated.id ? updated : item));
+      delete worldWorkspaceCacheRef.current[updated.world_id];
       setEntityResourceRevision(current => current + 1);
       return "";
     } catch (error) {

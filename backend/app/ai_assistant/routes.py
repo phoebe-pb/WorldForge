@@ -16,6 +16,7 @@ from app.db.session import get_db, SessionLocal
 from app.models import (AiGeneration, AiGenerationStatus, AiGenerationType, Entity, EntityType, EntityTypeTemplate,
                         EntityRelationship, EntityChangeProposal, User, World, WorldRole)
 from app.schemas import EntityCreate, EntityUpdate, EntityProposalCreate, RelationshipCreate
+from app.services.proposal_merge import changed_field_paths
 from .config import settings
 from .schemas import GenerateRequest, AdoptRequest
 from . import providers
@@ -338,18 +339,21 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
         current_type = db.get(EntityType, payload.entity_type_id)
         if payload.entity_type_id != stored_type["id"]:
             raise HTTPException(400, "Use the entity type selected for generation")
-        if not current_type or fingerprint(stored_type) != fingerprint({"id": current_type.id, "name": current_type.name, "schema": current_type.field_schema}):
+        if not draft.entity_id and (not current_type or current_type.world_id != draft.world_id):
             raise HTTPException(409, "Entity type changed. Regenerate before adopting.")
-    records = world_records(db, draft.world_id, lock=True)
-    changed = [key for key, value in snapshot["records"].items() if fingerprint(records.get(key)) != fingerprint(value)]
-    if changed:
-        raise HTTPException(409, {"message": "Source setting changed. Regenerate using current records before adopting.", "changed_sources": changed})
+    # References explain the generated text. Editor proposals compare only
+    # the summary being written; preserve the target's other live fields.
+    world_records(db, draft.world_id, lock=True)
     entity = db.get(Entity, draft.entity_id) if draft.entity_id else None
-    if entity and payload.entity_type_id != entity.entity_type_id:
+    if draft.entity_id and (not entity or entity.is_deleted or entity.world_id != draft.world_id):
+        raise HTTPException(409, "Restore the deleted entity before applying its summary")
+    if entity and payload.entity_type_id != target_record.get("entity_type_id", entity.entity_type_id):
         raise HTTPException(400, "An AI summary update cannot change the entity type")
-    fields = {"entity_type_id": payload.entity_type_id, "name": payload.name,
+    fields = {"entity_type_id": entity.entity_type_id if entity else payload.entity_type_id,
+              "name": entity.name if entity else payload.name,
               "summary": payload.summary, "body": entity.body if entity else "",
               "attributes": entity.attributes if entity else {}}
+    base_summary = target_record.get("summary", "")
     relationship_intent = payload.relationship.model_dump() if payload.relationship else None
     # Defer the existing route's commit until the origin association is also ready.
     # No shared route or Session method is modified.
@@ -360,6 +364,13 @@ def adopt(draft_id: str, payload: AdoptRequest, user: User = Depends(get_current
                 world_id=draft.world_id, entity_id=draft.entity_id,
                 action_type="update" if entity else "create",
                 relationship=relationship_intent, **fields), user, mutation_db)
+            if entity:
+                stored_proposal = db.get(EntityChangeProposal, proposal["id"])
+                stored_proposal.base_snapshot_json = {**stored_proposal.base_snapshot_json, "summary": base_summary}
+                stored_proposal.base_version_no = target_record.get("version", stored_proposal.base_version_no)
+                stored_proposal.changed_fields_json = changed_field_paths(
+                    stored_proposal.base_snapshot_json, stored_proposal.proposed_snapshot_json)
+                db.flush()
             association = {"proposal_id": proposal["id"], "kind": "proposal"}
         elif entity:
             result = update_entity(entity.id, EntityUpdate(**fields), user, mutation_db)
