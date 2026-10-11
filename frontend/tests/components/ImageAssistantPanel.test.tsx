@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ImageAssistantPanel } from "../../src/ai-assistant/ImageAssistantPanel";
@@ -8,7 +8,7 @@ import * as textApi from "../../src/ai-assistant/api";
 import type { ImageDraft } from "../../src/ai-assistant/imageApi";
 import type { World, Entity } from "../../src/types";
 
-vi.mock("../../src/ai-assistant/imageApi", () => ({ imageRequest: vi.fn(), imageBlob: vi.fn() }));
+vi.mock("../../src/ai-assistant/imageApi", () => ({ imageRequest: vi.fn(), imageBlob: vi.fn(), streamImage: vi.fn() }));
 vi.mock("../../src/ai-assistant/api", async (original) => ({
   ...await original<typeof textApi>(), assistantRequest: vi.fn(), streamDraft: vi.fn(),
 }));
@@ -18,13 +18,17 @@ const entity: Entity = { id: "e1", world_id: "w1", name: "Guardian", entity_type
   body: "Blind left eye", attributes: {}, current_version: 1, created_by_name: "Alice", created_at: "", updated_at: "" };
 const prepared: ImageDraft = { id: "d1", world_id: "w1", entity_id: "e1", target_kind: "entity_image", target_name: "Guardian",
   prompt: "Portrait at dusk", style: "painterly", aspect_ratio: "1:1", status: "prepared", created_at: "2026-10-08",
-  brief: { scene: "A guardian at dusk", established_facts: [{ source_key: "entity:e1", quote: "Silver hair" }], creative_choices: ["Warm lighting"], conflicts: [] },
+  brief: { input_mode: "direct", generation_prompt: "A guardian at dusk", scene: "A guardian at dusk", established_facts: [{ source_key: "entity:e1", quote: "Silver hair" }], creative_choices: ["Warm lighting"], conflicts: [] },
   sources: [{ key: "entity:e1", name: "Guardian", origin: "selected", record: { name: "Guardian", summary: "Silver hair", body: "Blind left eye" } }],
   image_url: null, error_message: null, adoption: null };
 const generated: ImageDraft = { ...prepared, status: "draft", image_url: "/assistant/images/drafts/d1/content" };
 
 function setup(drafts: ImageDraft[] = [], entities: Entity[] = [entity]) {
   const calls: { path: string; body?: unknown }[] = [];
+  vi.mocked(imageApi.streamImage).mockImplementation(async (path, _token, body) => {
+    calls.push({ path, body });
+    return generated;
+  });
   vi.mocked(imageApi.imageRequest).mockImplementation((async (path: string, _token: string, body?: unknown) => {
     calls.push({ path, body });
     if (path.endsWith("/workspace")) return { entities };
@@ -61,31 +65,27 @@ describe("Image illustration", () => {
     await user.selectOptions(screen.getByLabelText("Entity to illustrate"), "e1");
     await user.click(screen.getByRole("button", { name: "Generate image" }));
     expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
-    expect(calls.find(call => call.path.endsWith("/brief"))?.body).toEqual({
-      world_id: "w1", target_kind: "entity_image", entity_id: "e1", reference_ids: [], prompt: "Portrait at dusk", style: "painterly", aspect_ratio: "1:1",
+    expect(calls.find(call => call.path.endsWith("/generate/stream"))?.body).toEqual({
+      world_id: "w1", target_kind: "entity_image", entity_id: "e1", reference_ids: [], prompt: "Portrait at dusk", style: "painterly", aspect_ratio: "1:1", generation_id: expect.any(String),
     });
-    expect(calls.filter(call => call.path.endsWith("/generate"))).toHaveLength(1);
+    expect(calls.filter(call => call.path.endsWith("/generate/stream"))).toHaveLength(1);
     expect(calls.some(call => call.path.endsWith("/adopt"))).toBe(false);
     expect(screen.getByText("Image details and settings").parentElement).not.toHaveAttribute("open");
-    expect(screen.getByRole("heading", { name: "Scene description" })).not.toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Scene description" })).not.toBeInTheDocument();
   });
 
   it("does not start duplicate requests while preparing image context", async () => {
     const user = userEvent.setup(); setup();
-    const handler = vi.mocked(imageApi.imageRequest).getMockImplementation()!;
     let resolve: (draft: ImageDraft) => void = () => {};
     const waiting = new Promise<ImageDraft>(done => { resolve = done; });
     let preparations = 0;
-    vi.mocked(imageApi.imageRequest).mockImplementation((async (path, token, body, signal) => {
-      if (path.endsWith("/brief")) { preparations++; return waiting; }
-      return handler(path, token, body, signal);
-    }) as typeof imageApi.imageRequest);
+    vi.mocked(imageApi.streamImage).mockImplementation(async () => { preparations++; return waiting; });
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();
     await user.type(screen.getByLabelText("Describe the image"), "Portrait at dusk");
     await user.dblClick(screen.getByRole("button", { name: "Generate image" }));
     expect(preparations).toBe(1);
     expect(screen.getByRole("button", { name: "Generate image" })).toBeDisabled();
-    resolve(prepared);
+    resolve(generated);
     expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
   });
 
@@ -97,18 +97,68 @@ describe("Image illustration", () => {
     await user.type(screen.getByLabelText("Describe the image"), "City panorama");
     await user.click(screen.getByRole("button", { name: "Generate image" }));
     await screen.findByRole("img", { name: "Generated illustration for Guardian" });
-    expect(calls.find(call => call.path.endsWith("/brief"))?.body).toEqual(expect.objectContaining({ entity_id: null, target_kind: "world_cover", aspect_ratio: "16:9" }));
+    expect(calls.find(call => call.path.endsWith("/generate/stream"))?.body).toEqual(expect.objectContaining({ entity_id: null, target_kind: "world_cover", aspect_ratio: "16:9" }));
   });
 
-  it("blocks conflicting briefs and invalidates the selected brief when the request changes", async () => {
+  it("discards the streamed preview and keeps no draft when stopped", async () => {
+    const user = userEvent.setup(); setup();
+    let capturedSignal: AbortSignal | undefined;
+    vi.mocked(imageApi.streamImage).mockImplementation(async (_path, _token, _body, _id, signal, onEvent) => {
+      capturedSignal = signal;
+      onEvent({ type: "status", message: "Generating image..." });
+      onEvent({ type: "preview", b64_json: "aW1hZ2U=", mime_type: "image/jpeg" });
+      return new Promise<ImageDraft>((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("Generation stopped. No image draft was saved.")), { once: true });
+      });
+    });
+    render(<ImageAssistantPanel token="t" world={world} />); await loaded();
+    await user.type(screen.getByLabelText("Describe the image"), "City panorama");
+    await user.click(screen.getByRole("button", { name: "Generate image" }));
+    expect(screen.getByRole("img", { name: "Image generation preview" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Stop generation" }));
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(await screen.findByText("Generation stopped. No image draft was saved.")).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Image generation preview" })).not.toBeInTheDocument();
+    expect(screen.getByText("No image drafts yet.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Describe the image")).toHaveValue("City panorama");
+  });
+
+  it("does not block a direct draft on old conflict text and clears selection when the request changes", async () => {
     const user = userEvent.setup(); setup([{ ...prepared, brief: { ...prepared.brief, conflicts: ["No magic is established"] } }]);
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();
     await user.click(screen.getByRole("button", { name: /Guardian/ }));
-    expect(screen.getByRole("alert")).toHaveTextContent("No magic is established");
-    expect(screen.queryByRole("button", { name: "Retry image" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry image" })).toBeEnabled();
     await user.type(screen.getByLabelText("Describe the image"), " without magic");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Generate image" })).toBeEnabled();
+  });
+
+  it("clears GPT partial previews when the stream switches to Cloudflare", async () => {
+    const user = userEvent.setup(); setup();
+    let emit: (event: imageApi.ImageGenerationEvent) => void = () => {};
+    let finish: (draft: ImageDraft) => void = () => {};
+    vi.mocked(imageApi.streamImage).mockImplementation(async (_path, _token, _body, _id, _signal, onEvent) => {
+      emit = onEvent;
+      onEvent({ type: "preview", b64_json: "aW1hZ2U=", mime_type: "image/jpeg" });
+      return new Promise<ImageDraft>(resolve => { finish = draft => resolve({ ...draft, id: _id }); });
+    });
+    render(<ImageAssistantPanel token="t" world={world} />); await loaded();
+    await user.type(screen.getByLabelText("Describe the image"), "City at dusk");
+    await user.click(screen.getByRole("button", { name: "Generate image" }));
+    expect(screen.getByRole("img", { name: "Image generation preview" })).toBeInTheDocument();
+    act(() => {
+      emit({ type: "status", message: "Generating image with Cloudflare Workers AI..." });
+      emit({ type: "request", payload: { model: "@cf/black-forest-labs/flux-1-schnell", prompt: "City at dusk", steps: 4 } });
+    });
+    expect(screen.queryByRole("img", { name: "Image generation preview" })).not.toBeInTheDocument();
+    expect(screen.getByText("Generating image with Cloudflare Workers AI...")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await act(async () => { finish({ ...generated, image_model: "@cf/black-forest-labs/flux-1-schnell" }); });
+    expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
+    expect(screen.getByText("Cloudflare request JSON")).toBeInTheDocument();
+    expect(screen.queryByText("OpenAI request JSON")).not.toBeInTheDocument();
   });
 
   it.each(["owner", "co_owner"] as const)("generates a preview and removes the draft after %s creates the entity image", async role => {
@@ -141,60 +191,62 @@ describe("Image illustration", () => {
     expect(screen.getByRole("button", { name: "Create entity image" })).toBeEnabled();
   });
 
-  it("shows sources and labels unspecified details as creative choices", async () => {
+  it("shows saved sources, the request, art style and aspect ratio", async () => {
     const user = userEvent.setup(); setup([prepared]);
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();
     await user.click(screen.getByRole("button", { name: /Guardian/ }));
     await user.click(screen.getByText("Image details and settings"));
-    expect(screen.getByText("Creative choices")).toBeInTheDocument();
-    expect(screen.getByText("Warm lighting")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Image request" })).toBeInTheDocument();
+    expect(screen.getByText("Art style", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.getByText("Aspect ratio", { selector: "dt" })).toBeInTheDocument();
     await user.click(screen.getByText("Settings used for this image (1)"));
     expect(screen.getByText("Guardian · Selected entity")).toBeInTheDocument();
     expect(screen.getByText("Blind left eye")).toBeInTheDocument();
   });
 
-  it("rechecks an old missing-appearance warning and generates successfully", async () => {
+  it("asks for a new draft instead of retrying an old ungenerated draft", async () => {
     const user = userEvent.setup(); const calls = setup([{ ...prepared,
-      brief: { ...prepared.brief, conflicts: ["No specific physical description is saved"] } }]);
+      brief: { ...prepared.brief, input_mode: undefined, generation_prompt: undefined, conflicts: ["No specific physical description is saved"] } }]);
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();
     await user.click(screen.getByRole("button", { name: /Guardian/ }));
-    await user.click(screen.getByRole("button", { name: "Recheck and generate" }));
-    expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
-    expect(calls.filter(call => call.path.endsWith("/brief"))).toHaveLength(1);
-    expect(calls.filter(call => call.path.endsWith("/generate"))).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Retry image" })).not.toBeInTheDocument();
+    expect(screen.getByText("This draft uses the previous image workflow. Create a new image draft.")).toBeInTheDocument();
+    expect(calls.filter(call => call.path.endsWith("/brief"))).toHaveLength(0);
+    expect(calls.filter(call => call.path.endsWith("/generate"))).toHaveLength(0);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("does not start image generation for an actual settings conflict", async () => {
-    const user = userEvent.setup(); const calls = setup();
-    const handler = vi.mocked(imageApi.imageRequest).getMockImplementation()!;
-    vi.mocked(imageApi.imageRequest).mockImplementation((async (path, token, body, signal) => {
-      if (path.endsWith("/brief")) return { ...prepared, brief: { ...prepared.brief, conflicts: ["Red hair contradicts saved silver hair"] } };
-      return handler(path, token, body, signal);
-    }) as typeof imageApi.imageRequest);
+  it("does not infer direct generation readiness from conflicts", async () => {
+    const user = userEvent.setup(); const calls = setup([{ ...prepared,
+      brief: { ...prepared.brief, conflicts: ["Red hair contradicts saved silver hair"] } }]);
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();
-    await user.type(screen.getByLabelText("Describe the image"), "Make their hair red");
-    await user.click(screen.getByRole("button", { name: "Generate image" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Red hair contradicts saved silver hair");
-    expect(calls.some(call => call.path.endsWith("/generate"))).toBe(false);
+    await user.click(screen.getByRole("button", { name: /Guardian/ }));
+    await user.click(screen.getByRole("button", { name: "Retry image" }));
+    expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
+    expect(calls.some(call => call.path.endsWith("/generate/stream"))).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("retains the prepared image after failure and retries without preparing it twice", async () => {
-    const user = userEvent.setup(); const calls = setup();
+    const user = userEvent.setup(); const calls = setup([prepared]);
     const handler = vi.mocked(imageApi.imageRequest).getMockImplementation()!;
+    const streamHandler = vi.mocked(imageApi.streamImage).getMockImplementation()!;
     let attempts = 0;
+    vi.mocked(imageApi.streamImage).mockImplementation(async (...args) => {
+      if (attempts++ === 0) throw new Error("OpenAI quota reached");
+      return streamHandler(...args);
+    });
     vi.mocked(imageApi.imageRequest).mockImplementation((async (path, token, body, signal) => {
-      if (path.endsWith("/generate") && attempts++ === 0) throw new Error("OpenAI quota reached");
       if (path.includes("/drafts?") && attempts) return [{ ...prepared, error_message: "OpenAI quota reached" }];
       return handler(path, token, body, signal);
     }) as typeof imageApi.imageRequest);
     render(<ImageAssistantPanel token="t" world={world} />); await loaded();
-    await user.type(screen.getByLabelText("Describe the image"), "Portrait at dusk");
-    await user.click(screen.getByRole("button", { name: "Generate image" }));
+    await user.click(screen.getByRole("button", { name: /Guardian/ }));
+    await user.click(screen.getByRole("button", { name: "Retry image" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Retry image" })).toBeEnabled());
     await user.click(screen.getByRole("button", { name: "Retry image" }));
     expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
-    expect(calls.filter(call => call.path.endsWith("/brief"))).toHaveLength(1);
+    expect(calls.filter(call => call.path.endsWith("/brief"))).toHaveLength(0);
   });
 
   it("lets editors save and submit image proposals without direct creation", async () => {

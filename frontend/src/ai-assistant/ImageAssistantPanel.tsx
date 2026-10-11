@@ -1,12 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import type { Entity, World } from "../types";
-import { imageBlob, imageRequest, ImageAdoption, ImageDraft, ImageRatio, ImageStyle, ImageTarget } from "./imageApi";
+import type { Source } from "./api";
+import { imageBlob, imageRequest, streamImage, ImageAdoption, ImageDraft, ImageRatio, ImageStyle, ImageTarget } from "./imageApi";
 import "./assistant.css";
 import "./imageAssistant.css";
+
+const WORLD_COVER_RATIO: ImageRatio = "16:9";
 
 const labels: Record<ImageDraft["status"], string> = {
   prepared: "Not generated", generating: "Generating image", draft: "Image ready", saved: "Applied", submitted: "Proposal submitted",
 };
+
+function ImageSourceSettings({ sources, title = "Settings used for this image" }: { sources: Source[]; title?: string }) {
+  return <details><summary>{title} ({sources.length})</summary>
+    {sources.map(source => <details key={source.key}><summary>{source.name} · {source.origin === "world" ? "World setting" : source.origin === "selected" ? "Selected entity" : source.origin === "selected_relationship" ? "Direct relationship" : "Automatically retrieved"}</summary>
+      <dl>{Object.entries(source.record).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</dd></div>)}</dl>
+    </details>)}
+  </details>;
+}
+
+function ImageRequestDetails({ payload }: { payload: Record<string, unknown> }) {
+  const provider = typeof payload.model === "string" && payload.model.startsWith("@cf/") ? "Cloudflare" : "OpenAI";
+  return <details><summary>{provider} request JSON</summary>
+    <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(payload, null, 2)}</pre>
+  </details>;
+}
 
 export function ImagePreview({ draft, token, thumbnail = false }: {
   draft: Pick<ImageDraft, "id" | "image_url" | "aspect_ratio" | "target_name">; token: string; thumbnail?: boolean;
@@ -56,6 +74,10 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [progress, setProgress] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [streamPreview, setStreamPreview] = useState("");
+  const [requestSources, setRequestSources] = useState<Source[]>([]);
+  const [lastRequest, setLastRequest] = useState<{ id: string; payload: Record<string, unknown> } | null>(null);
   const mounted = useRef(true);
   const operation = useRef<AbortController | null>(null);
   const editable = ["owner", "co_owner", "editor"].includes(world.role ?? "viewer");
@@ -117,6 +139,7 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
   }
 
   function open(value: ImageDraft) {
+    setStreamPreview("");
     setDraft(value); setTargetKind(value.target_kind); setTarget(value.entity_id ?? "");
     setPrompt(value.prompt); setStyle(value.style); setRatio(value.aspect_ratio);
     setReferences(value.sources.filter(row => row.origin === "selected" && row.key !== `entity:${value.entity_id}`)
@@ -125,6 +148,7 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
   }
 
   function newDraft() {
+    setStreamPreview("");
     setDraft(null); setPrompt(""); setReferences([]); setSearch(""); setMessage(""); setProgress("");
   }
 
@@ -141,34 +165,44 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
   }
 
   async function createImage(signal: AbortSignal) {
-    const value = await imageRequest<ImageDraft>("/assistant/images/brief", token, {
+    const generationId = crypto.randomUUID();
+    await generateStream("/assistant/images/generate/stream", {
       world_id: world.id, target_kind: targetKind, entity_id: targetKind === "entity_image" ? target : null,
-      reference_ids: references, prompt, style, aspect_ratio: targetKind === "world_cover" ? "16:9" : ratio,
-    }, signal);
-    if (!mounted.current || signal.aborted) return;
-    store(value);
-    if (value.brief.conflicts.length) {
-      setMessage("The request conflicts with saved settings. Adjust the request and generate again.");
-      return;
-    }
-    setProgress("Generating image...");
-    await generate(signal, value);
+      reference_ids: references, prompt, style, aspect_ratio: targetKind === "world_cover" ? WORLD_COVER_RATIO : ratio,
+      generation_id: generationId,
+    }, generationId, signal);
   }
 
-  async function generate(signal: AbortSignal, value = draft) {
-    if (!value) return;
-    store({ ...value, status: "generating", error_message: null });
+  async function generateStream(path: string, body: unknown, generationId: string, signal: AbortSignal) {
+    setDraft(null); setStreamPreview(""); setRequestSources([]); setLastRequest(null); setStreaming(true);
     try {
-      const generated = await imageRequest<ImageDraft>(`/assistant/images/drafts/${value.id}/generate`, token, {}, signal);
-      if (mounted.current) { store(generated); setMessage("Image saved as a draft. Review it before applying it to the world."); }
+      const generated = await streamImage(path, token, body, generationId, signal, event => {
+        if (!mounted.current || signal.aborted) return;
+        if (event.type === "status") setProgress(event.message);
+        if (event.type === "sources") setRequestSources(event.sources);
+        if (event.type === "request") { setLastRequest({ id: generationId, payload: event.payload }); setStreamPreview(""); }
+        if (event.type === "preview") setStreamPreview(`data:${event.mime_type};base64,${event.b64_json}`);
+      });
+      if (mounted.current && !signal.aborted) {
+        setStreamPreview(""); store(generated);
+        setMessage("Image saved as a draft. Review it before applying it to the world.");
+      }
     } catch (error) {
-      // A timeout may leave server-side generation running; refresh instead of starting it twice.
+      if (mounted.current) setStreamPreview("");
+      if (!mounted.current) throw error;
+      // Refresh retained drafts after a failure or cancellation, never submit a partial preview.
       try {
-        const rows = await imageRequest<ImageDraft[]>(`/assistant/images/drafts?world_id=${encodeURIComponent(world.id)}`, token, undefined, signal);
-        if (mounted.current) { setDrafts(rows); setDraft(rows.find(row => row.id === value.id) ?? null); }
-      } catch { /* Background polling will retry if generation is still running. */ }
+        const rows = await imageRequest<ImageDraft[]>(`/assistant/images/drafts?world_id=${encodeURIComponent(world.id)}`, token);
+        if (mounted.current) { setDrafts(rows); setDraft(signal.aborted ? null : rows.find(row => row.id === generationId) ?? null); }
+      } catch { /* The next focus refresh reloads retained drafts. */ }
       throw error;
+    } finally {
+      if (mounted.current) setStreaming(false);
     }
+  }
+
+  async function generate(signal: AbortSignal) {
+    if (draft) await generateStream(`/assistant/images/drafts/${draft.id}/generate/stream`, {}, draft.id, signal);
   }
 
   async function adopt(destination: "world_cover" | "entity_image", signal: AbortSignal) {
@@ -227,11 +261,21 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
       <h2>Illustrate your world</h2>
       <p>Create a world cover or an image for an existing entity using the saved settings of {world.name}.</p>
       {message && <p className="ai-message" role="status">{message}</p>}
+      {!draft && message && !streaming && requestSources.length > 0 && <div className="ai-image-details">
+        <ImageSourceSettings sources={requestSources} title="Settings used for the last image request" />
+        {lastRequest && <ImageRequestDetails payload={lastRequest.payload} />}
+      </div>}
       {progress && <p role="status">{progress}</p>}
+      {streaming && <button type="button" disabled={operation.current?.signal.aborted} onClick={() => {
+        operation.current?.abort(); setStreamPreview(""); setProgress("Stopping generation...");
+      }}>Stop generation</button>}
+      {streamPreview && <div className="ai-image-preview" style={{ aspectRatio: (targetKind === "world_cover" ? WORLD_COVER_RATIO : ratio).replace(":", " / ") }}>
+        <img src={streamPreview} alt="Image generation preview" />
+      </div>}
       <form onSubmit={event => { event.preventDefault(); void run("Preparing your image using saved world settings...", createImage); }}>
         <fieldset disabled={blocked}><legend>What would you like to illustrate?</legend>
           <div className="ai-task-options">
-            <button type="button" aria-pressed={targetKind === "world_cover"} onClick={() => { setTargetKind("world_cover"); setRatio("16:9"); setDraft(null); }}>World cover</button>
+            <button type="button" aria-pressed={targetKind === "world_cover"} onClick={() => { setTargetKind("world_cover"); setRatio(WORLD_COVER_RATIO); setDraft(null); }}>World cover</button>
             <button type="button" aria-pressed={targetKind === "entity_image"} onClick={() => { setTargetKind("entity_image"); setRatio("1:1"); setDraft(null); }}>Existing entity</button>
           </div>
           {targetKind === "entity_image" && <label>Entity to illustrate<select required value={target} onChange={event => { setTarget(event.target.value); setReferences(ids => ids.filter(id => id !== event.target.value)); setDraft(null); }}>
@@ -243,7 +287,7 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
               <option value="painterly">Painterly illustration</option><option value="watercolor">Watercolor</option>
               <option value="cinematic">Cinematic concept art</option><option value="ink">Ink illustration</option><option value="realistic">Realistic</option>
             </select></label>
-            <label>Aspect ratio<select value={targetKind === "world_cover" ? "16:9" : ratio} disabled={targetKind === "world_cover"} onChange={event => { setRatio(event.target.value as ImageRatio); setDraft(null); }}>
+            <label>Aspect ratio<select value={targetKind === "world_cover" ? WORLD_COVER_RATIO : ratio} disabled={targetKind === "world_cover"} onChange={event => { setRatio(event.target.value as ImageRatio); setDraft(null); }}>
               <option value="1:1">1:1 · Square</option><option value="3:4">3:4 · Portrait</option>
               <option value="4:3">4:3 · Landscape</option><option value="16:9">16:9 · Wide cover</option>
             </select></label>
@@ -264,26 +308,24 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
       {draft && <section className="ai-image-result">
         <h2>{draft.target_name} · {draft.adoption?.kept_current ? "Approved · Current state kept" : labels[draft.status]}</h2>
         {draft.error_message && <p role="alert">{draft.error_message}</p>}
-        {!!draft.brief.conflicts.length && <div className="ai-message" role="alert"><strong>The request conflicts with saved settings</strong><ul>{draft.brief.conflicts.map((conflict, i) => <li key={i}>{conflict}</li>)}</ul><p>Adjust your request, or recheck it against the current settings.</p>
-          <button type="button" disabled={blocked} onClick={() => void run("Rechecking your request against saved settings...", createImage)}>Recheck and generate</button>
-        </div>}
-        {draft.status === "prepared" && !draft.brief.conflicts.length && <button type="button" className="ai-primary" disabled={blocked} onClick={() => void run("Generating image...", signal => generate(signal))}>Retry image</button>}
+        {draft.status === "prepared" && (draft.brief.input_mode === "direct"
+          ? <button type="button" className="ai-primary" disabled={blocked} onClick={() => void run("Generating image...", signal => generate(signal))}>Retry image</button>
+          : <p>This draft uses the previous image workflow. Create a new image draft.</p>)}
         {draft.status === "generating" && <p role="status">Generating image. It will appear here when complete; you can return to this draft later.</p>}
         {draft.image_url && <><ImagePreview draft={draft} token={token} />
           <p>Check the image against the saved settings before using it. Unspecified details are artistic choices.</p>
           <button type="button" disabled={blocked} onClick={() => void run("Preparing download...", download)}>Download image</button>
         </>}
         <details className="ai-image-details"><summary>Image details and settings</summary>
-        <div className="ai-visual-brief"><h3>Scene description</h3><p>{draft.brief.scene}</p>
-          {!!draft.brief.established_facts.length && <><h4>Established facts</h4><ul>{draft.brief.established_facts.map((fact, i) => <li key={i}>{fact.quote} <small>({draft.sources.find(source => source.key === fact.source_key)?.name ?? "World setting"})</small></li>)}</ul></>}
-          {!!draft.brief.creative_choices.length && <><h4>Creative choices</h4><ul>{draft.brief.creative_choices.map((choice, i) => <li key={i}>{choice}</li>)}</ul></>}
+        <div className="ai-visual-brief"><h3>Image request</h3><p>{draft.prompt}</p>
+          <dl><div><dt>Art style</dt><dd>{draft.style}</dd></div><div><dt>Aspect ratio</dt><dd>{draft.aspect_ratio}</dd></div>
+            {draft.image_model && <div><dt>Image model</dt><dd>{draft.image_model}</dd></div>}
+          </dl>
+          {draft.brief.input_mode !== "direct" && <><h4>Original scene description</h4><p>{draft.brief.scene}</p></>}
           <p>Unspecified visual details are creative choices. Applying an image does not change the entity's written settings.</p>
         </div>
-        <details><summary>Settings used for this image ({draft.sources.length})</summary>
-          {draft.sources.map(source => <details key={source.key}><summary>{source.name} · {source.origin === "world" ? "World setting" : source.origin === "selected" ? "Selected entity" : source.origin === "selected_relationship" ? "Direct relationship" : "Automatically retrieved"}</summary>
-            <dl>{Object.entries(source.record).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{typeof value === "string" ? value : JSON.stringify(value, null, 2)}</dd></div>)}</dl>
-          </details>)}
-        </details>
+        <ImageSourceSettings sources={draft.sources} />
+        {lastRequest?.id === draft.id && <ImageRequestDetails payload={lastRequest.payload} />}
         </details>
         {draft.status === "draft" && <>
           <button type="button" disabled={blocked} onClick={() => void run("Saving image draft...", saveDraft)}>Save draft</button>
