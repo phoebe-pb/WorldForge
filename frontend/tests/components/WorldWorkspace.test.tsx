@@ -912,6 +912,69 @@ describe("WorldWorkspace pull requests tab", () => {
     );
   });
 
+  it("offers Resolve Conflict instead of Approve when a pending proposal already conflicts", async () => {
+    const user = userEvent.setup();
+    const conflicted: EntityProposal = {
+      ...pendingProposal,
+      conflicting_fields: ["summary"],
+      current_snapshot: { name: "Guard", summary: "Live summary" },
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([conflicted]);
+    vi.mocked(proposalsApi.resolveProposal).mockResolvedValue({ ...conflicted, status: "resolved", conflicting_fields: [] });
+    vi.mocked(proposalsApi.reviewProposal).mockClear();
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    await screen.findByText(/entity · update Guard/);
+
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Three-way merge")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Resolve Conflict" }));
+
+    expect(screen.getByText("Three-way merge")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Resolve Conflict" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save resolution" }));
+
+    expect(await screen.findByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeInTheDocument();
+    expect(proposalsApi.resolveProposal).toHaveBeenCalledWith(fakeApi, conflicted, expect.objectContaining({ summary: "New summary" }));
+    expect(proposalsApi.reviewProposal).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+  });
+
+  it("names the entities a relationship proposal connects and the type of an entity proposal", async () => {
+    const user = userEvent.setup();
+    const relationshipProposal: EntityProposal = {
+      ...pendingProposal,
+      id: "r1",
+      target_type: "relationship",
+      entity_id: null,
+      relationship_id: "rel-1",
+      entity_name: "Weapon of",
+      relationship_label: "Weapon of",
+      target_name: "Weapon of",
+      base_snapshot: { source_entity_id: entityB.id, target_entity_id: entityA.id, label: "Weapon of", description: "" },
+      proposed_snapshot: { source_entity_id: entityB.id, target_entity_id: entityA.id, label: "Edited", description: "" },
+      changed_fields: ["label"],
+    };
+    const entityProposal: EntityProposal = {
+      ...pendingProposal,
+      base_snapshot: { ...pendingProposal.base_snapshot, entity_type_id: entityType.id },
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([relationshipProposal, entityProposal]);
+    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    await goToTab("Pull Request");
+    const detailRow = (term: string) => screen.getByText(term, { selector: "dt" }).nextElementSibling;
+
+    await user.click(await screen.findByText("relationship · update Blacksmith → Weapon of → Guard"));
+    expect(screen.getByRole("heading", { name: "update Blacksmith → Weapon of → Guard" })).toBeInTheDocument();
+    expect(detailRow("Source")).toHaveTextContent("Blacksmith");
+    expect(detailRow("Relationship")).toHaveTextContent("Weapon of");
+    expect(detailRow("Target")).toHaveTextContent("Guard");
+
+    await user.click(screen.getByText(/entity · update Guard/));
+    expect(detailRow("Entity")).toHaveTextContent("Guard");
+    expect(detailRow("Entity type")).toHaveTextContent("Character");
+  });
+
   it("describes a resolved field that matches the current world as kept", async () => {
     const resolved: EntityProposal = {
       ...pendingProposal,

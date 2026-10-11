@@ -562,6 +562,19 @@ def resolve_proposal_conflict(
     proposal.conflicting_fields_json = []
 
 
+RESOLVABLE_STATUSES = {ProposalStatus.PENDING, ProposalStatus.CONFLICT, ProposalStatus.RESOLVED}
+
+
+def ensure_has_live_conflicts(
+    proposal: EntityChangeProposal | RelationshipChangeProposal,
+    current_snapshot: dict,
+) -> None:
+    # Reviewers can resolve as soon as the live preview shows a conflict,
+    # without first making an approval attempt that is bound to fail.
+    if not live_conflicting_fields(proposal, current_snapshot):
+        raise HTTPException(status_code=400, detail="Only conflicted proposals can be resolved")
+
+
 @router.post("/proposals/entities/{proposal_id}/resolve", response_model=EntityProposalRead)
 def resolve_entity_proposal(
     proposal_id: str,
@@ -573,15 +586,17 @@ def resolve_entity_proposal(
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")
     require_world_role(proposal.world_id, current_user.id, OWNER_ROLES, db)
-    if proposal.status != ProposalStatus.CONFLICT:
+    if proposal.status not in RESOLVABLE_STATUSES:
         raise HTTPException(status_code=400, detail="Only conflicted proposals can be resolved")
-    entity = db.get(Entity, proposal.entity_id)
+    entity = db.get(Entity, proposal.entity_id) if proposal.entity_id else None
     if not entity or entity.is_deleted:
         raise HTTPException(status_code=404, detail="Entity not found")
+    current_snapshot = entity_snapshot(entity)
+    ensure_has_live_conflicts(proposal, current_snapshot)
     resolve_proposal_conflict(
         proposal,
         payload.resolved_snapshot,
-        entity_snapshot(entity),
+        current_snapshot,
         entity.current_version_no,
     )
     db.commit()
@@ -600,16 +615,18 @@ def resolve_relationship_proposal(
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")
     require_world_role(proposal.world_id, current_user.id, OWNER_ROLES, db)
-    if proposal.status != ProposalStatus.CONFLICT:
+    if proposal.status not in RESOLVABLE_STATUSES:
         raise HTTPException(status_code=400, detail="Only conflicted proposals can be resolved")
     relationship = db.get(EntityRelationship, proposal.relationship_id) if proposal.relationship_id else None
     if not relationship:
         raise HTTPException(status_code=404, detail="Relationship not found")
+    current_snapshot = relationship_snapshot(relationship)
+    ensure_has_live_conflicts(proposal, current_snapshot)
     validate_relationship_snapshot(proposal.world_id, payload.resolved_snapshot, db, excluding_id=relationship.id)
     resolve_proposal_conflict(
         proposal,
         payload.resolved_snapshot,
-        relationship_snapshot(relationship),
+        current_snapshot,
         relationship.current_version_no,
     )
     db.commit()

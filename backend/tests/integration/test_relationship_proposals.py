@@ -241,6 +241,33 @@ def test_conflicted_relationship_proposal_can_be_resolved_and_approved(alice, bo
     assert merged["description"] == "Changed"
 
 
+def test_pending_relationship_proposal_with_live_conflict_can_be_resolved_directly(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    source = create_entity(alice, world, entity_type, name="A")
+    target = create_entity(alice, world, entity_type, name="B")
+    relationship = create_relationship(alice, world, source, target)
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_relationship_proposal(
+        bob,
+        relationship_payload(world, source, target, relationship_id=relationship["id"], label="rivals"),
+    ).json()["id"]
+    alice.client.patch(
+        f"/api/relationships/{relationship['id']}",
+        headers=alice.headers,
+        json={"label": "allied with"},
+    )
+    pending = alice.client.get(f"/api/proposals/relationships/{proposal_id}", headers=alice.headers).json()
+    assert pending["status"] == "pending"
+
+    response = resolve_relationship(alice, proposal_id, {**pending["proposed_snapshot"], "label": "rivals"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "resolved"
+    assert review_relationship(alice, proposal_id).json()["status"] == "approved"
+    merged = alice.client.get(f"/api/relationships/{relationship['id']}", headers=alice.headers).json()
+    assert merged["label"] == "rivals"
+
+
 def test_editor_relationship_create_and_delete_are_approved_through_proposals(alice, bob, world_with_type):
     world, entity_type = world_with_type
     source = create_entity(alice, world, entity_type, name="A")
