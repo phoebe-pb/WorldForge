@@ -9,6 +9,8 @@ import {
   toWorldAccessMode,
 } from "../utils/format";
 import { UserSearchCombobox } from "./UserSearchCombobox";
+import { ImageCropModal } from "./ImageCropModal";
+import { COVER_MAX_WIDTH } from "../utils/imageResize";
 
 type CreateWorldInvites = {
   editorEmails: string[];
@@ -26,6 +28,7 @@ type SidebarProps = {
     event: FormEvent<HTMLFormElement>,
     invites: CreateWorldInvites,
     onCreated: () => void,
+    coverImage?: File | null,
   ) => Promise<boolean>;
   onLogout: () => void;
   onSearchUsers: (query: string) => Promise<UserSearchResult[]>;
@@ -42,6 +45,9 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
   const [invitationRole, setInvitationRole] = useState<InvitationRole>("editor");
   const [collaboratorEmails, setCollaboratorEmails] = useState<string[]>([]);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState("");
+  const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverCropSource, setCoverCropSource] = useState<File | null>(null);
+  const [coverError, setCoverError] = useState("");
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => {
@@ -50,19 +56,32 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
 
   function handleCoverSelected(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    setCoverPreviewUrl(file ? URL.createObjectURL(file) : "");
+    event.target.value = "";
+    if (!file) return;
+    setCoverError("");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setCoverError("Choose a PNG, JPG or WebP image.");
+      return;
+    }
+    setCoverCropSource(file);
   }
 
   function clearCover() {
     if (coverInputRef.current) coverInputRef.current.value = "";
+    setCoverImage(null);
+    setCoverCropSource(null);
+    setCoverError("");
     setCoverPreviewUrl("");
   }
+
+  useEffect(() => { if (!showCreateWorld) setCoverCropSource(null); }, [showCreateWorld]);
 
   useEffect(() => {
     if (createWorldRequestKey > 0) setShowCreateWorld(true);
   }, [createWorldRequestKey]);
 
   async function handleCreateWorld(event: FormEvent<HTMLFormElement>) {
+    if (coverCropSource) { event.preventDefault(); return; }
     const created = await onCreateWorld(event, {
       editorEmails: collaboration === "enabled" && invitationRole === "editor" ? collaboratorEmails : [],
       coOwnerEmails: collaboration === "enabled" && invitationRole === "co_owner" ? collaboratorEmails : [],
@@ -71,9 +90,9 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
       setCollaboration("disabled");
       setInvitationRole("editor");
       setCollaboratorEmails([]);
-      setCoverPreviewUrl("");
+      clearCover();
       setShowCreateWorld(false);
-    });
+    }, coverImage);
     if (!created) return;
   }
 
@@ -121,7 +140,7 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
               <div className="create-world-cover-field">
                 <span>Cover Image <small>(optional)</small></span>
                 <label className="create-world-cover-picker" style={coverPreviewUrl ? { backgroundImage: `url("${coverPreviewUrl}")` } : undefined}>
-                  {!coverPreviewUrl && <><ImagePlus size={22} aria-hidden="true" /><strong>Upload a cover image</strong><small>PNG, JPG or WebP</small></>}
+                  {!coverPreviewUrl && <><ImagePlus size={22} aria-hidden="true" /><strong>Upload a cover image</strong><small>PNG, JPG or WebP · Crop to 16:9</small></>}
                   <input ref={coverInputRef} type="file" name="cover_image" accept="image/png,image/jpeg,image/webp" aria-label="Cover image" onChange={handleCoverSelected} />
                 </label>
                 {coverPreviewUrl && (
@@ -130,6 +149,7 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
                     <button type="button" onClick={clearCover}>Remove</button>
                   </div>
                 )}
+                {coverError && <p role="alert">{coverError}</p>}
               </div>
               <label>
                 World Visibility
@@ -179,11 +199,18 @@ export function Sidebar({ activeView, isSubmitting, unreadNotificationCount, cre
                 <p className="create-world-field-note">Enable collaboration to invite an editor or co-owner.</p>
               )}
               <input type="hidden" name="visibility" value={toWorldAccessMode(worldVisibility, collaboration)} />
-              <div className="create-world-actions"><button type="button" className="create-world-cancel" onClick={() => setShowCreateWorld(false)}>Cancel</button><button type="submit" className="create-world-submit" disabled={isSubmitting}>{isSubmitting ? "Creating..." : "Create World"}</button></div>
+              <div className="create-world-actions"><button type="button" className="create-world-cancel" onClick={() => setShowCreateWorld(false)}>Cancel</button><button type="submit" className="create-world-submit" disabled={isSubmitting || !!coverCropSource}>{isSubmitting ? "Creating..." : "Create World"}</button></div>
             </form>
           </div>
         </div>
       )}
+      {!isGuest && showCreateWorld && coverCropSource && <ImageCropModal source={coverCropSource}
+        title="Crop world cover" aspectRatio={16 / 9} outputSize={COVER_MAX_WIDTH}
+        onCancel={() => setCoverCropSource(null)} onConfirm={image => {
+          setCoverImage(new File([image], "cover.jpg", { type: image.type }));
+          setCoverPreviewUrl(URL.createObjectURL(image));
+          setCoverCropSource(null);
+        }} />}
     </>
   );
 }

@@ -278,7 +278,8 @@ describe("App entity mutation outcomes", () => {
   });
 
   it("uploads an entity image and reports a successful creation", async () => {
-    await openWorkspace({ "POST /entities": { ...entity, id: "e2", name: "New artifact" }, "POST /entities/e2/resources": {} });
+    await openWorkspace({ "POST /entities": { ...entity, id: "e2", name: "New artifact" }, "POST /entities/e2/resources": {},
+      "GET /entities/e2": { ...entity, id: "e2", name: "New artifact", display_image: "/entities/e2/images/image/content" } });
     fireEvent.change(screen.getByLabelText("Entity image"), {
       target: { files: [new File(["bytes"], "portrait.png", { type: "image/png" })] },
     });
@@ -295,6 +296,7 @@ describe("App entity mutation outcomes", () => {
     await openWorkspace({
       "POST /entities": { ...entity, id: "e2", name: "New artifact" },
       "POST /entities/e2/resources": () => pendingUpload,
+      "GET /entities/e2": { ...entity, id: "e2", name: "New artifact", display_image: "/entities/e2/images/image/content" },
     });
     fireEvent.change(screen.getByLabelText("Entity image"), {
       target: { files: [new File(["bytes"], "portrait.png", { type: "image/png" })] },
