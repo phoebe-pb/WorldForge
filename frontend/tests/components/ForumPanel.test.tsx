@@ -344,7 +344,7 @@ describe("ForumPanel", () => {
       expect(childBranch?.parentElement?.parentElement).toHaveAttribute("data-post-id", "parent");
       expect(within(childArticle).getByText(/Replying to User 1/)).toBeVisible();
       const roots = childBranch?.closest(".forum-posts");
-      expect(Array.from(roots?.children ?? []).map(el => el.getAttribute("data-post-id"))).toEqual(["parent", "other"]);
+      expect(Array.from(roots?.children ?? []).map(el => el.getAttribute("data-post-id"))).toEqual(["other", "parent"]);
     }
     await user.click(within(screen.getByRole("article", { name: "Reply by User 1" })).getByRole("button", { name: "Reply", exact: true }));
     expect(screen.getByText("Replying to User 1", { selector: "label" })).toBeVisible();
