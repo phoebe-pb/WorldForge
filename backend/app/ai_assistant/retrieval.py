@@ -101,7 +101,8 @@ class GenerationContext:
     origins: dict[str, str]
 
 
-def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[str]):
+def ranked_chunks(namespace: str, records: dict, prompt: str):
+    """Rank current authorised passages without choosing or expanding records."""
     current, vectors = index.sync(namespace, records)
     query = providers.embed([prompt], query=True)[0]
     terms = set(re.findall(r"\w+", prompt.lower()))
@@ -112,7 +113,11 @@ def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[
     for ranking in (lexical, semantic):
         for rank, chunk in enumerate(ranking, 1):
             scores[chunk.key] = scores.get(chunk.key, 0) + 1 / (60 + rank)
-    ranked = sorted([c for c in current if c.key in scores], key=lambda c: scores[c.key], reverse=True)
+    return sorted([c for c in current if c.key in scores], key=lambda c: scores[c.key], reverse=True)
+
+
+def compact_retrieve(namespace: str, records: dict, prompt: str, selected: list[str]):
+    ranked = ranked_chunks(namespace, records, prompt)
     supplied = {"world": records["world"]}
     origins = {"world": "world"}
 
