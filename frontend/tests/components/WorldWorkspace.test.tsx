@@ -170,8 +170,8 @@ function renderWorkspace(overrides: Partial<Parameters<typeof WorldWorkspace>[0]
     ...callbacks,
     ...overrides,
   };
-  render(<WorldWorkspace {...props} />);
-  return props;
+  const { rerender } = render(<WorldWorkspace {...props} />);
+  return { ...props, rerenderWith: (next: Partial<typeof props>) => rerender(<WorldWorkspace {...props} {...next} />) };
 }
 
 async function goToTab(name: string) {
@@ -224,6 +224,39 @@ describe("WorldWorkspace tab visibility", () => {
     await user.click(screen.getByRole("button", { name: /Back to World Board/ }));
 
     expect(onBackToWorlds).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies a role change in place and reloads the open pull requests", async () => {
+    const proposal: EntityProposal = {
+      id: "p1", world_id: "w1", target_type: "entity", entity_id: entityA.id, entity_name: "Guard", target_name: "Guard",
+      submitted_by_name: "Bob", action_type: "update", base_version_no: 1,
+      base_snapshot: { summary: "Old" }, proposed_snapshot: { summary: "New" },
+      changed_fields: ["summary"], conflicting_fields: [], status: "pending", submitted_at: "2026-01-01T00:00:00Z",
+    };
+    vi.mocked(proposalsApi.listWorldProposals).mockReset().mockResolvedValue([proposal]);
+    const { rerenderWith } = renderWorkspace({ world: makeWorld({ role: "editor" }) });
+    await goToTab("Pull Request");
+    await screen.findByText(/entity · update Guard/);
+    expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+
+    rerenderWith({ world: makeWorld({ role: "owner" }) });
+
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pull Requests" })).toBeInTheDocument();
+    expect(proposalsApi.listWorldProposals).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a tab the new role no longer allows", async () => {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([]);
+    const { rerenderWith } = renderWorkspace({ world: makeWorld({ role: "editor" }) });
+    await goToTab("Pull Request");
+    expect(await screen.findByRole("heading", { name: "Pull Requests" })).toBeInTheDocument();
+
+    rerenderWith({ world: makeWorld({ role: "viewer" }) });
+
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Pull Requests" })).not.toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /Pull Request/ })).not.toBeInTheDocument();
+    expect(screen.getByText("A misty realm.")).toBeInTheDocument();
   });
 });
 

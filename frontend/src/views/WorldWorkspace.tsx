@@ -486,7 +486,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     setSelectedWorldVersionId(null);
     setWorldVersionMessage("");
     setEntityRollbackTarget(null);
-  }, [world.id, world.role, initialTab, initialProposalId]);
+  }, [world.id, initialTab, initialProposalId]);
 
   const tabs: { id: WorldTab; label: string; icon: typeof BookOpen }[] = [
     { id: "overview", label: "World Overview", icon: Network },
@@ -504,6 +504,27 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
     if (mode === "editor") return tab.id !== "settings";
     return true;
   });
+
+  // A manager changed this user's role while the world is open: stay on the current tab
+  // when the new role still allows it, drop editors it no longer allows, and reload role-scoped lists.
+  const accessRef = useRef({ worldId: world.id, role: world.role });
+  useEffect(() => {
+    const previous = accessRef.current;
+    accessRef.current = { worldId: world.id, role: world.role };
+    if (previous.worldId !== world.id || previous.role === world.role) return;
+    setEditingProposalId(null);
+    if (!canEditContent) {
+      setShowRelationshipForm(false);
+      setEditingRelationship(null);
+      if (entityPanelMode !== "closed" && entityPanelMode !== "detail") closeEntityPanel();
+    }
+    if (!visibleTabs.some(tab => tab.id === activeTab)) {
+      setActiveTab("overview");
+      return;
+    }
+    if (activeTab === "requests") void loadProposals();
+    if (activeTab === "versions") void loadWorldVersions();
+  }, [world.id, world.role]);
 
   const pendingImageUrl = useMemo(
     () => pendingImage ? URL.createObjectURL(pendingImage) : "",

@@ -68,6 +68,7 @@ vi.mock("../../src/views/WorldWorkspace", () => ({
   WorldWorkspace: (props: any) => (
     <div data-testid="world-workspace">
       <span>Workspace for {props.world.name}</span>
+      <span data-testid="workspace-role">{props.world.role}</span>
       <span data-testid="workspace-submitting">{String(props.isSubmitting)}</span>
       <span data-testid="workspace-types">{props.entityTypes.map((type: any) => type.name).join(",")}</span>
       <span data-testid="workspace-entities">{props.entities.map((entity: any) => entity.name).join(",")}</span>
@@ -550,6 +551,47 @@ describe("App view switching", () => {
 
     await user.click(screen.getByText("Workspace-Back"));
     expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
+  });
+
+  it("applies a role change to the open world when an access notification arrives", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval"] });
+    try {
+      let role: World["role"] = "editor";
+      let notifications: AppNotification[] = [];
+      await renderLoggedIn({
+        "GET /worlds": () => ({ worlds: [makeWorld({ role })], total_world_count: 1, owned_world_count: 0, collaborator_count: 1 }),
+        "GET /notifications": () => notifications,
+      });
+      await userEvent.click(screen.getByText("Open Elyria"));
+      expect(await screen.findByTestId("workspace-role")).toHaveTextContent("editor");
+
+      role = "owner";
+      notifications = [{
+        id: "n-access", type: "world_access_changed", title: "You've been promoted to owner access", body: "",
+        is_read: false, world_id: "w1", created_at: "2026-01-02T00:00:00Z",
+      }];
+      act(() => { vi.advanceTimersByTime(5000); });
+
+      await waitFor(() => expect(screen.getByTestId("workspace-role")).toHaveTextContent("owner"));
+      expect(screen.getByRole("status")).toHaveTextContent("Your access to Elyria is now owner.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns to the dashboard when access to the open world is removed", async () => {
+    let worlds = [makeWorld({ role: "editor" })];
+    await renderLoggedIn({
+      "GET /worlds": () => ({ worlds, total_world_count: worlds.length, owned_world_count: 0, collaborator_count: worlds.length }),
+    });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+
+    worlds = [];
+    fireEvent.focus(window);
+
+    expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("You no longer have access to Elyria.");
   });
 
   it("recovers from a world-load failure with a toast and clears the loading state", async () => {
