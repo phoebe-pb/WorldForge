@@ -85,7 +85,7 @@ export async function streamDraft(token: string, body: unknown, signal: AbortSig
   }
 }
 
-// AI generation needs a longer deadline than the shared 10-second CRUD client.
+// AI generation needs a longer deadline than the shared CRUD client.
 export async function assistantRequest<T>(path: string, token: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const controller = new AbortController();
   const cancel = () => controller.abort();

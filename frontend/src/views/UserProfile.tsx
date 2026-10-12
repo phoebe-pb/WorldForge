@@ -197,7 +197,6 @@ export function UserProfile({ api, unreadNotificationCount, worlds, onCreateWorl
             <button type="button" onClick={() => { setNotice(""); setIsEditing(true); }} disabled={!user}><Pencil size={16}/>Edit Profile</button>
           )}
           <button type="button" className="secondary" onClick={() => { setNotice(""); setIsChangingPassword(true); }}><LockKeyhole size={16}/>Change Password</button>
-          <button type="button" className="secondary" onClick={() => onSetActiveView("settings")}>Settings</button>
           <button type="button" className="back" onClick={() => onSetActiveView("home")}>← Back to Dashboard</button>
         </div>
       </aside>

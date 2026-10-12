@@ -424,6 +424,33 @@ def test_conflicted_entity_proposal_can_be_resolved_and_approved(alice, bob, wor
     assert merged["current_version"] == 3
 
 
+def test_pending_entity_proposal_with_live_conflict_can_be_resolved_without_failed_approval(alice, bob, world_with_type):
+    world, entity_type = world_with_type
+    entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})
+    add_member(world["id"], bob.id, WorldRole.EDITOR)
+    proposal_id = submit_proposal(
+        bob,
+        proposal_payload(world, entity, attributes={"age": "28", "gender": "Non-binary"}),
+    ).json()["id"]
+    alice.client.patch(
+        f"/api/entities/{entity['id']}",
+        headers=alice.headers,
+        json=proposal_payload(world, entity, attributes={"age": "27", "gender": "Female"}),
+    )
+    pending = alice.client.get(f"/api/proposals/entities/{proposal_id}", headers=alice.headers).json()
+    assert pending["status"] == "pending"
+    assert pending["conflicting_fields"] == ["attributes.age"]
+
+    resolved_snapshot = {**pending["proposed_snapshot"], "attributes": {**pending["proposed_snapshot"]["attributes"], "age": "27"}}
+    response = resolve(alice, proposal_id, resolved_snapshot)
+
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "resolved"
+    assert review(alice, proposal_id).json()["status"] == "approved"
+    merged = alice.client.get(f"/api/entities/{entity['id']}", headers=alice.headers).json()
+    assert merged["attributes"] == {"age": "27", "gender": "Non-binary"}
+
+
 def test_approval_rechecks_for_changes_made_after_conflict_resolution(alice, bob, world_with_type):
     world, entity_type = world_with_type
     entity = create_entity(alice, world, entity_type, attributes={"age": "26", "gender": "Female"})

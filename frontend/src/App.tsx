@@ -1,7 +1,7 @@
 import { GuideTopic } from "./components/WorldForgeGuide";
 import { WorkspaceToast } from "./components/WorkspaceToast";
 import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Bot, Settings, Users, X } from "lucide-react";
+import { Bot, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
 import { requestApi, requestApiBlob } from "./api/client";
@@ -55,6 +55,11 @@ function attributesFromForm(data: FormData): Record<string, string> {
   return attributes;
 }
 import "./styles.css";
+
+type WorldListResponse = { worlds: World[]; total_world_count: number; owned_world_count: number; collaborator_count: number } | World[];
+
+// Notifications that mean the current user's role in some world just changed.
+const ACCESS_NOTIFICATION_TYPES = new Set(["world_access_changed", "editor_access_request_reviewed"]);
 
 const BACK_LABELS: Partial<Record<View, string>> = {
   home: "Back to Dashboard",
@@ -113,6 +118,14 @@ export function App() {
   const notificationRequestInFlightRef = useRef(false);
   // Ids marked read locally whose read state the server has not yet echoed back.
   const pendingReadNotificationIdsRef = useRef(new Set<string>());
+  // Ids already delivered by the notification poll; null until the first poll seeds it.
+  const seenNotificationIdsRef = useRef<Set<string> | null>(null);
+  const worldAccessRequestInFlightRef = useRef(false);
+  // Background refreshes run from long-lived listeners, so they read the open world through refs.
+  const selectedWorldRef = useRef(selectedWorld);
+  const activeViewRef = useRef(activeView);
+  selectedWorldRef.current = selectedWorld;
+  activeViewRef.current = activeView;
   const deleteEntityConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
   const deleteWorldConfirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 
@@ -132,14 +145,20 @@ export function App() {
     const refreshVisibleNotifications = () => {
       if (document.visibilityState === "visible") void loadNotifications(true);
     };
+    // Removals and visibility changes send no notification, so also recheck access on return.
+    const refreshVisibleState = () => {
+      if (document.visibilityState !== "visible") return;
+      void loadNotifications(true);
+      void refreshWorldAccess();
+    };
     const intervalId = window.setInterval(refreshVisibleNotifications, 5000);
-    window.addEventListener("focus", refreshVisibleNotifications);
-    document.addEventListener("visibilitychange", refreshVisibleNotifications);
+    window.addEventListener("focus", refreshVisibleState);
+    document.addEventListener("visibilitychange", refreshVisibleState);
 
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener("focus", refreshVisibleNotifications);
-      document.removeEventListener("visibilitychange", refreshVisibleNotifications);
+      window.removeEventListener("focus", refreshVisibleState);
+      document.removeEventListener("visibilitychange", refreshVisibleState);
     };
   }, [token]);
 
@@ -270,6 +289,7 @@ export function App() {
     setPendingDeleteWorld(null);
     setIsWorldLoading(false);
     worldWorkspaceCacheRef.current = {};
+    seenNotificationIdsRef.current = null;
     setActiveView("home");
     setWorkspaceMessage("");
     setMessage(reason);
@@ -281,6 +301,12 @@ export function App() {
     notificationRequestInFlightRef.current = true;
     try {
       const list = await api<AppNotification[]>("/notifications");
+      const seenIds = seenNotificationIdsRef.current;
+      const accessChanged = seenIds !== null && list.some((notification) => (
+        ACCESS_NOTIFICATION_TYPES.has(notification.type) && !seenIds.has(notification.id)
+      ));
+      seenNotificationIdsRef.current = new Set(list.map((notification) => notification.id));
+      if (accessChanged) void refreshWorldAccess();
       const pendingReadIds = pendingReadNotificationIdsRef.current;
       setNotifications(list.map((notification) => {
         if (!pendingReadIds.has(notification.id)) return notification;
@@ -382,20 +408,48 @@ export function App() {
     }
   }
 
+  function applyWorldList(result: WorldListResponse) {
+    const visibleWorlds = Array.isArray(result) ? result : result.worlds;
+    setWorlds(visibleWorlds);
+    setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
+    setOwnedWorldCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "owner").length : result.owned_world_count);
+    setCollaboratorCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "editor" || world.role === "co_owner").length : result.collaborator_count);
+    setSelectedWorld(current => current
+      ? visibleWorlds.find(world => world.id === current.id) ?? visibleWorlds[0] ?? null
+      : visibleWorlds[0] ?? null);
+    return visibleWorlds;
+  }
+
+  // Picks up role changes made by a world manager without a page reload.
+  async function refreshWorldAccess() {
+    if (worldAccessRequestInFlightRef.current) return;
+    worldAccessRequestInFlightRef.current = true;
+    try {
+      const currentWorld = selectedWorldRef.current;
+      const visibleWorlds = applyWorldList(await api<WorldListResponse>("/worlds"));
+      if (!currentWorld) return;
+      const refreshedWorld = visibleWorlds.find((world) => world.id === currentWorld.id);
+      if (!refreshedWorld) {
+        if (activeViewRef.current === "world" || activeViewRef.current === "graph") {
+          setActiveView("home");
+          showWorkspaceMessage(`You no longer have access to ${currentWorld.name}.`, "error");
+        }
+      } else if (refreshedWorld.role !== currentWorld.role) {
+        showWorkspaceMessage(`Your access to ${refreshedWorld.name} is now ${(refreshedWorld.role ?? "viewer").replace("_", "-")}.`);
+      }
+    } catch {
+      // Best effort: the next access notification or tab focus retries.
+    } finally {
+      worldAccessRequestInFlightRef.current = false;
+    }
+  }
+
   async function loadWorlds() {
     setIsWorldLoading(true);
     let lastError: unknown;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
-        const result = await api<{ worlds: World[]; total_world_count: number; owned_world_count: number; collaborator_count: number } | World[]>("/worlds");
-        const visibleWorlds = Array.isArray(result) ? result : result.worlds;
-        setWorlds(visibleWorlds);
-        setTotalWorldCount(Array.isArray(result) ? visibleWorlds.length : result.total_world_count);
-        setOwnedWorldCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "owner").length : result.owned_world_count);
-        setCollaboratorCount(Array.isArray(result) ? visibleWorlds.filter((world) => world.role === "editor" || world.role === "co_owner").length : result.collaborator_count);
-        setSelectedWorld(current => current
-          ? visibleWorlds.find(world => world.id === current.id) ?? visibleWorlds[0] ?? null
-          : visibleWorlds[0] ?? null);
+        applyWorldList(await api<WorldListResponse>("/worlds"));
         setWorkspaceMessage("");
         setIsWorldLoading(false);
         return;
@@ -1196,15 +1250,6 @@ export function App() {
             onOpenPullRequests={openWorldPullRequests}
             onRespondInvitation={respondInvitation}
             onReviewEditorRequest={reviewEditorRequest}
-            onSetActiveView={setActiveView}
-          />
-        )}
-        {activeView === "settings" && (
-          <ComingSoon
-            icon={<Settings />}
-            title="Settings"
-            text="Account and application preferences will be available here."
-            unreadNotificationCount={unreadNotificationCount}
             onSetActiveView={setActiveView}
           />
         )}
