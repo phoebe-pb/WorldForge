@@ -9,6 +9,7 @@ import {
   EntityProposal,
   EntityResource,
   EntityType,
+  EntityVersion,
   Relationship,
   RelationshipVersion,
   World,
@@ -1136,6 +1137,136 @@ describe("WorldWorkspace version control tab", () => {
     expect(await screen.findByText(/Guard is already active/i)).toBeInTheDocument();
     expect(objectVersionsApi.rollbackEntityVersion).not.toHaveBeenCalled();
     expect(screen.queryByText("Guard")).not.toBeInTheDocument();
+  });
+
+  describe("deleted-object recovery failures", () => {
+    function prepareRecovery(kind: "entity" | "relationship") {
+      const deletedEntity: Entity = { ...entityA, is_deleted: true, current_version: 2 };
+      const deletedRelationship: Relationship = {
+        id: "r1", world_id: "w1", source_entity_id: entityA.id, target_entity_id: entityB.id,
+        label: "knows", description: "Original", is_deleted: true, current_version: 2,
+        created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
+      };
+      const entityVersion: EntityVersion = {
+        id: "ev1", entity_id: entityA.id, version_no: 1,
+        snapshot: { ...deletedEntity, is_deleted: false }, action_type: "create",
+        commit_source: "direct", saved_by_name: "Alice", saved_at: "2026-01-01T00:00:00Z",
+      };
+      const relationshipVersion: RelationshipVersion = {
+        id: "rv1", relationship_id: deletedRelationship.id, version_no: 1,
+        snapshot: { ...deletedRelationship, is_deleted: false }, action_type: "create",
+        commit_source: "direct", saved_by_name: "Alice", saved_at: "2026-01-01T00:00:00Z",
+      };
+      vi.mocked(worldVersionsApi.listWorldVersions).mockResolvedValue([latestVersion]);
+      vi.mocked(fakeApi).mockImplementation(async path => {
+        if (path.startsWith("/entities?")) return kind === "entity" ? [deletedEntity] : [];
+        if (path.startsWith("/relationships?")) return kind === "relationship" ? [deletedRelationship] : [];
+        return [];
+      });
+      vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([entityVersion]);
+      vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([relationshipVersion]);
+      const versions = kind === "entity" ? objectVersionsApi.listEntityVersions : objectVersionsApi.listRelationshipVersions;
+      const rollback = kind === "entity" ? objectVersionsApi.rollbackEntityVersion : objectVersionsApi.rollbackRelationshipVersion;
+      return { versions, rollback, entityVersion, relationshipVersion };
+    }
+
+    it.each(["entity", "relationship"] as const)("does not restore a deleted %s without an active historical snapshot", async kind => {
+      const { entityVersion, relationshipVersion, rollback } = prepareRecovery(kind);
+      vi.mocked(objectVersionsApi.listEntityVersions).mockResolvedValue([
+        { ...entityVersion, snapshot: { ...entityVersion.snapshot, is_deleted: true } },
+      ]);
+      vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([
+        { ...relationshipVersion, snapshot: { ...relationshipVersion.snapshot, is_deleted: true } },
+      ]);
+      const { onRefresh } = renderWorkspace();
+      await goToTab("Version Control");
+      await userEvent.click(await screen.findByRole("button", { name: "Restore", exact: true }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(`No active version is available for this ${kind}.`);
+      expect(rollback).not.toHaveBeenCalled();
+      expect(onRefresh).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Restore", exact: true })).toBeEnabled();
+    });
+
+    it.each(["entity", "relationship"] as const)("keeps a deleted %s recoverable after a failed history read", async kind => {
+      const { versions, rollback } = prepareRecovery(kind);
+      vi.mocked(versions).mockRejectedValueOnce(new Error("History temporarily unavailable"));
+      renderWorkspace();
+      await goToTab("Version Control");
+      await userEvent.click(await screen.findByRole("button", { name: "Restore", exact: true }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("History temporarily unavailable");
+      expect(rollback).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Restore", exact: true })).toBeEnabled();
+    });
+
+    it.each(["entity", "relationship"] as const)("retains the deleted %s row when the server rejects recovery", async kind => {
+      const { rollback } = prepareRecovery(kind);
+      vi.mocked(rollback).mockRejectedValueOnce(new Error("Historical snapshot no longer valid"));
+      const { onRefresh } = renderWorkspace();
+      await goToTab("Version Control");
+      await userEvent.click(await screen.findByRole("button", { name: "Restore", exact: true }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Historical snapshot no longer valid");
+      expect(rollback).toHaveBeenCalledTimes(1);
+      expect(onRefresh).not.toHaveBeenCalled();
+      expect(screen.queryByText(/^Restored /)).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Restore", exact: true })).toBeEnabled();
+    });
+
+    it.each(["entity", "relationship"] as const)("explains an unexpected %s recovery failure without reporting success", async kind => {
+      const { rollback } = prepareRecovery(kind);
+      vi.mocked(rollback).mockRejectedValueOnce(null);
+      renderWorkspace();
+      await goToTab("Version Control");
+      await userEvent.click(await screen.findByRole("button", { name: "Restore", exact: true }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(`Could not restore this ${kind}.`);
+      expect(screen.getByRole("button", { name: "Restore", exact: true })).toBeEnabled();
+    });
+
+    it("refreshes a relationship restored by another user instead of rolling it back again", async () => {
+      const { rollback, versions } = prepareRecovery("relationship");
+      renderWorkspace();
+      await goToTab("Version Control");
+      const restore = await screen.findByRole("button", { name: "Restore", exact: true });
+      vi.mocked(fakeApi).mockResolvedValue([]);
+      await userEvent.click(restore);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Relationship knows is already active");
+      expect(versions).not.toHaveBeenCalled();
+      expect(rollback).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "Restore", exact: true })).not.toBeInTheDocument();
+    });
+
+    it.each(["entity", "relationship"] as const)("prevents duplicate %s recovery while one request is pending, then permits retry", async kind => {
+      const { rollback } = prepareRecovery(kind);
+      let reject!: (error: Error) => void;
+      const pending = new Promise<never>((_, fail) => { reject = fail; });
+      vi.mocked(rollback).mockReturnValueOnce(pending);
+      renderWorkspace();
+      await goToTab("Version Control");
+      const restore = await screen.findByRole("button", { name: "Restore", exact: true });
+      await userEvent.click(restore);
+      await waitFor(() => expect(rollback).toHaveBeenCalledTimes(1));
+      expect(restore).toBeDisabled();
+      await userEvent.click(restore);
+      expect(rollback).toHaveBeenCalledTimes(1);
+      reject(new Error("Try recovery again"));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Try recovery again");
+      expect(restore).toBeEnabled();
+      vi.mocked(rollback).mockRejectedValueOnce(new Error("Second attempt rejected"));
+      await userEvent.click(restore);
+      expect(await screen.findByRole("alert")).toHaveTextContent("Second attempt rejected");
+      expect(rollback).toHaveBeenCalledTimes(2);
+    });
+
+    it("allows retrying a failed activity load without an accidental restore", async () => {
+      prepareRecovery("entity");
+      vi.mocked(worldVersionsApi.listWorldVersions).mockRejectedValueOnce(new Error("Activity unavailable"));
+      renderWorkspace();
+      await goToTab("Version Control");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Activity unavailable");
+      await userEvent.click(screen.getByRole("button", { name: "Refresh", exact: true }));
+      expect(await screen.findByRole("button", { name: "Restore", exact: true })).toBeEnabled();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(objectVersionsApi.rollbackEntityVersion).not.toHaveBeenCalled();
+    });
   });
 });
 

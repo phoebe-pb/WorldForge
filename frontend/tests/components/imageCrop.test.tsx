@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderSquareCrop, squareCrop } from "../../src/utils/imageCrop";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("square image cropping", () => {
   it("fits landscape and portrait center crops within the source", () => {
@@ -19,5 +21,35 @@ describe("square image cropping", () => {
       expect(draw).toHaveBeenCalledWith(image, 800, 200, 400, 400, 0, 0, 256, 256);
       expect(output.type).toBe("image/jpeg");
     } finally { getContext.mockRestore(); encode.mockRestore(); }
+  });
+
+  it.each([[255, 255], [256, 256], [257, 256], [0.2, 1]])("a %s pixel crop is capped without upscaling", async (side, expected) => {
+    const context = { drawImage: vi.fn(), fillRect: vi.fn() };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as unknown as CanvasRenderingContext2D);
+    const encode = vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(callback => callback(new Blob(["jpeg"])));
+    const image = { naturalWidth: 400, naturalHeight: 400 } as HTMLImageElement;
+    await renderSquareCrop(image, { x: 0, y: 0, size: side / 400 }, 256);
+    const canvas = encode.mock.instances[0];
+    expect([canvas.width, canvas.height]).toEqual([expected, expected]);
+    const [source, x, y, sourceWidth, sourceHeight, dx, dy, width, height] = context.drawImage.mock.calls[0];
+    expect(source).toBe(image);
+    expect([x, y, dx, dy, width, height]).toEqual([0, 0, 0, 0, expected, expected]);
+    expect(sourceWidth).toBeCloseTo(side);
+    expect(sourceHeight).toBeCloseTo(side);
+  });
+
+  it("missing canvas support rejects before encoding an upload", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const encode = vi.spyOn(HTMLCanvasElement.prototype, "toBlob");
+    await expect(renderSquareCrop({ naturalWidth: 400, naturalHeight: 400 } as HTMLImageElement,
+      { x: 0, y: 0, size: 1 }, 256)).rejects.toThrow("Your browser cannot crop images.");
+    expect(encode).not.toHaveBeenCalled();
+  });
+
+  it("failed JPEG encoding rejects instead of returning an empty file", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn(), fillRect: vi.fn() } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(callback => callback(null));
+    await expect(renderSquareCrop({ naturalWidth: 400, naturalHeight: 400 } as HTMLImageElement,
+      { x: 0, y: 0, size: 1 }, 256)).rejects.toThrow("That image could not be cropped.");
   });
 });

@@ -1,6 +1,6 @@
 # AI-Assisted Collaborative Worldbuilding Platform
 
-Initial scaffold for Project 27: a web-based platform for creating, managing, and collaboratively expanding fictional worlds with AI assistance.
+A web-based platform for creating, managing, and collaboratively expanding fictional worlds with AI assistance (Project 27).
 
 ## Current Scope
 
@@ -10,14 +10,18 @@ Initial scaffold for Project 27: a web-based platform for creating, managing, an
 - Directed relationship CRUD with user-defined labels and version history
 - Reusable Cytoscape knowledge graph backed by PostgreSQL data, with a demo-only mock fallback and full/preview/entity variants
 - Minimal directed relationship creation flow with graph refresh
-- Approval workflow placeholders for editor contributions
+- Editor proposals, owner/co-owner review, conflict resolution, and object recovery
 - AI lore generation endpoint with user review before persistence
-- React frontend for login, world browsing, entity creation, and a temporary knowledge graph demo
+- React frontend for dashboards, worlds, entities, the knowledge graph, discussions, and notifications
 - Neon-hosted PostgreSQL persistence through SQLAlchemy
+
+## User Stories
+
+See the [user stories and acceptance criteria on GitHub](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/main/docs/user_story) for the E1–E10 requirements.
 
 ## Architecture
 
-See `docs/architecture.md` for the initial system design, database model, and comparison with the existing `ai-marking` project.
+The [initial system design](docs/archive/initial-design/architecture.md) and [initial feature plan](docs/archive/initial-design/scope-to-feature-plan.md) are archived design history, rather than descriptions of the current implementation. See the [AI technical notes](docs/ai-assistant/) for retrieval, providers, drafts, and image workflows.
 
 ## Run Locally
 
@@ -130,4 +134,5 @@ Registration is enabled for creating new demo account.
 
 ## Testing
 
-See the [testing guide](TESTING.md) for the native frontend/backend HTML coverage reports, commands and coverage scope.
+- [Test Demonstrate — Final Report & Final Demo](docs/testing/README.md): user stories and acceptance criteria, normal/boundary/abnormal cases, execution results, bug fixes, coverage screenshots, and sufficiency.
+- [Running tests](TESTING.md): test commands, environment setup, generated report locations, and evidence regeneration.

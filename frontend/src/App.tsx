@@ -4,7 +4,7 @@ import { FormEvent, lazy, Suspense, useEffect, useMemo, useRef, useState } from 
 import { Bot, Users, X } from "lucide-react";
 import { createRoot } from "react-dom/client";
 
-import { requestApi, requestApiBlob } from "./api/client";
+import { ApiRequestError, requestApi, requestApiBlob } from "./api/client";
 import { avatarPath } from "./api/profile";
 import { uploadWorldCover, worldCoverPath } from "./api/worldCovers";
 import { submitEntityProposal } from "./api/proposals";
@@ -886,8 +886,21 @@ export function App() {
       try {
         await api(`/entities/${entity.id}`, { method: "DELETE" });
       } catch (error) {
-        setEntities((current) => current.some(item => item.id === entity.id) ? current : [entity, ...current]);
-        throw error;
+        // Losing the response does not cancel a committed server transaction.
+        // Verify the entity before rolling back the optimistic removal.
+        let deleted = false;
+        if (error instanceof ApiRequestError && error.status === undefined) {
+          try {
+            const current = await api<Entity>(`/entities/${entity.id}`);
+            deleted = current.is_deleted === true;
+          } catch (verificationError) {
+            deleted = verificationError instanceof ApiRequestError && verificationError.status === 404;
+          }
+        }
+        if (!deleted) {
+          setEntities((current) => current.some(item => item.id === entity.id) ? current : [entity, ...current]);
+          throw error;
+        }
       }
       showWorkspaceMessage(`Deleted entity "${entity.name}".`);
       return true;

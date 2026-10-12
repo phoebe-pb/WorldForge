@@ -1,5 +1,12 @@
 # Scope To Feature Plan
 
+> Snapshot month: **2026-08 (August 2026)**.
+> Source last updated: **2026-08-27 23:10:08+10:00** (Git author timestamp).
+> Source version: [`cb5d479`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/cb5d479aa117869af3bf05399ed2efc32e9ac035/docs/scope-to-feature-plan.md); original path: `docs/scope-to-feature-plan.md`.
+> Archived: **2026-10-13**.
+
+> Archived development snapshot. Status, scope and measurements below describe the original iteration, not the current implementation. See the [current user stories](../../user_story/) and [current testing evidence](../../testing/README.md).
+
 ## Current Priority
 
 The first build should make world management solid before expanding into AI and graph-heavy features.

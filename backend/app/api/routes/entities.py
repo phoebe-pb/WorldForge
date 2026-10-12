@@ -106,7 +106,12 @@ def list_entities(
     db: Session = Depends(get_db),
 ):
     require_world_role(world_id, current_user.id if current_user else None, set(WorldRole), db)
-    query = db.query(Entity).options(selectinload(Entity.created_by)).join(EntityType).filter(
+    # display_image falls back to resource metadata for legacy/manual uploads.
+    # Batch that metadata without loading every image's binary content.
+    query = db.query(Entity).options(
+        selectinload(Entity.created_by),
+        selectinload(Entity.resources).defer(EntityResource.content_bytes),
+    ).join(EntityType).filter(
         Entity.world_id == world_id,
         Entity.is_deleted.is_(deleted_only),
     )

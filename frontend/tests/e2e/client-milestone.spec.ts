@@ -27,6 +27,278 @@ async function tokenFor(request: APIRequestContext, email: string) {
   return (await response.json()).access_token as string;
 }
 
+async function openWorld(page: Page, name: string) {
+  await page.getByRole("button", { name: "World Management", exact: true }).click();
+  await page.getByPlaceholder("Search worlds...").fill(name);
+  await page.locator(".worlds-card").filter({ hasText: name }).click();
+  await page.getByRole("button", { name: "Open World", exact: true }).click();
+}
+
+async function versionFixture(request: APIRequestContext, role: "owner" | "co_owner" | "editor") {
+  const owner = await register(request, "HistoryOwner");
+  const actor = role === "owner" ? owner : await register(request, "HistoryCollaborator");
+  const ownerHeaders = { Authorization: `Bearer ${await tokenFor(request, owner.email)}` };
+  const actorHeaders = role === "owner" ? ownerHeaders : { Authorization: `Bearer ${await tokenFor(request, actor.email)}` };
+  const worldName = `History ${role} ${Date.now()}`;
+  const response = await request.post(`${apiBase}/worlds`, { headers: ownerHeaders, data: {
+    name: worldName, description: "Object recovery acceptance fixture", visibility: "private_group",
+    ...(role === "co_owner" ? { co_owner_emails: [actor.email] } : role === "editor" ? { editor_emails: [actor.email] } : {}),
+  } });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const world = await response.json();
+  if (role !== "owner") {
+    const access = await request.get(`${apiBase}/worlds/${world.id}/access`, { headers: ownerHeaders });
+    expect(access.ok(), await access.text()).toBeTruthy();
+    const invite = (await access.json()).pending_invitations.find((item: { email: string }) => item.email === actor.email);
+    expect(invite).toBeTruthy();
+    const accepted = await request.post(`${apiBase}/notifications/invitations/${invite.id}/respond`, {
+      headers: actorHeaders, data: { decision: "accepted" },
+    });
+    expect(accepted.ok(), await accepted.text()).toBeTruthy();
+  }
+  const types = await request.get(`${apiBase}/worlds/${world.id}/entity-types`, { headers: ownerHeaders });
+  expect(types.ok()).toBeTruthy();
+  const typeId = (await types.json())[0].id as string;
+  const create = async (name: string, summary: string) => {
+    const result = await request.post(`${apiBase}/entities`, { headers: ownerHeaders, data: {
+      world_id: world.id, entity_type_id: typeId, name, summary,
+    } });
+    expect(result.ok(), await result.text()).toBeTruthy();
+    return result.json();
+  };
+  const target = await create("History target", "Original northern route.");
+  const unrelated = await create("Unaffected neighbour", "Southern route remains unchanged.");
+  const updated = await request.patch(`${apiBase}/entities/${target.id}`, { headers: ownerHeaders, data: {
+    entity_type_id: typeId, name: target.name, summary: "Current northern route.",
+  } });
+  expect(updated.ok(), await updated.text()).toBeTruthy();
+  const versions = await request.get(`${apiBase}/entities/${target.id}/versions`, { headers: ownerHeaders });
+  const firstVersion = (await versions.json()).find((item: { version_no: number }) => item.version_no === 1);
+  return { owner, actor, ownerHeaders, actorHeaders, world, target, unrelated, typeId, firstVersion };
+}
+
+for (const role of ["owner", "co_owner"] as const) {
+  test(`${role} compares object versions, rolls back and recovers deleted content without changing neighbours`, async ({ page, request }) => {
+    const f = await versionFixture(request, role);
+    const linkResponse = await request.post(`${apiBase}/relationships`, { headers: f.ownerHeaders, data: {
+      world_id: f.world.id, source_entity_id: f.target.id, target_entity_id: f.unrelated.id, label: "knows",
+    } });
+    expect(linkResponse.ok(), await linkResponse.text()).toBeTruthy();
+    const link = await linkResponse.json();
+    await login(page, f.actor.email);
+    await openWorld(page, f.world.name);
+    await page.getByRole("button", { name: "Entities", exact: true }).click();
+    await page.locator(".entity-table-row").filter({ hasText: f.target.name }).click();
+    await page.getByRole("tab", { name: "Version History", exact: true }).click();
+    await page.locator(".object-history-list").getByRole("button", { name: /^Version 1 / }).click();
+    await page.getByLabel("Compare from").selectOption({ label: "Version 2" });
+    await expect(page.locator(".object-version-diffs")).toContainText("Original northern route.");
+    await expect(page.locator(".object-version-diffs")).toContainText("Current northern route.");
+    await page.getByRole("button", { name: "Roll back only this entity", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Roll back entity", exact: true }).click();
+    await expect(page.getByText("Rolled back only this entity to version 1. A new version was recorded.")).toBeVisible();
+    const rolled = await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders });
+    expect(await rolled.json()).toMatchObject({ summary: f.target.summary, current_version: 3 });
+    const afterRollback = await request.get(`${apiBase}/entities/${f.target.id}/versions`, { headers: f.ownerHeaders });
+    expect((await afterRollback.json())[0]).toMatchObject({ action_type: "rollback", rollback_target_version_id: f.firstVersion.id });
+
+    await page.getByRole("tab", { name: "Overview", exact: true }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete entity", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText(`Deleted entity "${f.target.name}".`);
+    expect((await request.get(`${apiBase}/relationships/${link.id}`, { headers: f.ownerHeaders })).status()).toBe(404);
+    await page.getByRole("button", { name: "Version Control", exact: true }).click();
+    const recovery = page.locator(".deleted-object-recovery");
+    await recovery.locator("article").filter({ hasText: f.target.name }).getByRole("button", { name: "Restore", exact: true }).click();
+    await expect(page.getByText(`Restored ${f.target.name} as a new entity version.`)).toBeVisible();
+    await recovery.locator("article").filter({ hasText: "knows" }).getByRole("button", { name: "Restore", exact: true }).click();
+    await expect(page.getByText("Restored relationship knows as a new version.")).toBeVisible();
+    expect(await (await request.get(`${apiBase}/entities/${f.unrelated.id}`, { headers: f.ownerHeaders })).json()).toEqual(f.unrelated);
+    expect(await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json()).toMatchObject({ summary: f.target.summary, current_version: 5 });
+    const graph = await (await request.get(`${apiBase}/worlds/${f.world.id}/graph`, { headers: f.ownerHeaders })).json();
+    expect(graph.nodes.map((node: { id: string }) => node.id)).toContain(f.target.id);
+    expect(graph.edges.map((edge: { id: string }) => edge.id)).toContain(link.id);
+    await page.reload();
+    await openWorld(page, f.world.name);
+    await page.getByRole("button", { name: "Entities", exact: true }).click();
+    await expect(page.locator(".entity-table-row").filter({ hasText: f.target.name })).toBeVisible();
+    await page.getByRole("button", { name: "Relationships", exact: true }).click();
+    await expect(page.locator(".relationship-table-row").filter({ hasText: "knows" })).toBeVisible();
+  });
+}
+
+for (const decision of ["approved", "rejected"] as const) {
+  test(`Editor rollback remains a proposal until the owner decides ${decision}`, async ({ page, browser, request }) => {
+    const f = await versionFixture(request, "editor");
+    const denied = await request.post(`${apiBase}/entities/${f.target.id}/versions/${f.firstVersion.id}/rollback`, { headers: f.actorHeaders });
+    expect(denied.status()).toBe(403);
+    await login(page, f.actor.email);
+    await openWorld(page, f.world.name);
+    await page.getByRole("button", { name: "Entities", exact: true }).click();
+    await page.locator(".entity-table-row").filter({ hasText: f.target.name }).click();
+    await page.getByRole("tab", { name: "Version History", exact: true }).click();
+    await page.locator(".object-history-list").getByRole("button", { name: /^Version 1 / }).click();
+    await page.getByRole("button", { name: "Propose rollback of this entity", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Submit rollback proposal", exact: true }).click();
+    await expect(page.getByText("Rollback to version 1 was submitted for owner review.")).toBeVisible();
+    const current = await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json();
+    expect(current).toMatchObject({ summary: "Current northern route.", current_version: 2 });
+    const proposalsResponse = await request.get(`${apiBase}/worlds/${f.world.id}/proposals`, { headers: f.ownerHeaders });
+    expect(proposalsResponse.ok(), await proposalsResponse.text()).toBeTruthy();
+    const proposals = await proposalsResponse.json();
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0]).toMatchObject({ status: "pending", action_type: "rollback", entity_id: f.target.id });
+    const ownerContext = await browser.newContext();
+    try {
+      const ownerPage = await ownerContext.newPage();
+      await login(ownerPage, f.owner.email);
+      await openWorld(ownerPage, f.world.name);
+      await ownerPage.getByRole("button", { name: "Pull Request", exact: true }).click();
+      await ownerPage.locator(".request-table-row").filter({ hasText: f.target.name }).click();
+      await ownerPage.locator(".request-detail-panel").getByRole("button", { name: decision === "approved" ? "Approve" : "Reject", exact: true }).click();
+      await expect(ownerPage.getByRole("alert")).toContainText(decision === "approved" ? "Proposal approved and merged." : "Proposal rejected.");
+      const final = await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json();
+      if (decision === "approved") expect(final).toMatchObject({ summary: f.target.summary, current_version: 3 });
+      else expect(final).toEqual(current);
+      expect(await (await request.get(`${apiBase}/entities/${f.unrelated.id}`, { headers: f.ownerHeaders })).json()).toEqual(f.unrelated);
+    } finally { await ownerContext.close(); }
+  });
+}
+
+for (const decision of ["approved", "rejected"] as const) {
+  test(`a stale proposal conflict preserves current content until the resolved change is ${decision}`, async ({ page, request }) => {
+    const f = await versionFixture(request, "editor");
+    const submitted = await request.post(`${apiBase}/proposals/entities`, { headers: f.actorHeaders, data: {
+      world_id: f.world.id, entity_id: f.target.id, entity_type_id: f.typeId,
+      name: f.target.name, summary: "Proposed northern route.", body: "", attributes: {},
+    } });
+    expect(submitted.ok(), await submitted.text()).toBeTruthy();
+    const proposal = await submitted.json();
+    const ownerChange = await request.patch(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders, data: {
+      entity_type_id: f.typeId, name: f.target.name, summary: "Concurrent northern route.",
+    } });
+    expect(ownerChange.ok(), await ownerChange.text()).toBeTruthy();
+    const current = await ownerChange.json();
+    const beforeVersions = await (await request.get(`${apiBase}/entities/${f.target.id}/versions`, { headers: f.ownerHeaders })).json();
+    await login(page, f.owner.email);
+    await openWorld(page, f.world.name);
+    await page.getByRole("button", { name: "Pull Request", exact: true }).click();
+    const row = page.locator(".request-table-row").filter({ hasText: f.target.name });
+    await expect(row).toContainText("Has conflicts");
+    await row.click();
+    const detail = page.locator(".request-detail-panel");
+    // A known conflict must be resolved before an approval action is offered.
+    await expect(detail.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+    await detail.getByRole("button", { name: "Resolve Conflict", exact: true }).click();
+    await expect(detail.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+    expect(await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json()).toEqual(current);
+    expect(await (await request.get(`${apiBase}/entities/${f.target.id}/versions`, { headers: f.ownerHeaders })).json()).toEqual(beforeVersions);
+    await expect(detail.locator(".proposal-merge-base")).toContainText("Current northern route.");
+    await expect(detail.locator(".proposal-merge-side.current")).toContainText("Concurrent northern route.");
+    await expect(detail.locator(".proposal-merge-side.proposed")).toContainText("Proposed northern route.");
+    await detail.getByLabel("Merged Summary", { exact: true }).fill("Reviewed final route.");
+    await detail.getByRole("button", { name: "Save resolution", exact: true }).click();
+    await expect(page.getByText("Conflict resolution saved. Review the result, then approve to merge.")).toBeVisible();
+    expect(await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json()).toEqual(current);
+    expect(await (await request.get(`${apiBase}/entities/${f.target.id}/versions`, { headers: f.ownerHeaders })).json()).toEqual(beforeVersions);
+    await detail.getByRole("button", { name: decision === "approved" ? "Approve" : "Reject", exact: true }).click();
+    await expect(page.getByText(decision === "approved" ? "Proposal approved and merged." : "Proposal rejected.", { exact: true })).toBeVisible();
+    const final = await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json();
+    const afterVersions = await (await request.get(`${apiBase}/entities/${f.target.id}/versions`, { headers: f.ownerHeaders })).json();
+    if (decision === "approved") {
+      expect(final).toMatchObject({ summary: "Reviewed final route.", current_version: current.current_version + 1 });
+      expect(afterVersions).toHaveLength(beforeVersions.length + 1);
+    } else {
+      expect(final).toEqual(current);
+      expect(afterVersions).toEqual(beforeVersions);
+    }
+    expect(await (await request.get(`${apiBase}/proposals/entities/${proposal.id}`, { headers: f.ownerHeaders })).json()).toMatchObject({ status: decision });
+    expect(await (await request.get(`${apiBase}/entities/${f.unrelated.id}`, { headers: f.ownerHeaders })).json()).toEqual(f.unrelated);
+  });
+}
+
+for (const change of ["demoted", "removed"] as const) {
+  test(`a ${change} co-owner cannot approve from a page opened before access changed`, async ({ page, request }) => {
+    const f = await versionFixture(request, "co_owner");
+    const contributed = await request.post(`${apiBase}/entities`, { headers: f.actorHeaders, data: {
+      world_id: f.world.id, entity_type_id: f.typeId,
+      name: "Former co-owner contribution", summary: "Keep this contribution after access changes.",
+    } });
+    expect(contributed.ok(), await contributed.text()).toBeTruthy();
+    const contribution = await contributed.json();
+    expect(contribution.created_by_name).toBe(f.actor.displayName);
+    const editor = await register(request, "AccessChangeEditor");
+    const editorHeaders = { Authorization: `Bearer ${await tokenFor(request, editor.email)}` };
+    const invited = await request.put(`${apiBase}/worlds/${f.world.id}/access`, {
+      headers: f.ownerHeaders, data: {
+        visibility: "private_group", viewer_emails: [], editor_emails: [editor.email], co_owner_emails: [f.actor.email],
+      },
+    });
+    expect(invited.ok(), await invited.text()).toBeTruthy();
+    const access = await request.get(`${apiBase}/worlds/${f.world.id}/access`, { headers: f.ownerHeaders });
+    const invitation = (await access.json()).pending_invitations.find((item: { email: string }) => item.email === editor.email);
+    expect(invitation).toBeTruthy();
+    const accepted = await request.post(`${apiBase}/notifications/invitations/${invitation.id}/respond`, {
+      headers: editorHeaders, data: { decision: "accepted" },
+    });
+    expect(accepted.ok(), await accepted.text()).toBeTruthy();
+    const submitted = await request.post(`${apiBase}/proposals/entities`, { headers: editorHeaders, data: {
+      world_id: f.world.id, entity_id: f.target.id, entity_type_id: f.typeId,
+      name: f.target.name, summary: "This pending change must not be merged by a former co-owner.",
+    } });
+    expect(submitted.ok(), await submitted.text()).toBeTruthy();
+    const proposal = await submitted.json();
+    await login(page, f.actor.email);
+    await openWorld(page, f.world.name);
+    await page.getByRole("button", { name: "Pull Request", exact: true }).click();
+    await page.locator(".request-table-row").filter({ hasText: f.target.name }).click();
+    const approve = page.locator(".request-detail-panel").getByRole("button", { name: "Approve", exact: true });
+    await expect(approve).toBeEnabled();
+
+    // Keep this browser page and JWT unchanged while the Owner changes the
+    // actual membership. Authorization must be checked at the next write.
+    const changed = await request.put(`${apiBase}/worlds/${f.world.id}/access`, {
+      headers: f.ownerHeaders, data: {
+        visibility: "private_group", viewer_emails: [], co_owner_emails: [],
+        editor_emails: change === "demoted" ? [editor.email, f.actor.email] : [editor.email],
+      },
+    });
+    expect(changed.ok(), await changed.text()).toBeTruthy();
+    const current = await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json();
+    const historyPath = `${apiBase}/entities/${f.target.id}/versions`;
+    const history = await (await request.get(historyPath, { headers: f.ownerHeaders })).json();
+    const auditPath = `${apiBase}/worlds/${f.world.id}/versions`;
+    const audit = await (await request.get(auditPath, { headers: f.ownerHeaders })).json();
+    // The stale token also loses write access at the API boundary. The open
+    // browser then receives the role update without reloading its document.
+    const rejected = await request.post(`${apiBase}/proposals/entities/${proposal.id}/review`, {
+      headers: f.actorHeaders, data: { decision: "approved" },
+    });
+    expect(rejected.status()).toBe(403);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(approve).toHaveCount(0);
+    expect(await (await request.get(`${apiBase}/proposals/entities/${proposal.id}`, { headers: f.ownerHeaders })).json()).toMatchObject({ status: "pending" });
+    expect(await (await request.get(`${apiBase}/entities/${f.target.id}`, { headers: f.ownerHeaders })).json()).toEqual(current);
+    expect(await (await request.get(`${apiBase}/entities/${f.unrelated.id}`, { headers: f.ownerHeaders })).json()).toEqual(f.unrelated);
+    expect(await (await request.get(historyPath, { headers: f.ownerHeaders })).json()).toEqual(history);
+    expect(await (await request.get(auditPath, { headers: f.ownerHeaders })).json()).toEqual(audit);
+    expect(await (await request.get(`${apiBase}/entities/${contribution.id}`, { headers: f.ownerHeaders })).json()).toEqual(contribution);
+
+    if (change === "demoted") {
+      await expect(page.getByRole("button", { name: "Version Control", exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Pull Request", exact: true }).click();
+      await expect(page.locator(".request-detail-panel").getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+      const detail = await request.get(`${apiBase}/worlds/${f.world.id}`, { headers: f.actorHeaders });
+      expect(await detail.json()).toMatchObject({ role: "editor" });
+    } else {
+      await page.getByRole("button", { name: "World Management", exact: true }).click();
+      await page.getByPlaceholder("Search worlds...").fill(f.world.name);
+      await expect(page.locator(".worlds-card").filter({ hasText: f.world.name })).toHaveCount(0);
+      expect((await request.get(`${apiBase}/worlds/${f.world.id}`, { headers: f.actorHeaders })).status()).toBe(403);
+    }
+  });
+}
+
 test("login and create a world through the real browser", async ({ page, request }) => {
   const owner = await register(request, "Owner");
   await login(page, owner.email);
@@ -51,6 +323,56 @@ test("login and create a world through the real browser", async ({ page, request
   await page.reload();
   await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
 });
+
+for (const responseMode of ["delayed", "lost"] as const) {
+  test(`entity deletion stays successful when the response is ${responseMode}`, async ({ page, request }) => {
+    const owner = await register(request, "DeleteOwner");
+    const token = await tokenFor(request, owner.email);
+    const headers = { Authorization: `Bearer ${token}` };
+    const worldName = `Delete World ${Date.now()}`;
+    const worldResponse = await request.post(`${apiBase}/worlds`, {
+      headers, data: { name: worldName, visibility: "private" },
+    });
+    expect(worldResponse.ok(), await worldResponse.text()).toBeTruthy();
+    const worldId = (await worldResponse.json()).id;
+    const typesResponse = await request.get(`${apiBase}/worlds/${worldId}/entity-types`, { headers });
+    const typeId = (await typesResponse.json())[0].id;
+    const entityResponse = await request.post(`${apiBase}/entities`, {
+      headers, data: { world_id: worldId, entity_type_id: typeId, name: "Delete target" },
+    });
+    expect(entityResponse.ok(), await entityResponse.text()).toBeTruthy();
+    const entityId = (await entityResponse.json()).id;
+
+    // The real backend commits the deletion. Only delivery of its response is disrupted.
+    await page.route(`${apiBase}/entities/${entityId}`, async route => {
+      if (route.request().method() !== "DELETE") return route.continue();
+      const response = await route.fetch();
+      expect(response.status()).toBe(204);
+      if (responseMode === "lost") return route.abort("failed");
+      await new Promise(resolve => setTimeout(resolve, 15000));
+      await route.fulfill({ response });
+    });
+
+    await login(page, owner.email);
+    await page.getByRole("button", { name: "World Management", exact: true }).click();
+    await page.locator(".worlds-card").filter({ hasText: worldName }).click();
+    await page.getByRole("button", { name: "Open World", exact: true }).click();
+    await page.getByRole("button", { name: "Entities", exact: true }).click();
+    await page.locator(".entity-table-row").filter({ hasText: "Delete target" }).click();
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Delete entity", exact: true }).click();
+    await expect(page.getByRole("status")).toContainText('Deleted entity "Delete target".', { timeout: 25000 });
+    await expect(page.locator(".toast.error")).toHaveCount(0);
+    await expect(page.locator(".entity-table-row")).toHaveCount(0);
+    expect((await request.get(`${apiBase}/entities/${entityId}`, { headers })).status()).toBe(404);
+    await page.reload();
+    await page.getByRole("button", { name: "World Management", exact: true }).click();
+    await page.locator(".worlds-card").filter({ hasText: worldName }).click();
+    await page.getByRole("button", { name: "Open World", exact: true }).click();
+    await page.getByRole("button", { name: "Entities", exact: true }).click();
+    await expect(page.locator(".entity-table-row")).toHaveCount(0);
+  });
+}
 
 test("invitation grants access only after acceptance; decline grants none", async ({ browser, request }) => {
   const owner = await register(request, "Owner");
@@ -386,47 +708,145 @@ test("an owner reviews and merges another user's pending proposal", async ({ pag
   }).toBe(revisedSummary);
 });
 
-test("a generated draft is reviewed before adoption", async ({ page, request }) => {
-  test.skip(!process.env.E2E_AI_ENABLED, "Requires an explicitly configured real AI provider and model");
-  test.setTimeout(240_000);
-  const owner = await register(request, "AIOwner");
-  const token = await tokenFor(request, owner.email);
-  const headers = { Authorization: `Bearer ${token}` };
-  const worldName = `AI World ${Date.now()}`;
-  const created = await request.post(`${apiBase}/worlds`, {
-    headers,
-    data: { name: worldName, description: "AI adoption browser test", visibility: "private" },
-  });
-  expect(created.ok(), await created.text()).toBeTruthy();
-  const worldId = (await created.json()).id as string;
-  const typesResponse = await request.get(`${apiBase}/worlds/${worldId}/entity-types`, { headers });
-  const typeId = (await typesResponse.json() as { id: string; name: string }[]).find((item) => item.name === "Character")?.id;
-  const originalSummary = "A cautious explorer.";
-  const entityResponse = await request.post(`${apiBase}/entities`, {
-    headers,
-    data: { world_id: worldId, entity_type_id: typeId, name: "Alex", summary: originalSummary },
-  });
-  expect(entityResponse.ok(), await entityResponse.text()).toBeTruthy();
-  const entityId = (await entityResponse.json()).id as string;
+// Live-provider acceptance is collected only by an explicitly enabled run.
+if (process.env.E2E_AI_ENABLED === "1") {
+  test("a generated draft is reviewed before adoption", async ({ page, request }) => {
+    test.setTimeout(240_000);
+    const owner = await register(request, "AIOwner");
+    const token = await tokenFor(request, owner.email);
+    const headers = { Authorization: `Bearer ${token}` };
+    const worldName = `AI World ${Date.now()}`;
+    const created = await request.post(`${apiBase}/worlds`, {
+      headers,
+      data: { name: worldName, description: "AI adoption browser test", visibility: "private" },
+    });
+    expect(created.ok(), await created.text()).toBeTruthy();
+    const worldId = (await created.json()).id as string;
+    const typesResponse = await request.get(`${apiBase}/worlds/${worldId}/entity-types`, { headers });
+    const typeId = (await typesResponse.json() as { id: string; name: string }[]).find((item) => item.name === "Character")?.id;
+    const originalSummary = "A cautious explorer.";
+    const entityResponse = await request.post(`${apiBase}/entities`, {
+      headers,
+      data: { world_id: worldId, entity_type_id: typeId, name: "Alex", summary: originalSummary },
+    });
+    expect(entityResponse.ok(), await entityResponse.text()).toBeTruthy();
+    const entityId = (await entityResponse.json()).id as string;
 
+    await login(page, owner.email);
+    await page.getByRole("button", { name: "World Management" }).click();
+    await page.locator(".worlds-card").filter({ hasText: worldName }).click();
+    await page.getByRole("button", { name: "Open World" }).click();
+    await page.getByRole("button", { name: "AI Assistant" }).click();
+    await page.getByRole("button", { name: "Improve an existing entity" }).click();
+    await page.getByLabel("Entity to improve").selectOption({ label: "Alex" });
+    await page.getByLabel("What would you like to create or improve?").fill("Write one short sentence about Alex's journey.");
+    await page.getByRole("button", { name: "Generate draft" }).click();
+    await expect(page.getByRole("heading", { name: "Edit draft" })).toBeVisible({ timeout: 200_000 });
+
+    const before = await request.get(`${apiBase}/entities/${entityId}`, { headers });
+    expect((await before.json()).summary).toBe(originalSummary);
+    const reviewedSummary = "Alex crossed the northern pass after reviewing the AI suggestion.";
+    await page.getByLabel("Proposed summary").fill(reviewedSummary);
+    await page.getByRole("button", { name: "Update Entity", exact: true }).click();
+    await expect.poll(async () => {
+      const response = await request.get(`${apiBase}/entities/${entityId}`, { headers });
+      return (await response.json()).summary;
+    }).toBe(reviewedSummary);
+  });
+}
+
+test("guest discovery exposes public worlds and requests registration before a protected action", async ({ page, request }) => {
+  const owner = await register(request, "GuestWorldOwner");
+  const headers = { Authorization: `Bearer ${await tokenFor(request, owner.email)}` };
+  const prefix = `Guest discovery ${Date.now()}`;
+  const publicResponse = await request.post(`${apiBase}/worlds`, {
+    headers, data: { name: `${prefix} public`, visibility: "public_collaborate" },
+  });
+  expect(publicResponse.ok(), await publicResponse.text()).toBeTruthy();
+  const publicWorld = await publicResponse.json();
+  const privateResponse = await request.post(`${apiBase}/worlds`, {
+    headers, data: { name: `${prefix} private`, visibility: "private" },
+  });
+  expect(privateResponse.ok(), await privateResponse.text()).toBeTruthy();
+  const privateWorld = await privateResponse.json();
+  const protectedWrites: string[] = [];
+  page.on("request", req => {
+    if (req.url().startsWith(apiBase) && ["POST", "PUT", "PATCH", "DELETE"].includes(req.method())) {
+      protectedWrites.push(req.url());
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Explore Worlds" }).click();
+  await page.getByPlaceholder("Search worlds...").fill(prefix);
+  await expect(page.locator(".worlds-card")).toHaveCount(1);
+  await page.locator(".worlds-card").filter({ hasText: publicWorld.name }).click();
+  await expect(page.locator(".worlds-detail-panel")).toContainText("Guest viewer");
+  await page.getByRole("button", { name: "Request edit access", exact: true }).click();
+  const prompt = page.getByRole("dialog", { name: "Register an account to continue" });
+  await expect(prompt).toBeVisible();
+  expect(protectedWrites).toEqual([]);
+  await prompt.getByRole("button", { name: "Keep exploring" }).click();
+  await page.getByRole("button", { name: "Open World", exact: true }).click();
+  await expect(page.getByRole("heading", { name: publicWorld.name, exact: true })).toBeVisible();
+  expect((await request.get(`${apiBase}/worlds/${publicWorld.id}`)).status()).toBe(200);
+  expect((await request.get(`${apiBase}/worlds/${privateWorld.id}`)).ok()).toBe(false);
+  expect(protectedWrites).toEqual([]);
+});
+
+test("profile cropping cancels without uploading and saves real canvas pixels across reload", async ({ page, request }) => {
+  const owner = await register(request, "CropOwner");
+  const headers = { Authorization: `Bearer ${await tokenFor(request, owner.email)}` };
   await login(page, owner.email);
-  await page.getByRole("button", { name: "World Management" }).click();
-  await page.locator(".worlds-card").filter({ hasText: worldName }).click();
-  await page.getByRole("button", { name: "Open World" }).click();
-  await page.getByRole("button", { name: "AI Assistant" }).click();
-  await page.getByRole("button", { name: "Improve an existing entity" }).click();
-  await page.getByLabel("Entity to improve").selectOption({ label: "Alex" });
-  await page.getByLabel("What would you like to create or improve?").fill("Write one short sentence about Alex's journey.");
-  await page.getByRole("button", { name: "Generate draft" }).click();
-  await expect(page.getByRole("heading", { name: "Edit draft" })).toBeVisible({ timeout: 200_000 });
+  await page.getByRole("button", { name: "Open user profile" }).click();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = 200;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "red";
+    ctx.fillRect(0, 0, 200, 200);
+    ctx.fillStyle = "blue";
+    ctx.fillRect(200, 0, 200, 200);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const upload = { name: "crop-test.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") };
+  const uploads: string[] = [];
+  page.on("request", req => {
+    if (req.url().includes("/auth/me/avatar") && req.method() === "PUT") uploads.push(req.url());
+  });
+  const beforeResponse = await request.get(`${apiBase}/auth/me`, { headers });
+  expect(beforeResponse.ok()).toBeTruthy();
+  const before = await beforeResponse.json();
+  await page.getByTestId("avatar-input").setInputFiles(upload);
+  const crop = page.getByRole("dialog", { name: "Crop profile photo" });
+  await expect(crop).toBeVisible();
+  await crop.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect((await (await request.get(`${apiBase}/auth/me`, { headers })).json()).avatar_updated_at).toBe(before.avatar_updated_at);
+  expect(uploads).toEqual([]);
 
-  const before = await request.get(`${apiBase}/entities/${entityId}`, { headers });
-  expect((await before.json()).summary).toBe(originalSummary);
-  const reviewedSummary = "Alex crossed the northern pass after reviewing the AI suggestion.";
-  await page.getByLabel("Proposed summary").fill(reviewedSummary);
-  await page.getByRole("button", { name: "Save to world" }).click();
-  await expect.poll(async () => {
-    const response = await request.get(`${apiBase}/entities/${entityId}`, { headers });
-    return (await response.json()).summary;
-  }).toBe(reviewedSummary);
+  await page.getByTestId("avatar-input").setInputFiles(upload);
+  await expect(crop.getByRole("button", { name: "Save photo", exact: true })).toBeEnabled();
+  const corner = crop.getByRole("button", { name: "Resize bottom right crop corner" });
+  for (let i = 0; i < 5; i++) await corner.press("Shift+ArrowUp");
+  const frame = crop.getByRole("group", { name: "Crop frame" });
+  for (let i = 0; i < 4; i++) await frame.press("Shift+ArrowRight");
+  await crop.getByRole("button", { name: "Save photo", exact: true }).click();
+  await expect(crop).toBeHidden();
+  expect(uploads).toHaveLength(1);
+  await expect(page.getByRole("status")).toContainText("Photo updated.");
+  await page.reload();
+  await page.getByRole("button", { name: "Open user profile" }).click();
+  const avatar = page.locator(".profile-avatar img");
+  await expect(avatar).toBeVisible();
+  // The chosen source square is 120px; cropping caps at 256px without upscaling.
+  await expect.poll(() => avatar.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([120, 120]);
+  const center = await avatar.evaluate((img: HTMLImageElement) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0, 256, 256);
+    return [...ctx.getImageData(128, 128, 1, 1).data];
+  });
+  expect(center[2]).toBeGreaterThan(200);
+  expect(center[0]).toBeLessThan(50);
 });

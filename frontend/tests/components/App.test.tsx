@@ -88,6 +88,7 @@ vi.mock("../../src/views/WorldWorkspace", () => ({
         <button type="submit">Workspace-UpdateEntity</button>
       </form>}
       <button onClick={props.onBackToWorlds}>Workspace-Back</button>
+      {props.entities[0] && <button onClick={() => props.onDeleteEntity(props.entities[0])}>Workspace-DeleteEntity</button>}
       <button onClick={() => props.onDeleteWorld(props.world)}>Workspace-Delete</button>
       <button onClick={() => props.onOpenAccessSettings(props.world)}>Workspace-Access</button>
       <button onClick={() => props.onCreateEntityType({ name: "Artifact", color: "#336699", display_size: 24 })}>
@@ -246,6 +247,61 @@ describe("App entity mutation outcomes", () => {
     await userEvent.click(screen.getByText("Open Elyria"));
     await screen.findByTestId("world-workspace");
   }
+
+  async function confirmEntityDelete() {
+    await userEvent.click(screen.getByText("Workspace-DeleteEntity"));
+    await userEvent.click(screen.getByRole("button", { name: "Delete entity", exact: true }));
+  }
+
+  it("keeps an entity removed while deletion is pending and reports success after confirmation", async () => {
+    let resolveDelete!: (value: unknown) => void;
+    await openWorkspace({ "DELETE /entities/e1": () => new Promise(resolve => { resolveDelete = resolve; }) });
+    await confirmEntityDelete();
+    expect(screen.getByTestId("workspace-entities")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("true");
+    await act(async () => resolveDelete(null));
+    expect(screen.getByRole("status")).toHaveTextContent('Deleted entity "Old artifact".');
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+  });
+
+  it.each([
+    ["404", new apiClient.ApiRequestError("Entity not found", 404)],
+    ["deleted state", { ...entity, is_deleted: true }],
+  ])("confirms deletion after a lost response using %s instead of restoring the entity", async (_label, verification) => {
+    await openWorkspace({
+      "DELETE /entities/e1": new apiClient.ApiRequestError("The delete response timed out"),
+      "GET /entities/e1": verification,
+    });
+    await confirmEntityDelete();
+    expect(await screen.findByRole("status")).toHaveTextContent('Deleted entity "Old artifact".');
+    expect(screen.getByRole("status")).toHaveClass("success");
+    expect(screen.getByTestId("workspace-entities")).toBeEmptyDOMElement();
+    expect(vi.mocked(apiClient.requestApi).mock.calls.filter(([path, , options]) => path === "/entities/e1" && options?.method === "DELETE")).toHaveLength(1);
+  });
+
+  it.each([
+    ["entity still exists", { ...entity, is_deleted: false }],
+    ["verification is unavailable", new apiClient.ApiRequestError("Connection unavailable")],
+    ["verification is forbidden", new apiClient.ApiRequestError("Forbidden", 403)],
+  ])("does not report deletion as successful when %s", async (_label, verification) => {
+    await openWorkspace({
+      "DELETE /entities/e1": new apiClient.ApiRequestError("The delete response timed out"),
+      "GET /entities/e1": verification,
+    });
+    await confirmEntityDelete();
+    expect(await screen.findByRole("status")).toHaveTextContent("The delete response timed out");
+    expect(screen.getByRole("status")).toHaveClass("error");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+  });
+
+  it("restores the entity on a rejected deletion without mistaking it for a lost response", async () => {
+    await openWorkspace({ "DELETE /entities/e1": new apiClient.ApiRequestError("Insufficient world permissions", 403) });
+    await confirmEntityDelete();
+    expect(await screen.findByRole("status")).toHaveTextContent("Insufficient world permissions");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Old artifact$/);
+    expect(vi.mocked(apiClient.requestApi).mock.calls.some(([path, , options]) => path === "/entities/e1" && !options?.method)).toBe(false);
+  });
 
   it("keeps form input and existing entities when creation fails, then allows retry", async () => {
     let attempts = 0;

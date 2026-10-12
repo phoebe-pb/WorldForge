@@ -1,0 +1,4283 @@
+{
+  "date": "2026-10-13",
+  "baseline": "7020b29 plus working tree changes",
+  "ac_entries": 149,
+  "unique_ac_ids": 148,
+  "stories": [
+    {
+      "id": "US-E1-01",
+      "title": "Register an account",
+      "path": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 9
+    },
+    {
+      "id": "US-E1-02",
+      "title": "Log in and log out",
+      "path": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 21
+    },
+    {
+      "id": "US-E1-03",
+      "title": "View and update my Profile",
+      "path": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 33
+    },
+    {
+      "id": "US-E2-01",
+      "title": "Create a world and set world Visibility and Collaboration",
+      "path": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 11
+    },
+    {
+      "id": "US-E2-02",
+      "title": "Manage world Visibility and Collaboration",
+      "path": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 23
+    },
+    {
+      "id": "US-E2-03",
+      "title": "View my worlds",
+      "path": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 35
+    },
+    {
+      "id": "US-E2-04",
+      "title": "Explore public worlds",
+      "path": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 47
+    },
+    {
+      "id": "US-E2-05",
+      "title": "Manage world information and settings",
+      "path": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 57
+    },
+    {
+      "id": "US-E3-01",
+      "title": "Create an entity using a pre-defined entity type",
+      "path": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 23
+    },
+    {
+      "id": "US-E3-02",
+      "title": "Create a custom entity type",
+      "path": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 34
+    },
+    {
+      "id": "US-E3-03",
+      "title": "Browse and view entity details",
+      "path": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 44
+    },
+    {
+      "id": "US-E3-04",
+      "title": "Edit or Remove an entity",
+      "path": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 56
+    },
+    {
+      "id": "US-E3-05",
+      "title": "Attach or edit entity image",
+      "path": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 70
+    },
+    {
+      "id": "US-E4-01",
+      "title": "Create a relationship between entities using predefined relationship label",
+      "path": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 6
+    },
+    {
+      "id": "US-E4-02",
+      "title": "View an entity's relationships",
+      "path": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 17
+    },
+    {
+      "id": "US-E4-03",
+      "title": "Edit or remove a relationship",
+      "path": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 29
+    },
+    {
+      "id": "US-E4-04",
+      "title": "Explore the world knowledge graph",
+      "path": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 43
+    },
+    {
+      "id": "US-E5-01",
+      "title": "Search and sort accessible world",
+      "path": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 7
+    },
+    {
+      "id": "US-E5-02",
+      "title": "Search and filter entities within a world",
+      "path": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 18
+    },
+    {
+      "id": "US-E5-03",
+      "title": "Search and filter relationships within a world",
+      "path": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 29
+    },
+    {
+      "id": "US-E6-01",
+      "title": "Request Editor access to a Public world with enabled  Collaboration",
+      "path": "docs/user_story/E6 - Collaboration.md",
+      "line": 7
+    },
+    {
+      "id": "US-E6-02",
+      "title": "Review an Editor’s access request",
+      "path": "docs/user_story/E6 - Collaboration.md",
+      "line": 18
+    },
+    {
+      "id": "US-E6-03",
+      "title": "Invite a collaborator",
+      "path": "docs/user_story/E6 - Collaboration.md",
+      "line": 29
+    },
+    {
+      "id": "US-E6-04",
+      "title": "Accept or Reject an invitation",
+      "path": "docs/user_story/E6 - Collaboration.md",
+      "line": 41
+    },
+    {
+      "id": "US-E6-05",
+      "title": "Manage existing collaborator access",
+      "path": "docs/user_story/E6 - Collaboration.md",
+      "line": 52
+    },
+    {
+      "id": "US-E7-01",
+      "title": "Record committed object changes",
+      "path": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 7
+    },
+    {
+      "id": "US-E7-02",
+      "title": "View world activity",
+      "path": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 18
+    },
+    {
+      "id": "US-E7-03",
+      "title": "View and Compare an entity or relationship versions",
+      "path": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 29
+    },
+    {
+      "id": "US-E7-04",
+      "title": "Rollback an earlier version or Recover a deleted entity or relationship",
+      "path": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 39
+    },
+    {
+      "id": "US-E7-05",
+      "title": "Review, Approve or Reject a non-conflict proposal",
+      "path": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 51
+    },
+    {
+      "id": "US-E7-06",
+      "title": "Resolve a conflicting change proposal",
+      "path": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 62
+    },
+    {
+      "id": "US-E8-01",
+      "title": "Generate a world context-aware summary draft",
+      "path": "docs/user_story/E8 - AI Assistant.md",
+      "line": 8
+    },
+    {
+      "id": "US-E8-02",
+      "title": "Control the intended AI draft length",
+      "path": "docs/user_story/E8 - AI Assistant.md",
+      "line": 21
+    },
+    {
+      "id": "US-E8-03",
+      "title": "Use AI assistant to generate a image draft",
+      "path": "docs/user_story/E8 - AI Assistant.md",
+      "line": 34
+    },
+    {
+      "id": "US-E8-04",
+      "title": "Review, Refine and Manage the AI generated drafts",
+      "path": "docs/user_story/E8 - AI Assistant.md",
+      "line": 46
+    },
+    {
+      "id": "US-E9-01",
+      "title": "Browse, search and filter a world’s discussions",
+      "path": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 7
+    },
+    {
+      "id": "US-E9-02",
+      "title": "Start a new discussion",
+      "path": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 20
+    },
+    {
+      "id": "US-E9-03",
+      "title": "Reply to a discussion",
+      "path": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 31
+    },
+    {
+      "id": "US-E10-01",
+      "title": "Navigate the dashboard and world features",
+      "path": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 8
+    },
+    {
+      "id": "US-E10-02",
+      "title": "View and track my notifications",
+      "path": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 20
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-E1-01-N",
+      "story": "US-E1-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_auth.py",
+      "selector": "test_register_returns_created_user",
+      "steps": "Guest; submit a new email, display name and Password123.",
+      "expected": "201; returned user matches the registration data.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 12,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-01-B",
+      "story": "US-E1-01",
+      "kind": "Boundary",
+      "path": "frontend/tests/unit/forms.test.mjs",
+      "selector": "password validation accepts the boundary",
+      "steps": "Validate Good1234 (8 characters), Aa12345 (7), and missing uppercase/lowercase/digit partitions.",
+      "expected": "Eight valid characters accepted; each invalid partition produces the relevant error.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 5,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-01-A",
+      "story": "US-E1-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_auth.py",
+      "selector": "test_duplicate_email_is_rejected",
+      "steps": "Register Alice, then register the same email again.",
+      "expected": "Duplicate registration rejected; no second account.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 34,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-02-N",
+      "story": "US-E1-02",
+      "kind": "Normal",
+      "path": "frontend/tests/components/App.test.tsx",
+      "selector": "logs in and loads the dashboard",
+      "steps": "Guest; submit valid credentials through the login form.",
+      "expected": "Dashboard appears and authenticated data is requested.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 539,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-02-B",
+      "story": "US-E1-02",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_auth_edge_cases.py",
+      "selector": "test_reset_is_disabled_in_production",
+      "steps": "Set production environment; attempt the local password-reset endpoint.",
+      "expected": "Local reset is unavailable in production. This is a security constraint on AC03.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 65,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-02-A",
+      "story": "US-E1-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_auth.py",
+      "selector": "test_login_with_wrong_password_is_unauthorized",
+      "steps": "Registered Alice; log in using an incorrect password.",
+      "expected": "401; no authenticated session returned.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 80,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-03-N",
+      "story": "US-E1-03",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_user_profile.py",
+      "selector": "test_update_display_name_and_bio",
+      "steps": "Signed-in user; PATCH a new display name and bio; read the result.",
+      "expected": "Profile fields persist with the supplied values.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 6,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-03-B",
+      "story": "US-E1-03",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/UserProfile.test.tsx",
+      "selector": "cancels a photo crop without uploading",
+      "steps": "Signed-in user; choose a profile photo, then cancel cropping.",
+      "expected": "No avatar upload occurs.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 264,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E1-03-A",
+      "story": "US-E1-03",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_user_profile.py",
+      "selector": "test_change_password_rejects_wrong_current_password",
+      "steps": "Signed-in user; submit a valid new password with an incorrect current password.",
+      "expected": "Change rejected; current credentials remain valid.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 69,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-01-N",
+      "story": "US-E2-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_worlds_permissions.py",
+      "selector": "test_creator_becomes_owner",
+      "steps": "Signed-in user; create a private world.",
+      "expected": "Creator becomes its Owner.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 13,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-01-B",
+      "story": "US-E2-01",
+      "kind": "Boundary",
+      "path": "backend/tests/unit/test_schema_validation.py",
+      "selector": "test_world_name_is_trimmed_before_it_enters_the_domain",
+      "steps": "Validate a world name padded with spaces.",
+      "expected": "Name is trimmed to Middle Earth. Description requirement remains a separate gap.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 19,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-01-A",
+      "story": "US-E2-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/unit/test_schema_validation.py",
+      "selector": "test_world_name_rejects_blank_input",
+      "steps": "Validate empty, spaces-only and newline/tab-only world names.",
+      "expected": "Each invalid name raises ValidationError; no world can be created from that schema.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 26,
+      "execution_count": 3,
+      "execution_status": "Passed",
+      "actual": "3 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-02-N",
+      "story": "US-E2-02",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_put_access_changes_visibility",
+      "steps": "Owner; save a changed visibility through world access settings.",
+      "expected": "New visibility is returned and persisted.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 230,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-02-B",
+      "story": "US-E2-02",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/AccessModal.test.tsx",
+      "selector": "shows no invitation controls when collaboration is disabled",
+      "steps": "Owner; render access settings with Collaboration disabled.",
+      "expected": "Invitation controls are absent.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 239,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-02-A",
+      "story": "US-E2-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_only_the_original_owner_can_make_a_world_private",
+      "steps": "Co-owner; attempt an Owner-only visibility change.",
+      "expected": "403; world visibility is retained.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 238,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-03-N",
+      "story": "US-E2-03",
+      "kind": "Normal",
+      "path": "frontend/tests/components/WorldManagement.test.tsx",
+      "selector": "includes accepted co-owner/editor access",
+      "steps": "Render accepted co-owner/editor worlds and a discovery-only public world; inspect Collaborating.",
+      "expected": "Membership worlds included; discovery-only world excluded from Collaborating.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 115,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-03-B",
+      "story": "US-E2-03",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/WorldManagement.test.tsx",
+      "selector": "deduplicates a world that appears",
+      "steps": "Provide a world in multiple source lists; render management.",
+      "expected": "A single card is shown for that world.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 132,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-03-A",
+      "story": "US-E2-03",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/App.test.tsx",
+      "selector": "returns to the dashboard when access",
+      "steps": "Keep a world open, remove its access in the mocked server response, trigger focus refresh.",
+      "expected": "Workspace closes and dashboard replaces it without reload.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 638,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-04-N",
+      "story": "US-E2-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_guest_access.py",
+      "selector": "test_guest_discovers_and_reads_public_world_content",
+      "steps": "Guest; request the public world-discovery endpoints.",
+      "expected": "Only authorised public content is returned; see individual guest assertions in the linked file.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 7,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-04-B",
+      "story": "US-E2-04",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/WorldManagement.test.tsx",
+      "selector": "shows an empty state with no matching worlds",
+      "steps": "Guest/discovery list; provide no matching worlds.",
+      "expected": "Empty state displayed.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 151,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-04-A",
+      "story": "US-E2-04",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/App.test.tsx",
+      "selector": "loads public worlds without a token",
+      "steps": "Guest; explore public worlds then invoke a protected action.",
+      "expected": "Registration is requested instead of a protected write.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 218,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-05-N",
+      "story": "US-E2-05",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_worlds_permissions.py",
+      "selector": "test_owner_can_change_world_description",
+      "steps": "Owner; update a world description through the API.",
+      "expected": "Changed description is persisted.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 109,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-05-B",
+      "story": "US-E2-05",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/App.test.tsx",
+      "selector": "cancels a world deletion without",
+      "steps": "Owner; open Delete world confirmation, then cancel.",
+      "expected": "No deletion request is sent; world remains.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 682,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-05-A",
+      "story": "US-E2-05",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/App.test.tsx",
+      "selector": "retains a world after deletion fails",
+      "steps": "Owner; make confirmed deletion fail, then retry and confirm successfully.",
+      "expected": "Failure retains the world and permits a confirmed retry.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 488,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-01-N",
+      "story": "US-E3-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_entities.py",
+      "selector": "test_co_owner_can_create_update_and_delete_entities",
+      "steps": "Co-owner; create, read, update and delete an entity in a permitted world.",
+      "expected": "Direct changes succeed and returned fields match the writes.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 145,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-01-B",
+      "story": "US-E3-01",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/EntityEditModal.test.tsx",
+      "selector": "hides the attribute grid for a custom type",
+      "steps": "Open an entity with a custom type.",
+      "expected": "Predefined attribute grid is absent; custom fields remain name/summary.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 74,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-01-A",
+      "story": "US-E3-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_entities_edge_cases.py",
+      "selector": "test_create_rejects_entity_type_from_another_world",
+      "steps": "Owner of two worlds; create an entity using the other world’s type ID.",
+      "expected": "Foreign type rejected; no cross-world entity created.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 104,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-02-N",
+      "story": "US-E3-02",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_entity_type_management.py",
+      "selector": "test_custom_type_has_only_name_and_summary_and_creator_colour",
+      "steps": "Owner; create a custom type with a selected colour.",
+      "expected": "Custom name/summary schema and creator-selected colour persist.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 114,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-02-B",
+      "story": "US-E3-02",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_entity_type_management.py",
+      "selector": "test_creating_a_custom_type_with_a_duplicate_name_is_rejected",
+      "steps": "Create an existing type name again, including case variations.",
+      "expected": "Duplicate type is rejected.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 169,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-02-A",
+      "story": "US-E3-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_entity_type_management.py",
+      "selector": "test_creating_a_custom_type_with_a_whitespace_only_name_is_rejected",
+      "steps": "Owner; submit an all-whitespace type name.",
+      "expected": "Validation rejects it.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 160,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-03-N",
+      "story": "US-E3-03",
+      "kind": "Normal",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "switches tabs and marks the active one",
+      "steps": "Open an entity; switch between overview, relationships, history and resources.",
+      "expected": "Selected tab and its corresponding details are displayed.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 106,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-03-B",
+      "story": "US-E3-03",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "shows an empty state with no resources",
+      "steps": "Open an entity with no uploaded resources.",
+      "expected": "Empty resource state shown.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 263,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-03-A",
+      "story": "US-E3-03",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "shows known overview content while related details",
+      "steps": "Delay related-detail loading for a selected entity.",
+      "expected": "Known overview remains visible while secondary details load.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 93,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-04-N",
+      "story": "US-E3-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_entity_proposals.py",
+      "selector": "test_editor_update_creates_pending_proposal_without_changing_entity",
+      "steps": "Editor; propose a changed summary for an existing entity.",
+      "expected": "Pending proposal created; canonical entity stays unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 63,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-04-B",
+      "story": "US-E3-04",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_object_version_rollbacks.py",
+      "selector": "test_no_op_entity_save_does_not_create_a_duplicate_version",
+      "steps": "Owner; save an entity with unchanged stored fields.",
+      "expected": "No additional object revision or world activity entry.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 572,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-04-A",
+      "story": "US-E3-04",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/App.test.tsx",
+      "selector": "does not report deletion as successful when verification is unavailable",
+      "steps": "Owner; lose DELETE response and make verification unavailable.",
+      "expected": "Do not display an unverified deletion success. Other delayed/lost-response outcomes have E2E coverage.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 286,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-05-N",
+      "story": "US-E3-05",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_entity_resources.py",
+      "selector": "test_upload_list_view_and_download_entity_image",
+      "steps": "Owner; upload an entity image, list resources, retrieve and download it.",
+      "expected": "Image bytes/metadata are accessible through authorised resource routes.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 27,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-05-B",
+      "story": "US-E3-05",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_entity_resources.py",
+      "selector": "test_accepts_image_at_expanded_20_mb_limit",
+      "steps": "Owner; upload an image at the implemented 20 MiB limit.",
+      "expected": "Implementation accepts it. Requirement mapping needs clarification: 5 MB versus 20 MB wording conflicts.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 188,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E3-05-A",
+      "story": "US-E3-05",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_entity_resources.py",
+      "selector": "test_rejects_spoofed_or_oversized_images",
+      "steps": "Owner; upload a spoofed image or one exceeding the implemented limit.",
+      "expected": "Upload rejected. Passing this does not establish the contradictory 5 MB AC.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 114,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-01-N",
+      "story": "US-E4-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_create_returns_the_relationship",
+      "steps": "Owner; create a valid relationship between two world entities.",
+      "expected": "201; source, target and label match the submitted relationship.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 102,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-01-B",
+      "story": "US-E4-01",
+      "kind": "Boundary",
+      "path": "backend/tests/unit/test_schema_validation.py",
+      "selector": "test_relationship_label_accepts_exact_maximum",
+      "steps": "Validate labels of 150 and 151 characters.",
+      "expected": "150 accepted; 151 rejected.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 73,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-01-A",
+      "story": "US-E4-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_an_entity_cannot_relate_to_itself",
+      "steps": "Owner; choose the same entity as source and target.",
+      "expected": "Self-loop rejected; no relationship created.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 176,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-02-N",
+      "story": "US-E4-02",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_entity_view_returns_both_directions",
+      "steps": "Create incoming and outgoing relationships; request an entity’s relationship view.",
+      "expected": "Both directions included.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 345,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-02-B",
+      "story": "US-E4-02",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "shows an empty state with no relationships",
+      "steps": "Open an entity without relationships; select Relationships.",
+      "expected": "Empty relationships message displayed.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 152,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-02-A",
+      "story": "US-E4-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_entity_view_for_a_soft_deleted_entity_is_404",
+      "steps": "Soft-delete an entity; request its relationship view.",
+      "expected": "404; deleted entity is not exposed as active content.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 374,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-03-N",
+      "story": "US-E4-03",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_relationship_proposals.py",
+      "selector": "test_editor_relationship_update_creates_pending_proposal",
+      "steps": "Editor; propose a valid relationship update.",
+      "expected": "Pending proposal created without canonical mutation.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 99,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-03-B",
+      "story": "US-E4-03",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_object_version_rollbacks.py",
+      "selector": "test_no_op_relationship_save_does_not_create_a_duplicate_version",
+      "steps": "Owner; save unchanged relationship fields.",
+      "expected": "No duplicate relationship revision or world activity.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 588,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-03-A",
+      "story": "US-E4-03",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_patch_cannot_move_an_endpoint_to_another_world",
+      "steps": "Owner; PATCH an endpoint to an entity in another world.",
+      "expected": "Cross-world update rejected.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 417,
+      "execution_count": 2,
+      "execution_status": "Passed",
+      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-04-N",
+      "story": "US-E4-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_knowledge_graph.py",
+      "selector": "test_graph_returns_nodes_and_edges",
+      "steps": "Create world entities and a relationship; request the graph.",
+      "expected": "Nodes and labelled edges returned.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 95,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-04-B",
+      "story": "US-E4-04",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_knowledge_graph.py",
+      "selector": "test_an_empty_world_returns_an_empty_graph",
+      "steps": "Request the graph of a world with no entities.",
+      "expected": "Empty nodes and edges returned successfully.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 131,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E4-04-A",
+      "story": "US-E4-04",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_knowledge_graph.py",
+      "selector": "test_the_graph_never_reaches_into_another_world",
+      "steps": "Create data in two worlds; request one graph.",
+      "expected": "No nodes/edges from the other world are present.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 303,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-01-N",
+      "story": "US-E5-01",
+      "kind": "Normal",
+      "path": "frontend/tests/components/WorldManagement.test.tsx",
+      "selector": "sorts worlds by name",
+      "steps": "Render differently named worlds; select alphabetical sort.",
+      "expected": "Cards follow the requested name ordering.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 139,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-01-B",
+      "story": "US-E5-01",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/WorldManagement.test.tsx",
+      "selector": "shows an empty state with no matching worlds",
+      "steps": "Search/filter an accessible world list with no matches.",
+      "expected": "No matching world state displayed.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 151,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-01-A",
+      "story": "US-E5-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_private_world_is_invisible_to_outsiders",
+      "steps": "Outsider; list worlds and request a private world directly.",
+      "expected": "Private world remains undiscoverable and inaccessible.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 483,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-02-N",
+      "story": "US-E5-02",
+      "kind": "Normal",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "combines name matching and type filtering",
+      "steps": "Owner; search names, combine a type filter and change sorting.",
+      "expected": "Entity list satisfies the selected name/type/order constraints.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 285,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-02-B",
+      "story": "US-E5-02",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_entities_edge_cases.py",
+      "selector": "test_blank_search_returns_everything",
+      "steps": "Search a seeded world with a blank keyword.",
+      "expected": "All authorised world entities returned.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 79,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-02-A",
+      "story": "US-E5-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_entities_edge_cases.py",
+      "selector": "test_search_treats_like_wildcards_literally",
+      "steps": "Search with SQL LIKE wildcard characters.",
+      "expected": "Characters treated literally rather than broadening the result set.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 84,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-03-N",
+      "story": "US-E5-03",
+      "kind": "Normal",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "filters predefined and custom labels",
+      "steps": "Owner; combine search, relationship label filter and sorting.",
+      "expected": "Only matching relationships are displayed in the requested order.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 504,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-03-B",
+      "story": "US-E5-03",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "matches either endpoint name or the label",
+      "steps": "Search source name, target name, label and description-only text.",
+      "expected": "Endpoint/label searches match; description alone does not match this UI contract.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 558,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E5-03-A",
+      "story": "US-E5-03",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_list_is_scoped_to_one_world",
+      "steps": "Create relationships in separate worlds; list one world.",
+      "expected": "Other-world relationships are absent.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 304,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-01-N",
+      "story": "US-E6-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_editor_requests.py",
+      "selector": "test_a_public_viewer_can_request_editor_access",
+      "steps": "Viewer of a public collaborative world; request Editor access.",
+      "expected": "A pending request identifying requester/world/time is created.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 53,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-01-B",
+      "story": "US-E6-01",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_editor_requests.py",
+      "selector": "test_requesting_twice_returns_the_same_pending_request",
+      "steps": "Viewer; submit the same access request twice.",
+      "expected": "Same pending request returned; no duplicate active request.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 92,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-01-A",
+      "story": "US-E6-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_editor_requests.py",
+      "selector": "test_public_view_worlds_do_not_accept_requests",
+      "steps": "Viewer of a public non-collaborative world; request Editor access.",
+      "expected": "Request rejected; no permission escalation.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 106,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-02-N",
+      "story": "US-E6-02",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_editor_requests.py",
+      "selector": "test_approval_grants_editor_membership",
+      "steps": "Owner; approve a Viewer’s pending access request.",
+      "expected": "Requester becomes Editor in that world.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 137,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-02-B",
+      "story": "US-E6-02",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_editor_requests.py",
+      "selector": "test_a_request_can_only_be_reviewed_once",
+      "steps": "Owner; review a request, then attempt a second decision.",
+      "expected": "Settled request cannot be reviewed again.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 205,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-02-A",
+      "story": "US-E6-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_editor_requests.py",
+      "selector": "test_the_requester_cannot_approve_themselves",
+      "steps": "Requester; try to approve their own access request.",
+      "expected": "403; requester remains unprivileged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 222,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-03-N",
+      "story": "US-E6-03",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_co_owner_can_invite_editor_and_change_editor_viewer_roles",
+      "steps": "Co-owner; invite an Editor and manage permitted Editor/Viewer transitions.",
+      "expected": "Allowed changes succeed while Co-owner restrictions remain enforced.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 410,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-03-B",
+      "story": "US-E6-03",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_put_access_does_not_duplicate_a_pending_invitation",
+      "steps": "Owner; save the same pending invite again.",
+      "expected": "No duplicate pending invitation.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 258,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-03-A",
+      "story": "US-E6-03",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_inviting_an_unregistered_email_is_rejected",
+      "steps": "Owner; attempt to invite an email with no registered account.",
+      "expected": "Invitation rejected.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 546,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-04-N",
+      "story": "US-E6-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_notifications.py",
+      "selector": "test_accepting_grants_membership_at_the_invited_role",
+      "steps": "Invitee; accept a pending role invitation.",
+      "expected": "Active membership created with the assigned role.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 166,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-04-B",
+      "story": "US-E6-04",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_notifications.py",
+      "selector": "test_an_invitation_can_only_be_answered_once",
+      "steps": "Invitee; answer an invitation, then answer it again.",
+      "expected": "Second response rejected; original decision retained.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 224,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-04-A",
+      "story": "US-E6-04",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_notifications.py",
+      "selector": "test_only_the_invitee_can_answer",
+      "steps": "Other registered user; attempt to answer someone else’s invitation.",
+      "expected": "403; invitation and membership unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 233,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-05-N",
+      "story": "US-E6-05",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_assigning_an_existing_member_a_lower_role_demotes_them_without_an_invitation",
+      "steps": "Owner; downgrade an accepted collaborator.",
+      "expected": "Role changes directly; no fresh invitation is required.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 275,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-05-B",
+      "story": "US-E6-05",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_world_access.py",
+      "selector": "test_a_co_owner_cannot_demote_or_remove_themselves",
+      "steps": "Co-owner; try to downgrade or remove their own membership.",
+      "expected": "Operation rejected; original role retained.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 391,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E6-05-A",
+      "story": "US-E6-05",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_version_access_boundaries.py",
+      "selector": "test_deleted_object_recovery_checks_current_world_role_without_mutating_history",
+      "steps": "Use Owner/Co-owner/Editor/Viewer/outsider role partitions on deleted-object recovery.",
+      "expected": "Current permissions enforced; rejected attempts preserve content and histories. Desired Editor restore-proposal AC remains uncovered.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 46,
+      "execution_count": 14,
+      "execution_status": "Passed",
+      "actual": "14 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-01-N",
+      "story": "US-E7-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_relationships.py",
+      "selector": "test_create_records_a_first_version",
+      "steps": "Owner; create a relationship and inspect its history.",
+      "expected": "First object version recorded with the relationship snapshot.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 116,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-01-B",
+      "story": "US-E7-01",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_object_version_rollbacks.py",
+      "selector": "test_no_op_entity_save_does_not_create_a_duplicate_version",
+      "steps": "Owner; save unchanged entity fields and inspect both histories.",
+      "expected": "No duplicate object revision or activity entry.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 572,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-01-A",
+      "story": "US-E7-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_object_rollback_boundaries.py",
+      "selector": "test_unusable_historical_snapshot_returns_conflict_without_creating_a_version",
+      "steps": "Owner; corrupt historical type/name/custom-body snapshots and attempt rollback.",
+      "expected": "409; both current content and audit histories unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 41,
+      "execution_count": 4,
+      "execution_status": "Passed",
+      "actual": "4 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-02-N",
+      "story": "US-E7-02",
+      "kind": "Normal",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "lists versions and shows the selected version",
+      "steps": "Owner; open World Activity and select a revision.",
+      "expected": "Version list and the selected revision’s recorded changes shown.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 1063,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-02-B",
+      "story": "US-E7-02",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "keeps world activity read-only",
+      "steps": "Owner; inspect world activity controls.",
+      "expected": "No whole-world rollback action offered.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 1074,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-02-A",
+      "story": "US-E7-02",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "allows retrying a failed activity load",
+      "steps": "Owner; fail loading activity, then retry successfully.",
+      "expected": "Error recoverable; retry does not accidentally restore an object.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 1259,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-03-N",
+      "story": "US-E7-03",
+      "kind": "Normal",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "compares one saved version with another",
+      "steps": "Owner; select two entity history versions.",
+      "expected": "Field differences between those saved versions shown.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 190,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-03-B",
+      "story": "US-E7-03",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "shows an empty state with no versions",
+      "steps": "Render an entity with no recorded history.",
+      "expected": "History empty state shown.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 207,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-03-A",
+      "story": "US-E7-03",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/EntityDetailCard.test.tsx",
+      "selector": "does not offer rollback to viewers",
+      "steps": "Viewer; inspect an entity’s history controls.",
+      "expected": "No rollback action available to the Viewer.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 202,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-04-N",
+      "story": "US-E7-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_object_version_rollbacks.py",
+      "selector": "test_deleted_entity_and_its_relationship_can_be_restored_from_history",
+      "steps": "Owner; delete linked content, restore the entity, then its relationship.",
+      "expected": "Recovered objects regain canonical visibility and new versions.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 186,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-04-B",
+      "story": "US-E7-04",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_object_version_rollbacks.py",
+      "selector": "test_legacy_deleted_entity_can_restore_from_its_current_recorded_version",
+      "steps": "Owner; recover a legacy deleted entity whose latest stored snapshot is the restore target.",
+      "expected": "Recovery succeeds instead of incorrectly treating it as an active no-op rollback.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 302,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-04-A",
+      "story": "US-E7-04",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_version_access_boundaries.py",
+      "selector": "test_invalid_relationship_recovery_keeps_current_content_and_all_audit_entries",
+      "steps": "Owner; restore a relationship with invalid/deleted endpoint conditions.",
+      "expected": "Reject invalid recovery; all content/history snapshots remain unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 105,
+      "execution_count": 4,
+      "execution_status": "Passed",
+      "actual": "4 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-05-N",
+      "story": "US-E7-05",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_entity_proposals.py",
+      "selector": "test_owner_approval_applies_proposal_and_records_approved_version",
+      "steps": "Owner; approve another user’s non-conflicting entity update.",
+      "expected": "Canonical changes applied once; approved object version recorded.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 230,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-05-B",
+      "story": "US-E7-05",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_entity_proposals.py",
+      "selector": "test_reject_marks_proposal_without_changing_entity",
+      "steps": "Owner; reject a pending entity proposal.",
+      "expected": "Proposal rejected; canonical entity and history remain unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 350,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-05-A",
+      "story": "US-E7-05",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_entity_proposals.py",
+      "selector": "test_editor_cannot_review_entity_proposals",
+      "steps": "Editor; call the review API for a proposal.",
+      "expected": "403; no canonical merge.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 325,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-06-N",
+      "story": "US-E7-06",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_entity_proposals.py",
+      "selector": "test_pending_entity_proposal_with_live_conflict_can_be_resolved_without_failed_approval",
+      "steps": "Owner; resolve a pending proposal’s live conflict without first approving it.",
+      "expected": "Resolution saved separately; canonical fields are not prematurely changed.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 427,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-06-B",
+      "story": "US-E7-06",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/WorldWorkspace.test.tsx",
+      "selector": "offers Resolve Conflict instead of Approve",
+      "steps": "Owner; open a pending proposal with known conflicts.",
+      "expected": "Resolve Conflict replaces Approve; approval available after saving resolution.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 949,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E7-06-A",
+      "story": "US-E7-06",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_entity_proposals.py",
+      "selector": "test_approval_rechecks_for_changes_made_after_conflict_resolution",
+      "steps": "Owner; resolve conflict, change canonical content again, then approve.",
+      "expected": "Approval rechecks the live base; later changes are not overwritten silently.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 454,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-01-N",
+      "story": "US-E8-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_ai_assistant.py",
+      "selector": "test_owner_create_and_retry_are_one_versioned_entity",
+      "steps": "Owner; generate a synthetic summary draft, adopt and retry its adoption.",
+      "expected": "One canonical entity/versioned commit; retry does not duplicate it. Generation provider mocked.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 69,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-01-B",
+      "story": "US-E8-01",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/AssistantPanel.test.tsx",
+      "selector": "caps reference selection at five",
+      "steps": "Owner; select reference entities up to and beyond the five-selection limit.",
+      "expected": "Only five references selected; this is an implementation boundary, not a new AC.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 150,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-01-A",
+      "story": "US-E8-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_assistant.py",
+      "selector": "test_stream_failure_never_retains_partial_draft",
+      "steps": "Inject provider streaming failure after partial text.",
+      "expected": "No partial draft retained or canonical content saved.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 445,
+      "execution_count": 3,
+      "execution_status": "Passed",
+      "actual": "3 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-02-N",
+      "story": "US-E8-02",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_ai_summary_controls.py",
+      "selector": "test_summary_length_reaches_model_context_and_overrides_prompt",
+      "steps": "Owner; generate new/update summaries through JSON and streaming APIs with default, 1 and 50 words against a conflicting 999-word prompt.",
+      "expected": "Length marker, existing-summary count, defaults and system-prompt precedence correct; canonical entities unchanged. Actual provider word-count quality is not verified.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 31,
+      "execution_count": 12,
+      "execution_status": "Passed",
+      "actual": "12 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-02-B",
+      "story": "US-E8-02",
+      "kind": "Boundary",
+      "path": "backend/tests/unit/test_ai_assistant_services.py",
+      "selector": "test_stream_generate_ollama_rejects_a_draft_past_the_length_cap",
+      "steps": "Fake an Ollama stream exceeding the output length cap.",
+      "expected": "Provider adapter rejects excessive output. This is the technical cap, not approximate semantic word count.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 523,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-02-A",
+      "story": "US-E8-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_summary_controls.py",
+      "selector": "test_invalid_summary_word_count_is_rejected_before_provider",
+      "steps": "Owner; submit 0, -1, 1.5 and many through JSON and streaming generation routes.",
+      "expected": "422 identifying requested_words; provider not invoked and no draft stored.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 78,
+      "execution_count": 8,
+      "execution_status": "Passed",
+      "actual": "8 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-N",
+      "story": "US-E8-03",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_ai_images.py",
+      "selector": "test_cover_requires_review_then_updates_existing_cover_endpoint",
+      "steps": "Owner; prepare/generate a mocked cover, review and adopt it.",
+      "expected": "Only a completed draft is applied; cover route returns generated bytes; duplicate adoption harmless.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 324,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-B",
+      "story": "US-E8-03",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_ai_images.py",
+      "selector": "test_stream_only_retains_a_completed_image",
+      "steps": "Mock an image stream with preview only versus preview plus complete event.",
+      "expected": "Only complete output becomes a stored draft; previews never become canonical images.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 126,
+      "execution_count": 2,
+      "execution_status": "Passed",
+      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-A",
+      "story": "US-E8-03",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_images.py",
+      "selector": "test_image_adoption_rechecks_changed_membership_without_mutation",
+      "steps": "Co-owner; generate an entity/cover draft, then Owner demotes to Editor/Viewer or removes membership; adopt using old token.",
+      "expected": "All six attempts return 403; draft bytes retained; entity, cover, resources and histories unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 73,
+      "execution_count": 6,
+      "execution_status": "Passed",
+      "actual": "6 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-04-N",
+      "story": "US-E8-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_ai_assistant.py",
+      "selector": "test_editor_relationship_waits_for_entity_proposal_approval",
+      "steps": "Editor; adopt a new-entity summary with a selected relationship, then Owner approves.",
+      "expected": "Entity and relationship are committed through review together; neither is added before approval.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 146,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-04-B",
+      "story": "US-E8-04",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_ai_images.py",
+      "selector": "test_gallery_apply_is_idempotent_and_preserves_entity_content",
+      "steps": "Owner; apply a generated gallery image twice.",
+      "expected": "One resource/application; existing entity summary/body preserved.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 292,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-04-A",
+      "story": "US-E8-04",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_assistant.py",
+      "selector": "test_atomic_adoption_rolls_back_on_failure",
+      "steps": "Inject failure while applying a generated summary and relationship.",
+      "expected": "Transaction rolls back; no partially adopted canonical content.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 358,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-01-N",
+      "story": "US-E9-01",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_forums.py",
+      "selector": "test_thread_search_matches_title_category_and_post_content",
+      "steps": "Create discussions with distinct title/opening/reply text; search each partition.",
+      "expected": "Matching discussions returned from supported searchable content.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 169,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-01-B",
+      "story": "US-E9-01",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/ForumPanel.test.tsx",
+      "selector": "shows an empty state when there are no threads",
+      "steps": "Open a forum with no discussions.",
+      "expected": "Empty discussion state shown.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 92,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-01-A",
+      "story": "US-E9-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_forums.py",
+      "selector": "test_viewer_cannot_list_open_or_reply_to_private_threads",
+      "steps": "Viewer; list, open and reply to a private discussion.",
+      "expected": "Private discussion/content is inaccessible.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 110,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-02-N",
+      "story": "US-E9-02",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_forums.py",
+      "selector": "test_editor_and_viewer_can_create_threads_but_viewer_is_forced_public",
+      "steps": "Editor and Viewer; create discussions with visibility choices.",
+      "expected": "Editor can choose allowed visibility; Viewer’s discussion is public.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 96,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-02-B",
+      "story": "US-E9-02",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/ForumPanel.test.tsx",
+      "selector": "lets viewers create public discussions without a visibility selector",
+      "steps": "Viewer; open the new-discussion composer.",
+      "expected": "Composer permits public discussion and omits private visibility selection.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 106,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-02-A",
+      "story": "US-E9-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_forums.py",
+      "selector": "test_forum_requires_auth_and_rejects_blank_content",
+      "steps": "Unauthenticated caller/blank-content submissions; attempt forum writes.",
+      "expected": "401 or validation error; no blank discussion created.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 231,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-03-N",
+      "story": "US-E9-03",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_forums.py",
+      "selector": "test_owner_can_create_and_world_member_can_read_and_reply",
+      "steps": "Owner opens discussion; world member posts a reply.",
+      "expected": "Reply stored and visible with its author/content.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 67,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-03-B",
+      "story": "US-E9-03",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_forums.py",
+      "selector": "test_replying_with_whitespace_only_content_is_rejected",
+      "steps": "Member; submit whitespace-only reply text.",
+      "expected": "Reply rejected rather than increasing reply count.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 220,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E9-03-A",
+      "story": "US-E9-03",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/ForumPanel.test.tsx",
+      "selector": "prompts guests to register instead of posting a reply",
+      "steps": "Guest; attempt a reply on a public discussion.",
+      "expected": "Registration/sign-in prompt; no reply request sent.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 171,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E10-01-N",
+      "story": "US-E10-01",
+      "kind": "Normal",
+      "path": "frontend/tests/components/Dashboard.test.tsx",
+      "selector": "walks through all seven topics",
+      "steps": "Signed-in user; start Learn WorldForge, navigate Back/Next through seven steps and finish.",
+      "expected": "Progress and first-step boundary correct; Finish closes guide without unintended navigation.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 89,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E10-01-B",
+      "story": "US-E10-01",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/Dashboard.test.tsx",
+      "selector": "lists only owned/co-owned worlds, capped at two",
+      "steps": "Supply three owned/co-owned worlds plus an Editor world.",
+      "expected": "Only two owned/co-owned cards shown.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 52,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E10-01-A",
+      "story": "US-E10-01",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/Dashboard.test.tsx",
+      "selector": "does not count discovery-only public worlds",
+      "steps": "Supply an owned world and discovery-only public world.",
+      "expected": "Public discovery does not inflate the user’s world count.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 137,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E10-02-N",
+      "story": "US-E10-02",
+      "kind": "Normal",
+      "path": "frontend/tests/components/Notifications.test.tsx",
+      "selector": "opens the pull request detail panel and forwards open/mark-read",
+      "steps": "Signed-in user; open a proposal notification and mark it read.",
+      "expected": "Target/action metadata and navigation/read callbacks supplied correctly.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 280,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E10-02-B",
+      "story": "US-E10-02",
+      "kind": "Boundary",
+      "path": "frontend/tests/components/Notifications.test.tsx",
+      "selector": "shows a settled invitation",
+      "steps": "Open an already answered invitation notification.",
+      "expected": "Settled status replaces Accept/Decline actions.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 145,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E10-02-A",
+      "story": "US-E10-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_notifications.py",
+      "selector": "test_cannot_mark_someone_elses_notification_read",
+      "steps": "User; call mark-read on another user’s notification ID.",
+      "expected": "403; other user’s read state unchanged.",
+      "mapping": "Supporting scenario; partial AC evidence",
+      "line": 143,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-UTF8",
+      "story": "US-E8-03",
+      "kind": "Boundary",
+      "path": "frontend/tests/unit/image-stream.test.mjs",
+      "selector": "fragmented UTF-8 status, sources and previews complete one authenticated image draft",
+      "steps": "Mock image stream; split multibyte status/sources/preview/done events byte by byte.",
+      "expected": "One authenticated request; exact events reconstructed; reader/timers released.",
+      "acs": [
+        "AC-E8-03-01",
+        "AC-E8-03-02"
+      ],
+      "mapping": "Focused supporting assertion; partial AC evidence",
+      "line": 19,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-STOP",
+      "story": "US-E8-03",
+      "kind": "Abnormal",
+      "path": "frontend/tests/unit/image-stream.test.mjs",
+      "selector": "stopping a pending stream confirms server cleanup",
+      "steps": "Stop a pending image request; vary server Stop cleanup success/failure.",
+      "expected": "Generation aborted without replay; server cleanup attempted; uncertainty explained if cleanup fails.",
+      "acs": [
+        "AC-E8-03-04"
+      ],
+      "mapping": "Focused supporting assertion; partial AC evidence",
+      "line": 75,
+      "execution_count": 2,
+      "execution_status": "Passed",
+      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-02-FIELD",
+      "story": "US-E8-02",
+      "kind": "Normal / boundary",
+      "path": "frontend/tests/components/AssistantPanel.test.tsx",
+      "selector": "word setting",
+      "steps": "Create/update mode; blank, 1 or 50 words against a conflicting 999-word prompt.",
+      "expected": "Correct independent requested_words payload sent once; update shows current summary count.",
+      "acs": [
+        "AC-E8-02-01",
+        "AC-E8-02-02",
+        "AC-E8-02-03",
+        "AC-E8-02-04"
+      ],
+      "mapping": "Focused supporting assertion; partial AC evidence",
+      "line": 203,
+      "execution_count": 6,
+      "execution_status": "Passed",
+      "actual": "6 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-02-INVALID-UI",
+      "story": "US-E8-02",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/AssistantPanel.test.tsx",
+      "selector": "rejects invalid desired word count",
+      "steps": "Enter 0, -1 or 1.5 in a valid create form, then Generate.",
+      "expected": "Number control is invalid and streaming is not called. Native browser message appearance not separately asserted.",
+      "acs": [
+        "AC-E8-02-05"
+      ],
+      "mapping": "Focused supporting assertion; partial AC evidence",
+      "line": 226,
+      "execution_count": 3,
+      "execution_status": "Passed",
+      "actual": "3 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-04-SAVE-API",
+      "story": "US-E8-04",
+      "kind": "Normal / security",
+      "path": "backend/tests/integration/test_ai_summary_controls.py",
+      "selector": "test_saved_summary_draft_is_reloadable_private_and_does_not_commit",
+      "steps": "Owner/Editor; generate, edit and save a draft, reload the list; other member attempts Save.",
+      "expected": "Edited draft persists privately; foreign write 404; no canonical entity, proposal or audit entry.",
+      "acs": [
+        "AC-E8-04-03"
+      ],
+      "mapping": "Focused supporting assertion; partial AC evidence",
+      "line": 94,
+      "execution_count": 2,
+      "execution_status": "Passed",
+      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-04-SAVE-UI",
+      "story": "US-E8-04",
+      "kind": "Normal",
+      "path": "frontend/tests/components/AssistantPanel.test.tsx",
+      "selector": "saves edited summary as a draft without adoption and reopens it",
+      "steps": "Open an existing draft; edit summary, Save draft, open New draft, reopen saved draft.",
+      "expected": "Edited text reopens; no adoption call.",
+      "acs": [
+        "AC-E8-04-03"
+      ],
+      "mapping": "Focused supporting assertion; partial AC evidence",
+      "line": 240,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+    }
+  ],
+  "acceptance_criteria": [
+    {
+      "id": "AC-E1-01-01",
+      "occurrence": 1,
+      "key": "AC-E1-01-01#1",
+      "story": "US-E1-01",
+      "requirement": "AC-E1-01-01 — Given the email is not registered, when I submit a non-blank display name, email and a valid password that satisfies R1, then an account profile is created for me and I am signed in.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 15,
+      "cases": [
+        "TC-E1-01-N",
+        "TC-E1-01-B",
+        "TC-E1-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-01-02",
+      "occurrence": 1,
+      "key": "AC-E1-01-02#1",
+      "story": "US-E1-01",
+      "requirement": "AC-E1-01-02 — Given the email is already registered, when I submit the registration form, then registration is rejected with the “Email is already registered” message.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 16,
+      "cases": [
+        "TC-E1-01-N",
+        "TC-E1-01-B",
+        "TC-E1-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-01-03",
+      "occurrence": 1,
+      "key": "AC-E1-01-03#1",
+      "story": "US-E1-01",
+      "requirement": "AC-E1-01-03 — Given a password is invalid or the “password” and “confirm password” does not match , when I submit the registration form, then registration is rejected and the corresponding error message is displayed.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 17,
+      "cases": [
+        "TC-E1-01-N",
+        "TC-E1-01-B",
+        "TC-E1-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-01-04",
+      "occurrence": 1,
+      "key": "AC-E1-01-04#1",
+      "story": "US-E1-01",
+      "requirement": "AC-E1-01-04 — Given a display name, an email and/or a password are missing, when I submit the registration form, then registration is rejected and the corresponding error message is displayed.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 18,
+      "cases": [
+        "TC-E1-01-N",
+        "TC-E1-01-B",
+        "TC-E1-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-02-01",
+      "occurrence": 1,
+      "key": "AC-E1-02-01#1",
+      "story": "US-E1-02",
+      "requirement": "AC-E1-02-01 — Given I enter a registered email and its correct password, when I click Login, then I am signed in and taken to my WorldForge dashboard.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 27,
+      "cases": [
+        "TC-E1-02-N",
+        "TC-E1-02-B",
+        "TC-E1-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-02-02",
+      "occurrence": 1,
+      "key": "AC-E1-02-02#1",
+      "story": "US-E1-02",
+      "requirement": "AC-E1-02-02 — Given the email is not registered or the password does not match that email, when I select Login, then no session is created and an error message is displayed.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 28,
+      "cases": [
+        "TC-E1-02-N",
+        "TC-E1-02-B",
+        "TC-E1-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-02-03",
+      "occurrence": 1,
+      "key": "AC-E1-02-03#1",
+      "story": "US-E1-02",
+      "requirement": "AC-E1-02-03 — Given I forgot my password, when I enter a new password and click “Reset local password”, then the new password is stored and I am signed in.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 29,
+      "cases": [
+        "TC-E1-02-N",
+        "TC-E1-02-B",
+        "TC-E1-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-02-04",
+      "occurrence": 1,
+      "key": "AC-E1-02-04#1",
+      "story": "US-E1-02",
+      "requirement": "AC-E1-02-04 — Given I am signed in, when I select Log out, then my session is ended and I am returned to the login page.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 30,
+      "cases": [
+        "TC-E1-02-N",
+        "TC-E1-02-B",
+        "TC-E1-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-03-01",
+      "occurrence": 1,
+      "key": "AC-E1-03-01#1",
+      "story": "US-E1-03",
+      "requirement": "AC-E1-03-01 — Given I am signed in, when I click my initial-based avatar, then I can see my display name, registered email, my Recent Activity and My worlds.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 39,
+      "cases": [
+        "TC-E1-03-N",
+        "TC-E1-03-B",
+        "TC-E1-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-03-02",
+      "occurrence": 1,
+      "key": "AC-E1-03-02#1",
+      "story": "US-E1-03",
+      "requirement": "AC-E1-03-02 — Given I am on the Profile page, when I click “Edit Profile”, edit my Display name and/or Bio and click “Save”, then my Profile is updated.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 40,
+      "cases": [
+        "TC-E1-03-N",
+        "TC-E1-03-B",
+        "TC-E1-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-03-03",
+      "occurrence": 1,
+      "key": "AC-E1-03-03#1",
+      "story": "US-E1-03",
+      "requirement": "AC-E1-03-03 — Given I am on the Profile page, when I click “Change Password”, enter the correct Current password, a valid New password, and enter the same new password in Confirm new password and click “Change password”, then my password is updated.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 41,
+      "cases": [
+        "TC-E1-03-N",
+        "TC-E1-03-B",
+        "TC-E1-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-03-04",
+      "occurrence": 1,
+      "key": "AC-E1-03-04#1",
+      "story": "US-E1-03",
+      "requirement": "AC-E1-03-04 — Given I am changing my password, when the Current password is incorrect, the New password does not satisfy R1, or Confirm new password does not match, then my password is not changed and the corresponding error message is displayed.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 42,
+      "cases": [
+        "TC-E1-03-N",
+        "TC-E1-03-B",
+        "TC-E1-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E1-03-05",
+      "occurrence": 1,
+      "key": "AC-E1-03-05#1",
+      "story": "US-E1-03",
+      "requirement": "AC-E1-03-05 — Given I am on the Profile page, when I upload a profile image or adjust my existing profile photo, then I can crop and reposition the image before saving, and when I click “Save photo”, the selected cropped area is saved as my profile photo.",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "line": 43,
+      "cases": [
+        "TC-E1-03-N",
+        "TC-E1-03-B",
+        "TC-E1-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-01-01",
+      "occurrence": 1,
+      "key": "AC-E2-01-01#1",
+      "story": "US-E2-01",
+      "requirement": "AC-E2-01-01 — Given I am signed in, when I click “Create New world”, enter a non-blank world Name, a Description and a cover image (optional), then the world is created, I become the world Owner, and the info I entered appears in my owned worlds.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 17,
+      "cases": [
+        "TC-E2-01-N",
+        "TC-E2-01-B",
+        "TC-E2-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-01-02",
+      "occurrence": 1,
+      "key": "AC-E2-01-02#1",
+      "story": "US-E2-01",
+      "requirement": "AC-E2-01-02— Given the world Name or Description are missing, when click “Create World”, then the world is not created and an error message is displayed.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 18,
+      "cases": [
+        "TC-E2-01-N",
+        "TC-E2-01-B",
+        "TC-E2-01-A"
+      ],
+      "status": "Requirement/implementation mismatch: Description is required in this AC, but WorldCreate permits an empty/missing description."
+    },
+    {
+      "id": "AC-E2-01-03",
+      "occurrence": 1,
+      "key": "AC-E2-01-03#1",
+      "story": "US-E2-01",
+      "requirement": "AC-E2-01-03 — Given I am on the “Create New World” page, then I (as the world Owner) can set World Visibility to either Public or Private.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 19,
+      "cases": [
+        "TC-E2-01-N",
+        "TC-E2-01-B",
+        "TC-E2-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-01-04",
+      "occurrence": 1,
+      "key": "AC-E2-01-04#1",
+      "story": "US-E2-01",
+      "requirement": "AC-E2-01-04 — Given I am on the “Create New World” page, then I (as the world Owner) can set Collaboration to either Enabled or Disabled.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 20,
+      "cases": [
+        "TC-E2-01-N",
+        "TC-E2-01-B",
+        "TC-E2-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-02-01",
+      "occurrence": 1,
+      "key": "AC-E2-02-01#1",
+      "story": "US-E2-02",
+      "requirement": "AC-E2-02-01 — Public world: Given I am the Owner, when I set World Visibility to Public, then any registered user can access and discover the world without an invitation.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 29,
+      "cases": [
+        "TC-E2-02-N",
+        "TC-E2-02-B",
+        "TC-E2-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-02-02",
+      "occurrence": 1,
+      "key": "AC-E2-02-02#1",
+      "story": "US-E2-02",
+      "requirement": "AC-E2-02-02 — Private world: Given I am the Owner, when I set World Visibility to Private, then only the Owner and invited members can access and discover the world.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 30,
+      "cases": [
+        "TC-E2-02-N",
+        "TC-E2-02-B",
+        "TC-E2-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-02-03",
+      "occurrence": 1,
+      "key": "AC-E2-02-03#1",
+      "story": "US-E2-02",
+      "requirement": "AC-E2-02-03 — Collaboration enabled: Given I am the Owner, when I enabled Collaboration, then I can invite Editor or Co-owner and Viewers can send Editor Requests to this world.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 31,
+      "cases": [
+        "TC-E2-02-N",
+        "TC-E2-02-B",
+        "TC-E2-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-02-04",
+      "occurrence": 1,
+      "key": "AC-E2-02-04#1",
+      "story": "US-E2-02",
+      "requirement": "AC-E2-02-04 — Collaboration disabled: Given I am the Owner, when I disabled Collaboration, then the invitation option is disabled, Viewers cannot send Editor requests.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 32,
+      "cases": [
+        "TC-E2-02-N",
+        "TC-E2-02-B",
+        "TC-E2-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-03-01",
+      "occurrence": 1,
+      "key": "AC-E2-03-01#1",
+      "story": "US-E2-03",
+      "requirement": "AC-E2-03-01 — Given I am the Owner or Co-owner of one or more worlds, when I open the World Management page, then each owned world is grouped under “Owned by me” and my role as Owner or Co-owner.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 41,
+      "cases": [
+        "TC-E2-03-N",
+        "TC-E2-03-B",
+        "TC-E2-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-03-02",
+      "occurrence": 1,
+      "key": "AC-E2-03-02#1",
+      "story": "US-E2-03",
+      "requirement": "AC-E2-03-02 — Given I am the Editor or Viewer of one or more worlds, when I open the World Management page, then each collaborative world is under “Collaborating” and my role as Editor or Viewer .",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 42,
+      "cases": [
+        "TC-E2-03-N",
+        "TC-E2-03-B",
+        "TC-E2-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-03-03",
+      "occurrence": 1,
+      "key": "AC-E2-03-03#1",
+      "story": "US-E2-03",
+      "requirement": "AC-E2-03-03 — Given a world under “All worlds”, when I click its card, then that world's overview opens with visibility and collaboration settings, my role, Entities, Entity types and my Access; when I click “Open World”, then I am directed to the World Overview page.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 43,
+      "cases": [
+        "TC-E2-03-N",
+        "TC-E2-03-B",
+        "TC-E2-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-03-04",
+      "occurrence": 1,
+      "key": "AC-E2-03-04#1",
+      "story": "US-E2-03",
+      "requirement": "AC-E2-03-04 — Given my invitation to a world with Private visibility was removed, when I refresh the dashboard, then I cannot view and access that world.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 44,
+      "cases": [
+        "TC-E2-03-N",
+        "TC-E2-03-B",
+        "TC-E2-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-04-01",
+      "occurrence": 1,
+      "key": "AC-E2-04-01#1",
+      "story": "US-E2-04",
+      "requirement": "AC-E2-04-01 — Given I am a Guest and on the log in / Register page, when I click “Explore words”, then I am directed to the Explore Worlds page, where available Public worlds are displayed with their world name and description.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 53,
+      "cases": [
+        "TC-E2-04-N",
+        "TC-E2-04-B",
+        "TC-E2-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-04-02",
+      "occurrence": 1,
+      "key": "AC-E2-04-02#1",
+      "story": "US-E2-04",
+      "requirement": "AC-E2-04-02 — Given I am a Guest and on the Explore Worlds page, when I click a world’s card, then that world's overview opens with visibility and collaboration settings, my role, Entities, Entity types and my Access; when I click “Open World”, then I am directed to the World Overview page.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 54,
+      "cases": [
+        "TC-E2-04-N",
+        "TC-E2-04-B",
+        "TC-E2-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-05-01",
+      "occurrence": 1,
+      "key": "AC-E2-05-01#1",
+      "story": "US-E2-05",
+      "requirement": "AC-E2-05-01 — Given I am the Owner, when I change the world's information (valid Name, Description and supported cover image) or world visibility / collaboration settings and select Save, then the new values / new settings are shown.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 63,
+      "cases": [
+        "TC-E2-05-N",
+        "TC-E2-05-B",
+        "TC-E2-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-05-02",
+      "occurrence": 1,
+      "key": "AC-E2-05-02#1",
+      "story": "US-E2-05",
+      "requirement": "AC-E2-05-02 — Given an existing world has a Name, when I replace it with an empty or whitespace-only value and select Save, then the update is rejected, a required-name error message is displayed, and the previous Name is retained.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 64,
+      "cases": [
+        "TC-E2-05-N",
+        "TC-E2-05-B",
+        "TC-E2-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E2-05-03",
+      "occurrence": 1,
+      "key": "AC-E2-05-03#1",
+      "story": "US-E2-05",
+      "requirement": "AC-E2-05-03 — Given I am the Owner, when I select “Delete world” then a confirmation window pops out, if I select Cancel or close it, then the world data remains unchanged; If I select “Delete world”, then the world disappear from all the world user’s dashboards.",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "line": 65,
+      "cases": [
+        "TC-E2-05-N",
+        "TC-E2-05-B",
+        "TC-E2-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-01-01",
+      "occurrence": 1,
+      "key": "AC-E3-01-01#1",
+      "story": "US-E3-01",
+      "requirement": "AC-E3-01-01 — Given I click “+New Entity” in the world’s Entities page, then it shows a “Create new entity” page,  guiding me to select Entity type, enter predefined attributes fields (detailed schema in R1), and upload image; If a custom Type is selected, then it shows required Name and optional Summary only.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 29,
+      "cases": [
+        "TC-E3-01-N",
+        "TC-E3-01-B",
+        "TC-E3-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-01-02",
+      "occurrence": 1,
+      "key": "AC-E3-01-02#1",
+      "story": "US-E3-01",
+      "requirement": "AC-E3-01-02 — Given I am the Owner or Co-owner and filled in a valid entity Name, when I click “Create Entity”, then the entity is added into the Entities list and Knowledge Graph.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 30,
+      "cases": [
+        "TC-E3-01-N",
+        "TC-E3-01-B",
+        "TC-E3-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-01-03",
+      "occurrence": 1,
+      "key": "AC-E3-01-03#1",
+      "story": "US-E3-01",
+      "requirement": "AC-E3-01-03 — Given I am the Editor and filled in a valid entity Name, when I click “Create Entity”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 31,
+      "cases": [
+        "TC-E3-01-N",
+        "TC-E3-01-B",
+        "TC-E3-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-02-01",
+      "occurrence": 1,
+      "key": "AC-E3-02-01#1",
+      "story": "US-E3-02",
+      "requirement": "AC-E3-02-01 — Given I am the Owner or Co-owner, when I click “+New Type” and enterType Name, Display colour and click “Create Type”, then it is saved to entity types.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 40,
+      "cases": [
+        "TC-E3-02-N",
+        "TC-E3-02-B",
+        "TC-E3-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-02-02",
+      "occurrence": 1,
+      "key": "AC-E3-02-02#1",
+      "story": "US-E3-02",
+      "requirement": "AC-E3-02-02 — Given I enter a Type name that duplicates an existing name ignoring case, when I click “Create Type”, then it is rejected and an error message is displayed.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 41,
+      "cases": [
+        "TC-E3-02-N",
+        "TC-E3-02-B",
+        "TC-E3-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-03-01",
+      "occurrence": 1,
+      "key": "AC-E3-03-01#1",
+      "story": "US-E3-03",
+      "requirement": "AC-E3-03-01 — Given a world contains entities, when I open the Entities page, then a list of entities is displayed, with each entity showing its Name, Type, Last Updated Date, and available Actions.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 50,
+      "cases": [
+        "TC-E3-03-N",
+        "TC-E3-03-B",
+        "TC-E3-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-03-02",
+      "occurrence": 1,
+      "key": "AC-E3-03-02#1",
+      "story": "US-E3-03",
+      "requirement": "AC-E3-03-02 — Given no entities had been created, when the entities page opens, then the page shows “No entity found”.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 51,
+      "cases": [
+        "TC-E3-03-N",
+        "TC-E3-03-B",
+        "TC-E3-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-03-03",
+      "occurrence": 1,
+      "key": "AC-E3-03-03#1",
+      "story": "US-E3-03",
+      "requirement": "AC-E3-03-03 —Given an entity is selected, then a detailed entity panel opens, showing entity Overview (summary), existing Relationships, Version History and Resource.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 52,
+      "cases": [
+        "TC-E3-03-N",
+        "TC-E3-03-B",
+        "TC-E3-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-03-04",
+      "occurrence": 1,
+      "key": "AC-E3-03-04#1",
+      "story": "US-E3-03",
+      "requirement": "AC-E3-03-04 — Given an image is uploaded for an entity, when that entity is selected, then the image displayed in the entity header and Resource page.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 53,
+      "cases": [
+        "TC-E3-03-N",
+        "TC-E3-03-B",
+        "TC-E3-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-04-01",
+      "occurrence": 1,
+      "key": "AC-E3-04-01#1",
+      "story": "US-E3-04",
+      "requirement": "AC-E3-04-01— Given I am an Owner or Co-owner and on an entity’s detail page, when I click “Edit”, enter valid changes and click “Save Changes”, then the entity details are updated.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 62,
+      "cases": [
+        "TC-E3-04-N",
+        "TC-E3-04-B",
+        "TC-E3-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-04-02",
+      "occurrence": 1,
+      "key": "AC-E3-04-02#1",
+      "story": "US-E3-04",
+      "requirement": "AC-E3-04-02 — Given I am an Owner or Co-owner and on an entity’s detail page, when I click “Remove” and select “Delete entity”, then the entity is deleted from the Entities list and Knowledge graph.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 63,
+      "cases": [
+        "TC-E3-04-N",
+        "TC-E3-04-B",
+        "TC-E3-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-04-03",
+      "occurrence": 1,
+      "key": "AC-E3-04-03#1",
+      "story": "US-E3-04",
+      "requirement": "AC-E3-04-03 — Given I am an Editor and on an entity’s detail page, when I click “Edit”, change at least one of the fields and click “Submit Proposal”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 64,
+      "cases": [
+        "TC-E3-04-N",
+        "TC-E3-04-B",
+        "TC-E3-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-04-04",
+      "occurrence": 1,
+      "key": "AC-E3-04-04#1",
+      "story": "US-E3-04",
+      "requirement": "AC-E3-04-04 — Given I am an Editor and on an entity’s detail page, when I click “Remove” and select “Submit request”,  then this change will submit a proposal for review.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 65,
+      "cases": [
+        "TC-E3-04-N",
+        "TC-E3-04-B",
+        "TC-E3-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-04-05",
+      "occurrence": 1,
+      "key": "AC-E3-04-05#1",
+      "story": "US-E3-04",
+      "requirement": "AC-E3-04-05 —  Given I am an Editor and on the Edit Entity page, when I leave every field unchanged and click “Submit Proposal”, then an error message is displayed and no proposal is submitted.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 66,
+      "cases": [
+        "TC-E3-04-N",
+        "TC-E3-04-B",
+        "TC-E3-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-04-06",
+      "occurrence": 1,
+      "key": "AC-E3-04-06#1",
+      "story": "US-E3-04",
+      "requirement": "AC-E3-04-06 — Given I am on the Edit Entity page or Delete entity page, when I click “Cancel”, then I am back to the entity detail page and no change is made.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 67,
+      "cases": [
+        "TC-E3-04-N",
+        "TC-E3-04-B",
+        "TC-E3-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E3-05-01",
+      "occurrence": 1,
+      "key": "AC-E3-05-01#1",
+      "story": "US-E3-05",
+      "requirement": "AC-E3-05-01 — Given I am an Owner or Co-owner and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<20 MB) and click “Save Changes”, then the image is stored in the Resource page and displayed as entity profile image.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 76,
+      "cases": [
+        "TC-E3-05-N",
+        "TC-E3-05-B",
+        "TC-E3-05-A"
+      ],
+      "status": "Needs clarification: Owner limit is <20 MB here, but AC03 requires rejection over 5 MB; implementation uses 20 MiB and also accepts WebP."
+    },
+    {
+      "id": "AC-E3-05-02",
+      "occurrence": 1,
+      "key": "AC-E3-05-02#1",
+      "story": "US-E3-05",
+      "requirement": "AC-E3-05-02 — Given I am an Editor and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<5 MB) and click “Submit proposal”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 77,
+      "cases": [
+        "TC-E3-05-N",
+        "TC-E3-05-B",
+        "TC-E3-05-A"
+      ],
+      "status": "Needs clarification: Editor limit is <5 MB, while implementation shares the expanded 20 MiB image limit."
+    },
+    {
+      "id": "AC-E3-05-03",
+      "occurrence": 1,
+      "key": "AC-E3-05-03#1",
+      "story": "US-E3-05",
+      "requirement": "AC-E3-05-03 — Given I upload an image over 5MB, then the file is rejected and an error message is displayed.",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "line": 78,
+      "cases": [
+        "TC-E3-05-N",
+        "TC-E3-05-B",
+        "TC-E3-05-A"
+      ],
+      "status": "Needs clarification: rejection over 5 MB contradicts AC01; current implementation tests an expanded 20 MiB limit."
+    },
+    {
+      "id": "AC-E4-01-01",
+      "occurrence": 1,
+      "key": "AC-E4-01-01#1",
+      "story": "US-E4-01",
+      "requirement": "AC-E4-01-01 — Given I am an Owner or Co-owner and on the Relationships page, when I click “+ New Relationship”，select a valid Source Entity and Target Entity, choose or customize a relationship label, optionally enter a Description, and click “Create Relationship”, then the relationship is created and appears in the relationship list and Knowledge Graph.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 12,
+      "cases": [
+        "TC-E4-01-N",
+        "TC-E4-01-B",
+        "TC-E4-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-01-02",
+      "occurrence": 1,
+      "key": "AC-E4-01-02#1",
+      "story": "US-E4-01",
+      "requirement": "AC-E4-01-02 — Given I am an Editor and on the Relationships page, when I click “+ New Relationship, select a valid Source Entity and Target Entity, choose or customize a relationship label, optionally enter a Description, and click “Submit proposal”,  then this change will submit a proposal for review.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 13,
+      "cases": [
+        "TC-E4-01-N",
+        "TC-E4-01-B",
+        "TC-E4-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-01-03",
+      "occurrence": 1,
+      "key": "AC-E4-01-03#1",
+      "story": "US-E4-01",
+      "requirement": "AC-E4-01-03 — Given I select the same entity as both the source and target, when I try to create the relationship, then an error message “A relationship cannot connect an entity to itself” is displayed and no relationship is created.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 14,
+      "cases": [
+        "TC-E4-01-N",
+        "TC-E4-01-B",
+        "TC-E4-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-02-01",
+      "occurrence": 1,
+      "key": "AC-E4-02-01#1",
+      "story": "US-E4-02",
+      "requirement": "AC-E4-02-01 — Given I am on the Relationships page, then a list of entities’ relationships is displayed, with each showing Source entity, Relationship label, Target entity and last updated time.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 23,
+      "cases": [
+        "TC-E4-02-N",
+        "TC-E4-02-B",
+        "TC-E4-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-02-02",
+      "occurrence": 1,
+      "key": "AC-E4-02-02#1",
+      "story": "US-E4-02",
+      "requirement": "AC-E4-02-02 — Given I am on the Relationships page, when I select a relationship from the list, then a detailed Relationship panel opens, showing a visual representation of the relationship, Overview and Version History.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 24,
+      "cases": [
+        "TC-E4-02-N",
+        "TC-E4-02-B",
+        "TC-E4-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-02-03",
+      "occurrence": 1,
+      "key": "AC-E4-02-03#1",
+      "story": "US-E4-02",
+      "requirement": "AC-E4-02-03 — Given two entities have relationships to each other using the same relationship label, when I open either relationship in the Relationship detail panel, then the relationship is identified as Reciprocal and the visual representation displays a bidirectional arrow between the two entities.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 25,
+      "cases": [
+        "TC-E4-02-N",
+        "TC-E4-02-B",
+        "TC-E4-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-02-04",
+      "occurrence": 1,
+      "key": "AC-E4-02-04#1",
+      "story": "US-E4-02",
+      "requirement": "AC-E4-02-04 — Given I open an entity with no relationships, when I view its Relationships page, then I see an empty list with “No relationships found” message.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 26,
+      "cases": [
+        "TC-E4-02-N",
+        "TC-E4-02-B",
+        "TC-E4-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-03-01",
+      "occurrence": 1,
+      "key": "AC-E4-03-01#1",
+      "story": "US-E4-03",
+      "requirement": "AC-E4-03-01— Given I am an Owner or Co-owner and on a Relationship detail page, when I click “Edit”, enter valid changes and click “Save Changes”, then the relationship details are updated.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 35,
+      "cases": [
+        "TC-E4-03-N",
+        "TC-E4-03-B",
+        "TC-E4-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-03-02",
+      "occurrence": 1,
+      "key": "AC-E4-03-02#1",
+      "story": "US-E4-03",
+      "requirement": "AC-E4-03-02 — Given I am an Owner or Co-owner and on a Relationship detail page, when I click “Remove” and select “Delete entity”, then the relationship is deleted from the relationship list and knowledge graph.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 36,
+      "cases": [
+        "TC-E4-03-N",
+        "TC-E4-03-B",
+        "TC-E4-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-03-03",
+      "occurrence": 1,
+      "key": "AC-E4-03-03#1",
+      "story": "US-E4-03",
+      "requirement": "AC-E4-03-03 — Given I am an Editor and on a Relationship detail page, when I click “Edit”, change at least one of the fields and click “Submit Proposal”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 37,
+      "cases": [
+        "TC-E4-03-N",
+        "TC-E4-03-B",
+        "TC-E4-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-03-04",
+      "occurrence": 1,
+      "key": "AC-E4-03-04#1",
+      "story": "US-E4-03",
+      "requirement": "AC-E4-03-04 — Given I am an Editor and on an Relationship detail page, when I click “Remove” and select “Submit request”,  then this change will submit a proposal for review.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 38,
+      "cases": [
+        "TC-E4-03-N",
+        "TC-E4-03-B",
+        "TC-E4-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-03-05",
+      "occurrence": 1,
+      "key": "AC-E4-03-05#1",
+      "story": "US-E4-03",
+      "requirement": "AC-E4-03-05 —  Given I am an Editor and on the Edit Relationship page, when I leave every field unchanged and click “Submit Proposal”, then an error message is displayed and no proposal is submitted.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 39,
+      "cases": [
+        "TC-E4-03-N",
+        "TC-E4-03-B",
+        "TC-E4-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-03-06",
+      "occurrence": 1,
+      "key": "AC-E4-03-06#1",
+      "story": "US-E4-03",
+      "requirement": "AC-E4-03-06 — Given I am on the Edit Relationship page or Delete relationship page, when I click “Cancel”, then I am back to the entity detail page and no change is made.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 40,
+      "cases": [
+        "TC-E4-03-N",
+        "TC-E4-03-B",
+        "TC-E4-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-04-01",
+      "occurrence": 1,
+      "key": "AC-E4-04-01#1",
+      "story": "US-E4-04",
+      "requirement": "AC-E4-04-01 — Given I am on the World Overview page, then I can see a Knowledge Graph where entities are displayed as nodes and relationships as labelled arrows. Nodes with more relationships have larger size, vice versa.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 49,
+      "cases": [
+        "TC-E4-04-N",
+        "TC-E4-04-B",
+        "TC-E4-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-04-02",
+      "occurrence": 1,
+      "key": "AC-E4-04-02#1",
+      "story": "US-E4-04",
+      "requirement": "AC-E4-04-02 — Given I am on the World Overview page, when I select an entity in the Knowledge graph, then a detailed entity panel opens, showing Entity-related information, entity Overview (summary), existing Relationships, Version History and Resource.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 50,
+      "cases": [
+        "TC-E4-04-N",
+        "TC-E4-04-B",
+        "TC-E4-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-04-03",
+      "occurrence": 1,
+      "key": "AC-E4-04-03#1",
+      "story": "US-E4-04",
+      "requirement": "AC-E4-04-03 — Given I am on the World Overview page, when I select an arrow in the Knowledge graph,  then I can see its source entity, target entity, label, and available description.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 51,
+      "cases": [
+        "TC-E4-04-N",
+        "TC-E4-04-B",
+        "TC-E4-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E4-04-04",
+      "occurrence": 1,
+      "key": "AC-E4-04-04#1",
+      "story": "US-E4-04",
+      "requirement": "AC-E4-04-04 —Given I am on the World Overview page, when I pan or zoom the Knowledge graph, then the graph view adjusts accordingly.",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "line": 52,
+      "cases": [
+        "TC-E4-04-N",
+        "TC-E4-04-B",
+        "TC-E4-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-01-01",
+      "occurrence": 1,
+      "key": "AC-E5-01-01#1",
+      "story": "US-E5-01",
+      "requirement": "AC-E5-01-01 — Given one or more worlds accessible to me, when I search for a keyword contained in the world Name or Description, then only matching worlds are displayed.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 13,
+      "cases": [
+        "TC-E5-01-N",
+        "TC-E5-01-B",
+        "TC-E5-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-01-02",
+      "occurrence": 1,
+      "key": "AC-E5-01-02#1",
+      "story": "US-E5-01",
+      "requirement": "AC-E5-01-02 — Given no accessible world matches the search keywords, when search completes, then “No world found” displayed.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 14,
+      "cases": [
+        "TC-E5-01-N",
+        "TC-E5-01-B",
+        "TC-E5-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-01-03",
+      "occurrence": 1,
+      "key": "AC-E5-01-03#1",
+      "story": "US-E5-01",
+      "requirement": "AC-E5-01-03 — Given I am on the My Worlds page, when I sort worlds by “Recently updated”, “Name A-Z” or “Name Z-A”, then the worlds are ordered by the corresponding order.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 15,
+      "cases": [
+        "TC-E5-01-N",
+        "TC-E5-01-B",
+        "TC-E5-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-02-01",
+      "occurrence": 1,
+      "key": "AC-E5-02-01#1",
+      "story": "US-E5-02",
+      "requirement": "AC-E5-02-01 — Search by name: Given I am on the Entity page, when I enter a keyword in the search field, then only entities whose Name contains the keyword are displayed.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 24,
+      "cases": [
+        "TC-E5-02-N",
+        "TC-E5-02-B",
+        "TC-E5-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-02-02",
+      "occurrence": 1,
+      "key": "AC-E5-02-02#1",
+      "story": "US-E5-02",
+      "requirement": "AC-E5-02-02 — Filter by entity type / relationship label: Given I am on the Entity page, when I select a type in the entity Type filter, then only entities of the selected type are displayed.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 25,
+      "cases": [
+        "TC-E5-02-N",
+        "TC-E5-02-B",
+        "TC-E5-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-02-03",
+      "occurrence": 1,
+      "key": "AC-E5-02-03#1",
+      "story": "US-E5-02",
+      "requirement": "AC-E5-02-03 — Sort entities: Given I am on the Entity page, when I sort by “Recently updated”, “Name A-Z” or “Name Z-A”, then the entities are ordered by the corresponding order.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 26,
+      "cases": [
+        "TC-E5-02-N",
+        "TC-E5-02-B",
+        "TC-E5-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-03-01",
+      "occurrence": 1,
+      "key": "AC-E5-03-01#1",
+      "story": "US-E5-03",
+      "requirement": "AC-E5-03-01 — Search relationships: Given I am on the Relationship page, when I enter a keyword in the search field, then only relationships whose Source Entity name, Relationship Label, or Target Entity name contains the keyword are displayed.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 35,
+      "cases": [
+        "TC-E5-03-N",
+        "TC-E5-03-B",
+        "TC-E5-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-03-02",
+      "occurrence": 1,
+      "key": "AC-E5-03-02#1",
+      "story": "US-E5-03",
+      "requirement": "AC-E5-03-02 — Filter by label: Given I am on the Relationship page, when I select a Relationship label filter, then only relationships with the selected label are displayed.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 36,
+      "cases": [
+        "TC-E5-03-N",
+        "TC-E5-03-B",
+        "TC-E5-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E5-03-03",
+      "occurrence": 1,
+      "key": "AC-E5-03-03#1",
+      "story": "US-E5-03",
+      "requirement": "AC-E5-03-03 — Sort relationships: Given I am on the page, when I sort by “Recently updated”, “Name A-Z” or “Name Z-A”, then the entities are ordered by the corresponding order.",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "line": 37,
+      "cases": [
+        "TC-E5-03-N",
+        "TC-E5-03-B",
+        "TC-E5-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-01-01",
+      "occurrence": 1,
+      "key": "AC-E6-01-01#1",
+      "story": "US-E6-01",
+      "requirement": "AC-E6-01-01 — Given I am a Viewer of a Public world with enabled Collaboration, when I send a Request to Edit, then a pending Editor Request is created with my account, the world, and submission time for review from Owner/Co-Owner.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 13,
+      "cases": [
+        "TC-E6-01-N",
+        "TC-E6-01-B",
+        "TC-E6-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-01-02",
+      "occurrence": 1,
+      "key": "AC-E6-01-02#1",
+      "story": "US-E6-01",
+      "requirement": "AC-E6-01-02 — Given my Editor request is pending, when I access the world, then I remain a Viewer and Editor-only content actions are unavailable.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 14,
+      "cases": [
+        "TC-E6-01-N",
+        "TC-E6-01-B",
+        "TC-E6-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-01-03",
+      "occurrence": 1,
+      "key": "AC-E6-01-03#1",
+      "story": "US-E6-01",
+      "requirement": "AC-E6-01-03 — Given I already have a pending Editor Request, when I request again, then a duplicate active request is not created.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 15,
+      "cases": [
+        "TC-E6-01-N",
+        "TC-E6-01-B",
+        "TC-E6-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-02-01",
+      "occurrence": 1,
+      "key": "AC-E6-02-01#1",
+      "story": "US-E6-02",
+      "requirement": "AC-E6-02-01 — Given I am an Owner or Co-owner and a Viewer has a pending request, when I open the “Access Request” tab on the notification page, then I can view the requester's name, email, world for request, and Accept / Decline options.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 24,
+      "cases": [
+        "TC-E6-02-N",
+        "TC-E6-02-B",
+        "TC-E6-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-02-02",
+      "occurrence": 1,
+      "key": "AC-E6-02-02#1",
+      "story": "US-E6-02",
+      "requirement": "AC-E6-02-02 — Given I am an Owner or Co-owner and Approve for a Pending request, when the decision is saved, then the requester becomes an Editor in that world only and the requester is informed of the decision.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 25,
+      "cases": [
+        "TC-E6-02-N",
+        "TC-E6-02-B",
+        "TC-E6-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-02-03",
+      "occurrence": 1,
+      "key": "AC-E6-02-03#1",
+      "story": "US-E6-02",
+      "requirement": "AC-E6-02-03 — Given  I am an Owner or Co-owner and Reject for a Pending request, when the decision is saved, then the requester remains a Viewer and the requester is informed of the decision.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 26,
+      "cases": [
+        "TC-E6-02-N",
+        "TC-E6-02-B",
+        "TC-E6-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-03-01",
+      "occurrence": 1,
+      "key": "AC-E6-03-01#1",
+      "story": "US-E6-03",
+      "requirement": "AC-E6-03-01 — Given the world has Enabled Collaboration and I am the Owner, then I can invite either the Co-owner or Editor and search for a registered user by email.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 35,
+      "cases": [
+        "TC-E6-03-N",
+        "TC-E6-03-B",
+        "TC-E6-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-03-02",
+      "occurrence": 1,
+      "key": "AC-E6-03-02#1",
+      "story": "US-E6-03",
+      "requirement": "AC-E6-03-02 — Given the world has Enabled Collaboration and I am the Co-owner, then I can invite Editor and search for a registered user by email.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 36,
+      "cases": [
+        "TC-E6-03-N",
+        "TC-E6-03-B",
+        "TC-E6-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-03-03",
+      "occurrence": 1,
+      "key": "AC-E6-03-03#1",
+      "story": "US-E6-03",
+      "requirement": "AC-E6-03-03 — Given I try to search a registered user by email to invite them, when the email doesn’t match, then I cannot find such a user and cannot send an invitation.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 37,
+      "cases": [
+        "TC-E6-03-N",
+        "TC-E6-03-B",
+        "TC-E6-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-03-04",
+      "occurrence": 1,
+      "key": "AC-E6-03-04#1",
+      "story": "US-E6-03",
+      "requirement": "AC-E6-03-04 — Given a Co-owner or Editor invitation has been sent but not been accepted, when the invitee or another user opens the world, then the invitation is shown as Pending and does not yet create active membership.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 38,
+      "cases": [
+        "TC-E6-03-N",
+        "TC-E6-03-B",
+        "TC-E6-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-04-01",
+      "occurrence": 1,
+      "key": "AC-E6-04-01#1",
+      "story": "US-E6-04",
+      "requirement": "AC-E6-04-01 — Given my account has a Pending invitation, when I open Notifications page and click the “Invitations” tab, then I can see the world Name, inviter, invited role, and Accept/Decline actions.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 47,
+      "cases": [
+        "TC-E6-04-N",
+        "TC-E6-04-B",
+        "TC-E6-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-04-02",
+      "occurrence": 1,
+      "key": "AC-E6-04-02#1",
+      "story": "US-E6-04",
+      "requirement": "AC-E6-04-02 — Given my account has a Pending invitation, when I select Accept, then its status becomes Accepted and the world appears under the worlds I collaborate on with the assigned role.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 48,
+      "cases": [
+        "TC-E6-04-N",
+        "TC-E6-04-B",
+        "TC-E6-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-04-03",
+      "occurrence": 1,
+      "key": "AC-E6-04-03#1",
+      "story": "US-E6-04",
+      "requirement": "AC-E6-04-03 — Given my account has a Pending invitation, when I select Reject, then its status becomes Rejected and the world is not added to the world I collaborate on.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 49,
+      "cases": [
+        "TC-E6-04-N",
+        "TC-E6-04-B",
+        "TC-E6-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-05-01",
+      "occurrence": 1,
+      "key": "AC-E6-05-01#1",
+      "story": "US-E6-05",
+      "requirement": "AC-E6-05-01 — Given I am the Owner / Co-owner of a collaboration enabled world, when I click “Manage Access”, then I can see each collaborator’s name/email and current role.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 58,
+      "cases": [
+        "TC-E6-05-N",
+        "TC-E6-05-B",
+        "TC-E6-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-05-02",
+      "occurrence": 1,
+      "key": "AC-E6-05-02#1",
+      "story": "US-E6-05",
+      "requirement": "AC-E6-05-02 — Given I am the Owner of a collaboration enabled world, when I Downgrade a member to Editor / Viewer or Upgrade a member to Co-owner and click “Save access”, then the collaborator receives the permissions of the new role.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 59,
+      "cases": [
+        "TC-E6-05-N",
+        "TC-E6-05-B",
+        "TC-E6-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E6-05-03",
+      "occurrence": 1,
+      "key": "AC-E6-05-03#1",
+      "story": "US-E6-05",
+      "requirement": "AC-E6-05-03 — Given I am the Co-owner of a collaboration enabled world, when I Downgrade an Editor to Viewer and click “Save access”, then the collaborator receives the permissions of the new role.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 60,
+      "cases": [
+        "TC-E6-05-N",
+        "TC-E6-05-B",
+        "TC-E6-05-A"
+      ],
+      "status": "Duplicate AC ID: occurrence #1 is Co-owner demotion, occurrence #2 is removal retaining contributions; preserve both requirements."
+    },
+    {
+      "id": "AC-E6-05-03",
+      "occurrence": 2,
+      "key": "AC-E6-05-03#2",
+      "story": "US-E6-05",
+      "requirement": "AC-E6-05-03 — Given I am the Owner / Co-owner of a collaboration enabled world, when I click “Manage Access” and Remove access of a member, then the user loses collaborative permission to a world while their contributions to the world remains.",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "line": 61,
+      "cases": [
+        "TC-E6-05-N",
+        "TC-E6-05-B",
+        "TC-E6-05-A"
+      ],
+      "status": "Duplicate AC ID: occurrence #1 is Co-owner demotion, occurrence #2 is removal retaining contributions; preserve both requirements."
+    },
+    {
+      "id": "AC-E7-01-01",
+      "occurrence": 1,
+      "key": "AC-E7-01-01#1",
+      "story": "US-E7-01",
+      "requirement": "AC-E7-01-01 — Given an entity or relationship is successfully created, updated, deleted, or restored,  then a new version is recorded for the affected object with the next version number, while its earlier versions remain unchanged.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 13,
+      "cases": [
+        "TC-E7-01-N",
+        "TC-E7-01-B",
+        "TC-E7-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-01-02",
+      "occurrence": 1,
+      "key": "AC-E7-01-02#1",
+      "story": "US-E7-01",
+      "requirement": "AC-E7-01-02 — Given a committed change affects an entity or relationship, when the change becomes canonical, then a new version is added to that object’s own Version History, while unrelated objects do not receive new versions.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 14,
+      "cases": [
+        "TC-E7-01-N",
+        "TC-E7-01-B",
+        "TC-E7-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-01-03",
+      "occurrence": 1,
+      "key": "AC-E7-01-03#1",
+      "story": "US-E7-01",
+      "requirement": "AC-E7-01-03 — Given no stored field has changed, when the user attempts to save, then no duplicate object version or world activity entry is created.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 15,
+      "cases": [
+        "TC-E7-01-N",
+        "TC-E7-01-B",
+        "TC-E7-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-02-01",
+      "occurrence": 1,
+      "key": "AC-E7-02-01#1",
+      "story": "US-E7-02",
+      "requirement": "AC-E7-02-01 — Given the world contains committed changes, when I open the Version Control page, then World Activity lists the changes from newest to oldest, with each entry identifying the affected object, submitted user, and action taken.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 24,
+      "cases": [
+        "TC-E7-02-N",
+        "TC-E7-02-B",
+        "TC-E7-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-02-02",
+      "occurrence": 1,
+      "key": "AC-E7-02-02#1",
+      "story": "US-E7-02",
+      "requirement": "AC-E7-02-02 — Given I am on the world’s Version Control page, when I select a world version, then I can see its version details, including the version number, submitter, approver, commit time, version rule, and the changes made in that version.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 25,
+      "cases": [
+        "TC-E7-02-N",
+        "TC-E7-02-B",
+        "TC-E7-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-02-03",
+      "occurrence": 1,
+      "key": "AC-E7-02-03#1",
+      "story": "US-E7-02",
+      "requirement": "AC-E7-02-03 — Given I am on the world’s Version Control page, when I am viewing World Activities, then I cannot roll back the entire world.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 26,
+      "cases": [
+        "TC-E7-02-N",
+        "TC-E7-02-B",
+        "TC-E7-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-03-01",
+      "occurrence": 1,
+      "key": "AC-E7-03-01#1",
+      "story": "US-E7-03",
+      "requirement": "AC-E7-03-01 — Given I am on an entity’s or relationship’s detail page, when I click “Version History”, then all recorded versions are listed from newest to oldest with their version number, action types, update time and authors, with a Roll back option displayed for each version.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 35,
+      "cases": [
+        "TC-E7-03-N",
+        "TC-E7-03-B",
+        "TC-E7-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-03-02",
+      "occurrence": 1,
+      "key": "AC-E7-03-02#1",
+      "story": "US-E7-03",
+      "requirement": "AC-E7-03-02 —  Given I am on an entity’s or relationship’s Version History page, when I select two versions to compare with, then I can see which field has been changed.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 36,
+      "cases": [
+        "TC-E7-03-N",
+        "TC-E7-03-B",
+        "TC-E7-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-04-01",
+      "occurrence": 1,
+      "key": "AC-E7-04-01#1",
+      "story": "US-E7-04",
+      "requirement": "AC-E7-04-01 — Given I am the Owner or Co-owner and on an entity’s or relationship’s Version History page, when I select an earlier version and select “Roll back”, then only the selected entity or relationship is restored, and the restored content is recorded as the latest version.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 45,
+      "cases": [
+        "TC-E7-04-N",
+        "TC-E7-04-B",
+        "TC-E7-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-04-02",
+      "occurrence": 1,
+      "key": "AC-E7-04-02#1",
+      "story": "US-E7-04",
+      "requirement": "AC-E7-04-02 — Given I am the Editor and on an entity’s or relationship’s Version History page, when I select an earlier version and select “Roll back”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 46,
+      "cases": [
+        "TC-E7-04-N",
+        "TC-E7-04-B",
+        "TC-E7-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-04-03",
+      "occurrence": 1,
+      "key": "AC-E7-04-03#1",
+      "story": "US-E7-04",
+      "requirement": "AC-E7-04-03 — Given I am the Owner or Co-owner and an entity or relationship has been deleted, when I open the World Activity page and select “Restore”, then the entity / relationship reappears in the Entities / Relationship list and Knowledge Graph, and the restored content is recorded as the latest version.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 47,
+      "cases": [
+        "TC-E7-04-N",
+        "TC-E7-04-B",
+        "TC-E7-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-04-04",
+      "occurrence": 1,
+      "key": "AC-E7-04-04#1",
+      "story": "US-E7-04",
+      "requirement": "AC-E7-04-04 — Given I am the Editor and an entity or relationship has been deleted, when I open the World Activity page and select “Restore”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 48,
+      "cases": [
+        "TC-E7-04-N",
+        "TC-E7-04-B",
+        "TC-E7-04-A"
+      ],
+      "status": "Implementation gap: deleted-object recovery is direct Owner/Co-owner only; no Editor Restore proposal UI/API workflow verified."
+    },
+    {
+      "id": "AC-E7-05-01",
+      "occurrence": 1,
+      "key": "AC-E7-05-01#1",
+      "story": "US-E7-05",
+      "requirement": "AC-E7-05-01 — Given I am the Owner or Co-owner and a Pending proposals exist, when I open Pull Requests and select “Pending”, then I can see each proposal’s title, author, requested time and conflict status; when I select a proposal, then I can see its base version, action, status, changed fields and proposed field changes.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 57,
+      "cases": [
+        "TC-E7-05-N",
+        "TC-E7-05-B",
+        "TC-E7-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-05-02",
+      "occurrence": 1,
+      "key": "AC-E7-05-02#1",
+      "story": "US-E7-05",
+      "requirement": "AC-E7-05-02 — Given I am the Owner or Co-owner and another user has submitted a non-conflicting Pending proposal, when I select Approve, then the proposed changes become current, a new version is recorded for the affected entity or relationship, and the proposal moves from Pending to Merged.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 58,
+      "cases": [
+        "TC-E7-05-N",
+        "TC-E7-05-B",
+        "TC-E7-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-05-03",
+      "occurrence": 1,
+      "key": "AC-E7-05-03#1",
+      "story": "US-E7-05",
+      "requirement": "AC-E7-05-03 — Given I am a world Owner or Co-owner and another user has submitted a Pending proposal, when I select Reject, then the current entity or relationship and its version history remain unchanged, and the proposal moves from Pending to Declined.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 59,
+      "cases": [
+        "TC-E7-05-N",
+        "TC-E7-05-B",
+        "TC-E7-05-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-06-01",
+      "occurrence": 1,
+      "key": "AC-E7-06-01#1",
+      "story": "US-E7-06",
+      "requirement": "AC-E7-06-01 — Given a pending proposal changes a field to one value and the current entity or relationship has changed the same field to a different value, when I view the proposal, then its Conflict status becomes “Has Conflicts”.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 68,
+      "cases": [
+        "TC-E7-06-N",
+        "TC-E7-06-B",
+        "TC-E7-06-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-06-02",
+      "occurrence": 1,
+      "key": "AC-E7-06-02#1",
+      "story": "US-E7-06",
+      "requirement": "AC-E7-06-02 — Given a pending proposal has conflicting fields, when I attempt to approve the change, then I am directed to a Conflict resolution page, where I can compare the base version, current world value, and proposed value for each conflicting field. Current fields remain unchanged.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 69,
+      "cases": [
+        "TC-E7-06-N",
+        "TC-E7-06-B",
+        "TC-E7-06-A"
+      ],
+      "status": "Workflow wording differs: current UI offers Resolve Conflict before Approve; new browser/component tests verify this safer implementation."
+    },
+    {
+      "id": "AC-E7-06-03",
+      "occurrence": 1,
+      "key": "AC-E7-06-03#1",
+      "story": "US-E7-06",
+      "requirement": "AC-E7-06-03 — Given a pending proposal has conflicting fields, when I choose Current value, Proposed value, or enter an allowed custom value for each conflicting field and select “Save resolution”, then my selected values are stored, the Conflict status becomes “No conflicts”, and the current entity or relationship remains unchanged until the resolved proposal is approved.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 70,
+      "cases": [
+        "TC-E7-06-N",
+        "TC-E7-06-B",
+        "TC-E7-06-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E7-06-04",
+      "occurrence": 1,
+      "key": "AC-E7-06-04#1",
+      "story": "US-E7-06",
+      "requirement": "AC-E7-06-04 — Given a proposal is in the Conflict or Resolved state, when I select Reject, then the current entity or relationship and its version history remain unchanged, and the proposal moves to Declined.",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "line": 71,
+      "cases": [
+        "TC-E7-06-N",
+        "TC-E7-06-B",
+        "TC-E7-06-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-01-01",
+      "occurrence": 1,
+      "key": "AC-E8-01-01#1",
+      "story": "US-E8-01",
+      "requirement": "AC-E8-01-01 — Given I select “Create a new entity”, when I enter a Entity Name, select Entity type, optionally add reference entities and enter a non-empty prompt and click “Generate draft”, then I can see the generated proposed summary when generation completes.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 14,
+      "cases": [
+        "TC-E8-01-N",
+        "TC-E8-01-B",
+        "TC-E8-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-01-02",
+      "occurrence": 1,
+      "key": "AC-E8-01-02#1",
+      "story": "US-E8-01",
+      "requirement": "AC-E8-01-02 — Given I select “Improve an existing entity”, when I select an existing entity, optionally add reference entities and enter a non-empty prompt and click “Generate draft”, then I can see the generated proposed summary when generation completes.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 15,
+      "cases": [
+        "TC-E8-01-N",
+        "TC-E8-01-B",
+        "TC-E8-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-01-03",
+      "occurrence": 1,
+      "key": "AC-E8-01-03#1",
+      "story": "US-E8-01",
+      "requirement": "AC-E8-01-03 —Given I optionally select reference entities from the current world, when the draft is generated, then the selected entities are prioritised as context together with other relevant accessible information from the current world.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 16,
+      "cases": [
+        "TC-E8-01-N",
+        "TC-E8-01-B",
+        "TC-E8-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-01-04",
+      "occurrence": 1,
+      "key": "AC-E8-01-04#1",
+      "story": "US-E8-01",
+      "requirement": "AC-E8-01-04 — Given I click “Generate draft”, when the draft generation is in progress, then I can see the current progress and view the context sources under “Settings used for this draft”.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 17,
+      "cases": [
+        "TC-E8-01-N",
+        "TC-E8-01-B",
+        "TC-E8-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-01-05",
+      "occurrence": 1,
+      "key": "AC-E8-01-05#1",
+      "story": "US-E8-01",
+      "requirement": "AC-E8-01-05 — Given the draft generation is in process, when I click “Stop generation”, then editing and saving is not available.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 18,
+      "cases": [
+        "TC-E8-01-N",
+        "TC-E8-01-B",
+        "TC-E8-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-02-01",
+      "occurrence": 1,
+      "key": "AC-E8-02-01#1",
+      "story": "US-E8-02",
+      "requirement": "AC-E8-02-01 — Given I select “Create a new entity” and enter a positive whole number in the “Desired summary [] words” field, when the generation completes, then the generated summary is approximately the requested total word count.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 27,
+      "cases": [
+        "TC-E8-02-N",
+        "TC-E8-02-B",
+        "TC-E8-02-A",
+        "TC-E8-02-FIELD"
+      ],
+      "status": "Partial: explicit word-count prompt contract tested with mocks; approximate actual model-output word count not measured."
+    },
+    {
+      "id": "AC-E8-02-02",
+      "occurrence": 1,
+      "key": "AC-E8-02-02#1",
+      "story": "US-E8-02",
+      "requirement": "AC-E8-02-02 — Given I select “Improve an existing entity” and enter a whole positive number in the “Additional words to generate []” field, when the generation completes, then the generated summary draft is approximately the current summary word count plus the requested additional words.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 28,
+      "cases": [
+        "TC-E8-02-N",
+        "TC-E8-02-B",
+        "TC-E8-02-A",
+        "TC-E8-02-FIELD"
+      ],
+      "status": "Partial: additional-word prompt contract tested; approximate actual model-output word count not measured."
+    },
+    {
+      "id": "AC-E8-02-03",
+      "occurrence": 1,
+      "key": "AC-E8-02-03#1",
+      "story": "US-E8-02",
+      "requirement": "AC-E8-02-03 — Given I leave the word-count field empty and my prompt does not specify a word count, when I generate a draft, then the generated draft is approximately 100–150 words for a new Summary, or approximately 100–150 additional words when improving an existing Summary.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 29,
+      "cases": [
+        "TC-E8-02-N",
+        "TC-E8-02-B",
+        "TC-E8-02-A",
+        "TC-E8-02-FIELD"
+      ],
+      "status": "Partial: default length instructions tested; approximate actual provider output remains untested."
+    },
+    {
+      "id": "AC-E8-02-04",
+      "occurrence": 1,
+      "key": "AC-E8-02-04#1",
+      "story": "US-E8-02",
+      "requirement": "AC-E8-02-04 — Given the word count I entered in the field conflicts with the word count in my prompt, when the draft is generated, then the generated draft follows the word count I entered in the field.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 30,
+      "cases": [
+        "TC-E8-02-N",
+        "TC-E8-02-B",
+        "TC-E8-02-A",
+        "TC-E8-02-FIELD"
+      ],
+      "status": "Partial: field/prompt precedence is a prompt-contract assertion; model obedience requires a separately approved provider-quality run."
+    },
+    {
+      "id": "AC-E8-02-05",
+      "occurrence": 1,
+      "key": "AC-E8-02-05#1",
+      "story": "US-E8-02",
+      "requirement": "AC-E8-02-05 — Given I enter a value that is not a positive whole number in the word-count field, when I attempt to generate a draft, then the invalid value is rejected and an error message is displayed.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 31,
+      "cases": [
+        "TC-E8-02-N",
+        "TC-E8-02-B",
+        "TC-E8-02-A",
+        "TC-E8-02-INVALID-UI"
+      ],
+      "status": "Input rejection reviewed: new component cases reject 0/-1/1.5 before streaming; new API cases reject these and nonnumeric input before provider execution. Live browser native validation-message appearance not separately checked."
+    },
+    {
+      "id": "AC-E8-03-01",
+      "occurrence": 1,
+      "key": "AC-E8-03-01#1",
+      "story": "US-E8-03",
+      "requirement": "AC-E8-03-01 — Given I select “Image Illustration” and then click “World cover”, optionally choose artstyle (painterly illustration by default) and reference entities and enter a non-empty prompt, when I click “Generate image”, then I can see the 16:9 image draft when generation completes.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 40,
+      "cases": [
+        "TC-E8-03-N",
+        "TC-E8-03-B",
+        "TC-E8-03-A",
+        "TC-E8-03-UTF8"
+      ],
+      "status": "Partial: local adapter crop/ratio and mock draft workflow tested; real generated-image quality and remote provider availability not measured."
+    },
+    {
+      "id": "AC-E8-03-02",
+      "occurrence": 1,
+      "key": "AC-E8-03-02#1",
+      "story": "US-E8-03",
+      "requirement": "AC-E8-03-02 —Given I select “Image Illustration” and then click “Existing entity”, choose an existing entity, optionally choose artstyle (painterly illustration by default) and aspect ratio (1:1 by default), optionally choose reference entities and enter a non-empty prompt, when I click “Generate image”, then I can see the generated entity image draft when generation completes.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 41,
+      "cases": [
+        "TC-E8-03-N",
+        "TC-E8-03-B",
+        "TC-E8-03-A",
+        "TC-E8-03-UTF8"
+      ],
+      "status": "Partial: mock entity-image generation and unit aspect-ratio crop tests; real provider generation not exercised."
+    },
+    {
+      "id": "AC-E8-03-03",
+      "occurrence": 1,
+      "key": "AC-E8-03-03#1",
+      "story": "US-E8-03",
+      "requirement": "AC-E8-03-03 — Given I optionally select reference entities from the current world, when the draft is generated, then the selected entities are prioritised as context together with other relevant accessible information from the current world.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 42,
+      "cases": [
+        "TC-E8-03-N",
+        "TC-E8-03-B",
+        "TC-E8-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-03-04",
+      "occurrence": 1,
+      "key": "AC-E8-03-04#1",
+      "story": "US-E8-03",
+      "requirement": "AC-E8-03-04 —  Given the draft generation is in process, when I click “Stop generation”, then editing and saving is not available.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 43,
+      "cases": [
+        "TC-E8-03-N",
+        "TC-E8-03-B",
+        "TC-E8-03-A",
+        "TC-E8-03-STOP"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-01",
+      "occurrence": 1,
+      "key": "AC-E8-04-01#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-01 — Given I am not satisfied with a draft, when I revise the prompt, optionally add reference entities or word settings and click “Generate another draft”, then a new draft is generated while the previous draft remains in “Your drafts”.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 52,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-02",
+      "occurrence": 1,
+      "key": "AC-E8-04-02#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-02 — Given I am reviewing a draft, when I open “Settings used for this draft”, then I can see all the sources used to generate the draft, with each source marked as one of “World settings”, “Selected”, “Selected relationship”,or “Automatically retrieved”.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 53,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-03",
+      "occurrence": 1,
+      "key": "AC-E8-04-03#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-03 — Given the AI has completed a draft, or I open an unsubmitted draft from “Your drafts”, when I edit the proposed summary and click “Save draft”, then my changes are saved and the updated draft remains available in “Your drafts” without being submitted.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 54,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A",
+        "TC-E8-04-SAVE-API",
+        "TC-E8-04-SAVE-UI"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-04",
+      "occurrence": 1,
+      "key": "AC-E8-04-04#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-04 — Given I am the Owner or Co-owner and reviewing an entity summary draft, when I select “Create entity” or “Update entity”, then the entity is created or updated in the world using the draft Summary.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 55,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-05",
+      "occurrence": 1,
+      "key": "AC-E8-04-05#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-05 — Given I am the Owner or Co-owner and reviewing a world cover / entity image draft, when I select “Create entity” or “Update entity”, then the generated image is applied as the selected world cover or existing entity image.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 56,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-06",
+      "occurrence": 1,
+      "key": "AC-E8-04-06#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-06 — Given I am the Editor and reviewing a draft, when I select “Submit Proposal”, then this change will submit a proposal for review.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 57,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-07",
+      "occurrence": 1,
+      "key": "AC-E8-04-07#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-07— Given I am reviewing an unsubmitted draft, when I select “Discard draft”, then the draft is deleted without changing the world.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 58,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E8-04-08",
+      "occurrence": 1,
+      "key": "AC-E8-04-08#1",
+      "story": "US-E8-04",
+      "requirement": "AC-E8-04-08 — Given I am reviewing a new-entity summary draft, when I open “Add relationship”, choose a Related entity, provide a Relationship label, and select a Direction, then the entity and relationship is added to the Entities & Relationship list and Knowledge Graph once the change is committed directly or approved through a proposal, depending on my role.",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "line": 59,
+      "cases": [
+        "TC-E8-04-N",
+        "TC-E8-04-B",
+        "TC-E8-04-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-01-01",
+      "occurrence": 1,
+      "key": "AC-E9-01-01#1",
+      "story": "US-E9-01",
+      "requirement": "AC-E9-01-01 — Given I can access a world, when I open its forum, then I can see discussions visible to me, including each discussion’s title, visibility, author, reply count and latest activity time.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 13,
+      "cases": [
+        "TC-E9-01-N",
+        "TC-E9-01-B",
+        "TC-E9-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-01-02",
+      "occurrence": 1,
+      "key": "AC-E9-01-02#1",
+      "story": "US-E9-01",
+      "requirement": "AC-E9-01-02 — Given I am a Guest or Viewer, when I browse the Forum, then I can view Public discussions only.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 14,
+      "cases": [
+        "TC-E9-01-N",
+        "TC-E9-01-B",
+        "TC-E9-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-01-03",
+      "occurrence": 1,
+      "key": "AC-E9-01-03#1",
+      "story": "US-E9-01",
+      "requirement": "AC-E9-01-03 — Given I am an Owner, Co-owner or Editor, when I browse the Forum, then I can filter All / Public / Private discussions.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 15,
+      "cases": [
+        "TC-E9-01-N",
+        "TC-E9-01-B",
+        "TC-E9-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-01-04",
+      "occurrence": 1,
+      "key": "AC-E9-01-04#1",
+      "story": "US-E9-01",
+      "requirement": "AC-E9-01-04 — Given I am on the Forum page and discussions exist, when I search discussion by keyword, then matching discussions are returned based on their Title, Opening post, or Reply content.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 16,
+      "cases": [
+        "TC-E9-01-N",
+        "TC-E9-01-B",
+        "TC-E9-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-01-05",
+      "occurrence": 1,
+      "key": "AC-E9-01-05#1",
+      "story": "US-E9-01",
+      "requirement": "AC-E9-01-05 — Given I can access a discussion, when I click it, then I can see its opening post and replies from newest to oldest.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 17,
+      "cases": [
+        "TC-E9-01-N",
+        "TC-E9-01-B",
+        "TC-E9-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-02-01",
+      "occurrence": 1,
+      "key": "AC-E9-02-01#1",
+      "story": "US-E9-02",
+      "requirement": "AC-E9-02-01 — Given I am an Owner, Co-owner or Editor, when I click “Add Discussion”, enter a non-blank Title and Opening post content, choose Public or Private visibility, and click “Create discussion”, then the discussion is created with selected visibility.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 26,
+      "cases": [
+        "TC-E9-02-N",
+        "TC-E9-02-B",
+        "TC-E9-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-02-02",
+      "occurrence": 1,
+      "key": "AC-E9-02-02#1",
+      "story": "US-E9-02",
+      "requirement": "AC-E9-02-02 — Given I am a Viewer in a Public world with public discussions, click “Add Discussion”, enter a non-blank Title and Opening post content and click “Create discussion”, then the discussion is created with its visibility set to Public.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 27,
+      "cases": [
+        "TC-E9-02-N",
+        "TC-E9-02-B",
+        "TC-E9-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-02-03",
+      "occurrence": 1,
+      "key": "AC-E9-02-03#1",
+      "story": "US-E9-02",
+      "requirement": "AC-E9-02-03 — Given I am a Guest, when I select “Add Discussion” on the Forum page, then I am prompted to register an account or sign in before continuing, and no post is created.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 28,
+      "cases": [
+        "TC-E9-02-N",
+        "TC-E9-02-B",
+        "TC-E9-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-03-01",
+      "occurrence": 1,
+      "key": "AC-E9-03-01#1",
+      "story": "US-E9-03",
+      "requirement": "AC-E9-03-01 — Given I am a Owner, Co-owner, Editor, or Viewer viewing a discussion, when I add a non-blank reply and click “Post reply”, then my reply is added to the discussion with my identity and submission time, and the displayed Reply count is updated.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 37,
+      "cases": [
+        "TC-E9-03-N",
+        "TC-E9-03-B",
+        "TC-E9-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E9-03-02",
+      "occurrence": 1,
+      "key": "AC-E9-03-02#1",
+      "story": "US-E9-03",
+      "requirement": "AC-E9-03-02 — Given I am a Guest viewing a Public discussion, when I attempt to reply, then I am prompted to register an account or sign in before continuing, and no reply is created.",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "line": 38,
+      "cases": [
+        "TC-E9-03-N",
+        "TC-E9-03-B",
+        "TC-E9-03-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-01-01",
+      "occurrence": 1,
+      "key": "AC-E10-01-01#1",
+      "story": "US-E10-01",
+      "requirement": "AC-E10-01-01 — Given I open the Dashboard, when it loads, then I can see up to two owned or co-owned world cards showing their cover image, world name, description and visibility; when I click a world card, then I am directed into the World Overview page.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 14,
+      "cases": [
+        "TC-E10-01-N",
+        "TC-E10-01-B",
+        "TC-E10-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-01-02",
+      "occurrence": 1,
+      "key": "AC-E10-01-02#1",
+      "story": "US-E10-01",
+      "requirement": "AC-E10-01-02 — Given the Dashboard is loaded, when I view “Statistics Overview”, then I can see the numbers of Worlds, Collaborators and Owned Worlds.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 15,
+      "cases": [
+        "TC-E10-01-N",
+        "TC-E10-01-B",
+        "TC-E10-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-01-03",
+      "occurrence": 1,
+      "key": "AC-E10-01-03#1",
+      "story": "US-E10-01",
+      "requirement": "AC-E10-01-03 — Given notifications exist, when I view the Dashboard, then the three newest notifications show their title, summary, type, date and read status, and I can open one or select “View all notifications”.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 16,
+      "cases": [
+        "TC-E10-01-N",
+        "TC-E10-01-B",
+        "TC-E10-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-01-04",
+      "occurrence": 1,
+      "key": "AC-E10-01-04#1",
+      "story": "US-E10-01",
+      "requirement": "AC-E10-01-04 — Given the Dashboard is loaded, then I can see the Learn WorldForge, Explore AI Assistant, and Collaborate with Others guides; when I select “Start Guide”, then a step-by-step guide opens where I can view my progress, navigate using “Back” and “Next”, access the relevant feature, or skip/close the guide.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 17,
+      "cases": [
+        "TC-E10-01-N",
+        "TC-E10-01-B",
+        "TC-E10-01-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-02-01",
+      "occurrence": 1,
+      "key": "AC-E10-02-01#1",
+      "story": "US-E10-02",
+      "requirement": "AC-E10-02-01 — Invitations: Given I click the Invitation tab, when invitation notifications exist, then I can view pending invitations and recent activity for invitations I sent, including the related world, user, result and time; I can sort notifications by time and mark unread activity as read.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 26,
+      "cases": [
+        "TC-E10-02-N",
+        "TC-E10-02-B",
+        "TC-E10-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-02-02",
+      "occurrence": 1,
+      "key": "AC-E10-02-02#1",
+      "story": "US-E10-02",
+      "requirement": "AC-E10-02-02 — Access Requests: Given I open the Access Requests tab, when access request notifications exist, then I can filter them by Pending, Approved, Declined, or All Requests, sort them by date, and view their current status.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 27,
+      "cases": [
+        "TC-E10-02-N",
+        "TC-E10-02-B",
+        "TC-E10-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    },
+    {
+      "id": "AC-E10-02-03",
+      "occurrence": 1,
+      "key": "AC-E10-02-03#1",
+      "story": "US-E10-02",
+      "requirement": "AC-E10-02-03 — Pull Requests: Given I open the Pull Requests tab, when pull request notifications exist, then I can filter them by Pending, Approved, Declined, or All Requests, sort them by time, view each proposal’s target, action, world, proposer, time and status, and mark unread notifications as read.",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "line": 28,
+      "cases": [
+        "TC-E10-02-N",
+        "TC-E10-02-B",
+        "TC-E10-02-A"
+      ],
+      "status": "Partial supporting evidence; acceptance review pending"
+    }
+  ]
+}

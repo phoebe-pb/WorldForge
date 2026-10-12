@@ -38,4 +38,35 @@ describe("adaptive graph layout", () => {
     const line = adaptPositions({ a: { x: 0, y: 0 }, b: { x: 0, y: 100 } }, 1400, 450);
     expect(ratio(line)).toBeGreaterThan(3);
   });
+
+  it("keeps a fully coincident layout finite without mutating its input", () => {
+    const coincident = Object.freeze({
+      a: Object.freeze({ x: 25, y: -10 }), b: Object.freeze({ x: 25, y: -10 }),
+    });
+    expect(adaptPositions(coincident, 800, 600)).toEqual(coincident);
+  });
+
+  it.each([[1400, 450], [400, 800]])("separates overlapping nodes on a %s by %s viewport", (width, height) => {
+    const clustered = { a: { x: 0, y: 0 }, b: { x: 0, y: 0 }, c: { x: 100, y: 100 } };
+    const points = Object.values(adaptPositions(clustered, width, height));
+    for (let i = 0; i < points.length; i++) {
+      expect(Number.isFinite(points[i].x + points[i].y)).toBe(true);
+      for (let j = i + 1; j < points.length; j++) {
+        expect(Math.abs(points[i].x - points[j].x) >= 131.99 || Math.abs(points[i].y - points[j].y) >= 99.99).toBe(true);
+      }
+    }
+    expect(clustered.a).toEqual({ x: 0, y: 0 });
+  });
+
+  it("is deterministic and independent of the old graph's coordinate origin", () => {
+    const frozen = Object.freeze(Object.fromEntries(Object.entries(positions).map(([id, p]) => [id, Object.freeze({ ...p })])));
+    const shifted = Object.fromEntries(Object.entries(frozen).map(([id, p]) => [id, { x: p.x + 500, y: p.y - 200 }]));
+    const first = adaptPositions(frozen, 1000, 600);
+    expect(adaptPositions(frozen, 1000, 600)).toEqual(first);
+    const translated = adaptPositions(shifted, 1000, 600);
+    for (const id of Object.keys(first)) {
+      expect(translated[id].x).toBeCloseTo(first[id].x);
+      expect(translated[id].y).toBeCloseTo(first[id].y);
+    }
+  });
 });

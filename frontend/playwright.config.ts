@@ -20,7 +20,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
     ? [["list"], ["html", { open: "never" }], ["junit", { outputFile: "test-results/results.xml" }]]
-    : [["list"], ["html", { open: "never", outputFolder: "../docs/test-coverage/e2e" }]],
+    : [["list"], ["html", { open: "never", outputFolder: "playwright-report/final-report" }]],
   use: {
     baseURL: frontendURL,
     trace: "retain-on-failure",

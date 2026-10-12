@@ -1,5 +1,12 @@
 # Proposal Versioning
 
+> Snapshot month: **2026-09 (September 2026)**.
+> Source last updated: **2026-09-28 02:29:39+10:00** (Git author timestamp).
+> Source version: [`e87c20d`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e87c20d4b195d07024b5757968097c5420f4c518/backend/docs/proposal_versioning.md); original path: `backend/docs/proposal_versioning.md`.
+> Archived: **2026-10-13**.
+
+> Archived MVP design snapshot. Its deferred world-version counter and history reconstruction describe an earlier design. See the [current version-control requirements](../../user_story/E7%20-%20Version%20Control,%20Proposals%20&%20Conflict%20Resolution.md) and [current testing evidence](../../testing/README.md).
+
 The collaboration MVP treats an approved proposal as a versioned commit on the target record, not as a single global world version.
 
 Entity and relationship edits store:
