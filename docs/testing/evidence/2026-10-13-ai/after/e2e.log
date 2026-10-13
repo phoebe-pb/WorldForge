@@ -1,0 +1,34 @@
+[WebServer] INFO:     Started server process [8148]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:18000 (Press CTRL+C to quit)
+[WebServer] (node:28648) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] $ vite --host 0.0.0.0 "--host" "127.0.0.1" "--port" "15173" "--strictPort"
+[WebServer] (node:9240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 18 tests using 1 worker
+
+(node:10028) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 [chromium] › tests\e2e\client-milestone.spec.ts:81:7 › owner compares object versions, rolls back and recovers deleted content without changing neighbours (11.0s)
+  ok  2 [chromium] › tests\e2e\client-milestone.spec.ts:81:7 › co_owner compares object versions, rolls back and recovers deleted content without changing neighbours (10.8s)
+  ok  3 [chromium] › tests\e2e\client-milestone.spec.ts:131:7 › Editor rollback remains a proposal until the owner decides approved (12.5s)
+  ok  4 [chromium] › tests\e2e\client-milestone.spec.ts:131:7 › Editor rollback remains a proposal until the owner decides rejected (10.7s)
+  ok  5 [chromium] › tests\e2e\client-milestone.spec.ts:169:7 › a stale proposal conflict preserves current content until the resolved change is approved (7.1s)
+  ok  6 [chromium] › tests\e2e\client-milestone.spec.ts:169:7 › a stale proposal conflict preserves current content until the resolved change is rejected (7.1s)
+  ok  7 [chromium] › tests\e2e\client-milestone.spec.ts:221:7 › a demoted co-owner cannot approve from a page opened before access changed (8.1s)
+  ok  8 [chromium] › tests\e2e\client-milestone.spec.ts:221:7 › a removed co-owner cannot approve from a page opened before access changed (8.1s)
+  ok  9 [chromium] › tests\e2e\client-milestone.spec.ts:302:5 › login and create a world through the real browser (4.7s)
+  ok 10 [chromium] › tests\e2e\client-milestone.spec.ts:328:7 › entity deletion stays successful when the response is delayed (21.8s)
+  ok 11 [chromium] › tests\e2e\client-milestone.spec.ts:328:7 › entity deletion stays successful when the response is lost (7.0s)
+  ok 12 [chromium] › tests\e2e\client-milestone.spec.ts:377:5 › invitation grants access only after acceptance; decline grants none (11.7s)
+  ok 13 [chromium] › tests\e2e\client-milestone.spec.ts:442:5 › viewer requests Editor access and owner approves (11.3s)
+  ok 14 [chromium] › tests\e2e\client-milestone.spec.ts:490:5 › a relationship created in the browser is persisted in the real graph (9.6s)
+  ok 15 [chromium] › tests\e2e\client-milestone.spec.ts:612:5 › an owner creates a discussion and posts a reply (5.0s)
+  ok 16 [chromium] › tests\e2e\client-milestone.spec.ts:650:5 › an owner reviews and merges another user's pending proposal (4.7s)
+  ok 17 [chromium] › tests\e2e\client-milestone.spec.ts:758:5 › guest discovery exposes public worlds and requests registration before a protected action (2.6s)
+  ok 18 [chromium] › tests\e2e\client-milestone.spec.ts:796:5 › profile cropping cancels without uploading and saves real canvas pixels across reload (4.6s)
+
+  18 passed (2.9m)

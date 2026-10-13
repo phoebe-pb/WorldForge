@@ -316,9 +316,12 @@ describe("AssistantPanel generation", () => {
     const user = userEvent.setup();
     mockWorkspace({ types: [entityType] });
     let capturedSignal: AbortSignal | undefined;
-    vi.mocked(api.streamDraft).mockImplementation((async (_token, _body, signal) => {
+    vi.mocked(api.streamDraft).mockImplementation((async (_token, _body, signal, onEvent) => {
       capturedSignal = signal;
-      return new Promise<Draft>(() => {}); // never resolves on its own
+      onEvent({ type: "delta", text: "Incomplete preview" });
+      return new Promise<Draft>((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("Generation stopped.")), { once: true });
+      });
     }) as typeof api.streamDraft);
     render(<AssistantPanel token="t" world={world} />);
     await waitForLoad();
@@ -327,9 +330,17 @@ describe("AssistantPanel generation", () => {
     await user.click(screen.getByRole("button", { name: "Generate draft" }));
 
     await screen.findByRole("button", { name: "Stop generation" });
+    expect(screen.getByLabelText("Generated draft preview")).toHaveTextContent("Incomplete preview");
+    expect(screen.queryByLabelText("Proposed summary")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save draft", exact: true })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Stop generation" }));
 
     expect(capturedSignal?.aborted).toBe(true);
+    expect(await screen.findByText("Generation incomplete — preview only")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Proposed summary")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save draft", exact: true })).not.toBeInTheDocument();
+    expect(screen.getByText("No drafts yet.")).toBeInTheDocument();
+    expect(vi.mocked(api.assistantRequest).mock.calls.filter(([path]) => /\/(save|adopt)$/.test(path))).toHaveLength(0);
   });
 });
 

@@ -134,5 +134,5 @@ Registration is enabled for creating new demo account.
 
 ## Testing
 
-- [Test Demonstrate — Final Report & Final Demo](docs/testing/README.md): user stories and acceptance criteria, normal/boundary/abnormal cases, execution results, bug fixes, coverage screenshots, and sufficiency.
+- [Test Demonstrate — Final Report & Final Demo](docs/testing/README.md): user stories and acceptance criteria, normal/boundary/abnormal cases, preserved failing and passing execution reports, verified bug fixes, source coverage, and acceptance limitations.
 - [Running tests](TESTING.md): test commands, environment setup, generated report locations, and evidence regeneration.

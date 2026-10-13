@@ -1,0 +1,10 @@
+....................................................                     [100%]
+============================== warnings summary ===============================
+tests/integration/test_ai_acceptance_contracts.py: 84 warnings
+tests/integration/test_world_creation_acceptance.py: 4 warnings
+tests/integration/test_ai_summary_controls.py: 104 warnings
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\jose\jwt.py:311: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now = timegm(datetime.utcnow().utctimetuple())
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+52 passed, 192 warnings in 53.84s
