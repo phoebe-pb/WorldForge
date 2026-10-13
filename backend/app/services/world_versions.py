@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer, selectinload
 
 from app.models import (
     CommitSource,
@@ -131,6 +131,9 @@ def bump_version_numbers(
 def normalize_world_version_numbers(db: Session, world_id: str) -> None:
     rows = (
         db.query(WorldVersion)
+        # Numbering needs change metadata, not every historical world snapshot.
+        # Batch changes so each new commit does not add one query per old version.
+        .options(selectinload(WorldVersion.changes), defer(WorldVersion.snapshot_json))
         .filter(WorldVersion.world_id == world_id)
         .all()
     )
@@ -208,6 +211,7 @@ def next_version_numbers(db: Session, world_id: str, levels: set[WorldVersionCha
     normalize_world_version_numbers(db, world_id)
     latest = (
         db.query(WorldVersion)
+        .options(defer(WorldVersion.snapshot_json))
         .filter(WorldVersion.world_id == world_id)
         .order_by(
             WorldVersion.version_major.desc(),

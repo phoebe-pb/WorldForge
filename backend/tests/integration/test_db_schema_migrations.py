@@ -13,6 +13,7 @@ raw PostgreSQL DDL that a SQLite engine cannot execute even if its dialect
 name is spoofed, and no PostgreSQL server is available in this environment.
 """
 
+import pytest
 from sqlalchemy import create_engine, inspect, text
 
 from app.db import session as db_session
@@ -46,8 +47,10 @@ def test_ensure_schema_columns_backfills_every_column_a_legacy_database_lacks(mo
         connection.execute(text("CREATE TABLE world_entity_types (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE forum_threads (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE entity_resources (id CHAR(32) PRIMARY KEY)"))
-        connection.execute(text("CREATE TABLE entity_change_proposals (id CHAR(32) PRIMARY KEY)"))
-        connection.execute(text("CREATE TABLE relationship_change_proposals (id CHAR(32) PRIMARY KEY)"))
+        # Status predates these migrations. Include it in the legacy fixture,
+        # because startup also normalises the retired STALE status.
+        connection.execute(text("CREATE TABLE entity_change_proposals (id CHAR(32) PRIMARY KEY, status VARCHAR(20))"))
+        connection.execute(text("CREATE TABLE relationship_change_proposals (id CHAR(32) PRIMARY KEY, status VARCHAR(20))"))
         connection.execute(text("CREATE TABLE entity_versions (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE relationship_versions (id CHAR(32) PRIMARY KEY)"))
         connection.execute(text("CREATE TABLE notifications (id CHAR(32) PRIMARY KEY)"))
@@ -85,6 +88,28 @@ def test_ensure_schema_columns_backfills_every_column_a_legacy_database_lacks(mo
     assert "rollback_target_version_id" in columns_of(engine, "entity_versions")
     assert "rollback_target_version_id" in columns_of(engine, "relationship_versions")
     assert {"entity_proposal_id", "relationship_proposal_id"} <= columns_of(engine, "notifications")
+
+
+@pytest.mark.parametrize("proposal_table", ["entity_change_proposals", "relationship_change_proposals"])
+def test_retired_stale_status_is_migrated_once_without_changing_other_decisions(monkeypatch, proposal_table):
+    engine = legacy_engine()
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE worlds (id CHAR(32) PRIMARY KEY)"))
+        connection.execute(text(f"CREATE TABLE {proposal_table} (id CHAR(32) PRIMARY KEY, status VARCHAR(20))"))
+        for value in ("STALE", "PENDING", "APPROVED", "REJECTED"):
+            connection.execute(
+                text(f"INSERT INTO {proposal_table} (id, status) VALUES (:id, :status)"),
+                {"id": value, "status": value},
+            )
+    monkeypatch.setattr(db_session, "engine", engine)
+
+    # Repeated startup must be safe and must preserve pending/approved decisions.
+    db_session.ensure_schema_columns()
+    db_session.ensure_schema_columns()
+
+    with engine.connect() as connection:
+        statuses = dict(connection.execute(text(f"SELECT id, status FROM {proposal_table}")).all())
+    assert statuses == {"STALE": "REJECTED", "PENDING": "PENDING", "APPROVED": "APPROVED", "REJECTED": "REJECTED"}
 
 
 def test_ensure_schema_columns_updates_the_legacy_public_visibility_value(monkeypatch):

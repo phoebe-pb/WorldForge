@@ -1,5 +1,12 @@
 # Read latency investigation
 
+> Snapshot month: **2026-09 (September 2026)**.
+> Source last updated: **2026-09-23 12:37:40+10:00** (Git author timestamp).
+> Source version: [`673b94f`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/673b94f00020a72a364d50076821fa0138039e47/docs/latency-investigation.md); original path: `docs/latency-investigation.md`.
+> Archived: **2026-10-13**.
+
+> Archived development snapshot. Status, scope and measurements below describe the original iteration, not the current implementation. See the [current user stories](../../user_story/) and [current testing evidence](../../testing/README.md).
+
 Branch: `fix/entity-read-latency`.
 
 ## Finding and fix

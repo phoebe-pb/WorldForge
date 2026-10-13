@@ -14,6 +14,7 @@ from app.models import (
     Entity,
     EntityChangeProposal,
     EntityRelationship,
+    EntityResource,
     EntityTypeKind,
     EntityTypeTemplate,
     EntityType,
@@ -921,7 +922,10 @@ def get_world_workspace(
     )
     entities = (
         db.query(Entity)
-        .options(selectinload(Entity.created_by))
+        .options(
+            selectinload(Entity.created_by),
+            selectinload(Entity.resources).defer(EntityResource.content_bytes),
+        )
         .filter(Entity.world_id == world_id, Entity.is_deleted.is_(False))
         .order_by(Entity.updated_at.desc())
         .all()

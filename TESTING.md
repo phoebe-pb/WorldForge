@@ -1,85 +1,80 @@
 # Testing
 
-Single entry point for test cases, commands and current tool-generated coverage reports. All test directories use the plural name `tests`. `test` remains the normal command/file convention (`pnpm test`, `test_auth.py`, `App.test.tsx`).
+Final Report and Final Demo use one shared Test Demonstrate document and one execution baseline.
 
-## Test cases
+| Purpose | Shared material |
+| --- | --- |
+| **Final Report & Final Demo: Test Demonstrate** | [Combined testing evidence](docs/testing/README.md) |
+| **Designed cases for every user story** | [40 stories, 149 AC entries and 126 supporting scenarios](docs/testing/README.md#acceptance-criteria-and-test-cases) |
+| **Execution and bug fixes** | [Actual outcomes and regression evidence](docs/testing/README.md#execution-results-and-bug-fixes) |
+| **Coverage screenshots and sufficiency** | [Frontend and two-part backend captures](docs/testing/README.md#test-coverage-and-sufficiency) |
+| **Verification data** | [Execution JSON](docs/testing/evidence/execution.json), [case/AC mapping JSON](docs/testing/evidence/traceability.json) |
 
-| Suite | Entry | Command / working directory |
+## Current baseline — 13 October 2026
+
+Tested state: `7020b29` plus the local test/fix changes. Requirements: the 40 E1–E10 [repository user stories](docs/user_story/) from merged PR #94. All AI tests in this result use synthetic inputs and mocked providers.
+
+| Layer | Passed | Failed |
+| --- | ---: | ---: |
+| Backend unit | 187 | 0 |
+| Backend API/database integration | 659 | 0 |
+| Frontend logic unit | 101 | 0 |
+| React components | 422 | 0 |
+| Chromium E2E | 18 | 0 |
+
+All current suites completed with pass/fail outcomes and no skipped cases. Five obsolete whole-world rollback tests were removed; current object-scoped recovery tests remain active. The live-provider AI browser scenario is collected only with `E2E_AI_ENABLED=1`, which is outside this baseline. The production build passed on 12 October; production source has not changed since that check. Backend statement coverage is **93.23%**; frontend line coverage is **81.94%** (branches **69.67%**). Source coverage does not establish complete customer acceptance. The report section records acceptance gaps alongside coverage results.
+
+## What belongs in the repository
+
+- **Keep:** the shared Test Demonstrate Markdown, current execution/mapping JSON and native coverage/execution screenshots. JSON supports verification rather than being another reading assignment.
+- **Process records:** superseded October audits, non-AI/round-by-round summaries, old acceptance/recovery matrices, duplicated Google Doc snapshots and the outdated US01–US21 demo script have been removed from active documentation. Their originals are backed up outside this repository. Useful bug/fix history remains in the report and execution JSON.
+- **Archived reports — September 2026:** [dated report/figure index](docs/archive/README.md#reports-and-figures): September 18 coverage and E2E figure, plus a separate September 25 E2E HTML execution. These historical results do not represent the current implementation.
+- **Archived performance — 17 September 2026:** [health and world-list measurements](docs/archive/performance/2026-09-17/). The current measurements are in the October execution JSON.
+- **Archived development documents — August/September 2026:** [versions and exact dates](docs/archive/README.md#documents), [initial architecture/scope](docs/archive/initial-design/) and [earlier latency investigation/plan](docs/archive/development-notes/). Their scope, status and measurements describe earlier iterations.
+- **Generated output:** native HTML, traces and temporary logs are tool output. Default coverage and local E2E reports now go to the ignored `frontend/coverage/final-report/` and `frontend/playwright-report/final-report/` folders. Current screenshots are in `docs/testing/evidence/figures/`. Older local non-AI and October 10/11 reports are archived outside this repository; share a complete current HTML folder or CI artifact when detailed reports are required.
+- **Assessment briefs:** the two supplied requirement Markdown files stay in the parent workspace. They are reference instructions, not testing deliverables.
+
+## Run tests
+
+| Suite | Source | Working directory / command |
 | --- | --- | --- |
-| Backend unit | [backend/tests/unit](backend/tests/unit/) | `backend/`: `pytest tests/unit` |
-| Backend API/database integration | [backend/tests/integration](backend/tests/integration/) | `backend/`: `pytest tests/integration` |
+| Backend unit | [backend/tests/unit](backend/tests/unit/) | `backend/`: `.venv/bin/python -m pytest tests/unit` |
+| Backend API/database | [backend/tests/integration](backend/tests/integration/) | `backend/`: `.venv/bin/python -m pytest tests/integration` |
 | Frontend logic | [frontend/tests/unit](frontend/tests/unit/) | `frontend/`: `pnpm test:unit` |
-| Frontend React components | [frontend/tests/components](frontend/tests/components/) | `frontend/`: `pnpm test:components` |
-| Browser E2E | [frontend/tests/e2e](frontend/tests/e2e/) | `frontend/`: `pnpm test:e2e` |
-| API performance | [read_performance.py](backend/tests/performance/read_performance.py) | Repository root: `python backend/tests/performance/read_performance.py --help` |
+| React components | [frontend/tests/components](frontend/tests/components/) | `frontend/`: `pnpm test:components` |
+| Chromium E2E, excluding live AI | [frontend/tests/e2e](frontend/tests/e2e/) | `frontend/`: `E2E_AI_ENABLED=0 pnpm exec playwright test --project=chromium` |
+| Bounded API performance | [read_performance.py](backend/tests/performance/read_performance.py) | Repository root: `python backend/tests/performance/read_performance.py --help` |
 
-`pytest` runs both backend layers; `pnpm test` runs frontend logic and components. Shared frontend test initialization is [frontend/tests/setup.ts](frontend/tests/setup.ts). Backend fixtures use disposable SQLite; run one pytest invocation at a time.
+API and E2E tests execute real application/database code with synthetic data, not actual project worlds. React component tests mock API responses; AI tests mock providers. [Data and dependency scope](docs/testing/README.md#execution-results-and-bug-fixes) describes each layer.
 
-## Current coverage — 18 September 2026
+Backend tests use disposable SQLite and share a test database: run one pytest process at a time. `pytest tests` runs both backend layers; `pnpm test` runs frontend logic and components. Install dependencies first; install Chromium with `pnpm exec playwright install chromium` from `frontend/`.
 
-These images are screenshots of the native HTML reports. Open the HTML for file details; share its complete folder so styles and links work. No test-to-user-story mapping is used.
+The [Playwright configuration](frontend/playwright.config.ts) starts isolated services on ports 15173/18000 with `backend/tests/e2e.db`. Use `E2E_USE_RUNNING_SERVERS=1` only for existing isolated services. Firefox is configured for CI, but the recorded local results are Chromium only.
 
-### Frontend
+Full coverage-generation commands are below. Current native HTML locations, for local viewing, are:
 
-[Open frontend HTML](docs/test-coverage/frontend/index.html)
-
-![Frontend coverage report](docs/test-coverage/frontend-report.png)
-
-Vitest/V8 measures executable frontend source in `src/**/*.{ts,tsx}`, excluding tests. The report includes the 5 frontend logic unit test files and the 20 React component test files. It does not include Playwright E2E coverage. Label it **Frontend all-files coverage**.
-
-
-### Backend
-
-[Open backend HTML](docs/test-coverage/backend/index.html)
-
-![Backend Python coverage](docs/test-coverage/backend-coverage.png)
-
-pytest-cov/coverage.py measures executable Python statements under `app/`, using its native statement/missing/excluded columns.
-
-## E2E test execution report
-
-[Open Playwright HTML](docs/test-coverage/e2e/index.html)
-
-![Playwright E2E execution report](docs/test-coverage/e2e-execution.png)
-
-Current Chromium run: **6 passed, 1 skipped, 0 failed** in 27.8 seconds, against local services and disposable SQLite. The native All tab lists executed scenarios; click Skipped to inspect the AI scenario and its reason.
-
-This is a native test execution report: scenario names, pass/fail/skip status, durations and test details. It is separate from code coverage. The AI-provider scenario is skipped unless explicitly enabled; its reason is recorded in the report. Failed runs retain screenshots and traces.
-
-From `frontend/`, run `pnpm test:e2e` to regenerate the HTML and `pnpm test:e2e:report` to view it. Refresh this image by taking a screenshot of that report.
-
-## Regenerate coverage
-
-After installing dependencies, run from `frontend/`:
-
-```bash
-pnpm test:coverage
+```text
+frontend/coverage/final-report/index.html
+backend/htmlcov/final-report/index.html
+frontend/playwright-report/final-report/index.html
 ```
 
-From `backend/`:
+These ignored folders are not published GitHub evidence. Default `pnpm test:coverage` / `pnpm test:e2e` now use the frontend locations above. Use the explicit commands below to also generate the machine-readable execution outputs. Refresh the summary and figures after a new execution before replacing the dated baseline; screenshots are not updated automatically.
+
+The [CI workflow](.github/workflows/tests.yml) defines coverage, build, browser and performance jobs. Its existence is not evidence that CI passed for the uncommitted local changes.
+
+## Regenerate the recorded report layout
+
+From `backend/`, activate the existing test environment and run one pytest process at a time:
 
 ```bash
-pytest --cov=app --cov-report=term-missing --cov-report=html:../docs/test-coverage/backend
+.venv/bin/python -m pytest tests --cov=app --cov-report=term-missing --cov-report=json:coverage-final.json --cov-report=html:htmlcov/final-report --junitxml=test-results-final.xml
 ```
 
-These update the HTML reports. Refresh the images by taking screenshots of their summary tables. Replace current outputs; no dated report archive is needed. [CI](.github/workflows/tests.yml) uploads backend XML and frontend HTML/JSON coverage artifacts.
-
-## Browser and performance setup
-
-Install backend dependencies with `pip install -r backend/requirements.txt`. From `frontend/`, run `pnpm install --frozen-lockfile` and `pnpm exec playwright install chromium`. Playwright starts both services. Use disposable SQLite and test-only configuration:
+From `frontend/`:
 
 ```bash
-DATABASE_URL=sqlite:///./e2e.db SECRET_KEY=test-only ENVIRONMENT=test FRONTEND_ORIGIN=http://127.0.0.1:5173 VITE_API_BASE_URL=http://127.0.0.1:8000/api pnpm test:e2e
+pnpm exec vitest run --coverage --coverage.reportsDirectory=coverage/final-report --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=html --coverage.reporter=text-summary --reporter=json --outputFile=coverage/final-report/test-results.json
+E2E_AI_ENABLED=0 PLAYWRIGHT_JSON_OUTPUT_NAME=coverage/final-report/e2e-results.json PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/final-report PLAYWRIGHT_HTML_OPEN=never pnpm exec playwright test --project=chromium --reporter=list,json,html
+pnpm build
 ```
-
-Set `E2E_USE_RUNNING_SERVERS=1` to use existing isolated services. Firefox runs in CI; locally install it and set `E2E_FIREFOX_ENABLED=1`. The AI-provider case is opt-in via `E2E_AI_ENABLED=1` and requires a running provider. Browser traces/screenshots go to `frontend/test-results/`; local HTML goes to `docs/test-coverage/e2e/`, and CI HTML goes to `frontend/playwright-report/`.
-
-The performance checker runs against an isolated running backend. From the repository root:
-
-```bash
-python backend/tests/performance/read_performance.py --requests 50 --concurrency 5 --output performance-results.json
-```
-
-Its p95/error-rate limits are provisional local checks. Add `--local-test-account --path /api/worlds` for the local authenticated baseline; it creates a disposable account with no worlds. Performance and E2E outcomes are separate from coverage.
-
-Set `E2E_FRONTEND_URL` and `E2E_BACKEND_URL` to use different local ports; match `FRONTEND_ORIGIN` and `VITE_API_BASE_URL` to them.

@@ -1,5 +1,12 @@
 ## Latency Improvement Plan — Priorities for the Next Iteration
 
+> Snapshot month: **2026-09 (September 2026)**.
+> Source last updated: **2026-09-22 10:48:02+10:00** (Git author timestamp).
+> Source version: [`b1187f2`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/b1187f29507c516777a7e3ed35eb16e38d12e97c/docs/latency-fix-plan.md); original path: `docs/latency-fix-plan.md`.
+> Archived: **2026-10-13**.
+
+> Archived development snapshot. Status, scope and measurements below describe the original iteration, not the current implementation. See the [current user stories](../../user_story/) and [current testing evidence](../../testing/README.md).
+
 ### Background
 
 * We have confirmed that the current code contains several sources of **unnecessary overhead**. These issues increase database queries, frontend waiting time, and contention under concurrent usage. However, the actual performance gain from each optimisation still needs to be validated through measurement.

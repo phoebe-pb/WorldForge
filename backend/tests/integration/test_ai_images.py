@@ -68,6 +68,46 @@ def member(world, user, role):
         db.commit()
 
 
+@pytest.mark.parametrize("cover", [False, True], ids=["entity", "world-cover"])
+@pytest.mark.parametrize("new_role", ["editor", "viewer", "removed"])
+def test_image_adoption_rechecks_changed_membership_without_mutation(
+    alice, bob, world_with_type, entity, cover, new_role
+):
+    """A generated draft and an old JWT must not retain former write access."""
+    world, _ = world_with_type
+    member(world, bob, WorldRole.CO_OWNER)
+    prepared = prepare(bob, world, None if cover else entity["id"])
+    assert prepared.status_code == 201, prepared.text
+    generated = generate(bob, prepared.json())
+    assert generated.status_code == 200, generated.text
+    draft = generated.json()
+    entity_path = f"/api/entities/{entity['id']}"
+    audit_path = f"/api/worlds/{world['id']}/versions"
+    before_entity = alice.client.get(entity_path, headers=alice.headers).json()
+    before_versions = alice.client.get(f"{entity_path}/versions", headers=alice.headers).json()
+    before_audit = alice.client.get(audit_path, headers=alice.headers).json()
+    with SessionLocal() as db:
+        before_cover = db.get(World, world["id"]).cover_image_bytes
+        before_resources = db.query(EntityResource).count()
+
+    changed = alice.client.put(f"/api/worlds/{world['id']}/access", headers=alice.headers, json={
+        "visibility": "private_group", "co_owner_emails": [],
+        "editor_emails": [bob.email] if new_role == "editor" else [],
+        "viewer_emails": [bob.email] if new_role == "viewer" else [],
+    })
+    assert changed.status_code == 200, changed.text
+    denied = adopt(bob, draft, "world_cover" if cover else "entity_image")
+    assert denied.status_code == 403, denied.text
+    assert alice.client.get(entity_path, headers=alice.headers).json() == before_entity
+    assert alice.client.get(f"{entity_path}/versions", headers=alice.headers).json() == before_versions
+    assert alice.client.get(audit_path, headers=alice.headers).json() == before_audit
+    with SessionLocal() as db:
+        assert db.get(World, world["id"]).cover_image_bytes == before_cover
+        assert db.query(EntityResource).count() == before_resources
+        row = db.get(AiImageDraft, draft["id"])
+        assert row.status == "draft" and row.output_bytes == PNG
+
+
 def test_entity_body_is_pinned_and_brief_does_not_generate_or_change_lore(alice, world_with_type, entity, provider):
     world, _ = world_with_type
     response = prepare(alice, world, entity["id"])

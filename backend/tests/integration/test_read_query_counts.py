@@ -13,6 +13,7 @@ from app.models import (
     Entity,
     EntityChangeProposal,
     EntityRelationship,
+    EntityResource,
     EntityType,
     Notification,
     ProposalAction,
@@ -21,6 +22,7 @@ from app.models import (
     WorldInvitation,
     WorldMember,
     WorldRole,
+    WorldVersion,
 )
 
 
@@ -54,9 +56,15 @@ def test_populated_reads_have_bounded_query_counts(alice, read_path):
             author = User(email=f"author{number}@test.com", username=f"Author {number}", password_hash="unused")
             db.add(author)
             db.flush()
-            db.add(Entity(world_id=world_id, entity_type_id=types[number % len(types)].id,
-                          name=f"Entity {number}", summary="Sample summary",
-                          created_by_id=author.id, updated_by_id=author.id))
+            entity = Entity(world_id=world_id, entity_type_id=types[number % len(types)].id,
+                            name=f"Entity {number}", summary="Sample summary",
+                            created_by_id=author.id, updated_by_id=author.id)
+            db.add(entity)
+            db.flush()
+            db.add(EntityResource(entity_id=entity.id, uploaded_by_id=author.id,
+                                  resource_url=f"/synthetic-images/{number}.png",
+                                  mime_type="image/png", content_bytes=b"synthetic-image-bytes",
+                                  is_profile_image=True))
         db.commit()
 
     with measured_queries() as statements:
@@ -74,9 +82,42 @@ def test_populated_reads_have_bounded_query_counts(alice, read_path):
                 entities = data["entities"] if read_path == "workspace" else data
                 assert len(entities) == 20
                 assert {entity["created_by_name"] for entity in entities} == {f"Author {i}" for i in range(20)}
+                assert {entity["display_image"] for entity in entities} == {f"/synthetic-images/{i}.png" for i in range(20)}
             else:
                 assert data and all(item["field_schema"] for item in data)
-    assert len(statements) <= 8, f"{read_path} issued {len(statements)} SELECTs"
+    # Workspace includes one additional batched image-metadata query. Its
+    # ceiling stays constant with 20 distinct authors and 20 image resources.
+    ceiling = 9 if read_path == "workspace" else 8
+    assert len(statements) <= ceiling, f"{read_path} issued {len(statements)} SELECTs"
+    if read_path in {"entities", "workspace"}:
+        assert not any("entity_resources.content_bytes" in statement for statement in statements)
+
+
+@pytest.mark.parametrize("history_size", [0, 20])
+def test_entity_delete_has_bounded_queries_with_world_history(alice, world_with_type, history_size):
+    world, entity_type = world_with_type
+    response = alice.client.post("/api/entities", headers=alice.headers, json={
+        "world_id": world["id"], "entity_type_id": entity_type["id"], "name": "Delete target",
+    })
+    assert response.status_code == 201, response.text
+    entity_id = response.json()["id"]
+    for number in range(history_size):
+        response = alice.client.patch(f"/api/entities/{entity_id}", headers=alice.headers, json={
+            "entity_type_id": entity_type["id"], "name": "Delete target", "summary": f"Revision {number}",
+        })
+        assert response.status_code == 200, response.text
+
+    with measured_queries() as statements:
+        response = alice.client.delete(f"/api/entities/{entity_id}", headers=alice.headers)
+        assert response.status_code == 204, response.text
+    assert len(statements) <= 12, f"Entity delete issued {len(statements)} SELECTs with {history_size} revisions"
+    assert alice.client.get(f"/api/entities/{entity_id}", headers=alice.headers).status_code == 404
+    with SessionLocal() as db:
+        versions = db.query(WorldVersion).filter_by(world_id=world["id"]).all()
+        assert len(versions) == history_size + 3
+        deletion = next(version for version in versions if version.title == "Deleted entity Delete target")
+        assert deletion.snapshot_json["entities"][0]["is_deleted"] is True
+        assert deletion.changes[0].after_snapshot_json["is_deleted"] is True
 
 
 def test_mixed_notification_inbox_has_bounded_query_count(alice):

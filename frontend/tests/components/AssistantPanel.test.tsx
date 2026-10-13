@@ -197,6 +197,68 @@ describe("AssistantPanel task and reference selection", () => {
 });
 
 describe("AssistantPanel generation", () => {
+  it.each([
+    ["create", "", null], ["create", "1", 1], ["create", "50", 50],
+    ["update", "", null], ["update", "1", 1], ["update", "50", 50],
+  ] as const)("sends the %s word setting %s independently from prompt text", async (mode, words, expected) => {
+    const user = userEvent.setup();
+    mockWorkspace({ entities: [existingEntity] });
+    vi.mocked(api.streamDraft).mockResolvedValue(makeDraft({ text: "Synthetic draft." }));
+    render(<AssistantPanel token="t" world={world} />);
+    await waitForLoad();
+    if (mode === "update") {
+      await user.click(screen.getByRole("button", { name: "Improve an existing entity" }));
+      await user.selectOptions(screen.getByLabelText("Entity to improve"), existingEntity.id);
+      expect(screen.getByText(/Current summary \[3\] words/)).toBeInTheDocument();
+    } else {
+      await user.type(screen.getByLabelText("Name"), "Festival");
+    }
+    if (words) await user.type(screen.getByLabelText(mode === "create" ? "Desired summary" : "Additional words to generate"), words);
+    await user.type(screen.getByLabelText(/What would you like to create or improve/), "Write exactly 999 words");
+    await user.click(screen.getByRole("button", { name: "Generate draft" }));
+    await waitFor(() => expect(api.streamDraft).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(api.streamDraft).mock.calls[0][1]).toMatchObject({
+      entity_id: mode === "update" ? existingEntity.id : null,
+      requested_words: expected, prompt: "Write exactly 999 words",
+    });
+  });
+
+  it.each(["0", "-1", "1.5"])("rejects invalid desired word count %s before streaming", async words => {
+    const user = userEvent.setup();
+    mockWorkspace({});
+    render(<AssistantPanel token="t" world={world} />);
+    await waitForLoad();
+    await user.type(screen.getByLabelText("Name"), "Festival");
+    await user.type(screen.getByLabelText(/What would you like to create or improve/), "Synthetic summary");
+    const input = screen.getByLabelText("Desired summary");
+    await user.type(input, words);
+    expect(input).toBeInvalid();
+    await user.click(screen.getByRole("button", { name: "Generate draft" }));
+    expect(api.streamDraft).not.toHaveBeenCalled();
+  });
+
+  it("saves edited summary as a draft without adoption and reopens it", async () => {
+    const user = userEvent.setup();
+    const original = makeDraft({ text: "Original synthetic draft." });
+    mockWorkspace({ drafts: [original] });
+    const previous = vi.mocked(api.assistantRequest).getMockImplementation()!;
+    vi.mocked(api.assistantRequest).mockImplementation((async (path, token, body, signal) => {
+      if (path === "/assistant/drafts/draft-1/save") return { ...original, text: "Edited synthetic draft." };
+      return previous(path, token, body, signal);
+    }) as typeof api.assistantRequest);
+    render(<AssistantPanel token="t" world={world} />);
+    await waitForLoad();
+    await user.click(screen.getByRole("button", { name: /Write a guard's backstory/ }));
+    await user.clear(screen.getByLabelText("Proposed summary"));
+    await user.type(screen.getByLabelText("Proposed summary"), "Edited synthetic draft.");
+    await user.click(screen.getByRole("button", { name: "Save draft", exact: true }));
+    await waitFor(() => expect(screen.getByText("Draft saved.")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "New draft", exact: true }));
+    await user.click(screen.getByRole("button", { name: /Write a guard's backstory/ }));
+    expect(screen.getByLabelText("Proposed summary")).toHaveValue("Edited synthetic draft.");
+    expect(vi.mocked(api.assistantRequest).mock.calls.filter(([path]) => path.endsWith("/adopt"))).toHaveLength(0);
+  });
+
   it("streams status, sources, and text, then opens the finished draft", async () => {
     const user = userEvent.setup();
     mockWorkspace({ types: [entityType] });

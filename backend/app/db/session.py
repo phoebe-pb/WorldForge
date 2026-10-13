@@ -41,6 +41,9 @@ def ensure_schema_columns() -> None:
         return
     world_columns = {column["name"] for column in inspector.get_columns("worlds")}
     with engine.begin() as connection:
+        # Inspect through this transaction. Engine-bound inspection can open and
+        # close the same pooled SQLite connection, rolling back data migrations.
+        inspector = inspect(connection)
         if engine.dialect.name == "postgresql":
             connection.execute(text("ALTER TYPE commit_source ADD VALUE IF NOT EXISTS 'ROLLBACK'"))
 
