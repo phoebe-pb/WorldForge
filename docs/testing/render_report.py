@@ -21,6 +21,8 @@ def link(path, line=1):
 def main():
     summary = read(DOCS / RUN / "after/summary.json")
     mapping = read(DOCS / "evidence/traceability.json")
+    ac_summaries = read(DOCS / "acceptance-summaries.json")
+    assert set(ac_summaries) == {story["id"] for story in mapping["stories"]}
     layers = summary["layers"]
     source = summary["backend_coverage"]
     front = summary["frontend_coverage"]
@@ -94,7 +96,7 @@ This is sufficient for substantial regression confidence in the implemented scop
 
 ## Acceptance criteria and test cases
 
-*Table 4. {story_count} stories, {ac_count} AC entries and {case_count} scenario groups with normal, boundary and abnormal supporting assertions. Each case lists inputs/actions, expected behaviour, executable source and the matched actual result. Full AC text is retained so scope mismatches are visible. A passing group accepts only its stated assertions; it does not automatically accept all ACs in the row.*
+*Table 4. {story_count} stories, {ac_count} AC entries and {case_count} scenario groups. ACs are summarised below; click an AC ID for its full wording. Detailed scope notes remain in the [AC traceability](evidence/traceability.json). Each test lists actions, expectations, source and actual results. Passing assertions do not automatically accept every AC in the row.*
 
 """
     current_epic = None
@@ -106,18 +108,16 @@ This is sufficient for substantial regression confidence in the implemented scop
             text += f"### {Path(story['path']).stem}\n\n| User Story | Acceptance Criteria | Normal Testcase | Boundary Testcase | Abnormal Testcase |\n| --- | --- | --- | --- | --- |\n"
         acs = [ac for ac in mapping["acceptance_criteria"] if ac["story"] == story["id"]]
         requirements = []
-        for ac in acs:
-            description = ac["requirement"].split("—", 1)[-1].strip()
+        assert len(ac_summaries[story["id"]]) == len(acs), story["id"]
+        for ac, description in zip(acs, ac_summaries[story["id"]], strict=True):
             occurrence = f" (entry {ac['occurrence']})" if ac_occurrences[ac["id"]] > 1 else ""
-            requirement = f"[{ac['id']}]({link(ac['source'], ac['line'])}){occurrence} — {description}"
-            if ac["status"] != "Partial supporting evidence; acceptance review pending":
-                requirement += f" **Scope:** {ac['status']}"
+            requirement = f"• [{ac['id']}]({link(ac['source'], ac['line'])}){occurrence} — {description}"
             requirements.append(requirement.replace("|", "\\|"))
         cells = []
         for kind in ["Normal", "Boundary", "Abnormal"]:
             cases = [case for case in mapping["cases"] if case["story"] == story["id"] and case["kind"].split(" / ")[0] == kind]
             cells.append("<br><br>".join((f"[{case['id']}]({link(case['path'], case['line'])})<br>{case['steps']}<br>**Expected:** {case['expected']}<br>**Actual:** {case['execution_status']} ({case['execution_count']} matched native result(s)).").replace("|", "\\|") for case in cases))
-        text += f"| [{story['id']}]({link(story['path'], story['line'])}) — {story['title']} | {'<br><br>'.join(requirements)} | {' | '.join(cells)} |\n"
+        text += f"| [{story['id']}]({link(story['path'], story['line'])}) — {story['title']} | {'<br>'.join(requirements)} | {' | '.join(cells)} |\n"
         next_index = mapping["stories"].index(story) + 1
         if next_index == len(mapping["stories"]) or mapping["stories"][next_index]["id"].split("-")[1] != current_epic:
             text += "\n"
