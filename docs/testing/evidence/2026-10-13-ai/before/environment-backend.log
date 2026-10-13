@@ -1,0 +1,37 @@
+
+=================================== ERRORS ====================================
+____________ ERROR collecting tests/integration/test_ai_images.py _____________
+ImportError while importing test module 'D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\tests\integration\test_ai_images.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Python313\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\integration\test_ai_images.py:12: in <module>
+    from PIL import Image
+E   ModuleNotFoundError: No module named 'PIL'
+_____________ ERROR collecting tests/unit/test_image_provider.py ______________
+ImportError while importing test module 'D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\tests\unit\test_image_provider.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Python313\Lib\importlib\__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\unit\test_image_provider.py:9: in <module>
+    from PIL import Image
+E   ModuleNotFoundError: No module named 'PIL'
+============================== warnings summary ===============================
+.venv\Lib\site-packages\_pytest\cacheprovider.py:469
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\_pytest\cacheprovider.py:469: PytestCacheWarning: could not create cache path D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.pytest_cache\v\cache\nodeids: [WinError 5] Access is denied: 'D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\backend\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+.venv\Lib\site-packages\_pytest\cacheprovider.py:423
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\_pytest\cacheprovider.py:423: PytestCacheWarning: could not create cache path D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.pytest_cache\v\cache\lastfailed: [WinError 5] Access is denied: 'D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\backend\\.pytest_cache\\v\\cache'
+    config.cache.set("cache/lastfailed", self.lastfailed)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+ERROR tests/integration/test_ai_images.py
+ERROR tests/unit/test_image_provider.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!
+2 warnings, 2 errors in 38.11s

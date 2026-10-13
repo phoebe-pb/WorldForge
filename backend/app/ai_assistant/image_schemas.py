@@ -25,6 +25,8 @@ class ImageBriefRequest(BaseModel):
 
     @model_validator(mode="after")
     def target_matches(self):
+        if "aspect_ratio" not in self.model_fields_set:
+            self.aspect_ratio = "1:1" if self.target_kind == "entity_image" else "16:9"
         if self.target_kind == "entity_image" and not self.entity_id:
             raise ValueError("Select an existing entity")
         if self.target_kind == "world_cover" and self.entity_id:

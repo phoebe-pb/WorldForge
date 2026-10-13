@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="13" skipped="0" tests="52" time="128.716" timestamp="2026-10-13T14:32:16.810336+11:00" hostname="AshleyZhu-PC"><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[true-json]" time="3.983"><failure message="AssertionError: {&quot;id&quot;:&quot;c3d213d5-dbef-4a52-a7fb-733a36c5b6e7&quot;,&quot;world_id&quot;:&quot;fbac23d3-39b6-4c09-bb27-611311a0702e&quot;,&quot;entity_id&quot;:null,&quot;entity_type_id&quot;:&quot;2710b8bc-78d9-4703-a2f5-123a07efb726&quot;,&quot;name&quot;:&quot;Guardian&quot;,&quot;prompt&quot;:&quot;Describe the guardian&quot;,&quot;text&quot;:&quot;A complete synthetic summary.&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;adoption&quot;:null,&quot;reviewed_by_id&quot;:null,&quot;sources&quot;:[{&quot;key&quot;:&quot;world&quot;,&quot;name&quot;:&quot;Test World&quot;,&quot;record&quot;:{&quot;name&quot;:&quot;Test World&quot;,&quot;description&quot;:&quot;created by tests&quot;},&quot;origin&quot;:&quot;world&quot;}]}&#10;assert 200 == 422&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B54BB60&gt;
+world_with_type = ({'id': 'fbac23d3-39b6-4c09-bb27-611311a0702e', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...23a07efb726', 'world_id': 'fbac23d3-39b6-4c09-bb27-611311a0702e', 'name': 'Character', 'type_kind': 'predefined', ...})
+deterministic_providers = [('Task: create a new entity summary\n[SUMMARY_LENGTH mode=create current_words=0 requested_words=1]\nTarget: Guardian...Character\n\nWORLD SETTING\n\nReference 1:\nname: Test World\ndescription: created by tests', 'Describe the guardian')]
+stream = False, words = True
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+    @pytest.mark.parametrize("words", [True, False, "1", 1.0], ids=["true", "false", "string", "float"])
+    def test_word_count_requires_a_json_positive_integer(alice, world_with_type, deterministic_providers, stream, words):
+        """AC-E8-02-05: JSON booleans/strings/floats are not whole-number inputs."""
+        suffix = "/stream" if stream else ""
+        response = alice.client.post(f"/api/assistant/generate{suffix}", headers=alice.headers,
+                                     json=summary_payload(world_with_type, requested_words=words))
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"id":"c3d213d5-dbef-4a52-a7fb-733a36c5b6e7","world_id":"fbac23d3-39b6-4c09-bb27-611311a0702e","entity_id":null,"entity_type_id":"2710b8bc-78d9-4703-a2f5-123a07efb726","name":"Guardian","prompt":"Describe the guardian","text":"A complete synthetic summary.","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}
+E       assert 200 == 422
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:51: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[true-stream]" time="3.006"><failure message="AssertionError: {&quot;type&quot;: &quot;status&quot;, &quot;message&quot;: &quot;Finding relevant world settings...&quot;}&#10;  {&quot;type&quot;: &quot;sources&quot;, &quot;sources&quot;: [{&quot;key&quot;: &quot;world&quot;, &quot;name&quot;: &quot;Test World&quot;, &quot;record&quot;: {&quot;name&quot;: &quot;Test World&quot;, &quot;description&quot;: &quot;created by tests&quot;}, &quot;origin&quot;: &quot;world&quot;}]}&#10;  {&quot;type&quot;: &quot;status&quot;, &quot;message&quot;: &quot;Generating draft...&quot;}&#10;  {&quot;type&quot;: &quot;delta&quot;, &quot;text&quot;: &quot;A complete synthetic summary.&quot;}&#10;  {&quot;type&quot;: &quot;done&quot;, &quot;draft&quot;: {&quot;id&quot;: &quot;5f3e28ca-35d1-416c-afe7-5908da4d3357&quot;, &quot;world_id&quot;: &quot;c390c6dd-ada6-4cdc-8cc8-5b3125628103&quot;, &quot;entity_id&quot;: null, &quot;entity_type_id&quot;: &quot;64b27882-21e0-4a58-8a01-402bf89fb3c3&quot;, &quot;name&quot;: &quot;Guardian&quot;, &quot;prompt&quot;: &quot;Describe the guardian&quot;, &quot;text&quot;: &quot;A complete synthetic summary.&quot;, &quot;status&quot;: &quot;draft&quot;, &quot;adoption&quot;: null, &quot;reviewed_by_id&quot;: null, &quot;sources&quot;: [{&quot;key&quot;: &quot;world&quot;, &quot;name&quot;: &quot;Test World&quot;, &quot;record&quot;: {&quot;name&quot;: &quot;Test World&quot;, &quot;description&quot;: &quot;created by tests&quot;}, &quot;origin&quot;: &quot;world&quot;}]}}&#10;  &#10;assert 200 == 422&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B8B4690&gt;
+world_with_type = ({'id': 'c390c6dd-ada6-4cdc-8cc8-5b3125628103', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...02bf89fb3c3', 'world_id': 'c390c6dd-ada6-4cdc-8cc8-5b3125628103', 'name': 'Character', 'type_kind': 'predefined', ...})
+deterministic_providers = [('Task: create a new entity summary\n[SUMMARY_LENGTH mode=create current_words=0 requested_words=1]\nTarget: Guardian...Character\n\nWORLD SETTING\n\nReference 1:\nname: Test World\ndescription: created by tests', 'Describe the guardian')]
+stream = True, words = True
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+    @pytest.mark.parametrize("words", [True, False, "1", 1.0], ids=["true", "false", "string", "float"])
+    def test_word_count_requires_a_json_positive_integer(alice, world_with_type, deterministic_providers, stream, words):
+        """AC-E8-02-05: JSON booleans/strings/floats are not whole-number inputs."""
+        suffix = "/stream" if stream else ""
+        response = alice.client.post(f"/api/assistant/generate{suffix}", headers=alice.headers,
+                                     json=summary_payload(world_with_type, requested_words=words))
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"type": "status", "message": "Finding relevant world settings..."}
+E         {"type": "sources", "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}
+E         {"type": "status", "message": "Generating draft..."}
+E         {"type": "delta", "text": "A complete synthetic summary."}
+E         {"type": "done", "draft": {"id": "5f3e28ca-35d1-416c-afe7-5908da4d3357", "world_id": "c390c6dd-ada6-4cdc-8cc8-5b3125628103", "entity_id": null, "entity_type_id": "64b27882-21e0-4a58-8a01-402bf89fb3c3", "name": "Guardian", "prompt": "Describe the guardian", "text": "A complete synthetic summary.", "status": "draft", "adoption": null, "reviewed_by_id": null, "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}}
+E         
+E       assert 200 == 422
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:51: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[false-json]" time="4.007" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[false-stream]" time="3.892" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[string-json]" time="3.409"><failure message="AssertionError: {&quot;id&quot;:&quot;8ac6abf5-248e-4616-a7b0-915e354a703f&quot;,&quot;world_id&quot;:&quot;726763aa-1c21-4560-9f10-94075f8933a0&quot;,&quot;entity_id&quot;:null,&quot;entity_type_id&quot;:&quot;8c28708d-98ec-4008-a715-8e0909c555bf&quot;,&quot;name&quot;:&quot;Guardian&quot;,&quot;prompt&quot;:&quot;Describe the guardian&quot;,&quot;text&quot;:&quot;A complete synthetic summary.&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;adoption&quot;:null,&quot;reviewed_by_id&quot;:null,&quot;sources&quot;:[{&quot;key&quot;:&quot;world&quot;,&quot;name&quot;:&quot;Test World&quot;,&quot;record&quot;:{&quot;name&quot;:&quot;Test World&quot;,&quot;description&quot;:&quot;created by tests&quot;},&quot;origin&quot;:&quot;world&quot;}]}&#10;assert 200 == 422&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B8E68B0&gt;
+world_with_type = ({'id': '726763aa-1c21-4560-9f10-94075f8933a0', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...e0909c555bf', 'world_id': '726763aa-1c21-4560-9f10-94075f8933a0', 'name': 'Character', 'type_kind': 'predefined', ...})
+deterministic_providers = [('Task: create a new entity summary\n[SUMMARY_LENGTH mode=create current_words=0 requested_words=1]\nTarget: Guardian...Character\n\nWORLD SETTING\n\nReference 1:\nname: Test World\ndescription: created by tests', 'Describe the guardian')]
+stream = False, words = '1'
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+    @pytest.mark.parametrize("words", [True, False, "1", 1.0], ids=["true", "false", "string", "float"])
+    def test_word_count_requires_a_json_positive_integer(alice, world_with_type, deterministic_providers, stream, words):
+        """AC-E8-02-05: JSON booleans/strings/floats are not whole-number inputs."""
+        suffix = "/stream" if stream else ""
+        response = alice.client.post(f"/api/assistant/generate{suffix}", headers=alice.headers,
+                                     json=summary_payload(world_with_type, requested_words=words))
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"id":"8ac6abf5-248e-4616-a7b0-915e354a703f","world_id":"726763aa-1c21-4560-9f10-94075f8933a0","entity_id":null,"entity_type_id":"8c28708d-98ec-4008-a715-8e0909c555bf","name":"Guardian","prompt":"Describe the guardian","text":"A complete synthetic summary.","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}
+E       assert 200 == 422
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:51: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[string-stream]" time="3.068"><failure message="AssertionError: {&quot;type&quot;: &quot;status&quot;, &quot;message&quot;: &quot;Finding relevant world settings...&quot;}&#10;  {&quot;type&quot;: &quot;sources&quot;, &quot;sources&quot;: [{&quot;key&quot;: &quot;world&quot;, &quot;name&quot;: &quot;Test World&quot;, &quot;record&quot;: {&quot;name&quot;: &quot;Test World&quot;, &quot;description&quot;: &quot;created by tests&quot;}, &quot;origin&quot;: &quot;world&quot;}]}&#10;  {&quot;type&quot;: &quot;status&quot;, &quot;message&quot;: &quot;Generating draft...&quot;}&#10;  {&quot;type&quot;: &quot;delta&quot;, &quot;text&quot;: &quot;A complete synthetic summary.&quot;}&#10;  {&quot;type&quot;: &quot;done&quot;, &quot;draft&quot;: {&quot;id&quot;: &quot;49753e1f-dab8-48f4-9ae9-90d6af39f653&quot;, &quot;world_id&quot;: &quot;1872ec86-cb5b-4396-a8cd-900d33ce78ef&quot;, &quot;entity_id&quot;: null, &quot;entity_type_id&quot;: &quot;4e38ed4f-bf58-499b-b0bc-08a510cb9a61&quot;, &quot;name&quot;: &quot;Guardian&quot;, &quot;prompt&quot;: &quot;Describe the guardian&quot;, &quot;text&quot;: &quot;A complete synthetic summary.&quot;, &quot;status&quot;: &quot;draft&quot;, &quot;adoption&quot;: null, &quot;reviewed_by_id&quot;: null, &quot;sources&quot;: [{&quot;key&quot;: &quot;world&quot;, &quot;name&quot;: &quot;Test World&quot;, &quot;record&quot;: {&quot;name&quot;: &quot;Test World&quot;, &quot;description&quot;: &quot;created by tests&quot;}, &quot;origin&quot;: &quot;world&quot;}]}}&#10;  &#10;assert 200 == 422&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B573770&gt;
+world_with_type = ({'id': '1872ec86-cb5b-4396-a8cd-900d33ce78ef', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...8a510cb9a61', 'world_id': '1872ec86-cb5b-4396-a8cd-900d33ce78ef', 'name': 'Character', 'type_kind': 'predefined', ...})
+deterministic_providers = [('Task: create a new entity summary\n[SUMMARY_LENGTH mode=create current_words=0 requested_words=1]\nTarget: Guardian...Character\n\nWORLD SETTING\n\nReference 1:\nname: Test World\ndescription: created by tests', 'Describe the guardian')]
+stream = True, words = '1'
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+    @pytest.mark.parametrize("words", [True, False, "1", 1.0], ids=["true", "false", "string", "float"])
+    def test_word_count_requires_a_json_positive_integer(alice, world_with_type, deterministic_providers, stream, words):
+        """AC-E8-02-05: JSON booleans/strings/floats are not whole-number inputs."""
+        suffix = "/stream" if stream else ""
+        response = alice.client.post(f"/api/assistant/generate{suffix}", headers=alice.headers,
+                                     json=summary_payload(world_with_type, requested_words=words))
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"type": "status", "message": "Finding relevant world settings..."}
+E         {"type": "sources", "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}
+E         {"type": "status", "message": "Generating draft..."}
+E         {"type": "delta", "text": "A complete synthetic summary."}
+E         {"type": "done", "draft": {"id": "49753e1f-dab8-48f4-9ae9-90d6af39f653", "world_id": "1872ec86-cb5b-4396-a8cd-900d33ce78ef", "entity_id": null, "entity_type_id": "4e38ed4f-bf58-499b-b0bc-08a510cb9a61", "name": "Guardian", "prompt": "Describe the guardian", "text": "A complete synthetic summary.", "status": "draft", "adoption": null, "reviewed_by_id": null, "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}}
+E         
+E       assert 200 == 422
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:51: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[float-json]" time="2.850"><failure message="AssertionError: {&quot;id&quot;:&quot;b1515ade-0230-43e2-aeab-b7be5fb2cae2&quot;,&quot;world_id&quot;:&quot;341079d5-0f15-43bf-8b89-7936b969e08f&quot;,&quot;entity_id&quot;:null,&quot;entity_type_id&quot;:&quot;480d49f2-7c5f-4593-a193-71eea3a9fc01&quot;,&quot;name&quot;:&quot;Guardian&quot;,&quot;prompt&quot;:&quot;Describe the guardian&quot;,&quot;text&quot;:&quot;A complete synthetic summary.&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;adoption&quot;:null,&quot;reviewed_by_id&quot;:null,&quot;sources&quot;:[{&quot;key&quot;:&quot;world&quot;,&quot;name&quot;:&quot;Test World&quot;,&quot;record&quot;:{&quot;name&quot;:&quot;Test World&quot;,&quot;description&quot;:&quot;created by tests&quot;},&quot;origin&quot;:&quot;world&quot;}]}&#10;assert 200 == 422&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B92C5A0&gt;
+world_with_type = ({'id': '341079d5-0f15-43bf-8b89-7936b969e08f', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...1eea3a9fc01', 'world_id': '341079d5-0f15-43bf-8b89-7936b969e08f', 'name': 'Character', 'type_kind': 'predefined', ...})
+deterministic_providers = [('Task: create a new entity summary\n[SUMMARY_LENGTH mode=create current_words=0 requested_words=1]\nTarget: Guardian...Character\n\nWORLD SETTING\n\nReference 1:\nname: Test World\ndescription: created by tests', 'Describe the guardian')]
+stream = False, words = 1.0
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+    @pytest.mark.parametrize("words", [True, False, "1", 1.0], ids=["true", "false", "string", "float"])
+    def test_word_count_requires_a_json_positive_integer(alice, world_with_type, deterministic_providers, stream, words):
+        """AC-E8-02-05: JSON booleans/strings/floats are not whole-number inputs."""
+        suffix = "/stream" if stream else ""
+        response = alice.client.post(f"/api/assistant/generate{suffix}", headers=alice.headers,
+                                     json=summary_payload(world_with_type, requested_words=words))
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"id":"b1515ade-0230-43e2-aeab-b7be5fb2cae2","world_id":"341079d5-0f15-43bf-8b89-7936b969e08f","entity_id":null,"entity_type_id":"480d49f2-7c5f-4593-a193-71eea3a9fc01","name":"Guardian","prompt":"Describe the guardian","text":"A complete synthetic summary.","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}
+E       assert 200 == 422
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:51: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_word_count_requires_a_json_positive_integer[float-stream]" time="2.706"><failure message="AssertionError: {&quot;type&quot;: &quot;status&quot;, &quot;message&quot;: &quot;Finding relevant world settings...&quot;}&#10;  {&quot;type&quot;: &quot;sources&quot;, &quot;sources&quot;: [{&quot;key&quot;: &quot;world&quot;, &quot;name&quot;: &quot;Test World&quot;, &quot;record&quot;: {&quot;name&quot;: &quot;Test World&quot;, &quot;description&quot;: &quot;created by tests&quot;}, &quot;origin&quot;: &quot;world&quot;}]}&#10;  {&quot;type&quot;: &quot;status&quot;, &quot;message&quot;: &quot;Generating draft...&quot;}&#10;  {&quot;type&quot;: &quot;delta&quot;, &quot;text&quot;: &quot;A complete synthetic summary.&quot;}&#10;  {&quot;type&quot;: &quot;done&quot;, &quot;draft&quot;: {&quot;id&quot;: &quot;15c67a8e-3b58-4d1a-930a-f161ea022d28&quot;, &quot;world_id&quot;: &quot;24dff165-7abd-4c22-b26a-ee54fc7e066c&quot;, &quot;entity_id&quot;: null, &quot;entity_type_id&quot;: &quot;b9156c1a-0c44-44f8-84a2-0684313a8a1b&quot;, &quot;name&quot;: &quot;Guardian&quot;, &quot;prompt&quot;: &quot;Describe the guardian&quot;, &quot;text&quot;: &quot;A complete synthetic summary.&quot;, &quot;status&quot;: &quot;draft&quot;, &quot;adoption&quot;: null, &quot;reviewed_by_id&quot;: null, &quot;sources&quot;: [{&quot;key&quot;: &quot;world&quot;, &quot;name&quot;: &quot;Test World&quot;, &quot;record&quot;: {&quot;name&quot;: &quot;Test World&quot;, &quot;description&quot;: &quot;created by tests&quot;}, &quot;origin&quot;: &quot;world&quot;}]}}&#10;  &#10;assert 200 == 422&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B92D150&gt;
+world_with_type = ({'id': '24dff165-7abd-4c22-b26a-ee54fc7e066c', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...684313a8a1b', 'world_id': '24dff165-7abd-4c22-b26a-ee54fc7e066c', 'name': 'Character', 'type_kind': 'predefined', ...})
+deterministic_providers = [('Task: create a new entity summary\n[SUMMARY_LENGTH mode=create current_words=0 requested_words=1]\nTarget: Guardian...Character\n\nWORLD SETTING\n\nReference 1:\nname: Test World\ndescription: created by tests', 'Describe the guardian')]
+stream = True, words = 1.0
+
+    @pytest.mark.parametrize("stream", [False, True], ids=["json", "stream"])
+    @pytest.mark.parametrize("words", [True, False, "1", 1.0], ids=["true", "false", "string", "float"])
+    def test_word_count_requires_a_json_positive_integer(alice, world_with_type, deterministic_providers, stream, words):
+        """AC-E8-02-05: JSON booleans/strings/floats are not whole-number inputs."""
+        suffix = "/stream" if stream else ""
+        response = alice.client.post(f"/api/assistant/generate{suffix}", headers=alice.headers,
+                                     json=summary_payload(world_with_type, requested_words=words))
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"type": "status", "message": "Finding relevant world settings..."}
+E         {"type": "sources", "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}
+E         {"type": "status", "message": "Generating draft..."}
+E         {"type": "delta", "text": "A complete synthetic summary."}
+E         {"type": "done", "draft": {"id": "15c67a8e-3b58-4d1a-930a-f161ea022d28", "world_id": "24dff165-7abd-4c22-b26a-ee54fc7e066c", "entity_id": null, "entity_type_id": "b9156c1a-0c44-44f8-84a2-0684313a8a1b", "name": "Guardian", "prompt": "Describe the guardian", "text": "A complete synthetic summary.", "status": "draft", "adoption": null, "reviewed_by_id": null, "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}}
+E         
+E       assert 200 == 422
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:51: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[1-True-json]" time="2.684" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[1-True-stream]" time="2.914" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[4000-True-json]" time="2.762" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[4000-True-stream]" time="2.517" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[4001-False-json]" time="2.560" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[4001-False-stream]" time="2.853" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[0-False-json]" time="2.834" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_summary_prompt_limits_do_not_mutate_world[0-False-stream]" time="2.618" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_regeneration_preserves_previous_private_draft" time="3.919" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_image_defaults_match_selected_target[world_cover-16:9]" time="3.705" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_image_defaults_match_selected_target[entity_image-1:1]" time="4.009"><failure message="AssertionError: assert '16:9' == '1:1'&#10;  &#10;  - 1:1&#10;  + 16:9">alice = &lt;conftest.UserSession object at 0x000002573B92D6D0&gt;
+world_with_type = ({'id': 'cb583b79-fbad-4ac9-b248-a2d641bfcbef', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...b2f00f4bbbe', 'world_id': 'cb583b79-fbad-4ac9-b248-a2d641bfcbef', 'name': 'Character', 'type_kind': 'predefined', ...})
+target = 'entity_image', ratio = '1:1'
+
+    @pytest.mark.parametrize("target,ratio", [("world_cover", "16:9"), ("entity_image", "1:1")])
+    def test_image_defaults_match_selected_target(alice, world_with_type, target, ratio):
+        """AC-E8-03-01/02: default painterly style and target-dependent ratio."""
+        payload = {"world_id": world_with_type[0]["id"], "target_kind": target, "prompt": "A city at dusk"}
+        if target == "entity_image":
+            created = alice.client.post("/api/entities", headers=alice.headers, json={
+                "world_id": payload["world_id"], "entity_type_id": world_with_type[1]["id"], "name": "Guardian"})
+            assert created.status_code == 201, created.text
+            payload["entity_id"] = created.json()["id"]
+        response = alice.client.post("/api/assistant/images/brief", headers=alice.headers, json=payload)
+        assert response.status_code == 201, response.text
+        draft = response.json()
+&gt;       assert draft["aspect_ratio"] == ratio
+E       AssertionError: assert '16:9' == '1:1'
+E         
+E         - 1:1
+E         + 16:9
+
+tests\integration\test_ai_acceptance_contracts.py:111: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_invalid_cover_settings_create_no_draft[prompt- \n]" time="3.881" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_invalid_cover_settings_create_no_draft[style-unsupported]" time="3.075" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_invalid_cover_settings_create_no_draft[aspect_ratio-1:1]" time="3.143" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_invalid_cover_settings_create_no_draft[reference_ids-value3]" time="3.634" /><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_incomplete_cloud_response_is_not_retained[truncated]" time="3.015"><failure message="AssertionError: {&quot;id&quot;:&quot;965a748d-7d58-4bb8-b23b-f42edf0d22b7&quot;,&quot;world_id&quot;:&quot;509866f3-8d41-41ac-aef6-9008f2d5aaa6&quot;,&quot;entity_id&quot;:null,&quot;entity_type_id&quot;:&quot;ee014c04-029c-429a-b350-1ba29f791f16&quot;,&quot;name&quot;:&quot;Guardian&quot;,&quot;prompt&quot;:&quot;Describe the guardian&quot;,&quot;text&quot;:&quot;An unfinished summary&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;adoption&quot;:null,&quot;reviewed_by_id&quot;:null,&quot;sources&quot;:[{&quot;key&quot;:&quot;world&quot;,&quot;name&quot;:&quot;Test World&quot;,&quot;record&quot;:{&quot;name&quot;:&quot;Test World&quot;,&quot;description&quot;:&quot;created by tests&quot;},&quot;origin&quot;:&quot;world&quot;}]}&#10;assert 200 == 503&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B89DB50&gt;
+world_with_type = ({'id': '509866f3-8d41-41ac-aef6-9008f2d5aaa6', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...ba29f791f16', 'world_id': '509866f3-8d41-41ac-aef6-9008f2d5aaa6', 'name': 'Character', 'type_kind': 'predefined', ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002573B8C4C90&gt;
+reason = 'MAX_TOKENS'
+
+    @pytest.mark.parametrize("reason", ["MAX_TOKENS", "SAFETY", None], ids=["truncated", "blocked", "missing-finish"])
+    def test_incomplete_cloud_response_is_not_retained(alice, world_with_type, monkeypatch, reason):
+        """AC-E8-01-01/04-03: only completed summaries become editable drafts."""
+        # Exercise the real synchronous adapter, replacing only its HTTP boundary.
+        # The autouse fixture patches generate; use the implementation saved below.
+        monkeypatch.setattr(providers, "generate", REAL_GENERATE)
+        monkeypatch.setattr(providers.settings, "provider", "gemini")
+        monkeypatch.setattr(providers.settings, "gemini_api_key", "synthetic-test-key")
+        candidate = {"content": {"parts": [{"text": "An unfinished summary"}]}}
+        if reason is not None:
+            candidate["finishReason"] = reason
+        monkeypatch.setattr(providers, "post_json", lambda *args, **kwargs: {"candidates": [candidate]})
+        response = alice.client.post("/api/assistant/generate", headers=alice.headers,
+                                     json=summary_payload(world_with_type))
+&gt;       assert response.status_code == 503, response.text
+E       AssertionError: {"id":"965a748d-7d58-4bb8-b23b-f42edf0d22b7","world_id":"509866f3-8d41-41ac-aef6-9008f2d5aaa6","entity_id":null,"entity_type_id":"ee014c04-029c-429a-b350-1ba29f791f16","name":"Guardian","prompt":"Describe the guardian","text":"An unfinished summary","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}
+E       assert 200 == 503
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:143: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_incomplete_cloud_response_is_not_retained[blocked]" time="2.364"><failure message="AssertionError: {&quot;id&quot;:&quot;079907fa-1a05-4f3d-b105-775368f3e019&quot;,&quot;world_id&quot;:&quot;541947fb-047c-4194-a1c6-17103a435bbc&quot;,&quot;entity_id&quot;:null,&quot;entity_type_id&quot;:&quot;dc2eb9d8-3a1b-4e42-8b2c-7e18b69a2858&quot;,&quot;name&quot;:&quot;Guardian&quot;,&quot;prompt&quot;:&quot;Describe the guardian&quot;,&quot;text&quot;:&quot;An unfinished summary&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;adoption&quot;:null,&quot;reviewed_by_id&quot;:null,&quot;sources&quot;:[{&quot;key&quot;:&quot;world&quot;,&quot;name&quot;:&quot;Test World&quot;,&quot;record&quot;:{&quot;name&quot;:&quot;Test World&quot;,&quot;description&quot;:&quot;created by tests&quot;},&quot;origin&quot;:&quot;world&quot;}]}&#10;assert 200 == 503&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573C9A63D0&gt;
+world_with_type = ({'id': '541947fb-047c-4194-a1c6-17103a435bbc', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...e18b69a2858', 'world_id': '541947fb-047c-4194-a1c6-17103a435bbc', 'name': 'Character', 'type_kind': 'predefined', ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002573B9972A0&gt;
+reason = 'SAFETY'
+
+    @pytest.mark.parametrize("reason", ["MAX_TOKENS", "SAFETY", None], ids=["truncated", "blocked", "missing-finish"])
+    def test_incomplete_cloud_response_is_not_retained(alice, world_with_type, monkeypatch, reason):
+        """AC-E8-01-01/04-03: only completed summaries become editable drafts."""
+        # Exercise the real synchronous adapter, replacing only its HTTP boundary.
+        # The autouse fixture patches generate; use the implementation saved below.
+        monkeypatch.setattr(providers, "generate", REAL_GENERATE)
+        monkeypatch.setattr(providers.settings, "provider", "gemini")
+        monkeypatch.setattr(providers.settings, "gemini_api_key", "synthetic-test-key")
+        candidate = {"content": {"parts": [{"text": "An unfinished summary"}]}}
+        if reason is not None:
+            candidate["finishReason"] = reason
+        monkeypatch.setattr(providers, "post_json", lambda *args, **kwargs: {"candidates": [candidate]})
+        response = alice.client.post("/api/assistant/generate", headers=alice.headers,
+                                     json=summary_payload(world_with_type))
+&gt;       assert response.status_code == 503, response.text
+E       AssertionError: {"id":"079907fa-1a05-4f3d-b105-775368f3e019","world_id":"541947fb-047c-4194-a1c6-17103a435bbc","entity_id":null,"entity_type_id":"dc2eb9d8-3a1b-4e42-8b2c-7e18b69a2858","name":"Guardian","prompt":"Describe the guardian","text":"An unfinished summary","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}
+E       assert 200 == 503
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:143: AssertionError</failure></testcase><testcase classname="tests.integration.test_ai_acceptance_contracts" name="test_incomplete_cloud_response_is_not_retained[missing-finish]" time="2.876"><failure message="AssertionError: {&quot;id&quot;:&quot;5bb98a85-b9d0-4816-82d2-6732addf1a03&quot;,&quot;world_id&quot;:&quot;19b43e5b-4d99-4b8b-a2e1-98ad02cfe94c&quot;,&quot;entity_id&quot;:null,&quot;entity_type_id&quot;:&quot;b5662a98-4a1c-449f-ac3c-561871ec4eb2&quot;,&quot;name&quot;:&quot;Guardian&quot;,&quot;prompt&quot;:&quot;Describe the guardian&quot;,&quot;text&quot;:&quot;An unfinished summary&quot;,&quot;status&quot;:&quot;draft&quot;,&quot;adoption&quot;:null,&quot;reviewed_by_id&quot;:null,&quot;sources&quot;:[{&quot;key&quot;:&quot;world&quot;,&quot;name&quot;:&quot;Test World&quot;,&quot;record&quot;:{&quot;name&quot;:&quot;Test World&quot;,&quot;description&quot;:&quot;created by tests&quot;},&quot;origin&quot;:&quot;world&quot;}]}&#10;assert 200 == 503&#10; +  where 200 = &lt;Response [200 OK]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B7DFDD0&gt;
+world_with_type = ({'id': '19b43e5b-4d99-4b8b-a2e1-98ad02cfe94c', 'name': 'Test World', 'description': 'created by tests', 'cover_page_i...61871ec4eb2', 'world_id': '19b43e5b-4d99-4b8b-a2e1-98ad02cfe94c', 'name': 'Character', 'type_kind': 'predefined', ...})
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x000002573B5402F0&gt;
+reason = None
+
+    @pytest.mark.parametrize("reason", ["MAX_TOKENS", "SAFETY", None], ids=["truncated", "blocked", "missing-finish"])
+    def test_incomplete_cloud_response_is_not_retained(alice, world_with_type, monkeypatch, reason):
+        """AC-E8-01-01/04-03: only completed summaries become editable drafts."""
+        # Exercise the real synchronous adapter, replacing only its HTTP boundary.
+        # The autouse fixture patches generate; use the implementation saved below.
+        monkeypatch.setattr(providers, "generate", REAL_GENERATE)
+        monkeypatch.setattr(providers.settings, "provider", "gemini")
+        monkeypatch.setattr(providers.settings, "gemini_api_key", "synthetic-test-key")
+        candidate = {"content": {"parts": [{"text": "An unfinished summary"}]}}
+        if reason is not None:
+            candidate["finishReason"] = reason
+        monkeypatch.setattr(providers, "post_json", lambda *args, **kwargs: {"candidates": [candidate]})
+        response = alice.client.post("/api/assistant/generate", headers=alice.headers,
+                                     json=summary_payload(world_with_type))
+&gt;       assert response.status_code == 503, response.text
+E       AssertionError: {"id":"5bb98a85-b9d0-4816-82d2-6732addf1a03","world_id":"19b43e5b-4d99-4b8b-a2e1-98ad02cfe94c","entity_id":null,"entity_type_id":"b5662a98-4a1c-449f-ac3c-561871ec4eb2","name":"Guardian","prompt":"Describe the guardian","text":"An unfinished summary","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}
+E       assert 200 == 503
+E        +  where 200 = &lt;Response [200 OK]&gt;.status_code
+
+tests\integration\test_ai_acceptance_contracts.py:143: AssertionError</failure></testcase><testcase classname="tests.integration.test_world_creation_acceptance" name="test_missing_world_description_is_rejected_without_creation[missing]" time="2.277"><failure message="AssertionError: {&quot;id&quot;:&quot;ba01c6f9-a244-4627-a4ea-7ea68cbd2a3b&quot;,&quot;name&quot;:&quot;Uncreated world&quot;,&quot;description&quot;:&quot;&quot;,&quot;cover_page_image_url&quot;:null,&quot;cover_image_updated_at&quot;:null,&quot;visibility&quot;:&quot;private&quot;,&quot;created_at&quot;:&quot;2026-10-13T03:33:42&quot;,&quot;updated_at&quot;:&quot;2026-10-13T03:33:42&quot;,&quot;role&quot;:&quot;owner&quot;,&quot;is_member&quot;:true}&#10;assert 201 == 422&#10; +  where 201 = &lt;Response [201 Created]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573C9F4B50&gt;, fields = {}
+
+    @pytest.mark.parametrize("fields", [{}, {"description": ""}, {"description": " \n\t"}],
+                             ids=["missing", "empty", "whitespace"])
+    def test_missing_world_description_is_rejected_without_creation(alice, fields):
+        """AC-E2-01-02: bypassing required UI fields must not create a world."""
+        response = alice.client.post("/api/worlds", headers=alice.headers, json={"name": "Uncreated world", **fields})
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"id":"ba01c6f9-a244-4627-a4ea-7ea68cbd2a3b","name":"Uncreated world","description":"","cover_page_image_url":null,"cover_image_updated_at":null,"visibility":"private","created_at":"2026-10-13T03:33:42","updated_at":"2026-10-13T03:33:42","role":"owner","is_member":true}
+E       assert 201 == 422
+E        +  where 201 = &lt;Response [201 Created]&gt;.status_code
+
+tests\integration\test_world_creation_acceptance.py:13: AssertionError</failure></testcase><testcase classname="tests.integration.test_world_creation_acceptance" name="test_missing_world_description_is_rejected_without_creation[empty]" time="1.747"><failure message="AssertionError: {&quot;id&quot;:&quot;553c657f-d30c-44ff-a684-99f1177a0ec5&quot;,&quot;name&quot;:&quot;Uncreated world&quot;,&quot;description&quot;:&quot;&quot;,&quot;cover_page_image_url&quot;:null,&quot;cover_image_updated_at&quot;:null,&quot;visibility&quot;:&quot;private&quot;,&quot;created_at&quot;:&quot;2026-10-13T03:33:44&quot;,&quot;updated_at&quot;:&quot;2026-10-13T03:33:44&quot;,&quot;role&quot;:&quot;owner&quot;,&quot;is_member&quot;:true}&#10;assert 201 == 422&#10; +  where 201 = &lt;Response [201 Created]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B991450&gt;
+fields = {'description': ''}
+
+    @pytest.mark.parametrize("fields", [{}, {"description": ""}, {"description": " \n\t"}],
+                             ids=["missing", "empty", "whitespace"])
+    def test_missing_world_description_is_rejected_without_creation(alice, fields):
+        """AC-E2-01-02: bypassing required UI fields must not create a world."""
+        response = alice.client.post("/api/worlds", headers=alice.headers, json={"name": "Uncreated world", **fields})
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"id":"553c657f-d30c-44ff-a684-99f1177a0ec5","name":"Uncreated world","description":"","cover_page_image_url":null,"cover_image_updated_at":null,"visibility":"private","created_at":"2026-10-13T03:33:44","updated_at":"2026-10-13T03:33:44","role":"owner","is_member":true}
+E       assert 201 == 422
+E        +  where 201 = &lt;Response [201 Created]&gt;.status_code
+
+tests\integration\test_world_creation_acceptance.py:13: AssertionError</failure></testcase><testcase classname="tests.integration.test_world_creation_acceptance" name="test_missing_world_description_is_rejected_without_creation[whitespace]" time="1.705"><failure message="AssertionError: {&quot;id&quot;:&quot;cdcd640d-8670-43f9-9d47-9b5cdf8e097f&quot;,&quot;name&quot;:&quot;Uncreated world&quot;,&quot;description&quot;:&quot; \n\t&quot;,&quot;cover_page_image_url&quot;:null,&quot;cover_image_updated_at&quot;:null,&quot;visibility&quot;:&quot;private&quot;,&quot;created_at&quot;:&quot;2026-10-13T03:33:46&quot;,&quot;updated_at&quot;:&quot;2026-10-13T03:33:46&quot;,&quot;role&quot;:&quot;owner&quot;,&quot;is_member&quot;:true}&#10;assert 201 == 422&#10; +  where 201 = &lt;Response [201 Created]&gt;.status_code">alice = &lt;conftest.UserSession object at 0x000002573B744E50&gt;
+fields = {'description': ' \n\t'}
+
+    @pytest.mark.parametrize("fields", [{}, {"description": ""}, {"description": " \n\t"}],
+                             ids=["missing", "empty", "whitespace"])
+    def test_missing_world_description_is_rejected_without_creation(alice, fields):
+        """AC-E2-01-02: bypassing required UI fields must not create a world."""
+        response = alice.client.post("/api/worlds", headers=alice.headers, json={"name": "Uncreated world", **fields})
+&gt;       assert response.status_code == 422, response.text
+E       AssertionError: {"id":"cdcd640d-8670-43f9-9d47-9b5cdf8e097f","name":"Uncreated world","description":" \n\t","cover_page_image_url":null,"cover_image_updated_at":null,"visibility":"private","created_at":"2026-10-13T03:33:46","updated_at":"2026-10-13T03:33:46","role":"owner","is_member":true}
+E       assert 201 == 422
+E        +  where 201 = &lt;Response [201 Created]&gt;.status_code
+
+tests\integration\test_world_creation_acceptance.py:13: AssertionError</failure></testcase><testcase classname="tests.integration.test_world_creation_acceptance" name="test_minimum_description_creates_owned_world" time="1.796" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[default-new-summary-json]" time="1.950" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[default-new-summary-stream]" time="2.233" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[default-additional-words-json]" time="2.067" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[default-additional-words-stream]" time="2.064" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[minimum-new-summary-json]" time="1.705" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[minimum-new-summary-stream]" time="1.464" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[minimum-additional-words-json]" time="1.600" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[minimum-additional-words-stream]" time="1.559" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[explicit-new-summary-json]" time="1.651" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[explicit-new-summary-stream]" time="1.512" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[explicit-additional-words-json]" time="1.485" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_summary_length_reaches_model_context_and_overrides_prompt[explicit-additional-words-stream]" time="1.569" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[0-json]" time="1.377" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[0-stream]" time="1.512" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[-1-json]" time="1.472" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[-1-stream]" time="1.424" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[1.5-json]" time="1.618" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[1.5-stream]" time="1.424" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[many-json]" time="1.501" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_invalid_summary_word_count_is_rejected_before_provider[many-stream]" time="1.455" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_saved_summary_draft_is_reloadable_private_and_does_not_commit[owner]" time="2.420" /><testcase classname="tests.integration.test_ai_summary_controls" name="test_saved_summary_draft_is_reloadable_private_and_does_not_commit[editor]" time="2.400" /></testsuite></testsuites>

@@ -164,7 +164,7 @@ def test_real_provider_adapters_use_explicit_local_and_cloud_paths(monkeypatch):
         if url.endswith("/api/chat"):
             assert timeout_seconds == providers.settings.generation_timeout_seconds
             return {"message": {"content": "Local lore"}}
-        return {"candidates": [{"content": {"parts": [{"text": "Cloud lore"}]}}]}
+        return {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "Cloud lore"}]}}]}
 
     monkeypatch.setattr(providers, "post_json", response)
     assert REAL_EMBED(["Guard"], query=True)[0][0] == 1

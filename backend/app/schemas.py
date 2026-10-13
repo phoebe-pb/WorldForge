@@ -121,7 +121,7 @@ class LocalPasswordResetRequest(BaseModel):
 
 class WorldCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
-    description: str = ""
+    description: str = Field(min_length=1)
     cover_page_image_url: str | None = None
     visibility: WorldVisibility = WorldVisibility.PRIVATE
     viewer_emails: list[EmailStr] = Field(default_factory=list)
@@ -134,6 +134,14 @@ class WorldCreate(BaseModel):
         value = value.strip()
         if not value:
             raise ValueError("World name is required")
+        return value
+
+    @field_validator("description")
+    @classmethod
+    def description_must_not_be_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("World description is required")
         return value
 
 

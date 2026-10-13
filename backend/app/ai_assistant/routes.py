@@ -27,7 +27,7 @@ ROLES = {WorldRole.OWNER, WorldRole.CO_OWNER, WorldRole.EDITOR}
 
 
 class LengthAwareGenerateRequest(GenerateRequest):
-    requested_words: int | None = Field(default=None, ge=1)
+    requested_words: int | None = Field(default=None, ge=1, strict=True)
 
 
 class DeferredCommit:

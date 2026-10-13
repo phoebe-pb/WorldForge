@@ -142,6 +142,8 @@ def generate(context: str, prompt: str) -> str:
             {"x-goog-api-key": settings.gemini_api_key},
         )
         candidates = data.get("candidates", [])
+        if candidates and candidates[0].get("finishReason") != "STOP":
+            raise ProviderError("The model did not finish a usable draft. Try a shorter request.")
         result = "".join(p.get("text", "") for p in candidates[0].get("content", {}).get("parts", []) if not p.get("thought")) if candidates else ""
     else:
         raise ProviderError("Configure AI_PROVIDER=ollama, or gemini with AI_GEMINI_API_KEY.")

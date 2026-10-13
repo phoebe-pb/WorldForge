@@ -1,6 +1,6 @@
 {
   "date": "2026-10-13",
-  "baseline": "7020b29 plus working tree changes",
+  "baseline": "de49337 plus strengthened summary Stop assertions and corrected browser fixtures; source hashes in 2026-10-13-ai/after/summary.json",
   "ac_entries": 149,
   "unique_ac_ids": 148,
   "stories": [
@@ -258,7 +258,7 @@
       "line": 12,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-01-B",
@@ -272,7 +272,7 @@
       "line": 5,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-01-A",
@@ -286,7 +286,7 @@
       "line": 34,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-02-N",
@@ -300,7 +300,7 @@
       "line": 539,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-02-B",
@@ -314,7 +314,7 @@
       "line": 65,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-02-A",
@@ -328,7 +328,7 @@
       "line": 80,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-03-N",
@@ -342,7 +342,7 @@
       "line": 6,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-03-B",
@@ -356,7 +356,7 @@
       "line": 264,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E1-03-A",
@@ -370,7 +370,7 @@
       "line": 69,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-01-N",
@@ -384,7 +384,7 @@
       "line": 13,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-01-B",
@@ -398,7 +398,7 @@
       "line": 19,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-01-A",
@@ -412,7 +412,7 @@
       "line": 26,
       "execution_count": 3,
       "execution_status": "Passed",
-      "actual": "3 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "3 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-02-N",
@@ -426,7 +426,7 @@
       "line": 230,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-02-B",
@@ -440,7 +440,7 @@
       "line": 239,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-02-A",
@@ -454,7 +454,7 @@
       "line": 238,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-03-N",
@@ -468,7 +468,7 @@
       "line": 115,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-03-B",
@@ -482,7 +482,7 @@
       "line": 132,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-03-A",
@@ -496,7 +496,7 @@
       "line": 638,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-04-N",
@@ -510,7 +510,7 @@
       "line": 7,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-04-B",
@@ -524,7 +524,7 @@
       "line": 151,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-04-A",
@@ -538,7 +538,7 @@
       "line": 218,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-05-N",
@@ -552,7 +552,7 @@
       "line": 109,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-05-B",
@@ -566,7 +566,7 @@
       "line": 682,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E2-05-A",
@@ -580,7 +580,7 @@
       "line": 488,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-01-N",
@@ -594,7 +594,7 @@
       "line": 145,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-01-B",
@@ -608,7 +608,7 @@
       "line": 74,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-01-A",
@@ -622,7 +622,7 @@
       "line": 104,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-02-N",
@@ -636,7 +636,7 @@
       "line": 114,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-02-B",
@@ -650,7 +650,7 @@
       "line": 169,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-02-A",
@@ -664,7 +664,7 @@
       "line": 160,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-03-N",
@@ -678,7 +678,7 @@
       "line": 106,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-03-B",
@@ -692,7 +692,7 @@
       "line": 263,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-03-A",
@@ -706,7 +706,7 @@
       "line": 93,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-04-N",
@@ -720,7 +720,7 @@
       "line": 63,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-04-B",
@@ -734,7 +734,7 @@
       "line": 572,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-04-A",
@@ -748,7 +748,8 @@
       "line": 286,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred.",
+      "source_selector": "does not report deletion as successful when %s"
     },
     {
       "id": "TC-E3-05-N",
@@ -762,7 +763,7 @@
       "line": 27,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-05-B",
@@ -776,7 +777,7 @@
       "line": 188,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E3-05-A",
@@ -790,7 +791,7 @@
       "line": 114,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-01-N",
@@ -804,21 +805,21 @@
       "line": 102,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-01-B",
       "story": "US-E4-01",
       "kind": "Boundary",
       "path": "backend/tests/unit/test_schema_validation.py",
-      "selector": "test_relationship_label_accepts_exact_maximum",
+      "selector": "test_relationship_label_accepts_exact_maximum_and_rejects_one_more_character",
       "steps": "Validate labels of 150 and 151 characters.",
       "expected": "150 accepted; 151 rejected.",
       "mapping": "Supporting scenario; partial AC evidence",
       "line": 73,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-01-A",
@@ -832,7 +833,7 @@
       "line": 176,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-02-N",
@@ -846,7 +847,7 @@
       "line": 345,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-02-B",
@@ -860,7 +861,7 @@
       "line": 152,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-02-A",
@@ -874,7 +875,7 @@
       "line": 374,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-03-N",
@@ -888,7 +889,7 @@
       "line": 99,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-03-B",
@@ -902,7 +903,7 @@
       "line": 588,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-03-A",
@@ -916,7 +917,7 @@
       "line": 417,
       "execution_count": 2,
       "execution_status": "Passed",
-      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "2 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-04-N",
@@ -930,7 +931,7 @@
       "line": 95,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-04-B",
@@ -944,7 +945,7 @@
       "line": 131,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E4-04-A",
@@ -958,7 +959,7 @@
       "line": 303,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-01-N",
@@ -972,7 +973,7 @@
       "line": 139,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-01-B",
@@ -986,7 +987,7 @@
       "line": 151,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-01-A",
@@ -1000,7 +1001,7 @@
       "line": 483,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-02-N",
@@ -1014,7 +1015,7 @@
       "line": 285,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-02-B",
@@ -1028,7 +1029,7 @@
       "line": 79,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-02-A",
@@ -1042,7 +1043,7 @@
       "line": 84,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-03-N",
@@ -1056,7 +1057,7 @@
       "line": 504,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-03-B",
@@ -1070,7 +1071,7 @@
       "line": 558,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E5-03-A",
@@ -1084,7 +1085,7 @@
       "line": 304,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-01-N",
@@ -1098,7 +1099,7 @@
       "line": 53,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-01-B",
@@ -1112,7 +1113,7 @@
       "line": 92,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-01-A",
@@ -1126,7 +1127,7 @@
       "line": 106,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-02-N",
@@ -1140,7 +1141,7 @@
       "line": 137,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-02-B",
@@ -1154,7 +1155,7 @@
       "line": 205,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-02-A",
@@ -1168,7 +1169,7 @@
       "line": 222,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-03-N",
@@ -1182,7 +1183,7 @@
       "line": 410,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-03-B",
@@ -1196,7 +1197,7 @@
       "line": 258,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-03-A",
@@ -1210,7 +1211,7 @@
       "line": 546,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-04-N",
@@ -1224,7 +1225,7 @@
       "line": 166,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-04-B",
@@ -1238,7 +1239,7 @@
       "line": 224,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-04-A",
@@ -1252,7 +1253,7 @@
       "line": 233,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-05-N",
@@ -1266,7 +1267,7 @@
       "line": 275,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-05-B",
@@ -1280,7 +1281,7 @@
       "line": 391,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E6-05-A",
@@ -1294,7 +1295,7 @@
       "line": 46,
       "execution_count": 14,
       "execution_status": "Passed",
-      "actual": "14 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "14 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-01-N",
@@ -1308,7 +1309,7 @@
       "line": 116,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-01-B",
@@ -1322,7 +1323,7 @@
       "line": 572,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-01-A",
@@ -1336,7 +1337,7 @@
       "line": 41,
       "execution_count": 4,
       "execution_status": "Passed",
-      "actual": "4 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "4 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-02-N",
@@ -1350,7 +1351,7 @@
       "line": 1063,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-02-B",
@@ -1364,7 +1365,7 @@
       "line": 1074,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-02-A",
@@ -1378,7 +1379,7 @@
       "line": 1259,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-03-N",
@@ -1392,7 +1393,7 @@
       "line": 190,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-03-B",
@@ -1406,7 +1407,7 @@
       "line": 207,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-03-A",
@@ -1420,7 +1421,7 @@
       "line": 202,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-04-N",
@@ -1434,7 +1435,7 @@
       "line": 186,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-04-B",
@@ -1448,7 +1449,7 @@
       "line": 302,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-04-A",
@@ -1462,7 +1463,7 @@
       "line": 105,
       "execution_count": 4,
       "execution_status": "Passed",
-      "actual": "4 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "4 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-05-N",
@@ -1476,7 +1477,7 @@
       "line": 230,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-05-B",
@@ -1490,7 +1491,7 @@
       "line": 350,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-05-A",
@@ -1504,7 +1505,7 @@
       "line": 325,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-06-N",
@@ -1518,7 +1519,7 @@
       "line": 427,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-06-B",
@@ -1532,7 +1533,7 @@
       "line": 949,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E7-06-A",
@@ -1546,7 +1547,7 @@
       "line": 454,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-01-N",
@@ -1560,7 +1561,7 @@
       "line": 69,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-01-B",
@@ -1574,7 +1575,7 @@
       "line": 150,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-01-A",
@@ -1588,7 +1589,7 @@
       "line": 445,
       "execution_count": 3,
       "execution_status": "Passed",
-      "actual": "3 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "3 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-02-N",
@@ -1602,7 +1603,7 @@
       "line": 31,
       "execution_count": 12,
       "execution_status": "Passed",
-      "actual": "12 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "12 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-02-B",
@@ -1616,7 +1617,7 @@
       "line": 523,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-02-A",
@@ -1630,7 +1631,7 @@
       "line": 78,
       "execution_count": 8,
       "execution_status": "Passed",
-      "actual": "8 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "8 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-03-N",
@@ -1644,7 +1645,7 @@
       "line": 324,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-03-B",
@@ -1658,7 +1659,7 @@
       "line": 126,
       "execution_count": 2,
       "execution_status": "Passed",
-      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "2 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-03-A",
@@ -1672,7 +1673,7 @@
       "line": 73,
       "execution_count": 6,
       "execution_status": "Passed",
-      "actual": "6 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "6 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-04-N",
@@ -1686,7 +1687,7 @@
       "line": 146,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-04-B",
@@ -1700,7 +1701,7 @@
       "line": 292,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-04-A",
@@ -1714,7 +1715,7 @@
       "line": 358,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-01-N",
@@ -1728,7 +1729,7 @@
       "line": 169,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-01-B",
@@ -1742,7 +1743,7 @@
       "line": 92,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-01-A",
@@ -1756,7 +1757,7 @@
       "line": 110,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-02-N",
@@ -1770,7 +1771,7 @@
       "line": 96,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-02-B",
@@ -1784,7 +1785,7 @@
       "line": 106,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-02-A",
@@ -1798,7 +1799,7 @@
       "line": 231,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-03-N",
@@ -1812,7 +1813,7 @@
       "line": 67,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-03-B",
@@ -1826,7 +1827,7 @@
       "line": 220,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E9-03-A",
@@ -1840,7 +1841,7 @@
       "line": 171,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E10-01-N",
@@ -1854,7 +1855,7 @@
       "line": 89,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E10-01-B",
@@ -1868,7 +1869,7 @@
       "line": 52,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E10-01-A",
@@ -1882,7 +1883,7 @@
       "line": 137,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E10-02-N",
@@ -1896,7 +1897,7 @@
       "line": 280,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E10-02-B",
@@ -1910,7 +1911,7 @@
       "line": 145,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E10-02-A",
@@ -1924,7 +1925,7 @@
       "line": 143,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-03-UTF8",
@@ -1942,7 +1943,7 @@
       "line": 19,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-03-STOP",
@@ -1959,7 +1960,7 @@
       "line": 75,
       "execution_count": 2,
       "execution_status": "Passed",
-      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "2 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-02-FIELD",
@@ -1979,7 +1980,7 @@
       "line": 203,
       "execution_count": 6,
       "execution_status": "Passed",
-      "actual": "6 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "6 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-02-INVALID-UI",
@@ -1996,7 +1997,7 @@
       "line": 226,
       "execution_count": 3,
       "execution_status": "Passed",
-      "actual": "3 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "3 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-04-SAVE-API",
@@ -2013,7 +2014,7 @@
       "line": 94,
       "execution_count": 2,
       "execution_status": "Passed",
-      "actual": "2 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "2 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     },
     {
       "id": "TC-E8-04-SAVE-UI",
@@ -2030,7 +2031,181 @@
       "line": 240,
       "execution_count": 1,
       "execution_status": "Passed",
-      "actual": "1 matching native test result(s): Passed. Whole-AC acceptance is not inferred."
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-02-TYPE",
+      "story": "US-E8-02",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+      "selector": "test_word_count_requires_a_json_positive_integer",
+      "steps": "Submit true, false, string 1 and floating-point 1.0 as requested_words to JSON and streaming endpoints.",
+      "expected": "422 identifies requested_words; provider is not called; no draft retained.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-02-05"
+      ],
+      "line": 46,
+      "execution_count": 8,
+      "execution_status": "Passed",
+      "actual": "8 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-01-PROMPT",
+      "story": "US-E8-01",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+      "selector": "test_summary_prompt_limits_do_not_mutate_world",
+      "steps": "Submit prompt lengths 0, 1, 4000 and 4001 through both generation transports.",
+      "expected": "1/4000 produce drafts only; 0/4001 fail validation; streaming reports status, sources, delta and done; no canonical entity created.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-01-01",
+        "AC-E8-01-04"
+      ],
+      "line": 60,
+      "execution_count": 8,
+      "execution_status": "Passed",
+      "actual": "8 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-04-REGENERATE",
+      "story": "US-E8-04",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+      "selector": "test_regeneration_preserves_previous_private_draft",
+      "steps": "Generate twice with revised prompts; a Co-owner lists drafts; author discards only the second draft.",
+      "expected": "Distinct drafts initially remain available to their author; other member sees none; first draft survives discard; world stays unchanged.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-04-01",
+        "AC-E8-04-07"
+      ],
+      "line": 76,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-DEFAULT",
+      "story": "US-E8-03",
+      "kind": "Normal",
+      "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+      "selector": "test_image_defaults_match_selected_target",
+      "steps": "Prepare cover and existing-entity image requests without style or aspect_ratio.",
+      "expected": "Painterly defaults; cover 16:9, entity 1:1; prepared draft has no image and has not been applied.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-03-01",
+        "AC-E8-03-02"
+      ],
+      "line": 100,
+      "execution_count": 2,
+      "execution_status": "Passed",
+      "actual": "2 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-INVALID",
+      "story": "US-E8-03",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+      "selector": "test_invalid_cover_settings_create_no_draft",
+      "steps": "Prepare a cover with blank prompt, unsupported style, non-16:9 ratio, or six reference IDs.",
+      "expected": "422 before preparing any image draft.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-03-01",
+        "AC-E8-03-03"
+      ],
+      "line": 118,
+      "execution_count": 4,
+      "execution_status": "Passed",
+      "actual": "4 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-01-COMPLETE",
+      "story": "US-E8-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+      "selector": "test_incomplete_cloud_response_is_not_retained",
+      "steps": "Real synchronous Gemini adapter receives mocked HTTP candidates with MAX_TOKENS, SAFETY or absent finish reason.",
+      "expected": "503 explains unfinished generation; no editable draft or canonical entity is retained.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-01-01"
+      ],
+      "line": 130,
+      "execution_count": 3,
+      "execution_status": "Passed",
+      "actual": "3 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-01-DESCRIPTION",
+      "story": "US-E2-01",
+      "kind": "Abnormal",
+      "path": "backend/tests/integration/test_world_creation_acceptance.py",
+      "selector": "test_missing_world_description_is_rejected_without_creation",
+      "steps": "Submit world creation with missing, empty or whitespace-only Description.",
+      "expected": "422 identifies Description; no World or owner membership is created.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E2-01-02"
+      ],
+      "line": 10,
+      "execution_count": 3,
+      "execution_status": "Passed",
+      "actual": "3 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E2-01-MINIMUM",
+      "story": "US-E2-01",
+      "kind": "Boundary",
+      "path": "backend/tests/integration/test_world_creation_acceptance.py",
+      "selector": "test_minimum_description_creates_owned_world",
+      "steps": "Submit a valid Name with a one-character Description.",
+      "expected": "201 preserves Description and assigns Owner role.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E2-01-01"
+      ],
+      "line": 20,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-01-STOP-UI",
+      "story": "US-E8-01",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/AssistantPanel.test.tsx",
+      "selector": "stops generation from the Stop button",
+      "steps": "Receive partial summary text, then stop the pending stream.",
+      "expected": "Signal aborted; preview remains incomplete; no editable summary, Save button, saved draft, save call or adoption call.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-01-05"
+      ],
+      "line": 315,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
+    },
+    {
+      "id": "TC-E8-03-STOP-UI",
+      "story": "US-E8-03",
+      "kind": "Abnormal",
+      "path": "frontend/tests/components/ImageAssistantPanel.test.tsx",
+      "selector": "discards the streamed preview and keeps no draft when stopped",
+      "steps": "Receive an image preview, then stop generation.",
+      "expected": "Preview removed, no saved draft, Save unavailable, prompt preserved for retry.",
+      "mapping": "Specific partial AC assertions; see scope notes",
+      "acceptance_criteria": [
+        "AC-E8-03-04"
+      ],
+      "line": 103,
+      "execution_count": 1,
+      "execution_status": "Passed",
+      "actual": "1 matching native result(s): Passed. Whole-AC acceptance is not inferred."
     }
   ],
   "acceptance_criteria": [
@@ -2240,7 +2415,8 @@
       "cases": [
         "TC-E2-01-N",
         "TC-E2-01-B",
-        "TC-E2-01-A"
+        "TC-E2-01-A",
+        "TC-E2-01-MINIMUM"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -2255,9 +2431,10 @@
       "cases": [
         "TC-E2-01-N",
         "TC-E2-01-B",
-        "TC-E2-01-A"
+        "TC-E2-01-A",
+        "TC-E2-01-DESCRIPTION"
       ],
-      "status": "Requirement/implementation mismatch: Description is required in this AC, but WorldCreate permits an empty/missing description."
+      "status": "Missing/blank Name and missing/empty/whitespace Description rejection are exercised; Description API gap fixed in de49337."
     },
     {
       "id": "AC-E2-01-03",
@@ -3695,7 +3872,9 @@
       "cases": [
         "TC-E8-01-N",
         "TC-E8-01-B",
-        "TC-E8-01-A"
+        "TC-E8-01-A",
+        "TC-E8-01-PROMPT",
+        "TC-E8-01-COMPLETE"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -3740,7 +3919,8 @@
       "cases": [
         "TC-E8-01-N",
         "TC-E8-01-B",
-        "TC-E8-01-A"
+        "TC-E8-01-A",
+        "TC-E8-01-PROMPT"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -3755,7 +3935,8 @@
       "cases": [
         "TC-E8-01-N",
         "TC-E8-01-B",
-        "TC-E8-01-A"
+        "TC-E8-01-A",
+        "TC-E8-01-STOP-UI"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -3821,7 +4002,7 @@
         "TC-E8-02-A",
         "TC-E8-02-FIELD"
       ],
-      "status": "Partial: field/prompt precedence is a prompt-contract assertion; model obedience requires a separately approved provider-quality run."
+      "status": "Partial: field/prompt precedence is a prompt-contract assertion; model obedience requires a separate live-provider quality evaluation."
     },
     {
       "id": "AC-E8-02-05",
@@ -3835,9 +4016,10 @@
         "TC-E8-02-N",
         "TC-E8-02-B",
         "TC-E8-02-A",
-        "TC-E8-02-INVALID-UI"
+        "TC-E8-02-INVALID-UI",
+        "TC-E8-02-TYPE"
       ],
-      "status": "Input rejection reviewed: new component cases reject 0/-1/1.5 before streaming; new API cases reject these and nonnumeric input before provider execution. Live browser native validation-message appearance not separately checked."
+      "status": "UI rejects 0/-1/1.5; API also rejects nonnumeric and non-integer JSON types before provider execution. Browser-native validation-message appearance is not independently checked."
     },
     {
       "id": "AC-E8-03-01",
@@ -3851,7 +4033,9 @@
         "TC-E8-03-N",
         "TC-E8-03-B",
         "TC-E8-03-A",
-        "TC-E8-03-UTF8"
+        "TC-E8-03-UTF8",
+        "TC-E8-03-DEFAULT",
+        "TC-E8-03-INVALID"
       ],
       "status": "Partial: local adapter crop/ratio and mock draft workflow tested; real generated-image quality and remote provider availability not measured."
     },
@@ -3867,7 +4051,8 @@
         "TC-E8-03-N",
         "TC-E8-03-B",
         "TC-E8-03-A",
-        "TC-E8-03-UTF8"
+        "TC-E8-03-UTF8",
+        "TC-E8-03-DEFAULT"
       ],
       "status": "Partial: mock entity-image generation and unit aspect-ratio crop tests; real provider generation not exercised."
     },
@@ -3882,7 +4067,8 @@
       "cases": [
         "TC-E8-03-N",
         "TC-E8-03-B",
-        "TC-E8-03-A"
+        "TC-E8-03-A",
+        "TC-E8-03-INVALID"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -3898,7 +4084,8 @@
         "TC-E8-03-N",
         "TC-E8-03-B",
         "TC-E8-03-A",
-        "TC-E8-03-STOP"
+        "TC-E8-03-STOP",
+        "TC-E8-03-STOP-UI"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -3913,7 +4100,8 @@
       "cases": [
         "TC-E8-04-N",
         "TC-E8-04-B",
-        "TC-E8-04-A"
+        "TC-E8-04-A",
+        "TC-E8-04-REGENERATE"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -4005,7 +4193,8 @@
       "cases": [
         "TC-E8-04-N",
         "TC-E8-04-B",
-        "TC-E8-04-A"
+        "TC-E8-04-A",
+        "TC-E8-04-REGENERATE"
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     },
@@ -4279,5 +4468,6 @@
       ],
       "status": "Partial supporting evidence; acceptance review pending"
     }
-  ]
+  ],
+  "execution_evidence": "2026-10-13-ai/after/summary.json"
 }

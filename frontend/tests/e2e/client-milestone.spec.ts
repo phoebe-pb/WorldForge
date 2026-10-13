@@ -331,7 +331,7 @@ for (const responseMode of ["delayed", "lost"] as const) {
     const headers = { Authorization: `Bearer ${token}` };
     const worldName = `Delete World ${Date.now()}`;
     const worldResponse = await request.post(`${apiBase}/worlds`, {
-      headers, data: { name: worldName, visibility: "private" },
+      headers, data: { name: worldName, description: "Deletion recovery fixture", visibility: "private" },
     });
     expect(worldResponse.ok(), await worldResponse.text()).toBeTruthy();
     const worldId = (await worldResponse.json()).id;
@@ -760,12 +760,12 @@ test("guest discovery exposes public worlds and requests registration before a p
   const headers = { Authorization: `Bearer ${await tokenFor(request, owner.email)}` };
   const prefix = `Guest discovery ${Date.now()}`;
   const publicResponse = await request.post(`${apiBase}/worlds`, {
-    headers, data: { name: `${prefix} public`, visibility: "public_collaborate" },
+    headers, data: { name: `${prefix} public`, description: "Public discovery fixture", visibility: "public_collaborate" },
   });
   expect(publicResponse.ok(), await publicResponse.text()).toBeTruthy();
   const publicWorld = await publicResponse.json();
   const privateResponse = await request.post(`${apiBase}/worlds`, {
-    headers, data: { name: `${prefix} private`, visibility: "private" },
+    headers, data: { name: `${prefix} private`, description: "Private discovery fixture", visibility: "private" },
   });
   expect(privateResponse.ok(), await privateResponse.text()).toBeTruthy();
   const privateWorld = await privateResponse.json();
