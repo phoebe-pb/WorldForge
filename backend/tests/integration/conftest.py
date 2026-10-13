@@ -3,8 +3,10 @@
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
+from passlib.context import CryptContext
 
 from app import models  # noqa: F401  (registers tables on Base.metadata)
+from app.core import security
 from app.db.session import Base, engine, init_db
 from app.main import app
 
@@ -14,6 +16,16 @@ def enforce_sqlite_foreign_keys(dbapi_connection, _connection_record):
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
+
+
+@pytest.fixture(autouse=True)
+def test_password_work_factor(monkeypatch):
+    """Keep real bcrypt/verification; lower only the synthetic fixture work factor.
+
+    Unit security tests and production configuration retain the default cost.
+    These API tests make no password-hashing throughput claim.
+    """
+    monkeypatch.setattr(security, "pwd_context", CryptContext(schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=4))
 
 
 @pytest.fixture(autouse=True)

@@ -68,7 +68,7 @@ def test_inviting_viewers_is_rejected(alice):
         headers=alice.headers,
         json={
             "name": "World",
-            "description": "",
+            "description": "Access-control fixture",
             "visibility": "private_group",
             "viewer_emails": ["nobody@test.com"],
             "editor_emails": [],
@@ -126,7 +126,7 @@ def test_public_collaborate_world_can_invite_an_editor(alice, bob):
         headers=alice.headers,
         json={
             "name": "World",
-            "description": "",
+            "description": "Access-control fixture",
             "visibility": "public_collaborate",
             "viewer_emails": [],
             "editor_emails": [bob.email],
@@ -146,7 +146,7 @@ def test_public_view_world_rejects_co_owner_invitations(alice, bob):
         headers=alice.headers,
         json={
             "name": "World",
-            "description": "",
+            "description": "Access-control fixture",
             "visibility": "public_view",
             "viewer_emails": [],
             "editor_emails": [],

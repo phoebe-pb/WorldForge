@@ -11,7 +11,7 @@ const localBackendPython = process.platform === "win32"
   ? "../backend/.venv/Scripts/python.exe"
   : "../backend/.venv/bin/python";
 const backendPython = process.env.E2E_PYTHON ??
-  (existsSync(localBackendPython) ? localBackendPython : "python");
+  (existsSync(localBackendPython) ? resolve(localBackendPython) : "python");
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -34,7 +34,7 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_USE_RUNNING_SERVERS ? undefined : [
     {
-      command: `${backendPython} -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
+      command: `"${backendPython}" -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
       cwd: "../backend",
       env: {
         DATABASE_URL: `sqlite:///${e2eDatabasePath}`,
