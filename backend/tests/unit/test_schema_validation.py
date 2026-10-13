@@ -17,7 +17,7 @@ from app.schemas import (
 
 
 def test_world_name_is_trimmed_before_it_enters_the_domain():
-    payload = WorldCreate(name="  Middle Earth  ")
+    payload = WorldCreate(name="  Middle Earth  ", description="A synthetic world")
 
     assert payload.name == "Middle Earth"
 
@@ -25,7 +25,7 @@ def test_world_name_is_trimmed_before_it_enters_the_domain():
 @pytest.mark.parametrize("name", ["", "   ", "\t\n"])
 def test_world_name_rejects_blank_input(name):
     with pytest.raises(ValidationError):
-        WorldCreate(name=name)
+        WorldCreate(name=name, description="A synthetic world")
 
 
 def test_entity_name_is_trimmed_and_keeps_other_fields_unchanged():
