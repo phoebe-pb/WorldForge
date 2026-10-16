@@ -1,6 +1,6 @@
 # Testing
 
-The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), covering **40 user stories, 149 AC entries and 136 supporting scenario groups**. Functional, permission, privacy, reliability and persistence assertions are considered together. A passing scenario is not automatic acceptance of every AC in its story.
+The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **40 user stories, 150 complete ACs and 136 reviewed scenario groups**. The full AC wording comes from the linked Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal descriptions, Expected results and Passed outcomes follow the main-branch acceptance matrix at b937f8d. A passing scenario is not automatic acceptance of every AC in its story.
 
 ## Execution — 13 October 2026
 

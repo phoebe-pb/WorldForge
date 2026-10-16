@@ -21,15 +21,13 @@ def link(path, line=1):
 def main():
     summary = read(DOCS / RUN / "after/summary.json")
     mapping = read(DOCS / "evidence/traceability.json")
-    ac_summaries = read(DOCS / "acceptance-summaries.json")
-    assert set(ac_summaries) == {story["id"] for story in mapping["stories"]}
     layers = summary["layers"]
     source = summary["backend_coverage"]
     front = summary["frontend_coverage"]
-    story_count, ac_count, case_count = len(mapping["stories"]), len(mapping["acceptance_criteria"]), len(mapping["cases"])
+    story_count, ac_count, case_count = len(mapping["stories"]), len(mapping["acceptance_criteria"]), mapping['report_case_source']['scenarios']
     text = f"""# Test Demonstrate — Final Report & Final Demo
 
-This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the repository's [E1–E10 User Stories](../user_story/): **{story_count} stories and {ac_count} AC entries** (148 unique AC IDs; E6 contains a duplicate identifier).
+This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the complete E1–E10 ACs in the [User stories update document](https://docs.google.com/document/d/1Q41xxKikG2UWhKjtQwrQanbD0RDSXn5lsl2ycKXe8xA/edit?tab=t.0), reviewed on **16 October 2026**: **{story_count} stories and {ac_count} unique ACs**. The [repository copies](../user_story/) have been synchronised to that wording. The source identifier `AC-E3-01- 03` is displayed as `AC-E3-01-03`; the requirement text is otherwise retained in full. E4 now has a separate label-display AC and E6 removal is AC-E6-05-04. Requirement review is separate from the execution date below.
 
 The application was updated from `main` at [`e129f80`]({GITHUB}/commit/e129f80). Newly designed failing tests and their original report were committed at [`3f0ea82`]({GITHUB}/commit/3f0ea82), before product fixes at [`de49337`]({GITHUB}/commit/de49337). Execution date: **13 October 2026**. The final evidence includes subsequent test-fixture corrections and stronger Stop assertions; [source fingerprints, native outcomes and case matching]({RUN}/after/summary.json) identify the tested files.
 
@@ -50,7 +48,7 @@ The application was updated from `main` at [`e129f80`]({GITHUB}/commit/e129f80).
     text += f"""
 The regression suite contains **{total:,} distinct tests**. The full backend process initially recorded a temporary-directory setup error for one legacy-forum migration test; its isolated rerun with a fresh local temporary directory is recorded separately in [rerun JUnit]({RUN}/after/backend-rerun.xml) and [rerun output]({RUN}/after/backend-rerun.log). Table 1 uses each test's final recorded outcome; the [execution summary]({RUN}/after/summary.json) retains initial status and rerun provenance. This is not a claim that the initial backend process had zero errors. Coverage was appended during that rerun.
 
-The focused acceptance comparison contains **52 tests: 39 passed / 13 failed before fixes, then 52 passed / 0 failed after fixes**. The 30 added native tests supplement existing AI and non-AI tests. All **{case_count} scenario groups** have matching passing native assertions; this is supporting evidence, not a claim that every AC has been fully accepted.
+The focused acceptance comparison contains **52 tests: 39 passed / 13 failed before fixes, then 52 passed / 0 failed after fixes**. The 30 added native tests supplement existing AI and non-AI tests. The acceptance matrix retains **{case_count} scenario groups** and their Normal/Boundary/Abnormal descriptions, Expected results and Passed outcomes from `main` at `b937f8d`. Requirement wording was reviewed on 16 October; execution results remain dated 13 October. No new test execution is claimed.
 
 Evidence: [before JUnit]({RUN}/before/acceptance.xml), [before failed assertions]({RUN}/before/acceptance.log), [after JUnit]({RUN}/after/acceptance.xml), [after focused output]({RUN}/after/acceptance.log), [complete backend JUnit]({RUN}/after/backend.xml), [frontend native results]({RUN}/after/frontend.json), [Chromium native results]({RUN}/after/e2e.json), and [successful production build]({RUN}/after/build.log). These files are lodged in GitHub beside the executable tests; ignored local HTML reports are not the only evidence.
 
@@ -92,36 +90,30 @@ AI tests establish world-context selection, length instructions, transport handl
 
 The cases partition Owner/Co-owner/Editor/Viewer/outsider access, public/private worlds, valid/invalid inputs, draft/submitted/approved/discarded states, and current/stale proposals. Boundaries include password length, relationship-label length, word-count validity, prompt length, reference limits, empty lists and repeated adoption. Abnormal cases include foreign-world references, revoked access, incomplete providers, lost responses, conflicts and failed transactions. Tests reread entities, proposals, resources and histories to check failed writes do not mutate canonical content. Query-count ceilings test bounded read growth; they do not establish production latency or stress capacity.
 
-This is sufficient for substantial regression confidence in the implemented scope: API persistence checks, visible component assertions and selected real-browser journeys cover complementary risks. It is **not complete customer acceptance**. Outstanding limitations are the conflicting 5 MB / 20 MB entity-image requirements, duplicate E6 AC numbering, the Editor deleted-object Restore proposal workflow, conflict-entry wording, and live AI quality/word-count compliance. The exact requirements and partial mapping remain in the [AC traceability](evidence/traceability.json). The former required-Description API gap is now fixed and demonstrated. PostgreSQL, additional browsers, sustained load and per-teammate AI installation were not established by this run.
+This is sufficient for substantial regression confidence in the implemented scope: API persistence checks, visible component assertions and selected real-browser journeys cover complementary risks. It is **not complete customer acceptance**. Outstanding limitations include the source's conflicting <=20 MB versus >5 MB entity-image rules, MB versus MiB, the Editor deleted-object Restore proposal workflow, conflict-entry wording, and live AI quality/word-count compliance. The requirements review also identified UI details, exact messages and role combinations outside the selected assertions. E6's old duplicate numbering is corrected in the current source; the old 13 October reports retain their historical identifiers. The former required-Description API gap is fixed and demonstrated. PostgreSQL, additional browsers, sustained load and per-teammate AI installation were not established by this run.
 
 ## Acceptance criteria and test cases
 
-*Table 4. {story_count} stories, {ac_count} AC entries and {case_count} scenario groups. ACs are summarised below; click an AC ID for its full wording. Detailed scope notes remain in the [AC traceability](evidence/traceability.json). Each test lists actions, expectations, source and actual results. Passing assertions do not automatically accept every AC in the row.*
+*Table 4. {story_count} stories, {ac_count} full ACs and {case_count} reviewed scenario groups. The README retains full AC wording; the report uses concise AC summaries. Case descriptions, Expected results and Passed outcomes follow the referenced main-branch version. Boundary cases include value limits, empty results, role transitions and state transitions.*
+
+**R1 (E1 password definition):** at least 8 characters with an uppercase letter, a lowercase letter and a digit. The E3 reference to R1 concerns its [predefined entity schema](../user_story/E3%20-%20Entity%20Types%20%26%20Entities.md), not this password rule.
+
+**Case classification:** Normal covers ordinary successful paths and explicit alternatives such as Cancel, Stop and Reject. Boundary covers zero/minimum/maximum values and repeated/unchanged or pending/settled states. Abnormal covers invalid input, denied access and injected failures. Some tests cover both Normal and Boundary partitions and appear in both columns with the same ID; never add these appearances to the execution total. IDs are retained from the historical mapping even when the reviewed classification or story changes. Supplementary regressions with no direct AC assertion are listed separately after the matrix.
 
 """
-    current_epic = None
+    text += "| User Story | Acceptance Criteria | Normal Testcase | Boundary Testcase | Abnormal Testcase |\n| --- | --- | --- | --- | --- |\n"
     ac_occurrences = Counter(ac["id"] for ac in mapping["acceptance_criteria"])
     for story in mapping["stories"]:
-        epic = story["id"].split("-")[1]
-        if epic != current_epic:
-            current_epic = epic
-            text += f"### {Path(story['path']).stem}\n\n| User Story | Acceptance Criteria | Normal Testcase | Boundary Testcase | Abnormal Testcase |\n| --- | --- | --- | --- | --- |\n"
         acs = [ac for ac in mapping["acceptance_criteria"] if ac["story"] == story["id"]]
         requirements = []
-        assert len(ac_summaries[story["id"]]) == len(acs), story["id"]
-        for ac, description in zip(acs, ac_summaries[story["id"]], strict=True):
+        for ac in acs:
+            description = ac['requirement'].split('—', 1)[1].lstrip()
             occurrence = f" (entry {ac['occurrence']})" if ac_occurrences[ac["id"]] > 1 else ""
             requirement = f"• [{ac['id']}]({link(ac['source'], ac['line'])}){occurrence} — {description}"
             requirements.append(requirement.replace("|", "\\|"))
-        cells = []
-        for kind in ["Normal", "Boundary", "Abnormal"]:
-            cases = [case for case in mapping["cases"] if case["story"] == story["id"] and case["kind"].split(" / ")[0] == kind]
-            cells.append("<br><br>".join((f"[{case['id']}]({link(case['path'], case['line'])})<br>{case['steps']}<br>**Expected:** {case['expected']}<br>**Actual:** {case['execution_status']} ({case['execution_count']} matched native result(s)).").replace("|", "\\|") for case in cases))
-        text += f"| [{story['id']}]({link(story['path'], story['line'])}) — {story['title']} | {'<br>'.join(requirements)} | {' | '.join(cells)} |\n"
-        next_index = mapping["stories"].index(story) + 1
-        if next_index == len(mapping["stories"]) or mapping["stories"][next_index]["id"].split("-")[1] != current_epic:
-            text += "\n"
-    text += """## Appendix A — Reproduce the tests
+        cells = [mapping['report_case_columns'][story['id']][kind] for kind in ['Normal', 'Boundary', 'Abnormal']]
+        text += f"| [{story['id']}]({link(story['path'], story['line'])}) | {'<br>'.join(requirements)} | {' | '.join(cells)} |\n"
+    text += "\n## Appendix A — Reproduce the tests\n" + """
 
 The marker should use the native reports linked above for recorded outcomes and the following steps to reproduce them. Install Python and frontend dependencies first (`python -m pip install -r backend/requirements.txt`; `pnpm install` in `frontend/`). Activate `backend/.venv` so `python` refers to the project environment; on Windows use `.venv\\Scripts\\Activate.ps1`, on macOS/Linux use `source .venv/bin/activate` from `backend/`.
 
@@ -150,7 +142,7 @@ The evidence-generation helpers operate on native outputs: `update_traceability.
     (DOCS / "README.md").write_text(text, encoding="utf-8")
     entry = f"""# Testing
 
-The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), covering **{story_count} user stories, {ac_count} AC entries and {case_count} supporting scenario groups**. Functional, permission, privacy, reliability and persistence assertions are considered together. A passing scenario is not automatic acceptance of every AC in its story.
+The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **{story_count} user stories, {ac_count} complete ACs and {case_count} reviewed scenario groups**. The full AC wording comes from the linked Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal descriptions, Expected results and Passed outcomes follow the main-branch acceptance matrix at b937f8d. A passing scenario is not automatic acceptance of every AC in its story.
 
 ## Execution — 13 October 2026
 
