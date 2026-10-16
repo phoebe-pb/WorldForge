@@ -98,7 +98,6 @@ This is sufficient for substantial regression confidence in the implemented scop
 
 **R1 (E1 password definition):** at least 8 characters with an uppercase letter, a lowercase letter and a digit. The E3 reference to R1 concerns its [predefined entity schema](../user_story/E3%20-%20Entity%20Types%20%26%20Entities.md), not this password rule.
 
-**Case classification:** Normal covers ordinary successful paths and explicit alternatives such as Cancel, Stop and Reject. Boundary covers zero/minimum/maximum values and repeated/unchanged or pending/settled states. Abnormal covers invalid input, denied access and injected failures. Some tests cover both Normal and Boundary partitions and appear in both columns with the same ID; never add these appearances to the execution total. IDs are retained from the historical mapping even when the reviewed classification or story changes. Supplementary regressions with no direct AC assertion are listed separately after the matrix.
 
 """
     text += "| User Story | Acceptance Criteria | Normal Testcase | Boundary Testcase | Abnormal Testcase |\n| --- | --- | --- | --- | --- |\n"
