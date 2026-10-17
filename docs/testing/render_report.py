@@ -1,5 +1,7 @@
 """Render the shared Test Demonstrate Markdown from verified execution/mapping."""
+import html
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
@@ -16,6 +18,18 @@ def read(path):
 
 def link(path, line=1):
     return "../../" + quote(path, safe="/") + f"#L{line}"
+
+
+def table_html(value):
+    """Render the matrix's links, bold labels and breaks inside HTML cells."""
+    value = html.escape(value.replace(r"\|", "|")).replace("&lt;br&gt;", "<br>")
+    value = re.sub(
+        r"\[([^\]]+)\]\(([^)]+)\)",
+        lambda match: '<a href="' + html.escape(html.unescape(match[2]), quote=True)
+        + '">' + match[1] + '</a>',
+        value,
+    )
+    return re.sub(r"\*\*(.*?)\*\*", r"<strong>\1</strong>", value)
 
 
 def main():
@@ -100,9 +114,15 @@ This is sufficient for substantial regression confidence in the implemented scop
 
 
 """
-    text += "| User Story | Acceptance Criteria | Normal Testcase | Boundary Testcase | Abnormal Testcase |\n| --- | --- | --- | --- | --- |\n"
+    text += """<table>
+<thead>
+<tr><th rowspan="2" scope="col">No.</th><th rowspan="2" scope="col">User Story</th><th rowspan="2" scope="col">Acceptance Criteria</th><th colspan="3" scope="colgroup">Testing Cases</th></tr>
+<tr><th scope="col">Normal Testcase</th><th scope="col">Boundary Testcase</th><th scope="col">Abnormal Testcase</th></tr>
+</thead>
+<tbody>
+"""
     ac_occurrences = Counter(ac["id"] for ac in mapping["acceptance_criteria"])
-    for story in mapping["stories"]:
+    for number, story in enumerate(mapping["stories"], start=1):
         acs = [ac for ac in mapping["acceptance_criteria"] if ac["story"] == story["id"]]
         requirements = []
         for ac in acs:
@@ -111,7 +131,9 @@ This is sufficient for substantial regression confidence in the implemented scop
             requirement = f"• [{ac['id']}]({link(ac['source'], ac['line'])}){occurrence} — {description}"
             requirements.append(requirement.replace("|", "\\|"))
         cells = [mapping['report_case_columns'][story['id']][kind] for kind in ['Normal', 'Boundary', 'Abnormal']]
-        text += f"| [{story['id']}]({link(story['path'], story['line'])}) | {'<br>'.join(requirements)} | {' | '.join(cells)} |\n"
+        values = [str(number), f"[{story['id']}]({link(story['path'], story['line'])})", '<br>'.join(requirements), *cells]
+        text += '<tr>' + ''.join('<td>' + table_html(value) + '</td>' for value in values) + '</tr>\n'
+    text += "</tbody>\n</table>\n"
     text += "\n## Appendix A — Reproduce the tests\n" + """
 
 The marker should use the native reports linked above for recorded outcomes and the following steps to reproduce them. Install Python and frontend dependencies first (`python -m pip install -r backend/requirements.txt`; `pnpm install` in `frontend/`). Activate `backend/.venv` so `python` refers to the project environment; on Windows use `.venv\\Scripts\\Activate.ps1`, on macOS/Linux use `source .venv/bin/activate` from `backend/`.
