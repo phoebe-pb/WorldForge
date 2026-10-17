@@ -94,7 +94,7 @@ This is sufficient for substantial regression confidence in the implemented scop
 
 ## Acceptance criteria and test cases
 
-*Table 4. {story_count} stories, {ac_count} full ACs and {case_count} reviewed scenario groups. The README retains full AC wording; the report uses concise AC summaries. Case descriptions, Expected results and Passed outcomes follow the referenced main-branch version. Boundary cases include value limits, empty results, role transitions and state transitions.*
+*Table 4. {story_count} stories, {ac_count} concise AC summaries and {case_count} reviewed scenario groups. Each AC links to its complete wording in the user-story files. Test inputs/actions and Expected results are retained; Passed indicates the recorded outcome, with matched native-result counts retained in the traceability data. Boundary cases include value limits, empty results, role transitions and state transitions.*
 
 **R1 (E1 password definition):** at least 8 characters with an uppercase letter, a lowercase letter and a digit. The E3 reference to R1 concerns its [predefined entity schema](../user_story/E3%20-%20Entity%20Types%20%26%20Entities.md), not this password rule.
 
@@ -106,7 +106,7 @@ This is sufficient for substantial regression confidence in the implemented scop
         acs = [ac for ac in mapping["acceptance_criteria"] if ac["story"] == story["id"]]
         requirements = []
         for ac in acs:
-            description = ac['requirement'].split('—', 1)[1].lstrip()
+            description = ac['report_summary']
             occurrence = f" (entry {ac['occurrence']})" if ac_occurrences[ac["id"]] > 1 else ""
             requirement = f"• [{ac['id']}]({link(ac['source'], ac['line'])}){occurrence} — {description}"
             requirements.append(requirement.replace("|", "\\|"))
@@ -141,7 +141,7 @@ The evidence-generation helpers operate on native outputs: `update_traceability.
     (DOCS / "README.md").write_text(text, encoding="utf-8")
     entry = f"""# Testing
 
-The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **{story_count} user stories, {ac_count} complete ACs and {case_count} reviewed scenario groups**. The full AC wording comes from the linked Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal descriptions, Expected results and Passed outcomes follow the main-branch acceptance matrix at b937f8d. A passing scenario is not automatic acceptance of every AC in its story.
+The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **{story_count} user stories, {ac_count} concise AC summaries and {case_count} reviewed scenario groups**. Each AC links to its complete wording in the [user-story files](docs/user_story/), synchronised with the Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal inputs/actions and Expected results follow the main-branch acceptance matrix at b937f8d, with concise Passed outcomes. A passing scenario is not automatic acceptance of every AC in its story.
 
 ## Execution — 13 October 2026
 
@@ -153,7 +153,7 @@ Coverage: backend statements **{source['percent_covered']:.2f}%**, frontend line
 
 | Purpose | Evidence |
 | --- | --- |
-| Detailed ACs and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
+| Concise ACs, links to full requirements and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
 | Reproduced defects and before/after runs | [Checkpoint record](docs/testing/{RUN}/README.md), [failed JUnit](docs/testing/{RUN}/before/acceptance.xml), [passed JUnit](docs/testing/{RUN}/after/acceptance.xml) |
 | Complete native reports | [Backend](docs/testing/{RUN}/after/backend.xml), [frontend](docs/testing/{RUN}/after/frontend.json), [Chromium](docs/testing/{RUN}/after/e2e.json), [build](docs/testing/{RUN}/after/build.log) |
 | Source coverage | [Backend JSON](docs/testing/{RUN}/after/backend-coverage.json), [frontend JSON](docs/testing/{RUN}/after/frontend-coverage.json) |
