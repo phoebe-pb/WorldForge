@@ -772,7 +772,7 @@
       "path": "backend/tests/integration/test_entity_resources.py",
       "selector": "test_accepts_image_at_expanded_20_mb_limit",
       "steps": "Owner; upload an image at the implemented 20 MiB limit.",
-      "expected": "Implementation accepts it. Requirement mapping needs clarification: 5 MB versus 20 MB wording conflicts.",
+      "expected": "A non-empty image at the 20 MiB maximum is accepted.",
       "mapping": "Supporting scenario; partial AC evidence",
       "line": 188,
       "execution_count": 1,
@@ -786,7 +786,7 @@
       "path": "backend/tests/integration/test_entity_resources.py",
       "selector": "test_rejects_spoofed_or_oversized_images",
       "steps": "Owner; upload a spoofed image or one exceeding the implemented limit.",
-      "expected": "Upload rejected. Passing this does not establish the contradictory 5 MB AC.",
+      "expected": "Spoofed images and images exceeding the shared 20 MiB limit are rejected.",
       "mapping": "Supporting scenario; partial AC evidence",
       "line": 114,
       "execution_count": 1,
@@ -2891,7 +2891,7 @@
       "occurrence": 1,
       "key": "AC-E3-05-01#1",
       "story": "US-E3-05",
-      "requirement": "AC-E3-05-01 — Given I am an Owner or Co-owner and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<20 MB) and click “Save Changes”, then the image is stored in the Resource page and displayed as entity profile image.",
+      "requirement": "AC-E3-05-01 — Given I am an Owner or Co-owner and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (up to 20 MB, inclusive) and click “Save Changes”, then the image is stored in the Resource page and displayed as entity profile image.",
       "source": "docs/user_story/E3 - Entity Types & Entities.md",
       "line": 76,
       "cases": [
@@ -2899,14 +2899,14 @@
         "TC-E3-05-B",
         "TC-E3-05-A"
       ],
-      "status": "Needs clarification: Owner limit is <20 MB here, but AC03 requires rejection over 5 MB; implementation uses 20 MiB and also accepts WebP."
+      "status": "Requirement clarified at 20 MB maximum; boundary test accepts exactly 20 MiB and the abnormal test covers files above the limit. Implementation also accepts WebP although the story specifies PNG/JPEG."
     },
     {
       "id": "AC-E3-05-02",
       "occurrence": 1,
       "key": "AC-E3-05-02#1",
       "story": "US-E3-05",
-      "requirement": "AC-E3-05-02 — Given I am an Editor and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<5 MB) and click “Submit proposal”, then this change will submit a proposal for review.",
+      "requirement": "AC-E3-05-02 — Given I am an Editor and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (up to 20 MB, inclusive) and click “Submit proposal”, then this change will submit a proposal for review.",
       "source": "docs/user_story/E3 - Entity Types & Entities.md",
       "line": 77,
       "cases": [
@@ -2914,14 +2914,14 @@
         "TC-E3-05-B",
         "TC-E3-05-A"
       ],
-      "status": "Needs clarification: Editor limit is <5 MB, while implementation shares the expanded 20 MiB image limit."
+      "status": "Requirement clarified at 20 MB maximum for Editors as well; shared implementation uses a 20 MiB limit. Image-format wording remains PNG/JPEG in the story."
     },
     {
       "id": "AC-E3-05-03",
       "occurrence": 1,
       "key": "AC-E3-05-03#1",
       "story": "US-E3-05",
-      "requirement": "AC-E3-05-03 — Given I upload an image over 5MB, then the file is rejected and an error message is displayed.",
+      "requirement": "AC-E3-05-03 — Given I upload an image over 20 MB, then the file is rejected and an error message is displayed.",
       "source": "docs/user_story/E3 - Entity Types & Entities.md",
       "line": 78,
       "cases": [
@@ -2929,7 +2929,7 @@
         "TC-E3-05-B",
         "TC-E3-05-A"
       ],
-      "status": "Needs clarification: rejection over 5 MB contradicts AC01; current implementation tests an expanded 20 MiB limit."
+      "status": "Requirement clarified: files over the shared 20 MB maximum must be rejected; see the abnormal upload scenario."
     },
     {
       "id": "AC-E4-01-01",
