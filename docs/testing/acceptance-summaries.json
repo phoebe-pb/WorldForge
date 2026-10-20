@@ -69,9 +69,9 @@
     "Cancel returns to entity details without changes."
   ],
   "US-E3-05": [
-    "Owner/Co-owner saves a non-empty PNG/JPEG under 20 MB to Resources and the entity profile.",
-    "Editor submits a non-empty PNG/JPEG under 5 MB as a proposal.",
-    "Images over 5 MB are rejected with an error."
+    "Owner/Co-owner saves a non-empty PNG/JPEG up to 20 MB inclusive to Resources and the entity profile.",
+    "Editor submits a non-empty PNG/JPEG up to 20 MB inclusive as a proposal.",
+    "Images over 20 MB are rejected with an error."
   ],
   "US-E4-01": [
     "Owner/Co-owner creates a relationship using valid endpoints, chosen/custom label and optional Description; list and graph update.",

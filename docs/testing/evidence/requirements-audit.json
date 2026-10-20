@@ -1,0 +1,1009 @@
+{
+  "audit_date": "2026-10-20",
+  "execution_date": "2026-10-13",
+  "source_tree_fingerprints": {
+    "backend/app": {
+      "recorded": "d835de3dd4b43a2cec5c4dda26b82af9409fdb0f8477ac9ece5c384880454694",
+      "current": "6843e96ac0ad0e9838a23afc3baaf23e3b727e2c217dad2cd2c0ed4258b34dc4",
+      "equal": false
+    },
+    "backend/tests": {
+      "recorded": "fb2d029da255feee074203d6700640de1fa93e089bfada5cbffa42b73528a23b",
+      "current": "9929b784f159d89fed12aa9d47d1d7576e0e0af3f1f3990fbd5116d7812f4b57",
+      "equal": false
+    },
+    "frontend/src": {
+      "recorded": "4407e7eb62d827120bf73393ec48552b1d085220e108475be2c46e6f024e5f98",
+      "current": "39e4bc5d99e4c78117b715026140a5f1a4372901d5e28f8b03303a1fac1c569a",
+      "equal": false
+    },
+    "frontend/tests": {
+      "recorded": "009298b31e393c9803fc50d3ebce229924492049bd9c1c476c7d550c7ab7ad84",
+      "current": "080612591529879e54b21ac68fbc07f6606f5cda3b3ae16cbc9a74432b98f1b8",
+      "equal": false
+    }
+  },
+  "counts": {
+    "stories": 40,
+    "ac_entries": 149,
+    "unique_ac_ids": 148,
+    "scenario_groups": 136,
+    "native_outcomes": 1417,
+    "assessment": {
+      "Partial": 97,
+      "Supported assertions": 52
+    },
+    "no_recorded_assertion": [
+      "AC-E1-01-04#1",
+      "AC-E4-03-06#1"
+    ]
+  },
+  "functional_requirements": {
+    "01": [
+      "1-01",
+      "1-02"
+    ],
+    "02": [
+      "1-03"
+    ],
+    "03": [
+      "2-01",
+      "2-05"
+    ],
+    "04": [
+      "2-01",
+      "2-02"
+    ],
+    "05": [
+      "2-03",
+      "2-04"
+    ],
+    "06": [
+      "2-02",
+      "3-01",
+      "4-01",
+      "6-05",
+      "9-02"
+    ],
+    "07": [
+      "3-02"
+    ],
+    "08": [
+      "3-01",
+      "3-03",
+      "3-04"
+    ],
+    "09": [
+      "3-05"
+    ],
+    "10": [
+      "4-01",
+      "4-02",
+      "4-03"
+    ],
+    "11": [
+      "4-04"
+    ],
+    "12": [
+      "5-01"
+    ],
+    "13": [
+      "5-02",
+      "5-03"
+    ],
+    "14": [
+      "6-01",
+      "6-02"
+    ],
+    "15": [
+      "6-03",
+      "6-04",
+      "6-05"
+    ],
+    "16": [
+      "7-01",
+      "7-02"
+    ],
+    "17": [
+      "7-03",
+      "7-04"
+    ],
+    "18": [
+      "7-05"
+    ],
+    "19": [
+      "7-06"
+    ],
+    "20": [
+      "8-01",
+      "8-02"
+    ],
+    "21": [
+      "8-03"
+    ],
+    "22": [
+      "8-04"
+    ],
+    "23": [
+      "9-01",
+      "9-02",
+      "9-03"
+    ],
+    "24": [
+      "10-01"
+    ],
+    "25": [
+      "10-02"
+    ]
+  },
+  "non_functional_requirements": {
+    "NFR01": {
+      "acs": [
+        "1-01-01",
+        "1-03-03"
+      ],
+      "refs": [
+        "auth:test_password_is_hashed_not_stored_plaintext",
+        "security:test_hashing_a_password_lets_the_same_password_verify_and_others_fail",
+        "security:test_hashing_the_same_password_twice_produces_different_hashes"
+      ],
+      "proof": "Stored password differs from input and has bcrypt prefix; correct password verifies, wrong password fails, repeated hashes differ.",
+      "limit": "",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_auth.py",
+          "name": "test_password_is_hashed_not_stored_plaintext",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 67,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_auth.py#L67",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2483"
+        },
+        {
+          "path": "backend/tests/unit/test_security.py",
+          "name": "test_hashing_a_password_lets_the_same_password_verify_and_others_fail",
+          "status": "passed",
+          "layer": "backend_unit",
+          "line": 14,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/unit/test_security.py#L14",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L6583"
+        },
+        {
+          "path": "backend/tests/unit/test_security.py",
+          "name": "test_hashing_the_same_password_twice_produces_different_hashes",
+          "status": "passed",
+          "layer": "backend_unit",
+          "line": 22,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/unit/test_security.py#L22",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L6589"
+        }
+      ]
+    },
+    "NFR02": {
+      "acs": [
+        "1-02-01",
+        "9-02-03"
+      ],
+      "refs": [
+        "auth:test_guest_world_discovery_is_public_but_account_routes_require_token",
+        "auth:test_expired_token_is_rejected",
+        "guest:test_guest_actions_require_an_account"
+      ],
+      "proof": "Protected account/content mutations reject unauthenticated/invalid sessions; public Guest discovery remains accessible.",
+      "limit": "Local password reset is intentionally unauthenticated in development and disabled in production; authenticate-protected functionality has documented exceptions.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_auth.py",
+          "name": "test_guest_world_discovery_is_public_but_account_routes_require_token",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 94,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_auth.py#L94",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2501"
+        },
+        {
+          "path": "backend/tests/integration/test_auth.py",
+          "name": "test_expired_token_is_rejected",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 134,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_auth.py#L134",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2537"
+        },
+        {
+          "path": "backend/tests/integration/test_guest_access.py",
+          "name": "test_guest_actions_require_an_account",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 58,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_guest_access.py#L58",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3553"
+        }
+      ]
+    },
+    "NFR03": {
+      "acs": [
+        "3-01-03",
+        "4-01-02",
+        "7-05-02"
+      ],
+      "refs": [
+        "ent:test_editor_and_viewer_can_read_but_cannot_directly_mutate_entities",
+        "ep:test_editor_cannot_review_entity_proposals",
+        "E2E:cannot approve from a page opened before access changed"
+      ],
+      "proof": "Backend enforces current role, prevents Editor direct mutation/review and rejects stale-role review after demotion/removal.",
+      "limit": "",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_entities.py",
+          "name": "test_editor_and_viewer_can_read_but_cannot_directly_mutate_entities[editor]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 170,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entities.py#L170",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3047"
+        },
+        {
+          "path": "backend/tests/integration/test_entities.py",
+          "name": "test_editor_and_viewer_can_read_but_cannot_directly_mutate_entities[viewer]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 170,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entities.py#L170",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3053"
+        },
+        {
+          "path": "backend/tests/integration/test_entity_proposals.py",
+          "name": "test_editor_cannot_review_entity_proposals",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 325,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entity_proposals.py#L325",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3293"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "a demoted co-owner cannot approve from a page opened before access changed",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 221,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L221",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9901"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "a removed co-owner cannot approve from a page opened before access changed",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 221,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L221",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9908"
+        }
+      ]
+    },
+    "NFR04": {
+      "acs": [
+        "2-02-02",
+        "9-01-02"
+      ],
+      "refs": [
+        "access:test_private_world_is_invisible_to_outsiders",
+        "forum:test_viewer_cannot_list_open_or_reply_to_private_threads"
+      ],
+      "proof": "Outsider discovery/direct reads hide private worlds; restricted forum reads/writes fail.",
+      "limit": "",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_world_access.py",
+          "name": "test_private_world_is_invisible_to_outsiders",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 483,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_world_access.py#L483",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L5233"
+        },
+        {
+          "path": "backend/tests/integration/test_forums.py",
+          "name": "test_viewer_cannot_list_open_or_reply_to_private_threads",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 110,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_forums.py#L110",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3475"
+        }
+      ]
+    },
+    "NFR05": {
+      "acs": [
+        "3-04-03",
+        "6-04-02",
+        "7-01-01",
+        "9-03-01"
+      ],
+      "refs": [
+        "ent:test_create_and_read_entity",
+        "req:test_approval_grants_editor_membership",
+        "not:test_accepting_grants_membership_at_the_invited_role",
+        "forum:test_owner_can_create_and_world_member_can_read_and_reply",
+        "ai:test_atomic_adoption_rolls_back_on_failure"
+      ],
+      "proof": "Integration tests persist and reread accounts/world content, membership, proposals/versions and forum data; injected multi-object adoption failure rolls back writes.",
+      "limit": "SQLite test database only; not evidence of PostgreSQL compatibility or long-duration durability.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_entities.py",
+          "name": "test_create_and_read_entity",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 35,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entities.py#L35",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2987"
+        },
+        {
+          "path": "backend/tests/integration/test_editor_requests.py",
+          "name": "test_approval_grants_editor_membership",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 137,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_editor_requests.py#L137",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2837"
+        },
+        {
+          "path": "backend/tests/integration/test_notifications.py",
+          "name": "test_accepting_grants_membership_at_the_invited_role",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 166,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_notifications.py#L166",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3757"
+        },
+        {
+          "path": "backend/tests/integration/test_forums.py",
+          "name": "test_owner_can_create_and_world_member_can_read_and_reply",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 67,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_forums.py#L67",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3463"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_atomic_adoption_rolls_back_on_failure",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 358,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L358",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1841"
+        }
+      ]
+    },
+    "NFR06": {
+      "acs": [
+        "3-01-03",
+        "4-01-01",
+        "9-01-04"
+      ],
+      "refs": [
+        "entedge:test_search_does_not_cross_world_boundaries",
+        "graph:test_the_graph_never_reaches_into_another_world",
+        "forum:test_forum_content_is_isolated_by_world",
+        "ai:test_foreign_reference_viewer_and_draft_ownership",
+        "wv:test_get_world_version_404s_for_a_version_from_another_world"
+      ],
+      "proof": "Entity, graph, forum, history and AI/draft reference partitions reject foreign-world access.",
+      "limit": "Representative scope assertions do not prove every API endpoint and data category is isolated.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_entities_edge_cases.py",
+          "name": "test_search_does_not_cross_world_boundaries",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 95,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entities_edge_cases.py#L95",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3119"
+        },
+        {
+          "path": "backend/tests/integration/test_knowledge_graph.py",
+          "name": "test_the_graph_never_reaches_into_another_world",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 303,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_knowledge_graph.py#L303",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3631"
+        },
+        {
+          "path": "backend/tests/integration/test_forums.py",
+          "name": "test_forum_content_is_isolated_by_world",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 184,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_forums.py#L184",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3493"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_foreign_reference_viewer_and_draft_ownership",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 245,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L245",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1793"
+        },
+        {
+          "path": "backend/tests/integration/test_world_versions.py",
+          "name": "test_get_world_version_404s_for_a_version_from_another_world",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 271,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_world_versions.py#L271",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L5491"
+        }
+      ]
+    },
+    "NFR07": {
+      "acs": [
+        "7-06-01",
+        "7-06-03"
+      ],
+      "refs": [
+        "ep:test_stale_overlapping_proposal_becomes_conflict",
+        "rp:test_stale_relationship_same_field_proposal_becomes_conflict",
+        "ep:test_approval_rechecks_for_changes_made_after_conflict_resolution",
+        "E2E:a stale proposal conflict preserves"
+      ],
+      "proof": "Controlled interleavings detect stale field overlap, preserve current data, save resolution separately and recheck later edits before approval.",
+      "limit": "Controlled version interleavings; no simultaneous-client load/capacity claim.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_entity_proposals.py",
+          "name": "test_stale_overlapping_proposal_becomes_conflict",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 292,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entity_proposals.py#L292",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3287"
+        },
+        {
+          "path": "backend/tests/integration/test_relationship_proposals.py",
+          "name": "test_stale_relationship_same_field_proposal_becomes_conflict",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 183,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_relationship_proposals.py#L183",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L4375"
+        },
+        {
+          "path": "backend/tests/integration/test_entity_proposals.py",
+          "name": "test_approval_rechecks_for_changes_made_after_conflict_resolution",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 454,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entity_proposals.py#L454",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3329"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "a stale proposal conflict preserves current content until the resolved change is approved",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 169,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L169",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9887"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "a stale proposal conflict preserves current content until the resolved change is rejected",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 169,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L169",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9894"
+        }
+      ]
+    },
+    "NFR08": {
+      "acs": [
+        "7-04-01",
+        "7-04-02",
+        "7-04-03",
+        "7-04-04"
+      ],
+      "refs": [
+        "rollback:test_entity_rollback_creates_a_new_version_without_touching_other_entities",
+        "rollback:test_editor_entity_rollback_is_reviewed_as_a_proposal",
+        "E2E:compares object versions"
+      ],
+      "proof": "Object-only rollback/recovery appends history, preserves neighbours, and existing-object Editor rollback waits for review.",
+      "limit": "Editor deleted-object Restore proposal path is not demonstrated and remains an explicit acceptance gap.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_object_version_rollbacks.py",
+          "name": "test_entity_rollback_creates_a_new_version_without_touching_other_entities",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 51,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_object_version_rollbacks.py#L51",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3943"
+        },
+        {
+          "path": "backend/tests/integration/test_object_version_rollbacks.py",
+          "name": "test_editor_entity_rollback_is_reviewed_as_a_proposal",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 408,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_object_version_rollbacks.py#L408",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3997"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 81,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L81",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9859"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 81,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L81",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9866"
+        }
+      ]
+    },
+    "NFR09": {
+      "acs": [
+        "2-01-01",
+        "4-01-01",
+        "9-03-01"
+      ],
+      "refs": [
+        "E2E:login and create a world",
+        "E2E:a relationship created in the browser",
+        "E2E:an owner creates a discussion"
+      ],
+      "proof": "Real Chromium journeys perform core workflows through UI and verify persisted results.",
+      "limit": "Workflow operability evidence; no formal usability study, accessibility audit or additional-browser acceptance.",
+      "evidence": [
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "login and create a world through the real browser",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 302,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L302",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9915"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "a relationship created in the browser is persisted in the real graph",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 490,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L490",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9950"
+        },
+        {
+          "path": "frontend/tests/e2e/client-milestone.spec.ts",
+          "name": "an owner creates a discussion and posts a reply",
+          "status": "passed",
+          "layer": "chromium_e2e",
+          "attempts": 1,
+          "line": 612,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/e2e/client-milestone.spec.ts#L612",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L9957"
+        }
+      ]
+    },
+    "NFR10": {
+      "acs": [],
+      "refs": [],
+      "proof": "Static inspection: React frontend components/API client, FastAPI routes/services and SQLAlchemy persistence reside in separate modules.",
+      "limit": "Architectural separation is supported by source inspection, not a passing acceptance test; architectural maintainability is not fully verified.",
+      "evidence": []
+    },
+    "NFR11": {
+      "acs": [],
+      "refs": [],
+      "proof": "Recorded unit, integration/component and Chromium suites contain 1,417 distinct native outcomes (187 + 689 + 101 + 422 + 18), using final rerun status.",
+      "limit": "This verifies layered testability for recorded scope; number of tests does not imply all requirements are accepted.",
+      "evidence": []
+    },
+    "NFR12": {
+      "acs": [
+        "8-04-04",
+        "8-04-06",
+        "8-04-08"
+      ],
+      "refs": [
+        "ai:test_editor_relationship_waits_for_entity_proposal_approval",
+        "image:test_cover_requires_review_then_updates_existing_cover_endpoint",
+        "image:test_image_proposal_review_applies_once_and_respects_permissions"
+      ],
+      "proof": "Review/adoption and backend permission checks gate canonical summary/image/entity/relationship changes.",
+      "limit": "",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_editor_relationship_waits_for_entity_proposal_approval",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 146,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L146",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1775"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_images.py",
+          "name": "test_cover_requires_review_then_updates_existing_cover_endpoint",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 324,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_images.py#L324",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2117"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_images.py",
+          "name": "test_image_proposal_review_applies_once_and_respects_permissions[False]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 432,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_images.py#L432",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2153"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_images.py",
+          "name": "test_image_proposal_review_applies_once_and_respects_permissions[True]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 432,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_images.py#L432",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2159"
+        }
+      ]
+    },
+    "NFR13": {
+      "acs": [
+        "8-01-05",
+        "8-03-04",
+        "8-04-07"
+      ],
+      "refs": [
+        "ai:test_atomic_adoption_rolls_back_on_failure",
+        "ai:test_stream_failure_never_retains_partial_draft",
+        "contract:test_regeneration_preserves_previous_private_draft",
+        "Assistant:stops generation from the Stop button",
+        "Images:discards the streamed preview and keeps no draft when stopped"
+      ],
+      "proof": "Failure/Stop/discard paths retain no unintended canonical mutation; atomic failure restores pre-write state.",
+      "limit": "AI provider responses are mocked; no real provider-availability claim.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_atomic_adoption_rolls_back_on_failure",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 358,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L358",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1841"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_stream_failure_never_retains_partial_draft[provider]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 445,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L445",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1877"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_stream_failure_never_retains_partial_draft[timeout]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 445,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L445",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1883"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_assistant.py",
+          "name": "test_stream_failure_never_retains_partial_draft[revoked]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 445,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_assistant.py#L445",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1889"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_regeneration_preserves_previous_private_draft",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 76,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L76",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1685"
+        },
+        {
+          "path": "frontend/tests/components/AssistantPanel.test.tsx",
+          "name": "AssistantPanel generation stops generation from the Stop button",
+          "status": "passed",
+          "layer": "frontend_components",
+          "line": 315,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/components/AssistantPanel.test.tsx#L315",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L7327"
+        },
+        {
+          "path": "frontend/tests/components/ImageAssistantPanel.test.tsx",
+          "name": "Image illustration discards the streamed preview and keeps no draft when stopped",
+          "status": "passed",
+          "layer": "frontend_components",
+          "line": 103,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/components/ImageAssistantPanel.test.tsx#L103",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L7963"
+        }
+      ]
+    },
+    "NFR14": {
+      "acs": [],
+      "refs": [],
+      "proof": "Static inspection: Settings reads environment/.env configuration for database URL, secret key, origin and model settings.",
+      "limit": "No recorded deployment-configuration acceptance assertion; development defaults exist. Validate environment overrides and production-secret provisioning without recording real secrets.",
+      "evidence": []
+    },
+    "NFR15": {
+      "acs": [
+        "2-01-02",
+        "3-04-05",
+        "8-02-05"
+      ],
+      "refs": [
+        "create:test_missing_world_description_is_rejected_without_creation",
+        "contract:test_word_count_requires_a_json_positive_integer",
+        "res:test_rejects_spoofed_or_oversized_images",
+        "pe:test_entity_proposal_with_no_changes_is_rejected"
+      ],
+      "proof": "Invalid Description, integer types, image bytes/size and no-change proposals are rejected; covered failure cases preserve valid existing data.",
+      "limit": "Field-specific UI feedback and every input partition are not established by these representative checks.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_world_creation_acceptance.py",
+          "name": "test_missing_world_description_is_rejected_without_creation[missing]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 10,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_world_creation_acceptance.py#L10",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L5413"
+        },
+        {
+          "path": "backend/tests/integration/test_world_creation_acceptance.py",
+          "name": "test_missing_world_description_is_rejected_without_creation[empty]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 10,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_world_creation_acceptance.py#L10",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L5419"
+        },
+        {
+          "path": "backend/tests/integration/test_world_creation_acceptance.py",
+          "name": "test_missing_world_description_is_rejected_without_creation[whitespace]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 10,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_world_creation_acceptance.py#L10",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L5425"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[true-json]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1589"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[true-stream]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1595"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[false-json]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1601"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[false-stream]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1607"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[string-json]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1613"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[string-stream]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1619"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[float-json]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1625"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_acceptance_contracts.py",
+          "name": "test_word_count_requires_a_json_positive_integer[float-stream]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 46,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_acceptance_contracts.py#L46",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L1631"
+        },
+        {
+          "path": "backend/tests/integration/test_entity_resources.py",
+          "name": "test_rejects_spoofed_or_oversized_images",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 114,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entity_resources.py#L114",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3359"
+        },
+        {
+          "path": "backend/tests/integration/test_proposal_edge_cases.py",
+          "name": "test_entity_proposal_with_no_changes_is_rejected",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 268,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_proposal_edge_cases.py#L268",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L4063"
+        }
+      ]
+    },
+    "NFR16": {
+      "acs": [
+        "7-01-01",
+        "7-02-01",
+        "7-05-02"
+      ],
+      "refs": [
+        "rel:test_create_records_a_first_version",
+        "ep:test_owner_approval_applies_proposal_and_records_approved_version",
+        "rp:test_relationship_proposal_versions_and_notifications_are_linked",
+        "not:test_invitation_notification_carries_role_inviter_and_status"
+      ],
+      "proof": "Object versions, approvals, world references and invitation actor/status metadata are asserted.",
+      "limit": "Complete user/time/status fields on every canonical-change route still require per-route review.",
+      "evidence": [
+        {
+          "path": "backend/tests/integration/test_relationships.py",
+          "name": "test_create_records_a_first_version",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 116,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_relationships.py#L116",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L4411"
+        },
+        {
+          "path": "backend/tests/integration/test_entity_proposals.py",
+          "name": "test_owner_approval_applies_proposal_and_records_approved_version",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 230,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_entity_proposals.py#L230",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3275"
+        },
+        {
+          "path": "backend/tests/integration/test_relationship_proposals.py",
+          "name": "test_relationship_proposal_versions_and_notifications_are_linked",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 307,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_relationship_proposals.py#L307",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L4399"
+        },
+        {
+          "path": "backend/tests/integration/test_notifications.py",
+          "name": "test_invitation_notification_carries_role_inviter_and_status",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 329,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_notifications.py#L329",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L3859"
+        }
+      ]
+    },
+    "NFR17": {
+      "acs": [
+        "8-01-04",
+        "8-04-02",
+        "8-04-03"
+      ],
+      "refs": [
+        "Assistant:streams status, sources, and text",
+        "Images:shows saved sources, the request, art style and aspect ratio",
+        "length:test_saved_summary_draft_is_reloadable_private_and_does_not_commit"
+      ],
+      "proof": "Generation displays status/source/settings and edited drafts persist privately without adoption.",
+      "limit": "All four summary source-category labels are not individually asserted.",
+      "evidence": [
+        {
+          "path": "frontend/tests/components/AssistantPanel.test.tsx",
+          "name": "AssistantPanel generation streams status, sources, and text, then opens the finished draft",
+          "status": "passed",
+          "layer": "frontend_components",
+          "line": 262,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/components/AssistantPanel.test.tsx#L262",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L7315"
+        },
+        {
+          "path": "frontend/tests/components/ImageAssistantPanel.test.tsx",
+          "name": "Image illustration shows saved sources, the request, art style and aspect ratio",
+          "status": "passed",
+          "layer": "frontend_components",
+          "line": 194,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/frontend/tests/components/ImageAssistantPanel.test.tsx#L194",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L7999"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_summary_controls.py",
+          "name": "test_saved_summary_draft_is_reloadable_private_and_does_not_commit[owner]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 94,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_summary_controls.py#L94",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2417"
+        },
+        {
+          "path": "backend/tests/integration/test_ai_summary_controls.py",
+          "name": "test_saved_summary_draft_is_reloadable_private_and_does_not_commit[editor]",
+          "status": "passed",
+          "layer": "backend_integration",
+          "line": 94,
+          "source_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/backend/tests/integration/test_ai_summary_controls.py#L94",
+          "result_url": "https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/main/docs/testing/evidence/2026-10-13-ai/after/summary.json#L2423"
+        }
+      ]
+    }
+  },
+  "notes": [
+    "AC mappings inspect assertion scope; no acceptance sign-off inferred.",
+    "No test execution was performed by this audit.",
+    "Current source-tree fingerprints differ from the historical execution fingerprint."
+  ]
+}

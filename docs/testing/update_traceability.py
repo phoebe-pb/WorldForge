@@ -85,6 +85,29 @@ def main():
         ac["status"] = ac["status"].replace("a separately approved provider-quality run", "a separate live-provider quality evaluation")
     data["baseline"] = "de49337 plus strengthened summary Stop assertions and corrected browser fixtures; source hashes in 2026-10-13-ai/after/summary.json"
     data["execution_evidence"] = "2026-10-13-ai/after/summary.json"
+    # Preserve the explicit 20 October assertion audit when refreshing native counts.
+    # A story-level scenario must not be reattached to every AC in that story.
+    audit_path = EVIDENCE / "ac-evidence-map.json"
+    if audit_path.exists():
+        audit = json.loads(audit_path.read_text(encoding="utf-8"))
+        assert set(audit) == {ac["key"] for ac in data["acceptance_criteria"]}
+        for ac in data["acceptance_criteria"]:
+            reviewed = audit[ac["key"]]
+            outcomes = {(e["path"], e["name"]) for e in reviewed["evidence"]}
+            ac["cases"] = [case["id"] for case in data["cases"]
+                           if any((e["path"], e["name"]) in outcomes
+                                  for e in case.get("execution_evidence", []))]
+            ac["evidence"] = reviewed["evidence"]
+            ac["coverage_assessment"] = reviewed["assessment"]
+            ac["status"] = reviewed["scope"] + (
+                " Remaining check: " + reviewed["follow_up"] if reviewed["follow_up"] else "")
+        for case in data["cases"]:
+            linked = [ac for ac in data["acceptance_criteria"] if case["id"] in ac["cases"]]
+            case["acceptance_criteria"] = list(dict.fromkeys(ac["id"] for ac in linked))
+            case["acceptance_criteria_keys"] = [ac["key"] for ac in linked]
+            case["actual"] = (
+                f"Recorded 2026-10-13: {case.get('execution_count', 0)} matching native result(s). "
+                "See exact names and outcomes in Test-Evidence; no whole-AC acceptance inferred.")
     PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Updated {len(data['stories'])} stories, {len(data['acceptance_criteria'])} AC entries, {len(data['cases'])} scenario groups.")
 

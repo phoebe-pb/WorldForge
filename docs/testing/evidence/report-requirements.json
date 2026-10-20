@@ -1,0 +1,217 @@
+{
+  "source": "https://docs.google.com/document/d/1_gNG8kWaFFIg2V4whSWq4bR_DfU4IoJo/edit",
+  "section": "2.1",
+  "read_date": "2026-10-20",
+  "requirements": [
+    {
+      "id": "NFR01",
+      "requirement": "User passwords shall be protected using secure password hashing and shall not be stored as plaintext.",
+      "category": "Security"
+    },
+    {
+      "id": "NFR02",
+      "requirement": "Access to protected system functionality and data shall require authenticated access.",
+      "category": "Security"
+    },
+    {
+      "id": "NFR03",
+      "requirement": "The system shall enforce role-based permissions on the backend, ensuring users can only access or modify content permitted by their role.",
+      "category": "Security / Access Control"
+    },
+    {
+      "id": "NFR04",
+      "requirement": "The system shall prevent unauthorized users from discovering or accessing restricted worlds or content.",
+      "category": "Privacy"
+    },
+    {
+      "id": "NFR05",
+      "requirement": "User accounts, worlds, entities, relationships, permissions, proposals, version history, forum content and other persistent collaboration data shall be consistently stored in the database.",
+      "category": "Data Integrity"
+    },
+    {
+      "id": "NFR06",
+      "requirement": "Each world's entities, relationships, members, proposals, versions, forum content and AI context shall remain scoped to that world.",
+      "category": "Data Integrity / Consistency"
+    },
+    {
+      "id": "NFR07",
+      "requirement": "Concurrent collaborative changes shall be managed through version comparison and conflict detection, preventing stale proposals from silently overwriting newer canonical content.",
+      "category": "Concurrency / Reliability"
+    },
+    {
+      "id": "NFR08",
+      "requirement": "Previous entity and relationship content shall remain recoverable through version history and rollback, with historical changes preserved.",
+      "category": "Recoverability"
+    },
+    {
+      "id": "NFR09",
+      "requirement": "The system shall provide a usable browser-based interface through which users can perform core workflows without directly interacting with the backend or database.",
+      "category": "Usability"
+    },
+    {
+      "id": "NFR10",
+      "requirement": "The system shall use a modular client-server architecture separating frontend, backend/service and persistence responsibilities.",
+      "category": "Maintainability"
+    },
+    {
+      "id": "NFR11",
+      "requirement": "Core system functionality and critical workflows shall be verifiable through unit, integration and end-to-end testing.",
+      "category": "Testability / Quality"
+    },
+    {
+      "id": "NFR12",
+      "requirement": "AI-generated content shall not modify canonical world content without explicit human review and adoption through an authorised workflow.",
+      "category": "AI Control / Safety"
+    },
+    {
+      "id": "NFR13",
+      "requirement": "Failed, cancelled, discarded or otherwise unadopted AI generation shall not modify or corrupt existing canonical world data.",
+      "category": "Reliability / AI Safety"
+    },
+    {
+      "id": "NFR14",
+      "requirement": "Application configuration and sensitive deployment settings shall be managed through appropriate configuration/environment variables rather than hard-coded values.",
+      "category": "Deployability / Security"
+    },
+    {
+      "id": "NFR15",
+      "requirement": "Invalid or incomplete user input shall be rejected without unintended modification of valid existing data, with appropriate error feedback provided.",
+      "category": "Validation / Data Integrity"
+    },
+    {
+      "id": "NFR16",
+      "requirement": "Canonical-content changes shall remain traceable through appropriate user, time, status, version or activity information.",
+      "category": "Traceability"
+    },
+    {
+      "id": "NFR17",
+      "requirement": "AI-assisted generation shall expose relevant generation context or settings and allow users to review and manage generated drafts before adoption.",
+      "category": "AI Transparency / Control"
+    },
+    {
+      "id": "FR01",
+      "title": "FR01 — Registration & Authentication",
+      "requirement": "The system shall support account registration, login, logout and local password reset, with appropriate input validation."
+    },
+    {
+      "id": "FR02",
+      "title": "FR02 — Profile Management",
+      "requirement": "Registered users shall be able to view and update their profile information, password and profile photo, and view their recent activity and worlds."
+    },
+    {
+      "id": "FR03",
+      "title": "FR03 — World Lifecycle Management",
+      "requirement": "Registered users shall be able to create and access worlds, while World Owners can update world information and delete worlds they own."
+    },
+    {
+      "id": "FR04",
+      "title": "FR04 — World Visibility & Collaboration",
+      "requirement": "World Owners shall be able to configure Public/Private visibility and Enabled/Disabled collaboration independently, with the corresponding access and contribution rules enforced."
+    },
+    {
+      "id": "FR05",
+      "title": "FR05 — World Discovery & Membership Access",
+      "requirement": "Users shall be able to discover and access worlds according to visibility and membership and view their role and access within each world."
+    },
+    {
+      "id": "FR06",
+      "title": "FR06 — World Roles & Permissions",
+      "requirement": "The system shall support world-specific Owner, Co-owner, Editor and Viewer roles, together with Guest access, and enforce their respective management and contribution permission"
+    },
+    {
+      "id": "FR07",
+      "title": "FR07 — Entity Type Management",
+      "requirement": "The system shall provide predefined entity schemas and allow authorised users to create flat custom entity types for world-specific content."
+    },
+    {
+      "id": "FR08",
+      "title": "FR08 — Entity Management",
+      "requirement": "Authorised users shall be able to create, browse, view, edit and remove world entities according to their role."
+    },
+    {
+      "id": "FR09",
+      "title": "FR09 — Entity Resources",
+      "requirement": "The system shall support validated upload, display and update of image resources associated with entities."
+    },
+    {
+      "id": "FR10",
+      "title": "FR10 — Relationship Management",
+      "requirement": "Authorised users shall be able to create, view, edit and remove directed relationships between world entities using predefined or custom labels and optional descriptions."
+    },
+    {
+      "id": "FR11",
+      "title": "FR11 — Knowledge Graph Visualisation",
+      "requirement": "The system shall provide an interactive Knowledge Graph that visually represents entities and their directed relationships and supports exploration of connected world content."
+    },
+    {
+      "id": "FR12",
+      "title": "FR12 — World Search & Sorting",
+      "requirement": "Users shall be able to search accessible worlds using supported world information and sort matching results."
+    },
+    {
+      "id": "FR13",
+      "title": "FR13 — World Content Search & Filtering",
+      "requirement": "Users shall be able to search, filter and sort entities and relationships within an accessible world."
+    },
+    {
+      "id": "FR14",
+      "title": "FR14 — Editor Access Requests",
+      "requirement": "Eligible Viewers shall be able to request Editor access, while authorised Owners and Co-owners can review and approve or decline those requests."
+    },
+    {
+      "id": "FR15",
+      "title": "FR15 — Invitations & Collaborator Management",
+      "requirement": "Authorised Owners and Co-owners shall be able to invite collaborators and manage their world access within the permitted role hierarchy, while invitees can accept or decline invitations."
+    },
+    {
+      "id": "FR16",
+      "title": "FR16 — Version Recording & World Activity",
+      "requirement": "Committed entity and relationship changes shall be recorded through object-specific versions and a chronological World Activity record."
+    },
+    {
+      "id": "FR17",
+      "title": "FR17 — Version History & Object Recovery",
+      "requirement": "The system shall support inspection and comparison of object versions and authorised rollback or recovery of previous content while preserving version history."
+    },
+    {
+      "id": "FR18",
+      "title": "FR18 — Pull Request Workflow",
+      "requirement": "Applicable Editor changes shall be submitted through Pull Requests for review, approval or rejection by authorised Owners or Co-owners."
+    },
+    {
+      "id": "FR19",
+      "title": "FR19 — Conflict Detection & Resolution",
+      "requirement": "The system shall detect conflicts between proposed and current content and support explicit comparison and resolution before approval."
+    },
+    {
+      "id": "FR20",
+      "title": "FR20 — AI Context-aware Text Generation",
+      "requirement": "The AI Assistant shall generate summary drafts for new or existing entities using relevant world context and user-selected references, with configurable summary length."
+    },
+    {
+      "id": "FR21",
+      "title": "FR21 — AI Context-aware Image Generation",
+      "requirement": "The AI Assistant shall generate context-aware image drafts for world covers and existing entities using configurable prompts, styles, aspect ratios and reference entities."
+    },
+    {
+      "id": "FR22",
+      "title": "FR22 — AI Draft Review & Adoption",
+      "requirement": "Users shall be able to review, edit, save, regenerate and discard AI-generated drafts before role-appropriate adoption or proposal submission, including defining a relationship for an applicable new-entity draft."
+    },
+    {
+      "id": "FR23",
+      "title": "FR23 — World Forum",
+      "requirement": "The system shall provide world-specific discussions with permission-aware visibility, discovery and participation, including discussion creation and replies for authorised signed-in users."
+    },
+    {
+      "id": "FR24",
+      "title": "FR24 — Dashboard & Guided Navigation",
+      "requirement": "The system shall provide a dashboard summarising relevant worlds, platform statistics and recent activity, with guided access to key platform features."
+    },
+    {
+      "id": "FR25",
+      "title": "FR25 — Notifications",
+      "requirement": "The system shall provide notification views for invitations, access requests and Pull Request activity with relevant status, filtering, sorting and read-state controls."
+    }
+  ]
+}

@@ -12,7 +12,7 @@ Coverage: backend statements **93.29%**, frontend lines **81.94%**, frontend bra
 
 | Purpose | Evidence |
 | --- | --- |
-| Detailed ACs and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
+| Detailed ACs and normal/boundary/abnormal scenarios | [Wiki catalogue](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/wiki/Test-Demonstrate), [AC/FR/NFR audit](docs/testing/acceptance-coverage-audit.md) |
 | Reproduced defects and before/after runs | [Checkpoint record](docs/testing/evidence/2026-10-13-ai/README.md), [failed JUnit](docs/testing/evidence/2026-10-13-ai/before/acceptance.xml), [passed JUnit](docs/testing/evidence/2026-10-13-ai/after/acceptance.xml) |
 | Complete native reports | [Backend](docs/testing/evidence/2026-10-13-ai/after/backend.xml), [frontend](docs/testing/evidence/2026-10-13-ai/after/frontend.json), [Chromium](docs/testing/evidence/2026-10-13-ai/after/e2e.json), [build](docs/testing/evidence/2026-10-13-ai/after/build.log) |
 | Source coverage | [Backend JSON](docs/testing/evidence/2026-10-13-ai/after/backend-coverage.json), [frontend JSON](docs/testing/evidence/2026-10-13-ai/after/frontend-coverage.json) |

@@ -1,8 +1,6 @@
 """Render the shared Test Demonstrate Markdown from verified execution/mapping."""
 import json
-from collections import Counter
 from pathlib import Path
-from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs/testing"
@@ -14,15 +12,9 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def link(path, line=1):
-    return "../../" + quote(path, safe="/") + f"#L{line}"
-
-
 def main():
     summary = read(DOCS / RUN / "after/summary.json")
     mapping = read(DOCS / "evidence/traceability.json")
-    ac_summaries = read(DOCS / "acceptance-summaries.json")
-    assert set(ac_summaries) == {story["id"] for story in mapping["stories"]}
     layers = summary["layers"]
     source = summary["backend_coverage"]
     front = summary["frontend_coverage"]
@@ -33,7 +25,7 @@ This section demonstrates the designed acceptance scenarios, their actual execut
 
 The application was updated from `main` at [`e129f80`]({GITHUB}/commit/e129f80). Newly designed failing tests and their original report were committed at [`3f0ea82`]({GITHUB}/commit/3f0ea82), before product fixes at [`de49337`]({GITHUB}/commit/de49337). Execution date: **13 October 2026**. The final evidence includes subsequent test-fixture corrections and stronger Stop assertions; [source fingerprints, native outcomes and case matching]({RUN}/after/summary.json) identify the tested files.
 
-[Execution and bug fixes](#execution-results-and-bug-fixes) · [Coverage and limits](#test-coverage-and-sufficiency) · [Acceptance criteria and test cases](#acceptance-criteria-and-test-cases) · [Appendix: run the tests](#appendix-a--reproduce-the-tests)
+[Execution and bug fixes](#execution-results-and-bug-fixes) · [Coverage and limits](#test-coverage-and-sufficiency) · [Full acceptance catalogue]({GITHUB}/wiki/Test-Demonstrate) · [AC/FR/NFR coverage audit](acceptance-coverage-audit.md) · [Appendix: run the tests](#appendix-a--reproduce-the-tests)
 
 ## Execution results and bug fixes
 
@@ -92,35 +84,10 @@ AI tests establish world-context selection, length instructions, transport handl
 
 The cases partition Owner/Co-owner/Editor/Viewer/outsider access, public/private worlds, valid/invalid inputs, draft/submitted/approved/discarded states, and current/stale proposals. Boundaries include password length, relationship-label length, word-count validity, prompt length, reference limits, empty lists and repeated adoption. Abnormal cases include foreign-world references, revoked access, incomplete providers, lost responses, conflicts and failed transactions. Tests reread entities, proposals, resources and histories to check failed writes do not mutate canonical content. Query-count ceilings test bounded read growth; they do not establish production latency or stress capacity.
 
-This is sufficient for substantial regression confidence in the implemented scope: API persistence checks, visible component assertions and selected real-browser journeys cover complementary risks. It is **not complete customer acceptance**. Outstanding limitations are the conflicting 5 MB / 20 MB entity-image requirements, duplicate E6 AC numbering, the Editor deleted-object Restore proposal workflow, conflict-entry wording, and live AI quality/word-count compliance. The exact requirements and partial mapping remain in the [AC traceability](evidence/traceability.json). The former required-Description API gap is now fixed and demonstrated. PostgreSQL, additional browsers, sustained load and per-teammate AI installation were not established by this run.
-
-## Acceptance criteria and test cases
-
-*Table 4. {story_count} stories, {ac_count} AC entries and {case_count} scenario groups. ACs are summarised below; click an AC ID for its full wording. Detailed scope notes remain in the [AC traceability](evidence/traceability.json). Each test lists actions, expectations, source and actual results. Passing assertions do not automatically accept every AC in the row.*
+This is sufficient for substantial regression confidence in the implemented scope: API persistence checks, visible component assertions and selected real-browser journeys cover complementary risks. It is **not complete customer acceptance**. Outstanding limitations are duplicate E6 AC numbering, the Editor deleted-object Restore proposal workflow, conflict-entry wording, and live AI quality/word-count compliance. The exact requirements and partial mapping remain in the [AC traceability](evidence/traceability.json). The former required-Description API gap is now fixed and demonstrated. PostgreSQL, additional browsers, sustained load and per-teammate AI installation were not established by this run.
 
 """
-    current_epic = None
-    ac_occurrences = Counter(ac["id"] for ac in mapping["acceptance_criteria"])
-    for story in mapping["stories"]:
-        epic = story["id"].split("-")[1]
-        if epic != current_epic:
-            current_epic = epic
-            text += f"### {Path(story['path']).stem}\n\n| User Story | Acceptance Criteria | Normal Testcase | Boundary Testcase | Abnormal Testcase |\n| --- | --- | --- | --- | --- |\n"
-        acs = [ac for ac in mapping["acceptance_criteria"] if ac["story"] == story["id"]]
-        requirements = []
-        assert len(ac_summaries[story["id"]]) == len(acs), story["id"]
-        for ac, description in zip(acs, ac_summaries[story["id"]], strict=True):
-            occurrence = f" (entry {ac['occurrence']})" if ac_occurrences[ac["id"]] > 1 else ""
-            requirement = f"• [{ac['id']}]({link(ac['source'], ac['line'])}){occurrence} — {description}"
-            requirements.append(requirement.replace("|", "\\|"))
-        cells = []
-        for kind in ["Normal", "Boundary", "Abnormal"]:
-            cases = [case for case in mapping["cases"] if case["story"] == story["id"] and case["kind"].split(" / ")[0] == kind]
-            cells.append("<br><br>".join((f"[{case['id']}]({link(case['path'], case['line'])})<br>{case['steps']}<br>**Expected:** {case['expected']}<br>**Actual:** {case['execution_status']} ({case['execution_count']} matched native result(s)).").replace("|", "\\|") for case in cases))
-        text += f"| [{story['id']}]({link(story['path'], story['line'])}) — {story['title']} | {'<br>'.join(requirements)} | {' | '.join(cells)} |\n"
-        next_index = mapping["stories"].index(story) + 1
-        if next_index == len(mapping["stories"]) or mapping["stories"][next_index]["id"].split("-")[1] != current_epic:
-            text += "\n"
+    text += "Read the [AC/FR/NFR audit](acceptance-coverage-audit.md) and [dated scenario evidence](evidence/case-results.md) for per-assertion scope and outstanding acceptance checks.\n\n"
     text += """## Appendix A — Reproduce the tests
 
 The marker should use the native reports linked above for recorded outcomes and the following steps to reproduce them. Install Python and frontend dependencies first (`python -m pip install -r backend/requirements.txt`; `pnpm install` in `frontend/`). Activate `backend/.venv` so `python` refers to the project environment; on Windows use `.venv\\Scripts\\Activate.ps1`, on macOS/Linux use `source .venv/bin/activate` from `backend/`.
@@ -162,7 +129,7 @@ Coverage: backend statements **{source['percent_covered']:.2f}%**, frontend line
 
 | Purpose | Evidence |
 | --- | --- |
-| Detailed ACs and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
+| Detailed ACs and normal/boundary/abnormal scenarios | [Wiki catalogue]({GITHUB}/wiki/Test-Demonstrate), [AC/FR/NFR audit](docs/testing/acceptance-coverage-audit.md) |
 | Reproduced defects and before/after runs | [Checkpoint record](docs/testing/{RUN}/README.md), [failed JUnit](docs/testing/{RUN}/before/acceptance.xml), [passed JUnit](docs/testing/{RUN}/after/acceptance.xml) |
 | Complete native reports | [Backend](docs/testing/{RUN}/after/backend.xml), [frontend](docs/testing/{RUN}/after/frontend.json), [Chromium](docs/testing/{RUN}/after/e2e.json), [build](docs/testing/{RUN}/after/build.log) |
 | Source coverage | [Backend JSON](docs/testing/{RUN}/after/backend-coverage.json), [frontend JSON](docs/testing/{RUN}/after/frontend-coverage.json) |
