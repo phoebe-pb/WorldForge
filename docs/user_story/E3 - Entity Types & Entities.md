@@ -27,8 +27,9 @@ During entity creation, entity type creation and entity edition, the field “Na
 ### Acceptance criteria
 
 - [x] **AC-E3-01-01** — Given I click “+New Entity” in the world’s Entities page, then it shows a “Create new entity” page,  guiding me to select Entity type, enter predefined attributes fields (detailed schema in R1), and upload image; If a custom Type is selected, then it shows required Name and optional Summary only.
-- [x] **AC-E3-01-02** — Given I am the Owner or Co-owner and filled in a valid entity Name, when I click “Create Entity”, then the entity is added into the Entities list and Knowledge Graph.
-- [x] **AC-E3-01-03** — Given I am the Editor and filled in a valid entity Name, when I click “Create Entity”, then this change will submit a proposal for review.
+- [x] **AC-E3-01-02** — Given I am an Owner or Co-owner and filled in a valid entity Name, when I click “Create Entity”, then the entity is added into the Entities list and Knowledge Graph.
+- [x] **AC-E3-01-03** — Given I am an Editor and filled in a valid entity Name, when I click “Create Entity”, then this change will submit a proposal for review.
+
 ---
 
 ## US-E3-02 — Create a custom entity type
@@ -37,8 +38,9 @@ During entity creation, entity type creation and entity edition, the field “Na
 
 ### Acceptance criteria
 
-- [x] **AC-E3-02-01** — Given I am the Owner or Co-owner, when I click “+New Type” and enterType Name, Display colour and click “Create Type”, then it is saved to entity types.
-- [x] **AC-E3-02-02** — Given I enter a Type name that duplicates an existing name ignoring case, when I click “Create Type”, then it is rejected and an error message is displayed.
+- [x] **AC-E3-02-01** — Given I am an Owner or Co-owner, when I click “+New Type” and enter Type Name, Display colour and click “Create Type”, then it is saved to entity types.
+- [x] **AC-E3-02-02** — Given I enter a entity Type name that duplicates an existing Type name ignoring case, when I click “Create Type”, then it is rejected and an error message is displayed.
+
 ---
 
 ## US-E3-03 — Browse and view entity details
@@ -51,6 +53,7 @@ During entity creation, entity type creation and entity edition, the field “Na
 - [x] **AC-E3-03-02** — Given no entities had been created, when the entities page opens, then the page shows “No entity found”.
 - [x] **AC-E3-03-03** —Given an entity is selected, then a detailed entity panel opens, showing entity Overview (summary), existing Relationships, Version History and Resource.
 - [x] **AC-E3-03-04** — Given an image is uploaded for an entity, when that entity is selected, then the image displayed in the entity header and Resource page.
+
 ---
 
 ## US-E3-04 — Edit or Remove an entity
@@ -65,6 +68,7 @@ During entity creation, entity type creation and entity edition, the field “Na
 - [x] **AC-E3-04-04** — Given I am an Editor and on an entity’s detail page, when I click “Remove” and select “Submit request”,  then this change will submit a proposal for review.
 - [x] **AC-E3-04-05** —  Given I am an Editor and on the Edit Entity page, when I leave every field unchanged and click “Submit Proposal”, then an error message is displayed and no proposal is submitted.
 - [x] **AC-E3-04-06** — Given I am on the Edit Entity page or Delete entity page, when I click “Cancel”, then I am back to the entity detail page and no change is made.
+
 ---
 
 ## US-E3-05 — Attach or edit entity image
@@ -73,8 +77,8 @@ During entity creation, entity type creation and entity edition, the field “Na
 
 ### Acceptance criteria
 
-- [x] **AC-E3-05-01** — Given I am an Owner or Co-owner and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<20 MB) and click “Save Changes”, then the image is stored in the Resource page and displayed as entity profile image.
-- [x] **AC-E3-05-02** — Given I am an Editor and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<5 MB) and click “Submit proposal”, then this change will submit a proposal for review.
+- [x] **AC-E3-05-01** — Given I am an Owner or Co-owner and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<=20 MB) and click “Save Changes”, then the image is stored in the Resource page and displayed as entity profile image.
+- [x] **AC-E3-05-02** — Given I am an Editor and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<=20 MB) and click “Submit proposal”, then this change will submit a proposal for review.
 - [x] **AC-E3-05-03** — Given I upload an image over 5MB, then the file is rejected and an error message is displayed.
 
 ---

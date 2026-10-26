@@ -1,6 +1,6 @@
 # Testing
 
-The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), covering **40 user stories, 149 AC entries and 136 supporting scenario groups**. Functional, permission, privacy, reliability and persistence assertions are considered together. A passing scenario is not automatic acceptance of every AC in its story.
+The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **40 user stories, 150 concise AC summaries and 136 reviewed scenario groups**. Each AC links to its complete wording in the [user-story files](docs/user_story/), synchronised with the Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal inputs/actions and Expected results follow the main-branch acceptance matrix at b937f8d, with concise Passed outcomes. A passing scenario is not automatic acceptance of every AC in its story.
 
 ## Execution — 13 October 2026
 
@@ -12,7 +12,7 @@ Coverage: backend statements **93.29%**, frontend lines **81.94%**, frontend bra
 
 | Purpose | Evidence |
 | --- | --- |
-| Detailed ACs and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
+| Concise ACs, links to full requirements and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
 | Reproduced defects and before/after runs | [Checkpoint record](docs/testing/evidence/2026-10-13-ai/README.md), [failed JUnit](docs/testing/evidence/2026-10-13-ai/before/acceptance.xml), [passed JUnit](docs/testing/evidence/2026-10-13-ai/after/acceptance.xml) |
 | Complete native reports | [Backend](docs/testing/evidence/2026-10-13-ai/after/backend.xml), [frontend](docs/testing/evidence/2026-10-13-ai/after/frontend.json), [Chromium](docs/testing/evidence/2026-10-13-ai/after/e2e.json), [build](docs/testing/evidence/2026-10-13-ai/after/build.log) |
 | Source coverage | [Backend JSON](docs/testing/evidence/2026-10-13-ai/after/backend-coverage.json), [frontend JSON](docs/testing/evidence/2026-10-13-ai/after/frontend-coverage.json) |
