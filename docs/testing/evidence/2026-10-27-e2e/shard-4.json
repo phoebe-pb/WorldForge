@@ -1,0 +1,542 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\THINKPAD\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+      "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--project=chromium",
+      "--workers=1",
+      "--fully-parallel",
+      "--shard=4/5",
+      "--trace=off",
+      "--global-timeout=180000",
+      "--reporter=list,json,blob"
+    ],
+    "configFile": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\playwright.config.ts",
+    "rootDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": true,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 180000,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 45000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ],
+      [
+        "blob"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": {
+      "current": 4,
+      "total": 5
+    },
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "client-milestone.spec.ts",
+      "file": "client-milestone.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "an owner reviews and merges another user's pending proposal",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E7-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\client-milestone.spec.ts",
+                    "line": 653,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5607,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:58:54.871Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E7-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\client-milestone.spec.ts",
+                        "line": 653,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b0610e18377b9f4f139c-fa74be14f0cd05152df8",
+          "file": "client-milestone.spec.ts",
+          "line": 653,
+          "column": 5
+        },
+        {
+          "title": "guest discovery exposes public worlds and requests registration before a protected action",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-04",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\client-milestone.spec.ts",
+                    "line": 761,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2569,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:59:01.038Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\client-milestone.spec.ts",
+                        "line": 761,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b0610e18377b9f4f139c-5f2be8c05f66c2cb3fa5",
+          "file": "client-milestone.spec.ts",
+          "line": 761,
+          "column": 5
+        },
+        {
+          "title": "profile cropping cancels without uploading and saves real canvas pixels across reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E1-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\client-milestone.spec.ts",
+                    "line": 799,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3781,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:59:03.636Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\client-milestone.spec.ts",
+                        "line": 799,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b0610e18377b9f4f139c-ee64d4cb86c3e15ab4fc",
+          "file": "client-milestone.spec.ts",
+          "line": 799,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "collaboration-discovery.spec.ts",
+      "file": "collaboration-discovery.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E6-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E6-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7846,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:59:07.477Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E6-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E6-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-b8185458c32ebad48e98",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 6,
+          "column": 5
+        },
+        {
+          "title": "forum search and visibility filters return only matching accessible discussions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E9-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 46,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4330,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:59:15.354Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E9-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 46,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-14f7ad59a297f54555d7",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 46,
+          "column": 5
+        },
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E10-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 75,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E10-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 75,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5172,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:59:19.706Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E10-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 75,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E10-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 75,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-ba0e2df4dcfd59b54383",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 75,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "entity-validation.spec.ts",
+      "file": "entity-validation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E3-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 4,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 4,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4141,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:59:24.908Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 4,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 4,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aa2543584a1dcf2bb75e-099e9265fe3a407e9b57",
+          "file": "entity-validation.spec.ts",
+          "line": 4,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-27T02:58:42.842Z",
+    "duration": 48039.025,
+    "expected": 7,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

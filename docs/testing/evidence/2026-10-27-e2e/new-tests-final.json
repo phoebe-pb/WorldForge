@@ -1,0 +1,1526 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\THINKPAD\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+      "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "user-stories.spec.ts",
+      "collaboration-discovery.spec.ts",
+      "entity-validation.spec.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--trace=off",
+      "--reporter=list,json,html"
+    ],
+    "configFile": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\playwright.config.ts",
+    "rootDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 45000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ],
+      [
+        "html"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-user-stories.spec.ts",
+      "file": "ai-user-stories.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AI workflows with deterministic external adapters",
+          "file": "ai-user-stories.spec.ts",
+          "line": 4,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AI summary references and requested length survive review, save and adoption",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 8,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 8,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 8,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7473,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T02:43:03.755Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-01",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 8,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-02",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 8,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 8,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-1cdd6e7a7d7ac1f55e6d",
+              "file": "ai-user-stories.spec.ts",
+              "line": 8,
+              "column": 7
+            },
+            {
+              "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 39,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 39,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 39,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5471,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T02:43:14.355Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-01",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 39,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-02",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 39,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 39,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-f1edcb658c1287cc5cb3",
+              "file": "ai-user-stories.spec.ts",
+              "line": 39,
+              "column": 7
+            },
+            {
+              "title": "AI invalid length, stop and provider failure retain no draft",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 63,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 63,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 63,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4227,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T02:43:19.841Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-01",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 63,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-02",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 63,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 63,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-7d65b6c875ef7ead71b8",
+              "file": "ai-user-stories.spec.ts",
+              "line": 63,
+              "column": 7
+            },
+            {
+              "title": "AI world_cover has correct default ratio and is applied only after review",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 4953,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T02:43:24.090Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-03",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-13ed4da696e951a41da3",
+              "file": "ai-user-stories.spec.ts",
+              "line": 88,
+              "column": 9
+            },
+            {
+              "title": "AI entity_image has correct default ratio and is applied only after review",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5282,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T02:43:29.065Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-03",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-7b97c7f11f5d83be7bef",
+              "file": "ai-user-stories.spec.ts",
+              "line": 88,
+              "column": 9
+            },
+            {
+              "title": "Editor AI adoption remains a proposal until owner approval",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 112,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E7-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 112,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10380,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T02:43:34.386Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 112,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E7-05",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 112,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-229a65c4794198efcae4",
+              "file": "ai-user-stories.spec.ts",
+              "line": 112,
+              "column": 7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "collaboration-discovery.spec.ts",
+      "file": "collaboration-discovery.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E6-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E6-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9945,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:43:44.817Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E6-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E6-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-b8185458c32ebad48e98",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 6,
+          "column": 5
+        },
+        {
+          "title": "forum search and visibility filters return only matching accessible discussions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E9-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 46,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4869,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:43:54.785Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E9-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 46,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-14f7ad59a297f54555d7",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 46,
+          "column": 5
+        },
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E10-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 75,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E10-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 75,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5462,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:43:59.672Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E10-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 75,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E10-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 75,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-ba0e2df4dcfd59b54383",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 75,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "entity-validation.spec.ts",
+      "file": "entity-validation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E3-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 4,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 4,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5336,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:05.159Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 4,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 4,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aa2543584a1dcf2bb75e-099e9265fe3a407e9b57",
+          "file": "entity-validation.spec.ts",
+          "line": 4,
+          "column": 5
+        },
+        {
+          "title": "world creation rejects a missing Description before any world is saved",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 29,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4370,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:10.517Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 29,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aa2543584a1dcf2bb75e-86a625b1cc9e20697cd1",
+          "file": "entity-validation.spec.ts",
+          "line": 29,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "user-stories.spec.ts",
+      "file": "user-stories.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "register in the browser, reject a duplicate account and end the session",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E1-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E1-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3439,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:14.933Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-9aefffed1c77430b87e7",
+          "file": "user-stories.spec.ts",
+          "line": 6,
+          "column": 5
+        },
+        {
+          "title": "profile edits and password changes survive logout and reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E1-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 32,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E1-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 32,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9578,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:18.394Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 32,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 32,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-031ea7b5138b1169d79c",
+          "file": "user-stories.spec.ts",
+          "line": 32,
+          "column": 5
+        },
+        {
+          "title": "world discovery searches descriptions, sorts names and groups owned worlds",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 60,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E5-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 60,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3893,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:28.004Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 60,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E5-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 60,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-6eef63c1af27fdb66de5",
+          "file": "user-stories.spec.ts",
+          "line": 60,
+          "column": 5
+        },
+        {
+          "title": "owner changes visibility and collaboration, saves description and confirms deletion",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 83,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E2-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 83,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6941,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:31.921Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 83,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 83,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-622f0f77840a158c2fce",
+          "file": "user-stories.spec.ts",
+          "line": 83,
+          "column": 5
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E3-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-04",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E7-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E7-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 14642,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.entity-detail-panel')\nExpected substring: \u001b[32m\"Points towards the northern archive.\"\u001b[39m\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('.entity-detail-panel') with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.entity-detail-panel')\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.entity-detail-panel')\nExpected substring: \u001b[32m\"Points towards the northern archive.\"\u001b[39m\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('.entity-detail-panel') with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.entity-detail-panel')\u001b[22m\n\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:140:54",
+                    "location": {
+                      "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                      "column": 54,
+                      "line": 140
+                    },
+                    "snippet": "  138 |   await expect(row).toBeVisible();\n  139 |   await row.click();\n> 140 |   await expect(page.locator(\".entity-detail-panel\")).toContainText(\"Points towards the northern archive.\");\n      |                                                      ^\n  141 |   await page.getByRole(\"tab\", { name: /^Resource/ }).click();\n  142 |   await expect(page.locator(\".entity-resource-grid img\")).toHaveCount(1);\n  143 |   await page.getByRole(\"button\", { name: \"Edit\", exact: true }).click();"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "column": 54,
+                        "line": 140
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('.entity-detail-panel')\nExpected substring: \u001b[32m\"Points towards the northern archive.\"\u001b[39m\nTimeout: 10000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('.entity-detail-panel') with timeout 10000ms\u001b[22m\n\u001b[2m  - waiting for locator('.entity-detail-panel')\u001b[22m\n\n\n  138 |   await expect(row).toBeVisible();\n  139 |   await row.click();\n> 140 |   await expect(page.locator(\".entity-detail-panel\")).toContainText(\"Points towards the northern archive.\");\n      |                                                      ^\n  141 |   await page.getByRole(\"tab\", { name: /^Resource/ }).click();\n  142 |   await expect(page.locator(\".entity-resource-grid img\")).toHaveCount(1);\n  143 |   await page.getByRole(\"button\", { name: \"Edit\", exact: true }).click();\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:140:54"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:38.888Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E7-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E7-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\user-stories-custom-type-a-8f747-edits-and-committed-history-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "column": 54,
+                    "line": 140
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-08d6e14622bf220bd097",
+          "file": "user-stories.spec.ts",
+          "line": 116,
+          "column": 5
+        },
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E4-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 162,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E4-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 162,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E5-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 162,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90056,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "column": 88,
+                        "line": 189
+                      },
+                      "message": "Error: locator.click: Test timeout of 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').getByRole('button', { name: /Delete relationship/i })\u001b[22m\n\n\n  187 |   expect(saved.find((r: { label: string }) => r.label === \"friend of\").description).toBe(\"Browser reviewed connection\");\n  188 |   await page.getByRole(\"button\", { name: \"Remove\", exact: true }).click();\n> 189 |   await page.getByRole(\"dialog\").getByRole(\"button\", { name: /Delete relationship/i }).click();\n      |                                                                                        ^\n  190 |   await expect(page.locator(\".relationship-table-row\")).toHaveCount(1);\n  191 |   await page.reload();\n  192 |   await openWorld(page, f.world.name);\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:189:88"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T02:44:54.669Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E4-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 162,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E4-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 162,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E5-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 162,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\user-stories-relationship--cab73-n-agree-with-persisted-data-chromium\\error-context.md"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-c43a2a83205f2546926b",
+          "file": "user-stories.spec.ts",
+          "line": 162,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-27T02:42:38.390Z",
+    "duration": 229136.829,
+    "expected": 15,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

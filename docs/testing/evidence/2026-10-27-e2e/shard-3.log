@@ -1,0 +1,12 @@
+
+Running 7 tests using 1 worker, shard 3 of 5
+
+  ok 1 [chromium] › tests\e2e\client-milestone.spec.ts:305:5 › login and create a world through the real browser (17.5s)
+  ok 2 [chromium] › tests\e2e\client-milestone.spec.ts:331:7 › entity deletion stays successful when the response is delayed (25.0s)
+  ok 3 [chromium] › tests\e2e\client-milestone.spec.ts:331:7 › entity deletion stays successful when the response is lost (11.0s)
+  ok 4 [chromium] › tests\e2e\client-milestone.spec.ts:380:5 › invitation grants access only after acceptance; decline grants none (17.4s)
+  ok 5 [chromium] › tests\e2e\client-milestone.spec.ts:445:5 › viewer requests Editor access and owner approves (12.4s)
+  ok 6 [chromium] › tests\e2e\client-milestone.spec.ts:493:5 › a relationship created in the browser is persisted in the real graph (13.9s)
+  ok 7 [chromium] › tests\e2e\client-milestone.spec.ts:615:5 › an owner creates a discussion and posts a reply (6.9s)
+
+  7 passed (2.7m)

@@ -1,0 +1,1720 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Users\\THINKPAD\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+      "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "user-stories.spec.ts",
+      "collaboration-discovery.spec.ts",
+      "entity-validation.spec.ts",
+      "--project=chromium",
+      "--workers=1",
+      "--trace=off",
+      "--reporter=list,json,html"
+    ],
+    "configFile": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\playwright.config.ts",
+    "rootDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 45000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list"
+      ],
+      [
+        "json"
+      ],
+      [
+        "html"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.63.0",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "ai-user-stories.spec.ts",
+      "file": "ai-user-stories.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "AI workflows with deterministic external adapters",
+          "file": "ai-user-stories.spec.ts",
+          "line": 4,
+          "column": 6,
+          "specs": [
+            {
+              "title": "AI summary references and requested length survive review, save and adoption",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 8,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 8,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 8,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 7155,
+                      "error": {
+                        "message": "Error: {\"detail\":\"Not Found\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m",
+                        "stack": "Error: {\"detail\":\"Not Found\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m\n    at jsonGet (D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts:63:48)\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts:26:13",
+                        "location": {
+                          "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                          "column": 48,
+                          "line": 63
+                        },
+                        "snippet": "\u001b[90m   at \u001b[39msupport.ts:63\n\n  61 | export async function jsonGet(request: APIRequestContext, path: string, headers: Record<string, string>) {\n  62 |   const response = await request.get(`${apiBase}${path}`, { headers });\n> 63 |   expect(response.ok(), await response.text()).toBeTruthy();\n     |                                                ^\n  64 |   return response.json();\n  65 | }\n  66 |"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                            "column": 48,
+                            "line": 63
+                          },
+                          "message": "Error: {\"detail\":\"Not Found\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m\n\n   at support.ts:63\n\n  61 | export async function jsonGet(request: APIRequestContext, path: string, headers: Record<string, string>) {\n  62 |   const response = await request.get(`${apiBase}${path}`, { headers });\n> 63 |   expect(response.ok(), await response.text()).toBeTruthy();\n     |                                                ^\n  64 |   return response.json();\n  65 | }\n  66 |\n    at jsonGet (D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts:63:48)\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts:26:13"
+                        }
+                      ],
+                      "stdout": [
+                        {
+                          "text": "E2E login: open page\n"
+                        },
+                        {
+                          "text": "E2E world: open board\n"
+                        },
+                        {
+                          "text": "E2E world: opened workspace\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T01:48:41.540Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-01",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 8,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-02",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 8,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 8,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\ai-user-stories-AI-workflo-a1d2a-ve-review-save-and-adoption-chromium\\error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                        "column": 48,
+                        "line": 63
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-1cdd6e7a7d7ac1f55e6d",
+              "file": "ai-user-stories.spec.ts",
+              "line": 8,
+              "column": 7
+            },
+            {
+              "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 39,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 39,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 39,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7748,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "E2E login: open page\n"
+                        },
+                        {
+                          "text": "E2E world: open board\n"
+                        },
+                        {
+                          "text": "E2E world: opened workspace\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T01:48:52.901Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-01",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 39,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-02",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 39,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 39,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-f1edcb658c1287cc5cb3",
+              "file": "ai-user-stories.spec.ts",
+              "line": 39,
+              "column": 7
+            },
+            {
+              "title": "AI invalid length, stop and provider failure retain no draft",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 63,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 63,
+                        "column": 7
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 63,
+                        "column": 7
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 6578,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "E2E login: open page\n"
+                        },
+                        {
+                          "text": "E2E world: open board\n"
+                        },
+                        {
+                          "text": "E2E world: opened workspace\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T01:49:02.079Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-01",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 63,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-02",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 63,
+                            "column": 7
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 63,
+                            "column": 7
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-7d65b6c875ef7ead71b8",
+              "file": "ai-user-stories.spec.ts",
+              "line": 63,
+              "column": 7
+            },
+            {
+              "title": "AI world_cover has correct default ratio and is applied only after review",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7119,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "E2E login: open page\n"
+                        },
+                        {
+                          "text": "E2E world: open board\n"
+                        },
+                        {
+                          "text": "E2E world: opened workspace\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T01:49:08.715Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-03",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-13ed4da696e951a41da3",
+              "file": "ai-user-stories.spec.ts",
+              "line": 88,
+              "column": 9
+            },
+            {
+              "title": "AI entity_image has correct default ratio and is applied only after review",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 90000,
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E8-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                        "line": 88,
+                        "column": 9
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 7445,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "E2E login: open page\n"
+                        },
+                        {
+                          "text": "E2E world: open board\n"
+                        },
+                        {
+                          "text": "E2E world: opened workspace\n"
+                        }
+                      ],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-10-27T01:49:15.875Z",
+                      "annotations": [
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-03",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        },
+                        {
+                          "type": "user_story",
+                          "description": "US-E8-04",
+                          "location": {
+                            "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\ai-user-stories.spec.ts",
+                            "line": 88,
+                            "column": 9
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "a873eab493bf312d89eb-7b97c7f11f5d83be7bef",
+              "file": "ai-user-stories.spec.ts",
+              "line": 88,
+              "column": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "collaboration-discovery.spec.ts",
+      "file": "collaboration-discovery.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E6-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E6-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 10823,
+                  "error": {
+                    "message": "Error: {\"detail\":\"Insufficient world permissions\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: {\"detail\":\"Insufficient world permissions\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m\n    at jsonGet (D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts:63:48)\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts:28:36\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts:28:5",
+                    "location": {
+                      "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                      "column": 48,
+                      "line": 63
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39msupport.ts:63\n\n  61 | export async function jsonGet(request: APIRequestContext, path: string, headers: Record<string, string>) {\n  62 |   const response = await request.get(`${apiBase}${path}`, { headers });\n> 63 |   expect(response.ok(), await response.text()).toBeTruthy();\n     |                                                ^\n  64 |   return response.json();\n  65 | }\n  66 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                        "column": 48,
+                        "line": 63
+                      },
+                      "message": "Error: {\"detail\":\"Insufficient world permissions\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m\n\n   at support.ts:63\n\n  61 | export async function jsonGet(request: APIRequestContext, path: string, headers: Record<string, string>) {\n  62 |   const response = await request.get(`${apiBase}${path}`, { headers });\n> 63 |   expect(response.ok(), await response.text()).toBeTruthy();\n     |                                                ^\n  64 |   return response.json();\n  65 | }\n  66 |\n    at jsonGet (D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts:63:48)\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts:28:36\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts:28:5"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E world: open board\n"
+                    },
+                    {
+                      "text": "E2E world: opened workspace\n"
+                    },
+                    {
+                      "text": "E2E login: open page\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:49:23.398Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E6-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E6-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\collaboration-discovery-ow-2d3aa-ber-role-and-removes-access-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                    "column": 48,
+                    "line": 63
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-b8185458c32ebad48e98",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 6,
+          "column": 5
+        },
+        {
+          "title": "forum search and visibility filters return only matching accessible discussions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E9-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 45,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7392,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E world: open board\n"
+                    },
+                    {
+                      "text": "E2E world: opened workspace\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:49:37.353Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E9-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 45,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-14f7ad59a297f54555d7",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 45,
+          "column": 5
+        },
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E10-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 74,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E10-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                    "line": 74,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90056,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "column": 76,
+                        "line": 97
+                      },
+                      "message": "Error: locator.click: Test timeout of 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.invitation-card').filter({ hasText: 'Notification 1793065790527' }).getByRole('button', { name: 'Mark read', exact: true })\u001b[22m\n\n\n   95 |   await page.getByRole(\"combobox\").selectOption(\"oldest\");\n   96 |   const invitation = page.locator(\".invitation-card\").filter({ hasText: invitedWorld.name });\n>  97 |   await expect(invitation).toBeVisible();\n      |                                          ^\n   98 |   await invitation.getByRole(\"button\", { name: \"Mark read\", exact: true }).click();\n   99 |   await expect(invitation.getByRole(\"button\", { name: \"Mark read\", exact: true })).toHaveCount(0);\n  100 |   await page.reload();\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts:97:76"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:49:45.979Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E10-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 74,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E10-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\collaboration-discovery.spec.ts",
+                        "line": 74,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\collaboration-discovery-da-e74e0--sorting-read-state-persist-chromium\\error-context.md"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "aac6e1e28071b8c144f6-ba0e2df4dcfd59b54383",
+          "file": "collaboration-discovery.spec.ts",
+          "line": 74,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "entity-validation.spec.ts",
+      "file": "entity-validation.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E3-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 4,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 4,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 3,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5368,
+                  "error": {
+                    "message": "Error: {\"detail\":\"Not Found\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m",
+                    "stack": "Error: {\"detail\":\"Not Found\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m\n    at jsonGet (D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts:63:48)\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts:17:20",
+                    "location": {
+                      "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                      "column": 48,
+                      "line": 63
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39msupport.ts:63\n\n  61 | export async function jsonGet(request: APIRequestContext, path: string, headers: Record<string, string>) {\n  62 |   const response = await request.get(`${apiBase}${path}`, { headers });\n> 63 |   expect(response.ok(), await response.text()).toBeTruthy();\n     |                                                ^\n  64 |   return response.json();\n  65 | }\n  66 |"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                        "column": 48,
+                        "line": 63
+                      },
+                      "message": "Error: {\"detail\":\"Not Found\"}\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeTruthy\u001b[2m()\u001b[22m\n\nReceived: \u001b[31mfalse\u001b[39m\n\n   at support.ts:63\n\n  61 | export async function jsonGet(request: APIRequestContext, path: string, headers: Record<string, string>) {\n  62 |   const response = await request.get(`${apiBase}${path}`, { headers });\n> 63 |   expect(response.ok(), await response.text()).toBeTruthy();\n     |                                                ^\n  64 |   return response.json();\n  65 | }\n  66 |\n    at jsonGet (D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts:63:48)\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts:17:20"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E world: open board\n"
+                    },
+                    {
+                      "text": "E2E world: opened workspace\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:51:18.313Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 4,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 4,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\entity-validation-create-a-f7897-verify-details-after-reload-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\support.ts",
+                    "column": 48,
+                    "line": 63
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "aa2543584a1dcf2bb75e-099e9265fe3a407e9b57",
+          "file": "entity-validation.spec.ts",
+          "line": 4,
+          "column": 5
+        },
+        {
+          "title": "world creation rejects a missing Description before any world is saved",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 45000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                    "line": 29,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5000,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:51:27.400Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\entity-validation.spec.ts",
+                        "line": 29,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "aa2543584a1dcf2bb75e-86a625b1cc9e20697cd1",
+          "file": "entity-validation.spec.ts",
+          "line": 29,
+          "column": 5
+        }
+      ]
+    },
+    {
+      "title": "user-stories.spec.ts",
+      "file": "user-stories.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "register in the browser, reject a duplicate account and end the session",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E1-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E1-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 6,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4779,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:51:33.633Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 6,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-9aefffed1c77430b87e7",
+          "file": "user-stories.spec.ts",
+          "line": 6,
+          "column": 5
+        },
+        {
+          "title": "profile edits and password changes survive logout and reload",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E1-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 32,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E1-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 32,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10861,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E login: open page\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:51:38.450Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 32,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E1-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 32,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-031ea7b5138b1169d79c",
+          "file": "user-stories.spec.ts",
+          "line": 32,
+          "column": 5
+        },
+        {
+          "title": "world discovery searches descriptions, sorts names and groups owned worlds",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 60,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E5-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 60,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4752,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:51:49.368Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 60,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E5-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 60,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-6eef63c1af27fdb66de5",
+          "file": "user-stories.spec.ts",
+          "line": 60,
+          "column": 5
+        },
+        {
+          "title": "owner changes visibility and collaboration, saves description and confirms deletion",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E2-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 83,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E2-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 83,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 4,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 7359,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"public\"\u001b[39m\nReceived: \u001b[31m\"public\u001b[7m_view\u001b[27m\"\u001b[39m",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"public\"\u001b[39m\nReceived: \u001b[31m\"public\u001b[7m_view\u001b[27m\"\u001b[39m\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:98:90",
+                    "location": {
+                      "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                      "column": 90,
+                      "line": 98
+                    },
+                    "snippet": "   96 |   await access.getByRole(\"button\", { name: \"Save access\", exact: true }).click();\n   97 |   await expect(access).toBeHidden();\n>  98 |   expect((await jsonGet(request, `/worlds/${f.world.id}`, outsider.headers)).visibility).toBe(\"public\");\n      |                                                                                          ^\n   99 |   await page.getByRole(\"button\", { name: \"Manage access\", exact: true }).click();\n  100 |   await access.getByLabel(\"World Visibility\").selectOption(\"private\");\n  101 |   await access.getByRole(\"button\", { name: \"Save access\", exact: true }).click();"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "column": 90,
+                        "line": 98
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m\"public\"\u001b[39m\nReceived: \u001b[31m\"public\u001b[7m_view\u001b[27m\"\u001b[39m\n\n   96 |   await access.getByRole(\"button\", { name: \"Save access\", exact: true }).click();\n   97 |   await expect(access).toBeHidden();\n>  98 |   expect((await jsonGet(request, `/worlds/${f.world.id}`, outsider.headers)).visibility).toBe(\"public\");\n      |                                                                                          ^\n   99 |   await page.getByRole(\"button\", { name: \"Manage access\", exact: true }).click();\n  100 |   await access.getByLabel(\"World Visibility\").selectOption(\"private\");\n  101 |   await access.getByRole(\"button\", { name: \"Save access\", exact: true }).click();\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:98:90"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E world: open board\n"
+                    },
+                    {
+                      "text": "E2E world: opened workspace\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:51:54.160Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 83,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E2-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 83,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\user-stories-owner-changes-6b04a-ption-and-confirms-deletion-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "column": 90,
+                    "line": 98
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-622f0f77840a158c2fce",
+          "file": "user-stories.spec.ts",
+          "line": 83,
+          "column": 5
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E3-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-04",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E3-05",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E7-01",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E7-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 116,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 5,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90082,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "column": 53,
+                        "line": 145
+                      },
+                      "message": "Error: locator.fill: Test timeout of 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.entity-editor-form').getByLabel('Summary', { exact: true })\u001b[22m\n\n\n  143 |   await page.getByRole(\"button\", { name: \"Edit\", exact: true }).click();\n  144 |   form = page.locator(\".entity-editor-form\");\n> 145 |   await form.getByLabel(\"Summary\", { exact: true }).fill(\"A reviewed compass description.\");\n      |                                                     ^\n  146 |   await form.getByRole(\"button\", { name: \"Save Changes\", exact: true }).click();\n  147 |   await expect(page.locator(\".entity-detail-panel\")).toContainText(\"A reviewed compass description.\");\n  148 |   await page.getByRole(\"tab\", { name: \"Version History\", exact: true }).click();\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:145:53"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E world: open board\n"
+                    },
+                    {
+                      "text": "E2E world: opened workspace\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:52:05.370Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-04",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E3-05",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E7-01",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E7-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 116,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\user-stories-custom-type-a-8f747-edits-and-committed-history-chromium\\error-context.md"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-08d6e14622bf220bd097",
+          "file": "user-stories.spec.ts",
+          "line": 116,
+          "column": 5
+        },
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "user_story",
+                  "description": "US-E4-02",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 162,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E4-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 162,
+                    "column": 5
+                  }
+                },
+                {
+                  "type": "user_story",
+                  "description": "US-E5-03",
+                  "location": {
+                    "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                    "line": 162,
+                    "column": 5
+                  }
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "timedOut",
+                  "duration": 90091,
+                  "error": {
+                    "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m",
+                    "stack": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "message": "\u001b[31mTest timeout of 90000ms exceeded.\u001b[39m"
+                    },
+                    {
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "column": 87,
+                        "line": 183
+                      },
+                      "message": "Error: locator.fill: Test timeout of 90000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.relationship-form').getByLabel('Description', { exact: true })\u001b[22m\n\n\n  181 |   await expect(page.locator(\".relationship-inspector\")).toContainText(\"Initial connection\");\n  182 |   await page.getByRole(\"button\", { name: \"Edit\", exact: true }).click();\n> 183 |   await page.locator(\".relationship-form\").getByRole(\"textbox\", { name: \"Description\", exact: true }).fill(\"Browser reviewed connection\");\n      |                                                                                       ^\n  184 |   await page.getByRole(\"button\", { name: \"Save Changes\", exact: true }).click();\n  185 |   await expect(page.locator(\".relationship-inspector\")).toContainText(\"Browser reviewed connection\");\n  186 |   const saved = await jsonGet(request, `/relationships?world_id=${f.world.id}`, f.headers);\n    at D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts:183:87"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "E2E login: open page\n"
+                    },
+                    {
+                      "text": "E2E world: open board\n"
+                    },
+                    {
+                      "text": "E2E world: opened workspace\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-27T01:53:39.184Z",
+                  "annotations": [
+                    {
+                      "type": "user_story",
+                      "description": "US-E4-02",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 162,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E4-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 162,
+                        "column": 5
+                      }
+                    },
+                    {
+                      "type": "user_story",
+                      "description": "US-E5-03",
+                      "location": {
+                        "file": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\tests\\e2e\\user-stories.spec.ts",
+                        "line": 162,
+                        "column": 5
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend\\test-results\\user-stories-relationship--cab73-n-agree-with-persisted-data-chromium\\error-context.md"
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "e0e954db0610a4b0d044-c43a2a83205f2546926b",
+          "file": "user-stories.spec.ts",
+          "line": 162,
+          "column": 5
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-27T01:48:19.493Z",
+    "duration": 416774.11,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 7,
+    "flaky": 0
+  }
+}

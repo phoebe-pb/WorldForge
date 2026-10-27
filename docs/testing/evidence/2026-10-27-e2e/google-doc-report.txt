@@ -1,0 +1,15 @@
+﻿E2E User-Story Coverage
+
+On 27 October 2026, the Chromium E2E suite was expanded from 18 to 35 test cases. All 35 passed without retries, failures or skips across five sequential shards, combined using Playwright's native report merger (Figure 5; https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e2e-user-story-coverage/docs/testing/evidence/2026-10-27-e2e/execution.json). Each of the 40 user stories has at least one explicitly asserted, passing browser workflow, giving 40/40 (100%) story-level workflow coverage (Figure 6; https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e2e-user-story-coverage/docs/testing/evidence/2026-10-27-e2e/story-coverage.md).
+
+The journeys cover accounts, world management, entities and images, relationships and graphs, search, collaboration, version recovery, AI drafts, forums and notifications. They include permission changes, proposal conflicts, invalid input, generation cancellation, and delayed or lost responses. Tests use a real browser, frontend, HTTP backend and isolated SQLite database; synthetic API fixtures establish preconditions, and UI actions plus API reads/reloads verify outcomes. Only external AI adapters are deterministic, so these tests establish application workflow behaviour rather than live-model quality or actual provider word-count accuracy.
+
+This supports regression confidence across the implemented story scope. The 100% figure means selected workflow evidence for every story, not complete acceptance-criteria or source-code coverage. Remaining role/input combinations, conflicting image-size requirements, the Editor deleted-object restoration-proposal gap, production-database compatibility and additional browsers still require validation. The earlier 24 October pytest/Vitest coverage figures remain a separate measurement. Full results and the story-to-test mapping are provided in Appendix T, Evidence T9.
+
+Figure 5. Native Playwright results for 35 Chromium cases across five sequential shards.
+Image: (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e2e-user-story-coverage/docs/testing/evidence/2026-10-27-e2e/execution.png)
+
+Figure 6. Passing workflow evidence mapped to all 40 user stories; this is not full AC coverage.
+Image: (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e2e-user-story-coverage/docs/testing/evidence/2026-10-27-e2e/story-coverage.png)
+Optional readable halves: (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e2e-user-story-coverage/docs/testing/evidence/2026-10-27-e2e/story-coverage-part-1.png)
+(https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/e2e-user-story-coverage/docs/testing/evidence/2026-10-27-e2e/story-coverage-part-2.png)
