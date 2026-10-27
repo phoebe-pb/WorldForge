@@ -1,93 +1,63 @@
-"""Refresh designed scenarios and execution status from recorded native results."""
+"""Refresh source locations/outcomes; preserve reviewed AC links and categories."""
 import ast
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EVIDENCE = ROOT / "docs/testing/evidence"
-PATH = EVIDENCE / "traceability.json"
-AI = "backend/tests/integration/test_ai_acceptance_contracts.py"
-WORLD = "backend/tests/integration/test_world_creation_acceptance.py"
-
-# Case IDs are scenario groups, not additional tests to add to suite totals.
-ADDITIONS = [
-    ("TC-E8-02-TYPE", "US-E8-02", "Abnormal", AI, "test_word_count_requires_a_json_positive_integer",
-     "Submit true, false, string 1 and floating-point 1.0 as requested_words to JSON and streaming endpoints.",
-     "422 identifies requested_words; provider is not called; no draft retained.", ["AC-E8-02-05"]),
-    ("TC-E8-01-PROMPT", "US-E8-01", "Boundary", AI, "test_summary_prompt_limits_do_not_mutate_world",
-     "Submit prompt lengths 0, 1, 4000 and 4001 through both generation transports.",
-     "1/4000 produce drafts only; 0/4001 fail validation; streaming reports status, sources, delta and done; no canonical entity created.", ["AC-E8-01-01", "AC-E8-01-04"]),
-    ("TC-E8-04-REGENERATE", "US-E8-04", "Normal", AI, "test_regeneration_preserves_previous_private_draft",
-     "Generate twice with revised prompts; a Co-owner lists drafts; author discards only the second draft.",
-     "Distinct drafts initially remain available to their author; other member sees none; first draft survives discard; world stays unchanged.", ["AC-E8-04-01", "AC-E8-04-07"]),
-    ("TC-E8-03-DEFAULT", "US-E8-03", "Normal", AI, "test_image_defaults_match_selected_target",
-     "Prepare cover and existing-entity image requests without style or aspect_ratio.",
-     "Painterly defaults; cover 16:9, entity 1:1; prepared draft has no image and has not been applied.", ["AC-E8-03-01", "AC-E8-03-02"]),
-    ("TC-E8-03-INVALID", "US-E8-03", "Abnormal", AI, "test_invalid_cover_settings_create_no_draft",
-     "Prepare a cover with blank prompt, unsupported style, non-16:9 ratio, or six reference IDs.",
-     "422 before preparing any image draft.", ["AC-E8-03-01", "AC-E8-03-03"]),
-    ("TC-E8-01-COMPLETE", "US-E8-01", "Abnormal", AI, "test_incomplete_cloud_response_is_not_retained",
-     "Real synchronous Gemini adapter receives mocked HTTP candidates with MAX_TOKENS, SAFETY or absent finish reason.",
-     "503 explains unfinished generation; no editable draft or canonical entity is retained.", ["AC-E8-01-01"]),
-    ("TC-E2-01-DESCRIPTION", "US-E2-01", "Abnormal", WORLD, "test_missing_world_description_is_rejected_without_creation",
-     "Submit world creation with missing, empty or whitespace-only Description.",
-     "422 identifies Description; no World or owner membership is created.", ["AC-E2-01-02"]),
-    ("TC-E2-01-MINIMUM", "US-E2-01", "Boundary", WORLD, "test_minimum_description_creates_owned_world",
-     "Submit a valid Name with a one-character Description.",
-     "201 preserves Description and assigns Owner role.", ["AC-E2-01-01"]),
-    ("TC-E8-01-STOP-UI", "US-E8-01", "Abnormal", "frontend/tests/components/AssistantPanel.test.tsx", "stops generation from the Stop button",
-     "Receive partial summary text, then stop the pending stream.",
-     "Signal aborted; preview remains incomplete; no editable summary, Save button, saved draft, save call or adoption call.", ["AC-E8-01-05"]),
-    ("TC-E8-03-STOP-UI", "US-E8-03", "Abnormal", "frontend/tests/components/ImageAssistantPanel.test.tsx", "discards the streamed preview and keeps no draft when stopped",
-     "Receive an image preview, then stop generation.",
-     "Preview removed, no saved draft, Save unavailable, prompt preserved for retry.", ["AC-E8-03-04"]),
-]
+PATH = ROOT / 'docs/testing/evidence/traceability.json'
 
 
 def main():
-    data = json.loads(PATH.read_text(encoding="utf-8"))
-    by_id = {case["id"]: case for case in data["cases"]}
-    by_id["TC-E4-01-B"]["selector"] = "test_relationship_label_accepts_exact_maximum_and_rejects_one_more_character"
-    by_id["TC-E3-04-A"]["source_selector"] = "does not report deletion as successful when %s"
-    for case_id, story, kind, path, selector, steps, expected, ac_ids in ADDITIONS:
-        case = by_id.get(case_id)
-        if case is None:
-            case = {"id": case_id}
-            data["cases"].append(case)
-        case.update(story=story, kind=kind, path=path, selector=selector, steps=steps,
-                    expected=expected, mapping="Specific partial AC assertions; see scope notes", acceptance_criteria=ac_ids)
-        for ac in data["acceptance_criteria"]:
-            if ac["id"] in ac_ids and case_id not in ac["cases"]:
-                ac["cases"].append(case_id)
-    summary_path = EVIDENCE / "2026-10-13-ai/after/summary.json"
-    if summary_path.exists():
-        summary = json.loads(summary_path.read_text(encoding="utf-8"))
-        outcomes = {case["id"]: case for case in summary["cases"]}
-        for case in data["cases"]:
-            result = outcomes.get(case["id"])
-            if result:
-                case["execution_count"] = sum(result["results"].values())
-                case["execution_status"] = "Passed" if result["status"] == "passed" else "Review required"
-                case["actual"] = f"{case['execution_count']} matching native result(s): {case['execution_status']}. Whole-AC acceptance is not inferred."
-    for case in data["cases"]:
-        text = (ROOT / case["path"]).read_text(encoding="utf-8")
-        if case["path"].endswith(".py"):
+    data = json.loads(PATH.read_text(encoding='utf-8'))
+    summary = json.loads((PATH.parent / data['execution_evidence']).read_text(encoding='utf-8'))
+    for folder, expected in summary['source_sha256'].items():
+        digest = hashlib.sha256()
+        for path in sorted((ROOT / folder).rglob('*')):
+            if path.is_file() and path.suffix in {'.py', '.ts', '.tsx', '.mjs', '.css'}:
+                digest.update(path.relative_to(ROOT).as_posix().encode())
+                digest.update(path.read_bytes())
+        if digest.hexdigest() != expected:
+            # The recording laptop used Windows ordering/mixed line endings.
+            # Use the checked-in evidence checkpoint as a separate Git content
+            # provenance check, without pretending its aggregate byte hash matches.
+            checkpoint = data['requirements_review']['evidence_recording_commit']
+            difference = subprocess.run(['git', 'diff', '--exit-code', checkpoint, '--', folder],
+                                        cwd=ROOT, capture_output=True, text=True)
+            if difference.returncode:
+                raise ValueError(f'{folder} differs from the evidence checkpoint; record new test results before refreshing outcomes')
+    acs = {ac['id']: ac for ac in data['acceptance_criteria']}
+    for ac in acs.values():
+        ac['cases'] = []
+        lines = (ROOT / ac['source']).read_text(encoding='utf-8').splitlines()
+        ac['line'] = next(i for i, line in enumerate(lines, 1) if '**' + ac['id'] + '**' in line)
+    for story in data['stories']:
+        lines = (ROOT / story['path']).read_text(encoding='utf-8').splitlines()
+        story['line'] = next(i for i, line in enumerate(lines, 1) if line.startswith('## ' + story['id'] + ' '))
+    for case in data['cases']:
+        path = ROOT / case['path']
+        text = path.read_text(encoding='utf-8')
+        selector = case['selector']
+        if path.suffix == '.py':
             function = next(node for node in ast.walk(ast.parse(text))
-                            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == case["selector"])
-            case["line"] = function.lineno
+                            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == selector)
+            case['line'] = function.lineno
+            matches = [r for r in summary['results'] if r['path'] == case['path'] and r['name'].split('[')[0] == selector]
         else:
-            case["line"] = next((number for number, line in enumerate(text.splitlines(), 1) if case.get("source_selector", case["selector"]) in line), case.get("line", 1))
-    for ac in data["acceptance_criteria"]:
-        if ac["id"] == "AC-E2-01-02":
-            ac["status"] = "Missing/blank Name and missing/empty/whitespace Description rejection are exercised; Description API gap fixed in de49337."
-        if ac["id"] == "AC-E8-02-05":
-            ac["status"] = "UI rejects 0/-1/1.5; API also rejects nonnumeric and non-integer JSON types before provider execution. Browser-native validation-message appearance is not independently checked."
-        ac["status"] = ac["status"].replace("a separately approved provider-quality run", "a separate live-provider quality evaluation")
-    data["baseline"] = "de49337 plus strengthened summary Stop assertions and corrected browser fixtures; source hashes in 2026-10-13-ai/after/summary.json"
-    data["execution_evidence"] = "2026-10-13-ai/after/summary.json"
-    PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"Updated {len(data['stories'])} stories, {len(data['acceptance_criteria'])} AC entries, {len(data['cases'])} scenario groups.")
+            case['line'] = next(i for i, line in enumerate(text.splitlines(), 1) if case.get('source_selector', selector) in line)
+            matches = [r for r in summary['results'] if r['path'] == case['path'] and selector in r['name']]
+        if not matches:
+            raise ValueError(f'No recorded native result for {case["id"]}')
+        case['execution_count'] = len(matches)
+        case['execution_status'] = 'Passed' if all(r['status'] == 'passed' for r in matches) else 'Failed'
+        case['native_results'] = [{'name': r['name'], 'status': r['status']} for r in matches]
+        case['source_sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        for aid in case.get('acceptance_criteria', []):
+            acs[aid]['cases'].append(case['id'])
+    PATH.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    print(f'Validated {len(acs)} full ACs and {len(data["cases"])} reviewed scenario groups against unchanged tested sources.')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
