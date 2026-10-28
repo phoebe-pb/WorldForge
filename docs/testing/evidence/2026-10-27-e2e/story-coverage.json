@@ -1,0 +1,1479 @@
+{
+  "date": "2026-10-27T02:49:31.602Z",
+  "source_revision": "b937f8d7242dba7938dd1e5a09603f1eebf7b18a",
+  "branch": "e2e-user-story-coverage",
+  "source_has_uncommitted_changes": true,
+  "native_file": "execution.json",
+  "native_sha256": "01ff4e3261d3b1a67408d17d584ec587be1bd9936af8a74d3a8b925bb50c409d",
+  "stats": {
+    "startTime": "2026-10-27T02:49:31.602Z",
+    "duration": 599279.0249023438,
+    "expected": 35,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "distinct_chromium_cases": 35,
+  "stories_passed": 40,
+  "stories_total": 40,
+  "workflow_coverage_percent": 100.0,
+  "scope": "At least one explicitly asserted workflow per story; not complete AC coverage or source-code coverage. Real browser/frontend/backend/SQLite. External AI adapters deterministic; no claim about live-provider quality or word-count accuracy.",
+  "stories": [
+    {
+      "id": "US-E1-01",
+      "title": "Register an account",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "register in the browser, reject a duplicate account and end the session",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E1-01",
+            "US-E1-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E1-02",
+      "title": "Log in and log out",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "login and create a world through the real browser",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 305,
+          "stories": [
+            "US-E1-02",
+            "US-E2-01"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "register in the browser, reject a duplicate account and end the session",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E1-01",
+            "US-E1-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "profile edits and password changes survive logout and reload",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 32,
+          "stories": [
+            "US-E1-02",
+            "US-E1-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E1-03",
+      "title": "View and update my Profile",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "profile cropping cancels without uploading and saves real canvas pixels across reload",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 799,
+          "stories": [
+            "US-E1-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "profile edits and password changes survive logout and reload",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 32,
+          "stories": [
+            "US-E1-02",
+            "US-E1-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-01",
+      "title": "Create a world and set world Visibility and Collaboration",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "login and create a world through the real browser",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 305,
+          "stories": [
+            "US-E1-02",
+            "US-E2-01"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "world creation rejects a missing Description before any world is saved",
+          "source": "frontend/tests/e2e/entity-validation.spec.ts",
+          "line": 29,
+          "stories": [
+            "US-E2-01"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-02",
+      "title": "Manage world Visibility and Collaboration",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner changes visibility and collaboration, saves description and confirms deletion",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 83,
+          "stories": [
+            "US-E2-02",
+            "US-E2-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-03",
+      "title": "View my worlds",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "invitation grants access only after acceptance; decline grants none",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 380,
+          "stories": [
+            "US-E2-03",
+            "US-E6-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "world discovery searches descriptions, sorts names and groups owned worlds",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 60,
+          "stories": [
+            "US-E2-03",
+            "US-E5-01"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-04",
+      "title": "Explore public worlds",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "guest discovery exposes public worlds and requests registration before a protected action",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 761,
+          "stories": [
+            "US-E2-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-05",
+      "title": "Manage world information and settings",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner changes visibility and collaboration, saves description and confirms deletion",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 83,
+          "stories": [
+            "US-E2-02",
+            "US-E2-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-01",
+      "title": "Create an entity using a pre-defined entity type",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "source": "frontend/tests/e2e/entity-validation.spec.ts",
+          "line": 4,
+          "stories": [
+            "US-E3-01",
+            "US-E3-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-02",
+      "title": "Create a custom entity type",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-03",
+      "title": "Browse and view entity details",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "source": "frontend/tests/e2e/entity-validation.spec.ts",
+          "line": 4,
+          "stories": [
+            "US-E3-01",
+            "US-E3-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-04",
+      "title": "Edit or Remove an entity",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "entity deletion stays successful when the response is delayed",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 331,
+          "stories": [
+            "US-E3-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "entity deletion stays successful when the response is lost",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 331,
+          "stories": [
+            "US-E3-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-05",
+      "title": "Attach or edit entity image",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-01",
+      "title": "Create a relationship between entities using predefined relationship label",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 493,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-02",
+      "title": "View an entity's relationships",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 166,
+          "stories": [
+            "US-E4-02",
+            "US-E4-03",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-03",
+      "title": "Edit or remove a relationship",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 166,
+          "stories": [
+            "US-E4-02",
+            "US-E4-03",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-04",
+      "title": "Explore the world knowledge graph",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 493,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E5-01",
+      "title": "Search and sort accessible world",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 493,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "world discovery searches descriptions, sorts names and groups owned worlds",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 60,
+          "stories": [
+            "US-E2-03",
+            "US-E5-01"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E5-02",
+      "title": "Search and filter entities within a world",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 493,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E5-03",
+      "title": "Search and filter relationships within a world",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 493,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 166,
+          "stories": [
+            "US-E4-02",
+            "US-E4-03",
+            "US-E5-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-01",
+      "title": "Request Editor access to a Public world with enabled  Collaboration",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "viewer requests Editor access and owner approves",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 445,
+          "stories": [
+            "US-E6-01",
+            "US-E6-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-02",
+      "title": "Review an Editor\u2019s access request",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "viewer requests Editor access and owner approves",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 445,
+          "stories": [
+            "US-E6-01",
+            "US-E6-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-03",
+      "title": "Invite a collaborator",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E6-03",
+            "US-E6-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-04",
+      "title": "Accept or Reject an invitation",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "invitation grants access only after acceptance; decline grants none",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 380,
+          "stories": [
+            "US-E2-03",
+            "US-E6-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-05",
+      "title": "Manage existing collaborator access",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a demoted co-owner cannot approve from a page opened before access changed",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 224,
+          "stories": [
+            "US-E6-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "a removed co-owner cannot approve from a page opened before access changed",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 224,
+          "stories": [
+            "US-E6-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E6-03",
+            "US-E6-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-01",
+      "title": "Record committed object changes",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-02",
+      "title": "View world activity",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-03",
+      "title": "View and Compare an entity or relationship versions",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-04",
+      "title": "Rollback an earlier version or Recover a deleted entity or relationship",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides approved",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides rejected",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-05",
+      "title": "Review, Approve or Reject a non-conflict proposal",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "Editor AI adoption remains a proposal until owner approval",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 112,
+          "stories": [
+            "US-E7-05",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides approved",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides rejected",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "an owner reviews and merges another user's pending proposal",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 653,
+          "stories": [
+            "US-E7-05"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-06",
+      "title": "Resolve a conflicting change proposal",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a stale proposal conflict preserves current content until the resolved change is approved",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 172,
+          "stories": [
+            "US-E7-06"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "a stale proposal conflict preserves current content until the resolved change is rejected",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 172,
+          "stories": [
+            "US-E7-06"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-01",
+      "title": "Generate a world context-aware summary draft",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI summary references and requested length survive review, save and adoption",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 8,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 39,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI invalid length, stop and provider failure retain no draft",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 63,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-02",
+      "title": "Control the intended AI draft length",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI summary references and requested length survive review, save and adoption",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 8,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 39,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI invalid length, stop and provider failure retain no draft",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 63,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-03",
+      "title": "Use AI assistant to generate a image draft",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI world_cover has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI entity_image has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-04",
+      "title": "Review, Refine and Manage the AI generated drafts",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI summary references and requested length survive review, save and adoption",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 8,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 39,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI invalid length, stop and provider failure retain no draft",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 63,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI world_cover has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI entity_image has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor AI adoption remains a proposal until owner approval",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 112,
+          "stories": [
+            "US-E7-05",
+            "US-E8-04"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E9-01",
+      "title": "Browse, search and filter a world\u2019s discussions",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "forum search and visibility filters return only matching accessible discussions",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 46,
+          "stories": [
+            "US-E9-01"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E9-02",
+      "title": "Start a new discussion",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "an owner creates a discussion and posts a reply",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 615,
+          "stories": [
+            "US-E9-02",
+            "US-E9-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E9-03",
+      "title": "Reply to a discussion",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "an owner creates a discussion and posts a reply",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 615,
+          "stories": [
+            "US-E9-02",
+            "US-E9-03"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E10-01",
+      "title": "Navigate the dashboard and world features",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 75,
+          "stories": [
+            "US-E10-01",
+            "US-E10-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E10-02",
+      "title": "View and track my notifications",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 75,
+          "stories": [
+            "US-E10-01",
+            "US-E10-02"
+          ],
+          "passed_without_retry": true,
+          "status": "expected",
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    }
+  ],
+  "source_sha256": {
+    "backend/tests/e2e_support/server.py": "cf0519ca475fbcdffb0a0c61b3eb463160a28b85f698511a272e14ef68a5b979",
+    "frontend/playwright.config.ts": "66d90d1facad23533ba40b0d859d5e3b8c68c55dd5b60147d2d5eb0ef2024887",
+    "frontend/tests/e2e/ai-user-stories.spec.ts": "766b7b2346d0b12baa29e28edb51151e5abf26c512881c00d9c56779819592a9",
+    "frontend/tests/e2e/client-milestone.spec.ts": "4f289105814152b1765039055221b1220da2bde86e2e999ed69f1556ca5375c1",
+    "frontend/tests/e2e/collaboration-discovery.spec.ts": "7f6579d2c76af1152495174e34a152b32e4fcb80737087adaf693cba48e355f5",
+    "frontend/tests/e2e/entity-validation.spec.ts": "68ae2754df39414e294e068627c22baa3de6afa4736a4d47d4a69c48775f4d03",
+    "frontend/tests/e2e/support.ts": "c3f5c23d01e4c0002bf469ce805a928566775ff554679e0fc93d949f5862f371",
+    "frontend/tests/e2e/user-stories.spec.ts": "cdd01b2aa1fe8b83ba3d0fdf717c4afa2ebde3cc12aa62da23d7c6bc5da48fcf"
+  },
+  "source_checkpoint_sha256": "f21c40616a5ce8accbbc4852b4fd8423cdc3a822d51bb584e4ba740700a29f30",
+  "execution_mode": "Five sequential Playwright shards, combined by native merge-reports",
+  "shard_sha256": {
+    "shard-1.json": "e6c5a92c64367070c9107259adb014dfd92411875d247cd0027bcd9d0094a226",
+    "shard-2.json": "64fe571b8533e5119616ea5051ef9a48c75ff76f77a590fcee502d0cf62614d1",
+    "shard-3.json": "b6419d3b4bcc2cdbe2d1c0bededae65a7e6d0919cf1682e924b2a76961eaa5f8",
+    "shard-4.json": "a17cf9109102b0753c857216eea6616e2bd1694ab4ee34431dd4cd415647ba4d",
+    "shard-5.json": "8974e0e3af6b96a3e0497710fa6ee4857bff7ecd83bcd59868984d0a5f0bb47f"
+  }
+}

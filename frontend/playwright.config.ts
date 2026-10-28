@@ -12,6 +12,10 @@ const localBackendPython = process.platform === "win32"
   : "../backend/.venv/bin/python";
 const backendPython = process.env.E2E_PYTHON ??
   (existsSync(localBackendPython) ? resolve(localBackendPython) : "python");
+// Replace only external AI calls. Use E2E_AI_MODE=live for provider evaluation.
+const backendApp = process.env.E2E_AI_MODE === "live"
+  ? "app.main:app"
+  : "--app-dir tests/e2e_support server:app";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -24,17 +28,17 @@ export default defineConfig({
   use: {
     baseURL: frontendURL,
     trace: "retain-on-failure",
-    screenshot: "only-on-failure",
+    screenshot: process.env.E2E_SCREENSHOTS === "off" ? "off" : "only-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], ...(process.env.E2E_CHROMIUM_CHANNEL ? { channel: process.env.E2E_CHROMIUM_CHANNEL } : {}) } },
     ...(process.env.CI || process.env.E2E_FIREFOX_ENABLED
       ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] } }]
       : []),
   ],
   webServer: process.env.E2E_USE_RUNNING_SERVERS ? undefined : [
     {
-      command: `"${backendPython}" -m uvicorn app.main:app --host 127.0.0.1 --port ${backendPort}`,
+      command: `"${backendPython}" -m uvicorn ${backendApp} --host 127.0.0.1 --port ${backendPort}`,
       cwd: "../backend",
       env: {
         DATABASE_URL: `sqlite:///${e2eDatabasePath}`,

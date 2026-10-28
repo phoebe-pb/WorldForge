@@ -2,6 +2,14 @@
 
 The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **40 user stories, 150 concise AC summaries and 136 reviewed scenario groups**. Each AC links to its complete wording in the [user-story files](docs/user_story/), synchronised with the Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal inputs/actions and Expected results follow the main-branch acceptance matrix at b937f8d, with concise Passed outcomes. A passing scenario is not automatic acceptance of every AC in its story.
 
+## E2E expansion — 27 October 2026
+
+The browser suite now contains **35 Chromium cases (17 added), all passing without retries/failures/skips**, collected in five sequential shards and combined with Playwright's native merger. **40/40 user stories have passing mapped workflow evidence**; this is selected story-level coverage, not complete AC or code coverage. Only external AI adapters are deterministic; the browser, application routes, auth, retrieval and SQLite persistence execute normally.
+
+[Story-to-test mapping](docs/testing/evidence/2026-10-27-e2e/story-coverage.md) · [Native merged results](docs/testing/evidence/2026-10-27-e2e/execution.json) · [Native HTML](docs/testing/evidence/2026-10-27-e2e/native-report/index.html) · [Execution image](docs/testing/evidence/2026-10-27-e2e/execution.png) · [Reproduction and limits](docs/testing/evidence/2026-10-27-e2e/README.md).
+
+The full-regression counts and source-coverage results below remain historical; this expansion reran E2E only.
+
 ## Execution — 13 October 2026
 
 `main` was pulled at `e129f80`. The failing acceptance checkpoint is `3f0ea82`; product fixes are in `de49337`. Later fixture and Stop-assertion changes are included in the final evidence. [Source fingerprints and all matched native outcomes](docs/testing/evidence/2026-10-13-ai/after/summary.json) identify the final tested state.
@@ -22,7 +30,7 @@ Coverage: backend statements **93.29%**, frontend lines **81.94%**, frontend bra
 
 Follow [Appendix A](docs/testing/README.md#appendix-a--reproduce-the-tests) for installation, shell-specific instructions, isolated services, and native report generation. Backend test sources are in `backend/tests/unit/` and `backend/tests/integration/`; frontend logic/component/browser sources are in `frontend/tests/`. Run only one backend pytest process at a time because its synthetic fixtures share disposable `backend/tests/test.db`. Browser tests use a separate `backend/tests/e2e.db`. Actual project worlds are not used.
 
-The recorded frontend execution uses thread workers to avoid local fork-startup timeouts, retaining all assertions and coverage thresholds. Integration fixtures use real bcrypt with a reduced test-only work factor; production and unit-security configuration retain the default cost. Live AI browser tests are collected only with `E2E_AI_ENABLED=1`, outside this run.
+The recorded frontend execution uses thread workers to avoid local fork-startup timeouts, retaining all assertions and coverage thresholds. Integration fixtures use real bcrypt with a reduced test-only work factor; production and unit-security configuration retain the default cost. Live AI browser tests are collected only with `E2E_AI_MODE=live` and `E2E_AI_ENABLED=1`, outside this run.
 
 ## Retained evidence
 

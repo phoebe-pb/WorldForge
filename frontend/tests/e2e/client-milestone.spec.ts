@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
+import { stories } from "./support";
+
 const apiBase = `${process.env.E2E_BACKEND_URL ?? "http://127.0.0.1:18000"}/api`;
 const password = "DemoPassword123";
 
@@ -18,7 +20,8 @@ async function login(page: Page, email: string) {
   await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.locator("#auth-form").getByRole("button", { name: "Login" }).click();
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Logout", exact: true })).toBeVisible();
+  await expect(page.locator(".dashboard-stat").first()).toBeVisible();
 }
 
 async function tokenFor(request: APIRequestContext, email: string) {
@@ -78,7 +81,7 @@ async function versionFixture(request: APIRequestContext, role: "owner" | "co_ow
 }
 
 for (const role of ["owner", "co_owner"] as const) {
-  test(`${role} compares object versions, rolls back and recovers deleted content without changing neighbours`, async ({ page, request }) => {
+  test(`${role} compares object versions, rolls back and recovers deleted content without changing neighbours`, stories("US-E7-01", "US-E7-02", "US-E7-03", "US-E7-04"), async ({ page, request }) => {
     const f = await versionFixture(request, role);
     const linkResponse = await request.post(`${apiBase}/relationships`, { headers: f.ownerHeaders, data: {
       world_id: f.world.id, source_entity_id: f.target.id, target_entity_id: f.unrelated.id, label: "knows",
@@ -128,7 +131,7 @@ for (const role of ["owner", "co_owner"] as const) {
 }
 
 for (const decision of ["approved", "rejected"] as const) {
-  test(`Editor rollback remains a proposal until the owner decides ${decision}`, async ({ page, browser, request }) => {
+  test(`Editor rollback remains a proposal until the owner decides ${decision}`, stories("US-E7-04", "US-E7-05"), async ({ page, browser, request }) => {
     const f = await versionFixture(request, "editor");
     const denied = await request.post(`${apiBase}/entities/${f.target.id}/versions/${f.firstVersion.id}/rollback`, { headers: f.actorHeaders });
     expect(denied.status()).toBe(403);
@@ -166,7 +169,7 @@ for (const decision of ["approved", "rejected"] as const) {
 }
 
 for (const decision of ["approved", "rejected"] as const) {
-  test(`a stale proposal conflict preserves current content until the resolved change is ${decision}`, async ({ page, request }) => {
+  test(`a stale proposal conflict preserves current content until the resolved change is ${decision}`, stories("US-E7-06"), async ({ page, request }) => {
     const f = await versionFixture(request, "editor");
     const submitted = await request.post(`${apiBase}/proposals/entities`, { headers: f.actorHeaders, data: {
       world_id: f.world.id, entity_id: f.target.id, entity_type_id: f.typeId,
@@ -218,7 +221,7 @@ for (const decision of ["approved", "rejected"] as const) {
 }
 
 for (const change of ["demoted", "removed"] as const) {
-  test(`a ${change} co-owner cannot approve from a page opened before access changed`, async ({ page, request }) => {
+  test(`a ${change} co-owner cannot approve from a page opened before access changed`, stories("US-E6-05"), async ({ page, request }) => {
     const f = await versionFixture(request, "co_owner");
     const contributed = await request.post(`${apiBase}/entities`, { headers: f.actorHeaders, data: {
       world_id: f.world.id, entity_type_id: f.typeId,
@@ -299,7 +302,7 @@ for (const change of ["demoted", "removed"] as const) {
   });
 }
 
-test("login and create a world through the real browser", async ({ page, request }) => {
+test("login and create a world through the real browser", stories("US-E1-02", "US-E2-01"), async ({ page, request }) => {
   const owner = await register(request, "Owner");
   await login(page, owner.email);
   const worldName = `E2E World ${Date.now()}`;
@@ -325,7 +328,7 @@ test("login and create a world through the real browser", async ({ page, request
 });
 
 for (const responseMode of ["delayed", "lost"] as const) {
-  test(`entity deletion stays successful when the response is ${responseMode}`, async ({ page, request }) => {
+  test(`entity deletion stays successful when the response is ${responseMode}`, stories("US-E3-04"), async ({ page, request }) => {
     const owner = await register(request, "DeleteOwner");
     const token = await tokenFor(request, owner.email);
     const headers = { Authorization: `Bearer ${token}` };
@@ -374,7 +377,7 @@ for (const responseMode of ["delayed", "lost"] as const) {
   });
 }
 
-test("invitation grants access only after acceptance; decline grants none", async ({ browser, request }) => {
+test("invitation grants access only after acceptance; decline grants none", stories("US-E6-04", "US-E2-03"), async ({ browser, request }) => {
   const owner = await register(request, "Owner");
   const collaborator = await register(request, "Collaborator");
   const declinedUser = await register(request, "Declined");
@@ -439,7 +442,7 @@ test("invitation grants access only after acceptance; decline grants none", asyn
   }
 });
 
-test("viewer requests Editor access and owner approves", async ({ browser, request }) => {
+test("viewer requests Editor access and owner approves", stories("US-E6-01", "US-E6-02"), async ({ browser, request }) => {
   const owner = await register(request, "AccessOwner");
   const viewer = await register(request, "AccessViewer");
   const ownerToken = await tokenFor(request, owner.email);
@@ -487,7 +490,7 @@ test("viewer requests Editor access and owner approves", async ({ browser, reque
   }
 });
 
-test("a relationship created in the browser is persisted in the real graph", async ({ page, request }, testInfo) => {
+test("a relationship created in the browser is persisted in the real graph", stories("US-E4-01", "US-E4-04", "US-E5-01", "US-E5-02", "US-E5-03"), async ({ page, request }, testInfo) => {
   const owner = await register(request, "GraphOwner");
   const token = await tokenFor(request, owner.email);
   const headers = { Authorization: `Bearer ${token}` };
@@ -609,7 +612,7 @@ test("a relationship created in the browser is persisted in the real graph", asy
   await page.screenshot({ path: testInfo.outputPath("mobile-graph.png"), fullPage: true });
 });
 
-test("an owner creates a discussion and posts a reply", async ({ page, request }) => {
+test("an owner creates a discussion and posts a reply", stories("US-E9-02", "US-E9-03"), async ({ page, request }) => {
   const owner = await register(request, "ForumOwner");
   const token = await tokenFor(request, owner.email);
   const worldName = `Forum World ${Date.now()}`;
@@ -647,7 +650,7 @@ test("an owner creates a discussion and posts a reply", async ({ page, request }
 
 });
 
-test("an owner reviews and merges another user's pending proposal", async ({ page, request }) => {
+test("an owner reviews and merges another user's pending proposal", stories("US-E7-05"), async ({ page, request }) => {
   const owner = await register(request, "ProposalOwner");
   const editor = await register(request, "ProposalEditor");
   const ownerToken = await tokenFor(request, owner.email);
@@ -709,7 +712,7 @@ test("an owner reviews and merges another user's pending proposal", async ({ pag
 });
 
 // Live-provider acceptance is collected only by an explicitly enabled run.
-if (process.env.E2E_AI_ENABLED === "1") {
+if (process.env.E2E_AI_ENABLED === "1" && process.env.E2E_AI_MODE === "live") {
   test("a generated draft is reviewed before adoption", async ({ page, request }) => {
     test.setTimeout(240_000);
     const owner = await register(request, "AIOwner");
@@ -755,7 +758,7 @@ if (process.env.E2E_AI_ENABLED === "1") {
   });
 }
 
-test("guest discovery exposes public worlds and requests registration before a protected action", async ({ page, request }) => {
+test("guest discovery exposes public worlds and requests registration before a protected action", stories("US-E2-04"), async ({ page, request }) => {
   const owner = await register(request, "GuestWorldOwner");
   const headers = { Authorization: `Bearer ${await tokenFor(request, owner.email)}` };
   const prefix = `Guest discovery ${Date.now()}`;
@@ -793,7 +796,7 @@ test("guest discovery exposes public worlds and requests registration before a p
   expect(protectedWrites).toEqual([]);
 });
 
-test("profile cropping cancels without uploading and saves real canvas pixels across reload", async ({ page, request }) => {
+test("profile cropping cancels without uploading and saves real canvas pixels across reload", stories("US-E1-03"), async ({ page, request }) => {
   const owner = await register(request, "CropOwner");
   const headers = { Authorization: `Bearer ${await tokenFor(request, owner.email)}` };
   await login(page, owner.email);
