@@ -19,6 +19,57 @@ from app.models import AiGeneration, AiImageDraft, Entity, EntityResource, World
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
+@pytest.mark.parametrize("outcome", ["complete", "provider-failure", "superseded"])
+def test_retry_stream_preserves_newer_requests_and_recovers_failed_generation(alice, world_with_type, monkeypatch, outcome):
+    world = world_with_type[0]
+    draft = prepare(alice, world).json()
+    async def connected():
+        return False
+    async def stream(request, brief):
+        if outcome == "provider-failure":
+            raise image_provider.ProviderError("Controlled upstream interruption")
+        if outcome == "superseded":
+            with SessionLocal() as db:
+                row = db.get(AiImageDraft, draft["id"])
+                row.status = "prepared"
+                row.context_snapshot_json = {**row.context_snapshot_json, "stream_generation_id": "newer-generation"}
+                db.commit()
+        yield {"type": "complete", "content": PNG, "mime_type": "image/png"}
+    monkeypatch.setattr(image_provider, "stream_image", stream)
+    with SessionLocal() as db:
+        response = image_routes.retry_stream(draft["id"], SimpleNamespace(is_disconnected=connected), alice, db)
+    async def consume():
+        return [json.loads(line) async for line in response.body_iterator]
+    events = asyncio.run(consume())
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row is not None
+        if outcome == "complete":
+            assert events[-1]["type"] == "done" and row.status == "draft"
+            assert row.output_bytes == PNG
+        else:
+            assert events[-1]["type"] == "error" and row.status == "prepared"
+            assert row.output_bytes is None
+            if outcome == "provider-failure":
+                assert "Retry" in row.error_message
+            else:
+                assert "stopped" in events[-1]["message"]
+                assert row.context_snapshot_json["stream_generation_id"] == "newer-generation"
+
+
+def test_deleted_image_target_is_rejected_before_provider_call(alice, world_with_type, entity, provider):
+    draft = prepare(alice, world_with_type[0], entity["id"]).json()
+    with SessionLocal() as db:
+        db.get(Entity, entity["id"]).is_deleted = True
+        db.commit()
+    response = generate(alice, draft)
+    assert response.status_code == 409 and "deleted" in response.json()["detail"]
+    assert not provider["image"]
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row.status == "prepared" and row.output_bytes is None
+
+
 @pytest.fixture(autouse=True)
 def provider(monkeypatch):
     calls = {"brief": [], "image": []}
@@ -768,3 +819,175 @@ def test_discard_and_world_deletion_clean_up_image_drafts(alice, world_with_type
     assert alice.client.delete(f"/api/worlds/{world['id']}", headers=alice.headers).status_code == 204
     with SessionLocal() as db:
         assert db.query(AiImageDraft).count() == 0
+
+
+# Additional state, failure and request-boundary contracts for the final report.
+@pytest.mark.parametrize("status", ["generating", "saved"])
+@pytest.mark.parametrize("operation", ["save", "discard"])
+def test_retained_or_active_image_cannot_be_saved_or_discarded(alice, world_with_type, status, operation):
+    world, _ = world_with_type
+    draft = prepare(alice, world).json()
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        row.status, row.generation_started_at = status, datetime.now(timezone.utc)
+        db.commit()
+    response = alice.client.post(f"/api/assistant/images/drafts/{draft['id']}/{operation}", headers=alice.headers, json={})
+    assert response.status_code == 409, response.text
+    with SessionLocal() as db:
+        assert db.get(AiImageDraft, draft["id"]).status == status
+
+
+def test_foreign_stop_does_not_delete_the_authors_image_draft(alice, bob, world_with_type):
+    world, _ = world_with_type
+    member(world, bob, WorldRole.EDITOR)
+    draft = prepare(bob, world).json()
+    response = alice.client.post(f"/api/assistant/images/drafts/{draft['id']}/stop", headers=alice.headers, json={})
+    assert response.status_code == 404
+    with SessionLocal() as db:
+        assert db.get(AiImageDraft, draft["id"]).requested_by_id == bob.id
+
+
+@pytest.mark.parametrize("status", ["generating", "saved", "legacy"])
+def test_stream_retry_rejects_applied_active_or_legacy_draft(alice, world_with_type, status, provider):
+    world, _ = world_with_type
+    draft = prepare(alice, world).json()
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        if status == "legacy":
+            row.visual_brief_json = {"scene": "Old workflow"}
+        else:
+            row.status, row.generation_started_at = status, datetime.now(timezone.utc)
+        db.commit()
+    response = alice.client.post(f"/api/assistant/images/drafts/{draft['id']}/generate/stream", headers=alice.headers, json={})
+    assert response.status_code == 409
+    assert provider["image"] == []
+
+
+def test_unknown_generation_error_resets_draft_and_retains_inputs(alice, world_with_type, monkeypatch):
+    world, _ = world_with_type
+    draft = prepare(alice, world).json()
+    def broken(*args):
+        raise RuntimeError("internal provider problem")
+    monkeypatch.setattr(image_provider, "generate_image", broken)
+    with pytest.raises(RuntimeError, match="internal provider problem"):
+        generate(alice, draft)
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row.status == "prepared" and row.output_bytes is None
+        assert row.prompt == draft["prompt"]
+        assert "internal provider problem" not in row.error_message
+
+
+def test_superseded_generation_does_not_overwrite_newer_draft_state(alice, world_with_type, monkeypatch):
+    world, _ = world_with_type
+    draft = prepare(alice, world).json()
+    def superseded(*args):
+        with SessionLocal() as db:
+            row = db.get(AiImageDraft, draft["id"])
+            row.status = "prepared"
+            db.commit()
+        return PNG, "image/png"
+    monkeypatch.setattr(image_provider, "generate_image", superseded)
+    assert generate(alice, draft).status_code == 409
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row.status == "prepared" and row.output_bytes is None
+
+
+def test_failed_crop_cannot_create_resources_or_change_current_image(alice, world_with_type, entity, monkeypatch):
+    world, _ = world_with_type
+    draft = prepare(alice, world, entity["id"]).json()
+    assert generate(alice, draft).status_code == 200
+    def broken(*args):
+        raise image_provider.ProviderError("Could not decode crop")
+    monkeypatch.setattr(image_provider, "crop_profile_image", broken)
+    response = alice.client.post(f"/api/assistant/images/drafts/{draft['id']}/adopt", headers=alice.headers,
+        json={"destination": "entity_profile", "crop": {"x": 0, "y": 0, "size": 1}})
+    assert response.status_code == 422
+    with SessionLocal() as db:
+        assert db.query(EntityResource).count() == 0
+        assert db.get(Entity, entity["id"]).display_image is None
+        assert db.get(AiImageDraft, draft["id"]).adoption_json is None
+
+
+@pytest.mark.parametrize("large", ["index", "cover", "entity"])
+def test_oversized_context_is_rejected_without_generation(alice, world_with_type, entity, provider, monkeypatch, large):
+    world, _ = world_with_type
+    monkeypatch.setattr(image_provider.settings, "context_bytes", 6000)
+    with SessionLocal() as db:
+        if large == "entity":
+            db.get(Entity, entity["id"]).body = "x"*12000
+        else:
+            db.get(World, world["id"]).summary = "x"*(500001 if large == "index" else 12000)
+        db.commit()
+    response = prepare(alice, world, entity["id"] if large == "entity" else None)
+    assert response.status_code == (413 if large == "index" else 422), response.text
+    assert provider["brief"] == [] and provider["image"] == []
+    with SessionLocal() as db:
+        assert db.query(AiImageDraft).count() == 0
+
+
+def test_prepare_provider_failure_does_not_retain_partial_draft(alice, world_with_type, monkeypatch):
+    world, _ = world_with_type
+    def broken(*args):
+        raise image_provider.ProviderError("Provider configuration unavailable")
+    monkeypatch.setattr(image_provider, "prepare_brief", broken)
+    assert prepare(alice, world).status_code == 503
+    with SessionLocal() as db:
+        assert db.query(AiImageDraft).count() == 0
+
+
+def test_stream_rejects_foreign_references_before_returning_events(alice, world_with_type):
+    world, _ = world_with_type
+    response = alice.client.post("/api/assistant/images/generate/stream", headers=alice.headers, json={
+        "world_id": world["id"], "target_kind": "world_cover", "entity_id": None, "reference_ids": [str(uuid4())],
+        "prompt": "A city", "style": "painterly", "aspect_ratio": "16:9", "generation_id": str(uuid4())})
+    assert response.status_code == 400
+
+
+def test_unexpected_stream_error_returns_safe_message_without_saving(alice, world_with_type, monkeypatch):
+    world, _ = world_with_type
+    async def broken(*args):
+        yield {"type": "status", "message": "Starting"}
+        raise RuntimeError("Internal diagnostic detail")
+    monkeypatch.setattr(image_provider, "stream_image", broken)
+    generation_id = str(uuid4())
+    response = alice.client.post("/api/assistant/images/generate/stream", headers=alice.headers, json={
+        "world_id": world["id"], "target_kind": "world_cover", "entity_id": None, "reference_ids": [],
+        "prompt": "A city", "style": "painterly", "aspect_ratio": "16:9", "generation_id": generation_id})
+    assert response.status_code == 200
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert events[-1] == {"type": "error", "message": "Image generation could not be completed. No draft was saved."}
+    assert "Internal diagnostic detail" not in response.text
+    with SessionLocal() as db:
+        assert db.get(AiImageDraft, generation_id) is None
+
+
+def test_image_proposal_rejection_is_idempotent_and_opposite_review_is_denied(alice, bob, world_with_type):
+    world, _ = world_with_type
+    member(world, bob, WorldRole.EDITOR)
+    draft = prepare(bob, world).json()
+    assert generate(bob, draft).status_code == 200
+    path = f"/api/assistant/images/drafts/{draft['id']}"
+    assert bob.client.post(path + "/submit", headers=bob.headers, json={}).status_code == 200
+    assert bob.client.post(path + "/submit", headers=bob.headers, json={}).status_code == 200
+    assert alice.client.post(path + "/review", headers=alice.headers, json={"decision": "pending"}).status_code == 422
+    for _ in range(2):
+        response = alice.client.post(path + "/review", headers=alice.headers, json={"decision": "rejected"})
+        assert response.status_code == 200 and response.json()["status"] == "rejected"
+    assert alice.client.post(path + "/review", headers=alice.headers, json={"decision": "approved"}).status_code == 409
+    with SessionLocal() as db:
+        assert db.get(World, world["id"]).cover_image_bytes is None
+
+
+def test_unsubmitted_or_non_conflicting_proposal_cannot_be_resolved(alice, bob, world_with_type):
+    world, _ = world_with_type
+    member(world, bob, WorldRole.EDITOR)
+    draft = prepare(bob, world).json()
+    path = f"/api/assistant/images/drafts/{draft['id']}"
+    assert alice.client.post(path + "/review", headers=alice.headers, json={"decision": "approved"}).status_code == 404
+    assert alice.client.post(path + "/resolve", headers=alice.headers, json={"resolved_snapshot": {}}).status_code == 404
+    assert bob.client.post(path + "/submit", headers=bob.headers, json={}).status_code == 409
+    assert generate(bob, draft).status_code == 200
+    assert bob.client.post(path + "/submit", headers=bob.headers, json={}).status_code == 200
+    assert alice.client.post(path + "/resolve", headers=alice.headers, json={"resolved_snapshot": {}}).status_code == 400

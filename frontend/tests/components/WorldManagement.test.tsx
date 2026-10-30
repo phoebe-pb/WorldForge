@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -51,6 +51,41 @@ function renderPage(overrides: Partial<Parameters<typeof WorldManagement>[0]> = 
   );
   return callbacks;
 }
+
+describe("WorldManagement pagination and detail permissions", () => {
+  it("moves across page boundaries and resets pagination when sorting changes", async () => {
+    const ownedWorlds = Array.from({ length: 6 }, (_, n) => world({ id: `w${n}`, name: `Realm ${n}` }));
+    renderPage({ ownedWorlds });
+    const navigation = document.querySelector(".worlds-pagination")!;
+    const pageButtons = within(navigation as HTMLElement).getAllByRole("button");
+    expect(pageButtons).toHaveLength(4);
+    expect(pageButtons[0]).toBeDisabled();
+    await userEvent.click(pageButtons[3]);
+    expect(screen.getByRole("heading", { name: "Realm 5" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Realm 0" })).not.toBeInTheDocument();
+    expect(pageButtons[3]).toBeDisabled();
+    await userEvent.click(pageButtons[0]);
+    expect(screen.getByRole("heading", { name: "Realm 0" })).toBeInTheDocument();
+    await userEvent.click(pageButtons[2]);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "name-desc");
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    expect(headings[0]).toHaveTextContent("Realm 5");
+    expect(pageButtons[0]).toBeDisabled();
+  });
+
+  it("allows a co-owner to manage access from either detail action and close the panel", async () => {
+    const selectedWorld = world({ role: "co_owner" });
+    const callbacks = renderPage({ ownedWorlds: [selectedWorld], selectedWorld });
+    await userEvent.click(screen.getByRole("heading", { name: "Elyria" }));
+    await userEvent.click(screen.getByTitle("World access settings"));
+    await userEvent.click(screen.getByRole("button", { name: "Manage access" }));
+    expect(callbacks.onOpenAccessSettings).toHaveBeenCalledTimes(2);
+    expect(callbacks.onOpenAccessSettings).toHaveBeenCalledWith(selectedWorld);
+    expect(screen.queryByRole("button", { name: "Delete world" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close world details" }));
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+});
 
 describe("WorldManagement listing", () => {
   it("shows every world by default", () => {

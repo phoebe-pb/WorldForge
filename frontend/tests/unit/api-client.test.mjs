@@ -154,3 +154,15 @@ test("image network failures produce an actionable resource error", async () => 
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Offline")));
   await expect(requestApiBlob("/images/private", "token")).rejects.toThrow("Could not load the requested image resource.");
 });
+
+test.each([
+  ["JSON", requestApi],
+  ["image", requestApiBlob],
+])("a non-JSON gateway failure retains a readable %s request error", async (_kind, request) => {
+  const fetch = vi.fn().mockResolvedValue(new Response("<h1>Bad Gateway</h1>", {
+    status: 502, statusText: "Bad Gateway", headers: { "Content-Type": "text/html" },
+  }));
+  vi.stubGlobal("fetch", fetch);
+  await expect(request("/protected-resource", "token")).rejects.toThrow("Bad Gateway");
+  expect(fetch).toHaveBeenCalledTimes(1);
+});

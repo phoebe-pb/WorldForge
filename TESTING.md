@@ -2,6 +2,33 @@
 
 The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **40 user stories, 150 concise AC summaries and 136 reviewed scenario groups**. Each AC links to its complete wording in the [user-story files](docs/user_story/), synchronised with the Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal inputs/actions and Expected results follow the main-branch acceptance matrix at b937f8d, with concise Passed outcomes. A passing scenario is not automatic acceptance of every AC in its story.
 
+## Backend coverage — 30 October 2026
+
+**996 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.77%** (4881/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
+
+The [function-level comparison](docs/testing/evidence/2026-10-30-backend/function-coverage.md) separates file totals from per-function statement coverage. Two redundant action guards remain at 66.67%: enum validation rejects unsupported values before those error branches; tests verify supported and unsupported inputs through the public schemas.
+
+The unused schema-reset helper and optional demo-data seeder, including its README instructions and seeder-only tests, are removed. This removes 124 statements from the historical 5066-statement denominator; the percentage change reflects both new assertions and source removal. Application databases were not edited, and synthetic test fixtures remain. No exclusions or coverage thresholds changed.
+
+[Execution and reproduction](docs/testing/evidence/2026-10-30-backend/README.md) · [Native HTML](docs/testing/evidence/2026-10-30-backend/native-report/index.html) · [Native JUnit](docs/testing/evidence/2026-10-30-backend/backend.xml) · [Coverage denominators and source hashes](docs/testing/evidence/2026-10-30-backend/run-summary.json) · [Google Doc text](docs/testing/evidence/2026-10-30-backend/google-doc-backend-coverage.txt).
+
+## Frontend coverage — 30 October 2026
+
+**795 frontend tests pass across 45 files**, with zero failures or skips (163 unit/request-contract; 632 component tests).
+
+| Measure | Result |
+| --- | ---: |
+| Lines | **96.29%** |
+| Branches | **87.24%** |
+| Functions | **92.90%** |
+| Statements | **94.03%** |
+
+All 52 frontend files containing executable lines, including App and all six views, achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
+
+[Native execution, per-file metrics and reproduction](docs/testing/evidence/2026-10-30-app-views/README.md) · [Original HTML report](docs/testing/evidence/2026-10-30-app-views/native-report/index.html) · [Google Doc text](docs/testing/evidence/2026-10-30-app-views/google-doc-frontend-coverage.txt).
+
+Backend and E2E results below are separately dated.
+
 ## E2E expansion — 27 October 2026
 
 The browser suite now contains **35 Chromium cases (17 added), all passing without retries/failures/skips**, collected in five sequential shards and combined with Playwright's native merger. **40/40 user stories have passing mapped workflow evidence**; this is selected story-level coverage, not complete AC or code coverage. Only external AI adapters are deterministic; the browser, application routes, auth, retrieval and SQLite persistence execute normally.

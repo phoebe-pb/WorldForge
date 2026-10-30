@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-30",
+  "source_revision": "33f6e6f936df5dfee498a5b7b20942ffda14b973",
+  "source_has_uncommitted_changes": true,
+  "new_test_files": [
+    "frontend/tests/unit/worldVersions.test.mjs",
+    "frontend/tests/unit/proposals.test.mjs"
+  ],
+  "additional_tests": 32,
+  "passed_tests": 555,
+  "failed_tests": 0,
+  "skipped_tests": 0,
+  "reported_files": 54,
+  "files_with_executable_lines": 52,
+  "zero_line_coverage_executable_files": [],
+  "metrics": {
+    "lines": {
+      "total": 3777,
+      "covered": 3104,
+      "skipped": 0,
+      "pct": 82.18
+    },
+    "statements": {
+      "total": 4691,
+      "covered": 3698,
+      "skipped": 0,
+      "pct": 78.83
+    },
+    "functions": {
+      "total": 1354,
+      "covered": 1053,
+      "skipped": 0,
+      "pct": 77.76
+    },
+    "branches": {
+      "total": 4023,
+      "covered": 2810,
+      "skipped": 0,
+      "pct": 69.84
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "target_modules": {
+    "api/worldVersions.ts": {
+      "lines": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/proposals.ts": {
+      "lines": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      }
+    }
+  },
+  "scope": "Full frontend unit/component run only; backend and E2E not rerun for this coverage update.",
+  "figures": "Summary charts derived from native JSON, not HTML-browser screenshots.",
+  "file_sha256": {
+    "coverage-final.json": "7d10d03e3bf76e4020b0d5c6de8e9f9f9c582e9fe0d8de8963fb28c3ae12fbb2",
+    "coverage-summary.json": "355020c675aa37e0c1b959dd21f106c827be833cac9956437876dfcedea05f24",
+    "figure-3a-frontend-overview.png": "ae0fae265a637b383bdf822ae4f2cdcb46db56726fc3de675bc851ec23dad072",
+    "figure-3b-frontend-views.png": "d4bbc4576f74b2a6ae49e61e3447c2a74352cd44e42faf698cae3d7629d6f4e4",
+    "figure-3c-frontend-api.png": "5a8005b0a56a9dda51a01be2eadba414760cc5a36594b9aff0624d482656eaf1",
+    "frontend.json": "453892de388fa6c6edac1f94aae89a66348aa875ac5fe380ebadb3df94be47e3",
+    "frontend.log": "4430794ccd7cdaf2c12e511ef4d5e313d9435476e94fbd81a194aea3fb54887f",
+    "google-doc-frontend-coverage.txt": "ead2ab3ade65980738b3a2b368458bc43b06a610107ab8bd75ba925bdaf18594",
+    "source-checkpoint.json": "86e6ed47f0cee733fbed42bede76982748c1588fe040bd98741a9c232df5a2be"
+  }
+}

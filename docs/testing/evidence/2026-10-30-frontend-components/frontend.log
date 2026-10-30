@@ -1,0 +1,537 @@
+
+ RUN  v5.0.1 D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend
+      Coverage enabled with v8
+
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/App.test.tsx (90 tests) 36281ms
+   ✓ App complete workflow outcomes (32)
+     ✓ owner duplicates through canonical/proposal rules and keeps the original intact 1173ms
+     ✓ co_owner duplicates through canonical/proposal rules and keeps the original intact 430ms
+     ✓ editor duplicates through canonical/proposal rules and keeps the original intact 351ms
+     ✓ retains entity state after duplication fails: Error: Duplicate denied 329ms
+     ✓ retains entity state after duplication fails: offline 371ms
+     ✓ serializes predefined form attributes, preserving a zero value 373ms
+     ✓ creates and selects a world using the explicit/default owner role: owner 718ms
+     ✓ creates and selects a world using the explicit/default owner role: undefined 556ms
+     ✓ keeps world creation inputs on failure: Error: World name already exists 646ms
+     ✓ keeps world creation inputs on failure: offline 579ms
+     ✓ refreshes the active workspace, applies updated world data and returns from the full graph 848ms
+     ✓ opens the graph from world management and returns to its origin 463ms
+     ✓ caches a cover across workspace navigation and revokes cached image URLs on logout 468ms
+     ✓ handles avatar load success/failure without breaking the session: false 308ms
+   ✓ App guest exploration (1)
+     ✓ loads public worlds without a token and sends protected actions to registration 476ms
+   ✓ App entity mutation outcomes (17)
+     ✓ keeps an entity removed while deletion is pending and reports success after confirmation 445ms
+     ✓ confirms deletion after a lost response using 404 instead of restoring the entity 556ms
+     ✓ confirms deletion after a lost response using deleted state instead of restoring the entity 400ms
+     ✓ does not report deletion as successful when entity still exists 439ms
+     ✓ does not report deletion as successful when verification is unavailable 520ms
+     ✓ does not report deletion as successful when verification is forbidden 405ms
+     ✓ restores the entity on a rejected deletion without mistaking it for a lost response 440ms
+     ✓ blocks a viewer's update even when the callback is invoked 363ms
+   ✓ App invitation search isolation (5)
+     ✓ filters search results by normalized email or display name and clears them for blank input 352ms
+     ✓ ignores an older search that later rejects after a newer search succeeds 344ms
+     ✓ shows no matches for a failed search and recovers on a new query 366ms
+     ✓ does not search users for private visibility and searches when collaboration is enabled 509ms
+   ✓ App world deletion failure and permissions (3)
+     ✓ denies world deletion to a editor without opening confirmation or sending a request 371ms
+     ✓ denies world deletion to a viewer without opening confirmation or sending a request 386ms
+     ✓ retains a world after deletion fails and allows a confirmed retry 834ms
+   ✓ App world isolation during delayed loads (2)
+     ✓ does not let an older world request that resolves overwrite the current world 397ms
+     ✓ does not let an older world request that rejects overwrite the current world 431ms
+   ✓ App authentication gate (3)
+     ✓ logs in and loads the dashboard 749ms
+     ✓ shows an error message when login fails 697ms
+   ✓ App view switching (6)
+     ✓ navigates between views via the sidebar 704ms
+     ✓ applies a role change to the open world when an access notification arrives 2459ms
+     ✓ recovers from a world-load failure with a toast and clears the loading state 2183ms
+   ✓ App world management actions (6)
+     ✓ deletes a world after confirming 1049ms
+     ✓ cancels a world deletion without calling the API 388ms
+     ✓ opens and closes access settings 339ms
+     ✓ submits collaborator downgrades and removals as the desired member roles 581ms
+     ✓ only mentions invitations when the save actually queues a new collaborator 384ms
+     ✓ auto-approves an existing member promotion without reporting an invitation 377ms
+   ✓ App notifications actions (3)
+     ✓ marks a notification read and responds to an invitation 452ms
+     ✓ reviews an editor access request and opens a pull request notification in its world 445ms
+   ✓ App permission boundaries and failure recovery (10)
+     ✓ preserves existing types after creation fails and permits a successful retry 352ms
+     ✓ reports a workspace loading failure and can reopen the world successfully 335ms
+     ✓ keeps access settings open after a failed save and closes them after a successful retry 476ms
+     ✓ reports a failed Accept notification operation without displaying success 393ms
+     ✓ reports a failed Approve notification operation without displaying success 372ms
+ ✓ tests/components/AssistantPanel.test.tsx (40 tests) 31720ms
+   ✓ AssistantPanel recovery and review states (10)
+     ✓ shows a loading error and disables generation when no entity types exist 599ms
+     ✓ resets an opened draft without deleting it and allows reference deselection 895ms
+     ✓ opens pending drafts read-only with their source records 480ms
+     ✓ opens conflict drafts read-only with their source records 556ms
+     ✓ opens resolved drafts read-only with their source records 593ms
+     ✓ opens unavailable drafts read-only with their source records 583ms
+     ✓ opens rejected drafts read-only with their source records 538ms
+     ✓ retains edited content on save failure and shows a safe error for unknown rejections 576ms
+     ✓ does not apply a generation result after leaving the panel 625ms
+   ✓ AssistantPanel task and reference selection (4)
+     ✓ caps reference selection at five 872ms
+     ✓ filters references by search text 426ms
+     ✓ disables Generate until a prompt is entered, and re-disables it in update mode without a target 1017ms
+   ✓ AssistantPanel generation (13)
+     ✓ sends the create word setting  independently from prompt text 942ms
+     ✓ sends the create word setting 1 independently from prompt text 1010ms
+     ✓ sends the create word setting 50 independently from prompt text 1032ms
+     ✓ sends the update word setting  independently from prompt text 857ms
+     ✓ sends the update word setting 1 independently from prompt text 922ms
+     ✓ sends the update word setting 50 independently from prompt text 1207ms
+     ✓ rejects invalid desired word count 0 before streaming 878ms
+     ✓ rejects invalid desired word count -1 before streaming 941ms
+     ✓ rejects invalid desired word count 1.5 before streaming 1862ms
+     ✓ saves edited summary as a draft without adoption and reopens it 1706ms
+     ✓ streams status, sources, and text, then opens the finished draft 1537ms
+     ✓ shows an error message when generation fails 1511ms
+     ✓ stops generation from the Stop button 2392ms
+   ✓ AssistantPanel adopting and discarding (8)
+     ✓ adds a predefined relationship label to the adoption request 1458ms
+     ✓ adds a existing relationship label to the adoption request 1394ms
+     ✓ adds a custom relationship label to the adoption request 1857ms
+     ✓ removes a directly saved draft from Your drafts 305ms
+     ✓ adopts a draft and reports it was submitted for review 593ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx (33 tests) 28570ms
+   ✓ Image illustration additional user journeys (13)
+     ✓ shows retained generation status and refreshes it when returning to the panel 1134ms
+     ✓ preserves source records of all origins and legacy scene information 725ms
+     ✓ shows sources and provider details after an unsuccessful streamed request 615ms
+     ✓ filters references, enforces five references and submits chosen style and ratio 2399ms
+     ✓ discards a retained image draft without applying it 370ms
+     ✓ downloads image/jpeg using the appropriate filename 397ms
+     ✓ downloads image/webp using the appropriate filename 511ms
+     ✓ downloads image/png using the appropriate filename 367ms
+     ✓ displays proposal status and opens review without offering direct creation 510ms
+     ✓ retains a draft when saving fails with an unstructured error 520ms
+   ✓ Image illustration (20)
+     ✓ requires an existing entity and generates an image from one click 1344ms
+     ✓ does not start duplicate requests while preparing image context 1238ms
+     ✓ keeps a wide ratio for world covers 836ms
+     ✓ discards the streamed preview and keeps no draft when stopped 1174ms
+     ✓ does not block a direct draft on old conflict text and clears selection when the request changes 1188ms
+     ✓ clears GPT partial previews when the stream switches to Cloudflare 1009ms
+     ✓ generates a preview and removes the draft after owner creates the entity image 1215ms
+     ✓ generates a preview and removes the draft after co_owner creates the entity image 775ms
+     ✓ saves an image draft without applying it and removes profile and crop guidance 791ms
+     ✓ shows saved sources, the request, art style and aspect ratio 850ms
+     ✓ asks for a new draft instead of retrying an old ungenerated draft 534ms
+     ✓ does not infer direct generation readiness from conflicts 549ms
+     ✓ retains the prepared image after failure and retries without preparing it twice 800ms
+     ✓ lets editors save and submit image proposals without direct creation 1319ms
+     ✓ offers cover creation to co-owners 664ms
+     ✓ refreshes world metadata and removes the draft after owner applies a cover 525ms
+     ✓ refreshes world metadata and removes the draft after co_owner applies a cover 1106ms
+     ✓ removes an approved editor draft when returning to the active panel 1000ms
+     ✓ handles an empty world without offering new entity creation in image mode 445ms
+     ✓ preserves text and image form inputs when switching modes 3372ms
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/Sidebar.test.tsx (18 tests) 14851ms
+   ✓ Sidebar navigation (3)
+     ✓ highlights the active view and navigates on click 1329ms
+   ✓ Sidebar create-world modal (7)
+     ✓ is closed by default and opens from the create-world button 381ms
+     ✓ configures visibility, collaboration, and invitation role independently 960ms
+     ✓ submits the selected invitation role for a public collaborative world 1351ms
+     ✓ resets and closes the modal once creation succeeds 912ms
+     ✓ disables the submit button and shows a working label while submitting 419ms
+   ✓ Sidebar create-world cover image (2)
+     ✓ previews a chosen cover and can remove it 1223ms
+     ✓ passes the confirmed cropped cover to world creation 1421ms
+   ✓ Sidebar access and invitation boundaries (6)
+     ✓ offers guest authentication without world creation or logout 381ms
+     ✓ closes through the close icon and backdrop, but not inside the modal 523ms
+     ✓ retains the creation form after a rejected creation 971ms
+     ✓ adds and removes invitees and submits only the selected editor role 1778ms
+     ✓ adds and removes invitees and submits only the selected co_owner role 2228ms
+ ✓ tests/components/WorldWorkspace.test.tsx (102 tests) 141157ms
+   ✓ WorldWorkspace tab visibility (6)
+     ✓ shows every tab to an owner 1926ms
+     ✓ hides settings from an editor 543ms
+     ✓ limits a viewer to read-only tabs 671ms
+     ✓ navigates back to the world list 457ms
+     ✓ applies a role change in place and reloads the open pull requests 1122ms
+     ✓ leaves a tab the new role no longer allows 652ms
+   ✓ WorldWorkspace overview tab (2)
+     ✓ shows the world description and can switch to list mode 464ms
+   ✓ WorldWorkspace entities tab (13)
+     ✓ combines name matching and type filtering, and sorts by update time or name 2626ms
+     ✓ uses the workspace entity cache instead of refetching when opened 427ms
+     ✓ lists entities and filters them by search 841ms
+     ✓ shows a placeholder until an entity is selected, then its detail card 641ms
+     ✓ renders entity details before resource images finish downloading 1425ms
+     ✓ opens the create-entity form and submits it 1219ms
+     ✓ uses the existing editor approval workflow for entity creation 1048ms
+     ✓ uses the existing co_owner approval workflow for entity creation 1044ms
+     ✓ opens the edit form from an entity's detail card 1255ms
+     ✓ hides create/edit affordances for a viewer 662ms
+     ✓ rejects a wrong-type image dropped or chosen outside the accept filter 770ms
+     ✓ previews an entity photo crop and retains it for form submission 1964ms
+     ✓ creates a custom entity type 1609ms
+   ✓ WorldWorkspace relationships tab (10)
+     ✓ filters predefined and custom labels, combines filters with search, and sorts labels 2959ms
+     ✓ prefetches once and reuses the relationship list when revisiting the tab 1272ms
+     ✓ lists relationships resolved to entity names and filters by search 1334ms
+     ✓ matches either endpoint name or the label, but not description alone 3628ms
+     ✓ an owner creates a relationship directly 1978ms
+     ✓ an editor submits a relationship proposal instead of creating directly 1605ms
+     ✓ shows an error toast and preserves the form when a relationship proposal fails 1606ms
+     ✓ removes a relationship through the confirm dialog 1782ms
+     ✓ duplicates a relationship 975ms
+     ✓ compares and rolls back one relationship from its history 1772ms
+   ✓ WorldWorkspace assistant and forum tabs (3)
+     ✓ renders the assistant panel 384ms
+     ✓ renders the forum panel with write access for an editor 303ms
+   ✓ WorldWorkspace pull requests tab (15)
+     ✓ lists pull requests and shows field changes for the selected one 520ms
+     ✓ shows a database-previewed conflict before approval 502ms
+     ✓ filters pull requests by status tab 822ms
+     ✓ an owner approves a pending proposal 939ms
+     ✓ previews and approves an image proposal as a co-owner 885ms
+     ✓ resolves an image conflict using current through the existing resolution handler 1824ms
+     ✓ resolves an image conflict using proposal through the existing resolution handler 1767ms
+     ✓ an owner rejects a pending proposal 860ms
+     ✓ uses backend conflict results without treating pending field overlap as a conflict 557ms
+     ✓ an editor can edit their own pending proposal 1482ms
+     ✓ an owner resolves a conflicted proposal 1531ms
+     ✓ offers Resolve Conflict instead of Approve when a pending proposal already conflicts 1517ms
+     ✓ names the entities a relationship proposal connects and the type of an entity proposal 803ms
+     ✓ describes a resolved field that matches the current world as kept 439ms
+     ✓ shows an empty state when there are no pull requests 434ms
+   ✓ WorldWorkspace version control tab (16)
+     ✓ lists versions and shows the selected version's changes 759ms
+     ✓ keeps world activity read-only 1018ms
+     ✓ explains recovery ordering and restores a legacy deleted entity 825ms
+     ✓ refreshes a stale recovery row instead of rolling back an active entity 1997ms
+     ✓ deleted-object recovery failures (12)
+       ✓ does not restore a deleted entity without an active historical snapshot 1574ms
+       ✓ does not restore a deleted relationship without an active historical snapshot 1124ms
+       ✓ keeps a deleted entity recoverable after a failed history read 1919ms
+       ✓ keeps a deleted relationship recoverable after a failed history read 2658ms
+       ✓ retains the deleted entity row when the server rejects recovery 1766ms
+       ✓ retains the deleted relationship row when the server rejects recovery 1675ms
+       ✓ explains an unexpected entity recovery failure without reporting success 1238ms
+       ✓ explains an unexpected relationship recovery failure without reporting success 917ms
+       ✓ refreshes a relationship restored by another user instead of rolling it back again 797ms
+       ✓ prevents duplicate entity recovery while one request is pending, then permits retry 1081ms
+       ✓ prevents duplicate relationship recovery while one request is pending, then permits retry 1608ms
+       ✓ allows retrying a failed activity load without an accidental restore 1136ms
+   ✓ WorldWorkspace settings tab (1)
+     ✓ opens access settings and can delete the world for an owner 798ms
+   ✓ WorldWorkspace persistence and recovery outcomes (36)
+     ✓ saves the owner's changed description and forwards the authoritative world 1183ms
+     ✓ keeps an unsaved description editable after failure: Error: Save denied 896ms
+     ✓ keeps an unsaved description editable after failure: offline 1025ms
+     ✓ keeps co-owner descriptions read-only while allowing access management 428ms
+     ✓ owner rolls back an entity using the appropriate direct/proposal workflow 2133ms
+     ✓ co_owner rolls back an entity using the appropriate direct/proposal workflow 1730ms
+     ✓ editor rolls back an entity using the appropriate direct/proposal workflow 1504ms
+     ✓ cancels an entity rollback without writing a version 1557ms
+     ✓ retains a failed entity rollback for review: Error: Rollback denied 2321ms
+     ✓ retains a failed entity rollback for review: offline 2828ms
+     ✓ entity removal closes the inspector only for a confirmed deletion: true 2181ms
+     ✓ entity removal closes the inspector only for a confirmed deletion: false 1911ms
+     ✓ entity duplication selects a returned copy but retains the original on a proposal-only outcome: true 1753ms
+     ✓ entity duplication selects a returned copy but retains the original on a proposal-only outcome: false 2160ms
+     ✓ selects graph nodes, opens the real entity editor and clears the graph inspector 4905ms
+     ✓ graph removal clears selection only when the parent confirms deletion: true 2548ms
+     ✓ graph removal clears selection only when the parent confirms deletion: false 2222ms
+     ✓ inspects a graph edge by entity names and closes the edge inspector 1373ms
+     ✓ opens entity object history from the world activity timeline 1677ms
+     ✓ opens relationship object history from the world activity timeline 1472ms
+     ✓ shows recovery guidance instead of fabricating history for a deleted entity 1083ms
+     ✓ shows recovery guidance instead of fabricating history for a deleted relationship 860ms
+     ✓ keeps activity visible when relationship history fails during list 1173ms
+     ✓ keeps activity visible when relationship history fails during versions 964ms
+     ✓ renders audit actions and exact nested values without treating zero or false as empty 536ms
+     ✓ owner edits a relationship using its allowed persistence path 1352ms
+     ✓ editor edits a relationship using its allowed persistence path 1950ms
+     ✓ restores the original relationship and edit form after a failed optimistic update: Error: Relationship update denied 1474ms
+     ✓ restores the original relationship and edit form after a failed optimistic update: offline 1364ms
+     ✓ restores a failed relationship deletion, including locally edited graph state: false 1468ms
+     ✓ restores a failed relationship deletion, including locally edited graph state: true 3555ms
+     ✓ cancels relationship editing without a write 1040ms
+     ✓ merges nested fields using all current values plus a custom edit without approving 1819ms
+     ✓ merges nested fields using all proposal values plus a custom edit without approving 2008ms
+     ✓ graph duplication navigates to the returned copy only after persistence: true 2025ms
+     ✓ graph duplication navigates to the returned copy only after persistence: false 1352ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > opens a thread and shows its posts
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > creates a new thread and selects it
+Encountered two children with the same key, `t2`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > prompts guests to register instead of posting a reply
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > ignores an older detail response after another discussion is selected
+Encountered two children with the same key, `t2`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `p3`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > requires guest registration before opening a message reply composer
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx (19 tests) 10465ms
+   ✓ ForumPanel (19)
+     ✓ requests the forum list only once on mount 709ms
+     ✓ shows an error message when loading fails 521ms
+     ✓ lets viewers create public discussions without a visibility selector 1155ms
+     ✓ creates a new thread and selects it 1249ms
+     ✓ posts a reply to the open thread 917ms
+     ✓ prompts guests to register instead of posting a reply 594ms
+     ✓ debounces search input into a query parameter 700ms
+     ✓ combines the visibility filter with search 833ms
+     ✓ submits message replies with their parent and keeps top-level replies separate 1124ms
+     ✓ keeps an inline draft when submission fails and allows cancelling 702ms
+     ✓ groups saved child replies immediately beneath their parent after reopening 531ms
+ ✓ tests/components/UserProfile.test.tsx (35 tests) 14262ms
+   ✓ UserProfile validation and recovery (11)
+     ✓ rejects an unsupported photo before creating a crop or upload 368ms
+     ✓ opens the photo picker and handles cancelling the picker without uploading 972ms
+     ✓ retains the profile photo after a failed removal: Error: Photo removal denied 905ms
+     ✓ retains the profile photo after a failed removal: unavailable 770ms
+     ✓ preserves an edited bio after a failed save: Error: Profile save denied 853ms
+     ✓ preserves an edited bio after a failed save: unavailable 484ms
+     ✓ closes password changes without submitting either a password or success notice 638ms
+   ✓ UserProfile (24)
+     ✓ shows stats from the profile summary 361ms
+     ✓ edits the display name and bio 955ms
+     ✓ does not submit a blank display name 754ms
+     ✓ changes the password 1568ms
+     ✓ rejects mismatched new passwords without calling the backend 1060ms
+     ✓ shows the backend error when the current password is wrong 929ms
+     ✓ previews a chosen photo and uploads only after confirming its crop 374ms
+ ✓ tests/components/Dashboard.test.tsx (14 tests) 3197ms
+   ✓ Dashboard onboarding (2)
+     ✓ walks through all seven topics and finishes without navigating 1523ms
+     ✓ opens the relevant topic and routes Try it now through the feature callback 464ms
+ ✓ tests/components/AccessModal.test.tsx (18 tests) 4875ms
+   ✓ AccessModal invite candidate filtering (4)
+     ✓ still offers an existing editor as a co-owner promotion candidate 1030ms
+     ✓ never offers an existing co-owner to either picker 589ms
+     ✓ excludes a candidate already queued in this form for an equal-or-higher role 546ms
+     ✓ offers a viewer-only member for both invitation roles 531ms
+   ✓ AccessModal interactions (14)
+     ✓ searches and selects a collaborator from the same combobox 491ms
+     ✓ offers direct upgrades for editors and viewers in Current access 377ms
+ ✓ tests/components/Notifications.test.tsx (24 tests) 5888ms
+   ✓ Notifications deep links and direct review (7)
+     ✓ opens a linked Invitations notification without changing its read state 434ms
+     ✓ Accept reviews an access request from the row without opening the detail panel 318ms
+   ✓ Notifications invitations (5)
+     ✓ accepts, declines, and marks an invitation read 372ms
+   ✓ Notifications access requests (5)
+     ✓ filters by tab using unread counts per status 542ms
+     ✓ opens the detail panel and approves/declines from it 335ms
+   ✓ Notifications pull requests (4)
+     ✓ opens the pull request detail panel and forwards open/mark-read 375ms
+ ✓ tests/components/WorldManagement.test.tsx (18 tests) 4851ms
+   ✓ WorldManagement pagination and detail permissions (2)
+     ✓ moves across page boundaries and resets pagination when sorting changes 1131ms
+     ✓ allows a co-owner to manage access from either detail action and close the panel 522ms
+   ✓ WorldManagement listing (11)
+     ✓ includes accepted co-owner/editor access and keeps public discovery out of Collaborating 314ms
+     ✓ paginates beyond five worlds 334ms
+   ✓ WorldManagement detail panel (5)
+     ✓ shows manage actions for an owner but not for a viewer 407ms
+     ✓ opens the world, its knowledge graph, and closes the panel 498ms
+ ✓ tests/components/EntityDetailCard.test.tsx (31 tests) 2681ms
+   ✓ EntityDetailCard header and overview (6)
+     ✓ shows the entity's name, type, and metadata 467ms
+   ✓ EntityDetailCard version images and comparison (9)
+     ✓ selects saved versions and resets a comparison against the same version 303ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx (21 tests) 4193ms
+   ✓ KnowledgeGraphPanel toolbar, settings, and legend (3)
+     ✓ wires zoom, fit, and re-arrange buttons to the canvas ref 340ms
+     ✓ toggles the display settings panel and its options 643ms
+   ✓ KnowledgeGraphPanel relationship creation (6)
+     ✓ keeps the form collapsed until the user opens it 303ms
+     ✓ shows a relationship immediately without a creating banner 705ms
+     ✓ shows an error message when creation fails 732ms
+ ✓ tests/components/AuthPanel.test.tsx (9 tests) 1893ms
+   ✓ AuthPanel (9)
+     ✓ shows login copy and hides register-only fields in login mode 338ms
+     ✓ submits the form 636ms
+ ✓ tests/components/UserSearchCombobox.test.tsx (11 tests) 3399ms
+   ✓ UserSearchCombobox (11)
+     ✓ shows a prompt before any query is typed 364ms
+     ✓ selects a user on click, clears the query, and closes the menu 343ms
+     ✓ shows an explanatory badge for an auto-approved existing member 358ms
+     ✓ ignores a stale response that resolves after a newer query started 574ms
+     ✓ navigates candidates with the arrow keys and selects with Enter 308ms
+     ✓ closes the menu when a click lands outside the combobox 306ms
+ ✓ tests/components/ImageCropModal.test.tsx (13 tests) 2582ms
+   ✓ ImageCropModal (13)
+     ✓ resizes the top left corner using both keyboard axes and pointer movement 584ms
+ ✓ tests/components/WorldForgeGuide.test.tsx (2 tests) 1907ms
+   ✓ navigates all guide topics, invokes the matching destination and finishes 1767ms
+ ✓ tests/components/RelationshipLabelField.test.tsx (2 tests) 2034ms
+   ✓ RelationshipLabelField (2)
+     ✓ submits predefined, existing and custom labels through the same form field 1690ms
+     ✓ preserves an existing custom label while editing and rejects blank labels 337ms
+ ✓ tests/components/WorldCoverSettings.test.tsx (8 tests) 1464ms
+   ✓ WorldCoverSettings (8)
+     ✓ opens the picker, validates the file type and cancels a crop without a write 602ms
+ ✓ tests/components/ConfirmDialog.test.tsx (7 tests) 682ms
+   ✓ ConfirmDialog (7)
+     ✓ renders the title, message and confirm label 327ms
+ ✓ tests/components/EntityEditModal.test.tsx (9 tests) 1093ms
+   ✓ EntityEditModal (9)
+     ✓ shows editable fields, current values, and the entity's version 352ms
+ ✓ tests/components/WorldCover.test.tsx (3 tests) 467ms
+   ✓ ignores an old cover result after the world changes 447ms
+ ✓ tests/components/ComingSoon.test.tsx (1 test) 386ms
+   ✓ ComingSoon (1)
+     ✓ renders the title, body text, and icon inside the shared top bar 382ms
+ ✓ tests/components/UserAvatar.test.tsx (4 tests) 242ms
+ ✓ tests/components/AppTopBar.test.tsx (5 tests) 892ms
+   ✓ AppTopBar (5)
+     ✓ labels the guest account and prevents profile navigation 684ms
+ ✓ tests/components/RelationshipThumbnail.test.tsx (3 tests) 459ms
+   ✓ RelationshipThumbnail (3)
+     ✓ builds an accessible label from source, label, and target 415ms
+ ✓ tests/components/KnowledgeGraph.test.tsx (3 tests) 991ms
+   ✓ KnowledgeGraph (3)
+     ✓ goes back using the provided label 652ms
+ ✓ tests/components/GraphCanvas.test.tsx (18 tests) 238ms
+ ✓ tests/unit/api-client.test.mjs (18 tests) 214ms
+ ✓ tests/unit/image-api.test.mjs (12 tests) 100ms
+ ✓ tests/unit/proposals.test.mjs (25 tests) 125ms
+ ✓ tests/unit/worldVersions.test.mjs (7 tests) 45ms
+ ✓ tests/unit/image-resize.test.mjs (16 tests) 67ms
+ ✓ tests/unit/assistant-api.test.mjs (18 tests) 207ms
+ ✓ tests/unit/image-stream.test.mjs (16 tests) 150ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs (9 tests) 103ms
+ ✓ tests/unit/graph-layout-store.test.mjs (17 tests) 68ms
+ ✓ tests/components/imageCrop.test.tsx (8 tests) 34ms
+ ✓ tests/unit/forms.test.mjs (2 tests) 16ms
+ ✓ tests/unit/relationships.test.mjs (6 tests) 26ms
+ ✓ tests/unit/adaptiveLayout.test.mjs (7 tests) 39ms
+ ✓ tests/unit/objectVersions.test.mjs (1 test) 27ms
+ ✓ tests/unit/textDiff.test.mjs (2 tests) 36ms
+ ✓ tests/unit/relationshipVisuals.test.mjs (3 tests) 22ms
+ ✓ tests/unit/entityTypeColors.test.mjs (2 tests) 21ms
+
+ Test Files  45 passed (45)
+      Tests  730 passed (730)
+   Start at  12:49:41
+   Duration  329.15s (tests 52%, environment 32%, setup 12%, import 2%, worker 1%, transform 1%)
+
+    Isolate  45 workers spawned · ~4.95s startup each (spawn + environment, per file)
+             at least ~106.53s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-components/frontend.json
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   91.87 |    82.57 |   91.21 |   94.46 |                   
+ src               |   89.86 |    72.96 |   85.63 |   92.86 |                   
+  App.tsx          |   89.85 |    72.96 |   85.63 |   92.85 | ...1368,1386,1401 
+ src/ai-assistant  |      94 |    86.43 |   97.17 |   99.34 |                   
+  ...tantPanel.tsx |   92.18 |    82.97 |   95.89 |   99.39 | 236               
+  ...tantPanel.tsx |   94.07 |       86 |   97.56 |    99.4 | 278               
+  ...tantPanel.tsx |    87.5 |       80 |     100 |   85.71 | 13                
+  api.ts           |   98.57 |    97.61 |     100 |     100 | 33                
+  imageApi.ts      |   96.25 |    93.75 |     100 |     100 | 36,50,56          
+ src/api           |     100 |    98.48 |     100 |     100 |                   
+  client.ts        |     100 |     97.5 |     100 |     100 | 80                
+ src/components    |   94.99 |     92.5 |   94.69 |    96.8 |                   
+  AccessModal.tsx  |   92.18 |    95.89 |    87.5 |    92.3 | 73,152,204-206    
+  AuthPanel.tsx    |      90 |    96.66 |    87.5 |   88.88 | 43                
+  ...etailCard.tsx |   95.23 |    92.13 |   97.29 |     100 | ...59,276-278,289 
+  ...EditModal.tsx |   94.44 |       92 |    92.3 |   94.11 | 39                
+  ForumPanel.tsx   |   94.15 |     85.1 |   94.87 |   95.45 | ...52,175,250,261 
+  ...CropModal.tsx |   96.06 |       95 |     100 |     100 | ...07,130,164-166 
+  ...abelField.tsx |   95.23 |      100 |   88.88 |   94.73 | 26                
+  Sidebar.tsx      |    94.8 |    95.23 |   93.54 |   96.77 | 148,209           
+  UserAvatar.tsx   |   96.29 |    96.77 |     100 |     100 | 28                
+  ...hCombobox.tsx |   91.78 |    84.09 |   94.73 |   91.93 | 48,79-82          
+  ...orgeGuide.tsx |   96.87 |    84.21 |     100 |     100 | 35-37             
+ ...nowledge-graph |   95.32 |    88.61 |   93.87 |   96.17 |                   
+  GraphCanvas.tsx  |   96.01 |    90.28 |      95 |   97.56 | 23-28,321,598-599 
+  ...raphPanel.tsx |    90.5 |    81.87 |   90.16 |   91.19 | ...19,319,350,473 
+  ...tiveLayout.ts |     100 |    85.18 |     100 |     100 | 39-40,56-60       
+ src/utils         |   96.52 |    87.14 |     100 |    98.9 |                   
+  format.ts        |   86.36 |    88.46 |     100 |     100 | 7,57-58           
+  textDiff.ts      |   96.77 |    76.92 |     100 |   95.65 | 11                
+ src/views         |   88.22 |    76.01 |   87.32 |   90.94 |                   
+  Dashboard.tsx    |   95.83 |    92.59 |     100 |     100 | 70,208            
+  ...edgeGraph.tsx |     100 |    85.71 |     100 |     100 | 32                
+  ...fications.tsx |   99.16 |    76.92 |     100 |     100 | ...92-516,546-569 
+  UserProfile.tsx  |     100 |     86.4 |     100 |     100 | ...12,191,259,323 
+  ...anagement.tsx |     100 |    89.87 |     100 |     100 | 52,59,62,65       
+  ...Workspace.tsx |   85.11 |    73.55 |   82.38 |   88.56 | ...2325,2340,2360 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 91.87% ( 4310/4691 )
+Branches     : 82.57% ( 3322/4023 )
+Functions    : 91.21% ( 1235/1354 )
+Lines        : 94.46% ( 3568/3777 )
+================================================================================

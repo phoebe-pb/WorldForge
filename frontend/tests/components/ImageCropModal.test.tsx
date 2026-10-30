@@ -6,6 +6,7 @@ import * as cropUtils from "../../src/utils/imageCrop";
 
 vi.mock("../../src/utils/imageCrop", async original => ({
   ...await original<typeof cropUtils>(), renderSquareCrop: vi.fn(async () => new Blob(["crop"], { type: "image/jpeg" })),
+  renderRectCrop: vi.fn(async () => new Blob(["rectangle"], { type: "image/jpeg" })),
 }));
 
 beforeEach(() => {
@@ -31,6 +32,84 @@ function load() {
 }
 
 describe("ImageCropModal", () => {
+  it.each(["top left", "top right", "bottom left", "bottom right"])("resizes the %s corner using both keyboard axes and pointer movement", async corner => {
+    const confirm = vi.fn();
+    render(<ImageCropModal source="blob:photo" onConfirm={confirm} onCancel={vi.fn()} circular/>);
+    const stage = load().parentElement!;
+    const handle = screen.getByRole("button", { name: `Resize ${corner} crop corner` });
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) fireEvent.keyDown(handle, { key, shiftKey: key === "ArrowRight" });
+    fireEvent.keyDown(handle, { key: "Enter" });
+    fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 110, clientY: 100 });
+    fireEvent.pointerUp(stage);
+    fireEvent.pointerDown(handle, { pointerId: 2, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(stage, { pointerId: 2, clientX: 100, clientY: 105 });
+    fireEvent.pointerCancel(stage);
+    await userEvent.click(screen.getByRole("button", { name: "Use this crop" }));
+    expect(confirm).toHaveBeenCalledOnce();
+    const crop = confirm.mock.calls[0][1];
+    expect(crop.x).toBeGreaterThanOrEqual(0); expect(crop.y).toBeGreaterThanOrEqual(0);
+    expect(crop.x + crop.size / 2).toBeLessThanOrEqual(1);
+    expect(crop.y + crop.size).toBeLessThanOrEqual(1);
+  });
+
+  it("moves the frame with arrow keys, wraps focus, and ignores unrelated pointer events", async () => {
+    const confirm = vi.fn(), cancel = vi.fn();
+    render(<ImageCropModal source="blob:photo" onConfirm={confirm} onCancel={cancel}/>);
+    const stage = load().parentElement!;
+    const frame = screen.getByRole("group", { name: "Crop frame" });
+    fireEvent.keyDown(frame, { key: "Enter" });
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) fireEvent.keyDown(frame, { key, shiftKey: true });
+    const initial = frame.getAttribute("style");
+    fireEvent.pointerMove(stage, { pointerId: 99, clientX: 500, clientY: 500 });
+    fireEvent.pointerDown(stage, { pointerType: "mouse", button: 2, pointerId: 1 });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 100, clientY: 100 });
+    expect(frame).toHaveAttribute("style", initial);
+    fireEvent.pointerDown(frame, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(stage, { pointerId: 99, clientX: 500, clientY: 500 });
+    expect(frame).toHaveAttribute("style", initial);
+    fireEvent.lostPointerCapture(stage);
+    const dialog = screen.getByRole("dialog");
+    dialog.focus(); fireEvent.keyDown(dialog, { key: "Tab" }); expect(frame).toHaveFocus();
+    fireEvent.keyDown(frame, { key: "Tab", shiftKey: true }); expect(screen.getByRole("button", { name: "Use this crop" })).toHaveFocus();
+    fireEvent.keyDown(document.activeElement!, { key: "Tab" }); expect(frame).toHaveFocus();
+    fireEvent.mouseDown(dialog); expect(cancel).not.toHaveBeenCalled();
+    fireEvent.mouseDown(dialog.parentElement!); expect(cancel).toHaveBeenCalledOnce();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("renders a rectangular cover at the requested resolution", async () => {
+    const confirm = vi.fn();
+    render(<ImageCropModal source="blob:cover" aspectRatio={16/9} outputSize={1600} onConfirm={confirm} onCancel={vi.fn()}/>);
+    const image = screen.getByAltText("Cover crop preview");
+    Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
+    fireEvent.load(image);
+    await userEvent.click(screen.getByRole("button", { name: "Use this crop" }));
+    expect(cropUtils.renderRectCrop).toHaveBeenCalledWith(image, { x: 0.075, y: 0.075, width: 0.85, height: 0.85 }, 1600);
+    expect(confirm).toHaveBeenCalledOnce();
+  });
+
+  it("reports unreadable images and keeps confirmation disabled", () => {
+    render(<ImageCropModal source="blob:broken" onConfirm={vi.fn()} onCancel={vi.fn()}/>);
+    fireEvent.error(screen.getByAltText("Profile crop preview"));
+    expect(screen.getByRole("alert")).toHaveTextContent("could not be read");
+    expect(screen.getByRole("button", { name: "Use this crop" })).toBeDisabled();
+  });
+
+  it("prevents dismissal during saving and reports a non-Error rejection", async () => {
+    let reject: (reason: unknown) => void = () => {};
+    const confirm = vi.fn(() => new Promise<void>((_resolve, fail) => { reject = fail; }));
+    const cancel = vi.fn();
+    render(<ImageCropModal source="blob:photo" onConfirm={confirm} onCancel={cancel}/>);
+    load();
+    await userEvent.click(screen.getByRole("button", { name: "Use this crop" }));
+    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.mouseDown(screen.getByRole("dialog").parentElement!);
+    expect(cancel).not.toHaveBeenCalled();
+    reject("Offline");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not save this crop. Try again.");
+  });
   it("lets the user select an off-center square and confirms it once", async () => {
     const confirm = vi.fn();
     render(<ImageCropModal source={new Blob(["image"])} onConfirm={confirm} onCancel={vi.fn()} />);

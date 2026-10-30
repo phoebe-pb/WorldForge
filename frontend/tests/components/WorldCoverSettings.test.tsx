@@ -46,6 +46,29 @@ function renderSettings(overrides: Partial<Parameters<typeof WorldCoverSettings>
 }
 
 describe("WorldCoverSettings", () => {
+  it("opens the picker, validates the file type and cancels a crop without a write", async () => {
+    const { api } = renderSettings();
+    const input = screen.getByTestId("world-cover-input");
+    const clicked = vi.spyOn(input, "click");
+    await userEvent.click(screen.getByRole("button", { name: "Upload cover" }));
+    expect(clicked).toHaveBeenCalledOnce();
+    fireEvent.change(input, { target: { files: [] } });
+    fireEvent.change(input, { target: { files: [new File(["x"], "x.gif", { type: "image/gif" })] } });
+    expect(screen.getByRole("alert")).toHaveTextContent("PNG, JPG or WebP");
+    fireEvent.change(input, { target: { files: [new File(["x"], "x.png", { type: "image/png" })] } });
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it("retains the cover and reports an unstructured removal failure", async () => {
+    const { api, onWorldUpdated } = renderSettings({ world: { ...world, cover_image_updated_at: "1" } });
+    api.mockRejectedValue("Offline");
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not update the cover image");
+    expect(onWorldUpdated).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Change cover" })).toBeEnabled();
+  });
   it("shows an empty state and an upload button when there is no cover", () => {
     renderSettings();
 

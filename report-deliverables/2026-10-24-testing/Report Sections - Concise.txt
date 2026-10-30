@@ -1,0 +1,42 @@
+3.5.2 Execution Results and Bug Fixes
+
+The latest recorded runs contain 996 passing backend tests and 795 passing frontend tests (Figure 1), with no failures, errors or skips. These results were collected separately from the 35 passing Chromium E2E cases. Native outputs and reproduction commands are retained in GitHub (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/a1221292a3e1718a61f9705f13f04ce79d5ebf26/docs/testing/evidence/2026-10-30-backend/README.md; https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/a1221292a3e1718a61f9705f13f04ce79d5ebf26/docs/testing/evidence/2026-10-30-app-views/README.md).
+
+The same 52-test focused acceptance suite recorded 39 passes and 13 failures before four product fixes, then 52 passes after the fixes (Figure 2). The failing checkpoint is 3f0ea82 (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/3f0ea824a288688fd9d0218d7031e8dd4f75676b); the fixes are preserved separately at de49337 (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/de4933777f0637d25a76807474ca3df1a43cfec9):
+
+- Word count: return HTTP 422 for booleans, strings and floating-point values instead of coercing them to integers.
+- Image defaults: use 1:1 for entity images and 16:9 for world covers.
+- AI completion: require Gemini STOP; return HTTP 503 for incomplete responses without saving drafts or entities.
+- World creation: return HTTP 422 for missing or blank Descriptions without creating worlds or memberships.
+
+The 52 cases overlap the backend suite and are not added to its total. Fixture corrections and environment issues are recorded separately from product defects. Focused execution evidence (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/7d29ad8f9f92e7eb94f8f0053c4bfc0153f894af/report-deliverables/2026-10-30-final-report/native).
+
+All 35 Chromium cases pass without retries, failures or skips (Figure 3). At least one explicitly asserted browser workflow maps to every user story: 40/40 across E1-E10 (Figure 4). Some journeys cover several related stories; this is selected workflow coverage, not complete AC or source-code coverage (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/52b94f541c219718bdb7dc983137cff7d328d56d/docs/testing/evidence/2026-10-27-e2e/story-coverage.md).
+
+Figure 1. Real frontend terminal execution: 795 tests passed across 45 files.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-1-frontend-terminal.png)
+
+Figure 2. Complete real terminal screenshots of the same 52 acceptance tests: 39 passes/13 failures at 3f0ea82 versus 52 passes at de49337. Original screenshots (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/7d29ad8f9f92e7eb94f8f0053c4bfc0153f894af/report-deliverables/2026-10-30-final-report/original-screenshots).
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-bug-fix-comparison.png)
+
+Figure 3. Native Playwright results: 35 Chromium cases passed across five sequential shards.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/execution.png)
+
+Figure 4. E2E workflow mapping: 40/40 user stories across E1-E10 have passing browser evidence.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-6-mini-coverage.png)
+
+3.5.3 Test Coverage and Sufficiency
+
+Frontend coverage reaches 96.29% of lines, 94.03% of statements, 92.90% of functions and 87.24% of branches (Figure 5). All 52 files containing executable lines, including App and all six views, achieve at least 80% in every measure. All eight API files achieve 100% line, statement and function coverage, with 98.48% combined branch coverage. The grey entries for src/types.ts and src/components/knowledge-graph/index.ts have 0/0 instrumented statements: they provide used type declarations and re-exports, respectively. They are not untested business logic and do not reduce aggregate coverage.
+
+Backend statement coverage reaches 98.77% (4,881/4,942), with all 31 executable modules between 95.93% and 100% (Figure 6). All measurable functions and classes reach at least 80%, except two action validators at 66.67% and the containing RelationshipProposalCreate class at 75%. Unsupported actions are rejected by enum validation before the validators' repeated defensive checks; tests verify all four legal actions and illegal-value rejection. These exceptions reflect normally unreachable error branches, not missing invalid-action validation. The Functions and Classes tabs group statement coverage; backend branch coverage was not collected (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/a1221292a3e1718a61f9705f13f04ce79d5ebf26/docs/testing/evidence/2026-10-30-backend/function-coverage.md).
+
+Coverage is sufficient for regression confidence within the implemented prototype scope because the layers check complementary risks: unit/component tests exercise validation and UI decisions, API tests check permissions and persisted data, and E2E tests verify browser-to-database workflows across all 40 stories. Normal, boundary and abnormal cases include revoked access, conflicts, cancellation, incomplete AI responses and failed writes. These checks support the demonstrated workflows without claiming complete acceptance of every requirement. The unused reset/demo scripts are removed; the backend denominator is therefore 124 statements smaller than the historical report. No coverage exclusions or thresholds were changed.
+
+Figure 5. Native frontend overall source coverage.
+
+Figure 6. Native backend overall statement coverage.
+
+3.6 Summary
+
+Testing provides repeatable evidence for the collaboration, versioning and AI workflows. Preserved failures and unchanged focused tests make four product fixes traceable; layered assertions check visible behaviour and stored-data integrity. Limitations remain: mocked AI does not establish live output quality or availability, and SQLite/Chromium do not establish production-database or cross-browser compatibility. Stress, penetration and long-term availability testing were not demonstrated. Further evaluation should prioritise production-equivalent databases, additional browsers and live AI behaviour.

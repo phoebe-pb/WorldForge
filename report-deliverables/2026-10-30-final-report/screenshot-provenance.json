@@ -1,0 +1,122 @@
+{
+  "origin": "User-supplied real terminal screenshots from 30 October 2026.",
+  "editing": "Original files retained byte-for-byte; figures crop/scale/paste existing pixels. Labels are outside screenshot crops. No terminal text was reconstructed.",
+  "originals": {
+    "frontend": {
+      "path": "original-screenshots/frontend.png",
+      "sha256": "d1af18767f06c0271bcde3650830ff6df247aa1b254fa1dd1ce378227832aa32",
+      "size": [
+        1687,
+        849
+      ]
+    },
+    "before": {
+      "path": "original-screenshots/before.png",
+      "sha256": "87c25063424c5efb5035ca45bb534c08c1c6828ffa224505df5fe6d582181e27",
+      "size": [
+        1697,
+        845
+      ]
+    },
+    "after": {
+      "path": "original-screenshots/after.png",
+      "sha256": "bd8a235347710187733c0f2332eef013a83a20992aa8effb34556e1ffa6de9a4",
+      "size": [
+        1703,
+        380
+      ]
+    }
+  },
+  "executions": {
+    "frontend": {
+      "suite": "frontend",
+      "revision": "a1221292a3e1718a61f9705f13f04ce79d5ebf26",
+      "started": "2026-10-30T20:30:08.853242+11:00",
+      "finished": "2026-10-30T20:34:35.949716+11:00",
+      "cwd": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\frontend",
+      "argv": [
+        "C:\\Users\\THINKPAD\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\node\\bin\\node.exe",
+        "node_modules/vitest/vitest.mjs",
+        "run",
+        "--pool=threads",
+        "--maxWorkers=2",
+        "--reporter=default",
+        "--reporter=json",
+        "--outputFile.json=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\native\\frontend.json"
+      ],
+      "exit_code": 0,
+      "log_sha256": "35a73bfe579b5f832b0985eca4e1eb006d70cd0b66469ff29e8603656d1a9b7e"
+    },
+    "before": {
+      "suite": "before",
+      "revision": "3f0ea824a288688fd9d0218d7031e8dd4f75676b",
+      "started": "2026-10-30T20:30:11.027129+11:00",
+      "finished": "2026-10-30T20:32:31.535920+11:00",
+      "cwd": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-27-terminal-evidence\\snapshots\\before\\backend",
+      "argv": [
+        "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\backend\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "tests/integration/test_ai_acceptance_contracts.py",
+        "tests/integration/test_world_creation_acceptance.py",
+        "tests/integration/test_ai_summary_controls.py",
+        "--color=yes",
+        "--tb=short",
+        "--disable-warnings",
+        "--junitxml=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\native\\before.xml",
+        "--basetemp=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\tmp\\before"
+      ],
+      "exit_code": 1,
+      "log_sha256": "a84a79c059e5547078f6a985b53ba021c7d1e47c47625d5519f352f665971729"
+    },
+    "after": {
+      "suite": "after",
+      "revision": "de4933777f0637d25a76807474ca3df1a43cfec9",
+      "started": "2026-10-30T20:33:42.080638+11:00",
+      "finished": "2026-10-30T20:35:18.791652+11:00",
+      "cwd": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-27-terminal-evidence\\snapshots\\after\\backend",
+      "argv": [
+        "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\backend\\.venv\\Scripts\\python.exe",
+        "-m",
+        "pytest",
+        "-p",
+        "no:cacheprovider",
+        "tests/integration/test_ai_acceptance_contracts.py",
+        "tests/integration/test_world_creation_acceptance.py",
+        "tests/integration/test_ai_summary_controls.py",
+        "--color=yes",
+        "--tb=short",
+        "--disable-warnings",
+        "--junitxml=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\native\\after.xml",
+        "--basetemp=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\tmp\\after"
+      ],
+      "exit_code": 0,
+      "log_sha256": "e6617ba63c50febb06228a01fa4dfe7cd10e0b80eff443950d016dedef3ef52e"
+    }
+  },
+  "crops": {
+    "figure-1-frontend-terminal.png": {
+      "source": "frontend",
+      "rectangle": [
+        0,
+        450,
+        1240,
+        849
+      ],
+      "scale": 1
+    }
+  },
+  "compositions": {
+    "figure-2-bug-fix-comparison.png": {
+      "sources": [
+        "before",
+        "after"
+      ],
+      "cropped": false,
+      "scale": 1,
+      "layout": "Full supplied screenshots side by side, top aligned, with labels outside the originals."
+    }
+  }
+}
