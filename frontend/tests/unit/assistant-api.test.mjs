@@ -4,7 +4,7 @@ vi.mock("../../src/api/client.ts", () => ({
   API_BASE: "/api",
   formatApiError: (detail, fallback) => typeof detail === "string" ? detail : fallback,
 }));
-const { streamDraft } = await import("../../src/ai-assistant/api.ts");
+const { streamDraft, assistantRequest } = await import("../../src/ai-assistant/api.ts");
 const originalFetch = globalThis.fetch;
 const originalWindow = globalThis.window;
 globalThis.window = { setTimeout, clearTimeout };
@@ -69,4 +69,59 @@ test("a three-minute timer aborts rather than resetting on each token", async ()
 test("authentication failures are surfaced before parsing a stream", async () => {
   globalThis.fetch = async () => new Response('{}', { status: 401 });
   await assert.rejects(streamDraft("token", {}, new AbortController().signal, () => {}), /Session expired/);
+});
+
+test.each([
+  [401, { detail: "Unauthorized" }, /Session expired/],
+  [409, { detail: { message: "World changed" } }, /World changed/],
+  [503, { detail: "Provider unavailable" }, /Provider unavailable/],
+  [502, null, /Request failed \(502\)/],
+])("assistant request surfaces HTTP %s without replaying the write", async (status, data, message) => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response(data ? JSON.stringify(data) : "bad gateway", { status }); };
+  await assert.rejects(assistantRequest("/assistant/generate", "token", {}), message);
+  assert.equal(calls, 1);
+});
+
+test.each([undefined, { prompt: "A tower" }])("assistant request authenticates GET and POST and removes its abort listener", async body => {
+  const signal = new AbortController().signal;
+  const remove = vi.spyOn(signal, "removeEventListener");
+  let sent;
+  globalThis.fetch = async (url, options) => { sent = { url, ...options }; return new Response('{"id":"d1"}'); };
+  assert.deepEqual(await assistantRequest("/assistant/drafts", "secret", body, signal), { id: "d1" });
+  assert.equal(sent.method, body === undefined ? "GET" : "POST");
+  assert.equal(sent.headers.Authorization, "Bearer secret");
+  assert.equal(sent.body, body === undefined ? undefined : JSON.stringify(body));
+  assert.equal(remove.mock.calls[0][0], "abort");
+});
+
+test.each([false, true])("assistant request cancels with caller signal; already aborted=%s", async already => {
+  const controller = new AbortController();
+  if (already) controller.abort();
+  globalThis.fetch = async (_url, { signal }) => new Promise((_resolve, reject) => {
+    const fail = () => reject(new DOMException("Aborted", "AbortError"));
+    if (signal.aborted) fail(); else signal.addEventListener("abort", fail);
+  });
+  const pending = assistantRequest("/assistant/drafts", "token", {}, controller.signal);
+  controller.abort();
+  await assert.rejects(pending, /cancelled or timed out/);
+});
+
+test("assistant request preserves network errors and tolerates empty success JSON", async () => {
+  globalThis.fetch = async () => { throw new TypeError("Offline"); };
+  await assert.rejects(assistantRequest("/assistant/drafts", "token"), /Offline/);
+  globalThis.fetch = async () => new Response("", { status: 200 });
+  assert.deepEqual(await assistantRequest("/assistant/drafts", "token"), {});
+});
+
+test.each([false, true])("text stream rejects invalid HTTP responses; JSON=%s", async json => {
+  globalThis.fetch = async () => new Response(json ? '{"detail":"No access"}' : "bad gateway", { status: 403 });
+  await assert.rejects(streamDraft("token", {}, new AbortController().signal, () => {}), json ? /No access/ : /Request failed/);
+});
+
+test("text stream rejects a missing body and ignores empty protocol lines", async () => {
+  globalThis.fetch = async () => ({ ok: true, body: null });
+  await assert.rejects(streamDraft("token", {}, new AbortController().signal, () => {}), /Streaming is unavailable/);
+  globalThis.fetch = async () => new Response('\n \n' + encode([{ type: "done", draft }]) + '\n');
+  assert.deepEqual(await streamDraft("token", {}, new AbortController().signal, () => {}), draft);
 });

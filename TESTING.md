@@ -4,7 +4,20 @@ The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md)
 
 ## Frontend coverage — 30 October 2026
 
-**655 frontend tests pass** across 43 files. Coverage is **90.89% lines, 76.23% branches, 85.89% functions and 87.33% statements**. All eight `src/api/` files have 100% lines/functions/statements; every executable source file has positive line coverage. [Native evidence and reproduction](docs/testing/evidence/2026-10-30-frontend-views/README.md). Backend and E2E results are separate measurements.
+**730 frontend tests pass across 45 files**, with zero failures or skips (161 unit/request-contract; 569 component tests).
+
+| Measure | Result |
+| --- | ---: |
+| Lines | **94.46%** |
+| Branches | **82.57%** |
+| Functions | **91.21%** |
+| Statements | **91.87%** |
+
+All 31 executable files in `src/components/` (including knowledge graph) and `src/ai-assistant/` achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
+
+[Native execution, per-file metrics and reproduction](docs/testing/evidence/2026-10-30-frontend-components/README.md) · [Original HTML report](docs/testing/evidence/2026-10-30-frontend-components/native-report/index.html) · [Google Doc text](docs/testing/evidence/2026-10-30-frontend-components/google-doc-frontend-coverage.txt).
+
+Backend and E2E results below are separately dated.
 
 ## E2E expansion — 27 October 2026
 

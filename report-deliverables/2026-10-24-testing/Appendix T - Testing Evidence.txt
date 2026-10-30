@@ -132,3 +132,9 @@ D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30
 D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/coverage-final.json
 D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/source-checkpoint.json
 D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/run-summary.json
+
+T13. Final frontend component coverage
+The final frontend execution contains 730 passing tests in 45 files, with zero failures or skips. All 31 executable shared-component, AI-assistant and knowledge-graph files achieve at least 80% statements, branches, functions and lines. Source denominators and coverage thresholds are unchanged.
+Evidence, native HTML, per-file results and reproduction commands:
+(https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-frontend-components/README.md)
+This is a frontend execution; backend and E2E results retain their separately documented dates. The diagnostic default-fork run is retained alongside the final execution and is not presented as a product-defect checkpoint.

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -81,6 +81,90 @@ async function waitForLoad() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+describe("AssistantPanel recovery and review states", () => {
+  it("shows a loading error and disables generation when no entity types exist", async () => {
+    vi.mocked(api.assistantRequest).mockRejectedValueOnce(new Error("Workspace unavailable"));
+    render(<AssistantPanel token="t" world={world}/>);
+    expect(await screen.findByText("Workspace unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate draft" })).toBeDisabled();
+  });
+
+  it("resets an opened draft without deleting it and allows reference deselection", async () => {
+    mockWorkspace({ entities: [existingEntity], drafts: [makeDraft({ text: "Stored text" })] });
+    render(<AssistantPanel token="t" world={world}/>); await waitForLoad();
+    await userEvent.click(screen.getByText("Write a guard's backstory"));
+    await userEvent.click(screen.getByRole("button", { name: "New draft" }));
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+    expect(screen.queryByLabelText("Proposed summary")).not.toBeInTheDocument();
+    expect(screen.getByText("Write a guard's backstory")).toBeInTheDocument();
+    await userEvent.click(screen.getByText(/Add reference entities/));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Guard" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Guard" }));
+    expect(screen.getByRole("checkbox", { name: "Guard" })).not.toBeChecked();
+    expect(vi.mocked(api.assistantRequest).mock.calls.some(([path]) => path.endsWith("/discard"))).toBe(false);
+  });
+
+  it.each(["pending", "conflict", "resolved", "unavailable", "rejected"] as const)("opens %s drafts read-only with their source records", async status => {
+    const sources: Source[] = ["world", "selected", "selected_relationship", "retrieved"].map((origin, i) => ({
+      key: `s${i}`, name: `Source ${i}`, origin: origin as Source["origin"],
+      record: { list: ["A", { key: "B" }], structured: { enabled: false }, count: 0, absent: null },
+    }));
+    mockWorkspace({ drafts: [makeDraft({ status, text: "Reviewed content", sources, adoption: { kind: "proposal", proposal_id: "p1" } })] });
+    const requests = vi.fn();
+    render(<AssistantPanel token="t" world={world} onOpenRequests={requests}/>); await waitForLoad();
+    await userEvent.click(screen.getByText("Write a guard's backstory"));
+    await userEvent.click(screen.getByText(/Settings used for this draft/));
+    await userEvent.click(screen.getByText("Source 0"));
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
+    expect(screen.getByText("Reviewed content")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "View in Pull Requests" }));
+    expect(requests).toHaveBeenCalledOnce();
+  });
+
+  it("retains edited content on save failure and shows a safe error for unknown rejections", async () => {
+    mockWorkspace({ drafts: [makeDraft({ text: "Original" })] });
+    const original = vi.mocked(api.assistantRequest).getMockImplementation()!;
+    vi.mocked(api.assistantRequest).mockImplementation((async (path, ...args) => {
+      if (path.endsWith("/save")) throw "Offline";
+      return original(path, ...args);
+    }) as typeof api.assistantRequest);
+    render(<AssistantPanel token="t" world={world}/>); await waitForLoad();
+    await userEvent.click(screen.getByText("Write a guard's backstory"));
+    await userEvent.type(screen.getByLabelText("Proposed summary"), " edited");
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Request failed")).toBeInTheDocument();
+    expect(screen.getByLabelText("Proposed summary")).toHaveValue("Original edited");
+  });
+
+  it("refreshes review status on return and retains content through transient refresh failure", async () => {
+    const rows = mockWorkspace({ drafts: [makeDraft({ status: "pending", text: "Pending text" })] });
+    render(<AssistantPanel token="t" world={world}/>); await waitForLoad();
+    await userEvent.click(screen.getByText("Write a guard's backstory"));
+    rows[0] = { ...rows[0], status: "approved", text: "Approved text" };
+    fireEvent(window, new Event("focus"));
+    expect(await screen.findByText("Approved text")).toBeInTheDocument();
+    vi.mocked(api.assistantRequest).mockRejectedValueOnce(new Error("Offline"));
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.getByText("Approved text")).toBeInTheDocument();
+    expect(screen.queryByText("Offline")).not.toBeInTheDocument();
+  });
+
+  it("does not apply a generation result after leaving the panel", async () => {
+    mockWorkspace();
+    let finish: (draft: Draft) => void = () => {};
+    vi.mocked(api.streamDraft).mockImplementation(() => new Promise<Draft>(resolve => { finish = resolve; }));
+    const view = render(<AssistantPanel token="t" world={world}/>); await waitForLoad();
+    await userEvent.type(screen.getByLabelText("Name"), "New");
+    await userEvent.type(screen.getByLabelText("What would you like to create or improve?"), "Create lore");
+    await userEvent.click(screen.getByRole("button", { name: "Generate draft" }));
+    const signal = vi.mocked(api.streamDraft).mock.calls[0][2];
+    view.unmount(); expect(signal.aborted).toBe(true);
+    await act(async () => finish(makeDraft({ text: "Late" })));
+    expect(screen.queryByText("Late")).not.toBeInTheDocument();
+  });
 });
 
 describe("AssistantPanel access", () => {

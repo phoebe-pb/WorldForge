@@ -1,0 +1,289 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for src/views/WorldManagement.tsx</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">src/views</a> WorldManagement.tsx</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>65/65</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">89.87% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>71/79</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>31/31</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">100% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>33/33</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line high'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a>
+<a name='L56'></a><a href='#L56'>56</a>
+<a name='L57'></a><a href='#L57'>57</a>
+<a name='L58'></a><a href='#L58'>58</a>
+<a name='L59'></a><a href='#L59'>59</a>
+<a name='L60'></a><a href='#L60'>60</a>
+<a name='L61'></a><a href='#L61'>61</a>
+<a name='L62'></a><a href='#L62'>62</a>
+<a name='L63'></a><a href='#L63'>63</a>
+<a name='L64'></a><a href='#L64'>64</a>
+<a name='L65'></a><a href='#L65'>65</a>
+<a name='L66'></a><a href='#L66'>66</a>
+<a name='L67'></a><a href='#L67'>67</a>
+<a name='L68'></a><a href='#L68'>68</a>
+<a name='L69'></a><a href='#L69'>69</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-yes">37x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">20x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">57x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-yes">27x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">72x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">39x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">156x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">64x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">import { FormEvent, useMemo, useState } from "react";
+import { BookOpen, ChevronLeft, ChevronRight, Globe2, Lock, MoreHorizontal, Search, Settings2, Share2, Trash2, Users, X } from "lucide-react";
+import { Entity, EntityType, View, World, WorldRole } from "../types";
+import { AppTopBar } from "../components/AppTopBar";
+import { WorldCoverImage } from "../components/WorldCover";
+import { formatVisibility, isCollaborationEnabled, isWorldPublic } from "../utils/format";
+&nbsp;
+type Props = {
+  editableWorlds: World[]; entities: Entity[]; entityTypes: EntityType[]; isSubmitting: boolean; isWorldLoading: boolean;
+  ownedWorlds: World[]; roleFilter: "all" | WorldRole; searchQuery: string; selectedWorld: World | null; viewOnlyWorlds: World[];
+  onCreateEntity: (event: FormEvent&lt;HTMLFormElement&gt;) =&gt; void; onDeleteWorld: (world: World) =&gt; void;
+  onOpenEntity: (entity: Entity) =&gt; void;
+  onOpenCreateWorld: () =&gt; void;
+  onOpenAccessSettings: (world: World) =&gt; void; onOpenKnowledgeGraph: (world: World) =&gt; void; onOpenWorld: (world: World) =&gt; void;
+  onRequestEditAccess: (world: World) =&gt; void; onSelectWorld: (world: World) =&gt; void;
+  onSetRoleFilter: (role: "all" | WorldRole) =&gt; void; onSetSearchQuery: (query: string) =&gt; void;
+  unreadNotificationCount: number; onSetActiveView: (view: View) =&gt; void;
+  isGuest?: boolean;
+};
+&nbsp;
+type Tab = "all" | "owned" | "collaborating" | "public";
+type SortMode = "default" | "name-asc" | "name-desc";
+const covers = ["worlds-cover-one", "worlds-cover-two", "worlds-cover-three", "worlds-cover-four", "worlds-cover-five"];
+&nbsp;
+export function WorldManagement({ editableWorlds, entities, entityTypes, isSubmitting, ownedWorlds, roleFilter, searchQuery, selectedWorld, viewOnlyWorlds, onDeleteWorld, onOpenAccessSettings, onOpenCreateWorld, onOpenKnowledgeGraph, onOpenWorld, onRequestEditAccess, onSelectWorld, onSetRoleFilter, onSetSearchQuery, unreadNotificationCount, onSetActiveView, isGuest = false }: Props) {
+  const [tab, setTab] = useState&lt;Tab&gt;("all");
+  const [sort, setSort] = useState&lt;SortMode&gt;("default");
+  const [page, setPage] = useState(1);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const worldCoverClasses = useMemo(() =&gt; {
+    const classes = new Map&lt;string, string&gt;();
+    [...ownedWorlds, ...editableWorlds, ...viewOnlyWorlds].forEach((world) =&gt; {
+      if (!classes.has(world.id)) classes.set(world.id, covers[classes.size % covers.length]);
+    });
+    return classes;
+  }, [ownedWorlds, editableWorlds, viewOnlyWorlds]);
+  const worlds = useMemo(() =&gt; {
+    const map = new Map&lt;string, World&gt;();
+    [...ownedWorlds, ...editableWorlds, ...viewOnlyWorlds].forEach((world) =&gt; map.set(world.id, world));
+    let list = Array.from(map.values());
+    if (tab === "owned") list = list.filter((world) =&gt; world.role === "owner" || world.role === "co_owner");
+    if (tab === "collaborating") list = list.filter((world) =&gt; world.is_member !== false &amp;&amp; (world.role === "editor" || world.role === "viewer"));
+    if (tab === "public") list = list.filter((world) =&gt; isWorldPublic(world.visibility));
+    if (sort === "name-asc") list = [...list].sort((a, b) =&gt; a.name.localeCompare(b.name));
+    if (sort === "name-desc") list = [...list].sort((a, b) =&gt; b.name.localeCompare(a.name));
+    return list;
+  }, [tab, sort, ownedWorlds, editableWorlds, viewOnlyWorlds, isGuest]);
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(worlds.length / pageSize));
+  const safePage = Math.min(page, pageCount);
+  const visible = worlds.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const roleLabel = (world: World) =&gt; world.role === "owner" ? "Owner" : world.role === "co_owner" ? "Co-owner" : world.role === "editor" ? "Editor" : world.role === "viewer" ? "Viewer" : <span class="branch-1 cbranch-no" title="branch not covered" >"Member";</span>
+  const canManage = selectedWorld?.role === "owner" || selectedWorld?.role === "co_owner";
+  const canDelete = selectedWorld?.role === "owner";
+&nbsp;
+  return &lt;div className="worlds-page-shell"&gt;
+    &lt;AppTopBar unreadNotificationCount={unreadNotificationCount} onSetActiveView={onSetActiveView} /&gt;
+    &lt;div className="worlds-page"&gt;&lt;section className="worlds-main"&gt;
+    &lt;div className="worlds-heading"&gt;&lt;h1&gt;{isGuest ? <span class="branch-0 cbranch-no" title="branch not covered" >"Explore Worlds" : "</span>World Management"}&lt;/h1&gt;&lt;p&gt;{isGuest ? <span class="branch-0 cbranch-no" title="branch not covered" >"Browse public worlds as a guest." : "</span>View and manage worlds you own, collaborate on, or can publicly access."}&lt;/p&gt;&lt;/div&gt;
+    {!isGuest &amp;&amp; &lt;div className="world-tabs"&gt;{([["all", "All Worlds"], ["owned", "Owned by me"], ["collaborating", "Collaborating"], ["public", "Public world"]] as [Tab, string][]).map(([id, label]) =&gt; &lt;button key={id} type="button" className={tab === id ? "active" : ""} onClick={() =&gt; { setTab(id); setPage(1); }}&gt;{label}&lt;/button&gt;)}&lt;/div&gt;}
+    &lt;div className="worlds-toolbar"&gt;&lt;label className="worlds-search"&gt;&lt;Search size={17} /&gt;&lt;input type="search" value={searchQuery} placeholder="Search worlds..." onChange={(event) =&gt; { onSetSearchQuery(event.target.value); setPage(1); }} /&gt;&lt;/label&gt;&lt;label className="worlds-sort"&gt;&lt;span&gt;Sort:&lt;/span&gt;&lt;select value={sort} onChange={(event) =&gt; { setSort(event.target.value as SortMode); setPage(1); }}&gt;&lt;option value="default"&gt;Default order&lt;/option&gt;&lt;option value="name-asc"&gt;Name A-Z&lt;/option&gt;&lt;option value="name-desc"&gt;Name Z-A&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;
+    {visible.length ? &lt;div className="worlds-card-grid"&gt;{visible.map((world) =&gt; &lt;button key={world.id} type="button" className={`worlds-card ${selectedWorld?.id === world.id ? "selected" : ""}`} onClick={() =&gt; { onSelectWorld(world); setIsDetailOpen(true); }}&gt;&lt;WorldCoverImage world={world} className={`worlds-card-image ${worldCoverClasses.get(world.id) ?? <span class="branch-1 cbranch-no" title="branch not covered" >covers[0]}</span>`}&gt;&lt;span className={`worlds-visibility-badge ${world.visibility}`}&gt;{isWorldPublic(world.visibility) ? &lt;Globe2 size={11} /&gt; : &lt;Lock size={11} /&gt;}{formatVisibility(world.visibility)}&lt;/span&gt;&lt;span className="worlds-card-menu"&gt;&lt;MoreHorizontal size={16} /&gt;&lt;/span&gt;&lt;/WorldCoverImage&gt;&lt;div className="worlds-card-content"&gt;&lt;h2&gt;{world.name}&lt;/h2&gt;&lt;p&gt;{world.description || "No description has been added to this world yet."}&lt;/p&gt;&lt;div className="worlds-card-footer"&gt;&lt;span&gt;{roleLabel(world)}&lt;/span&gt;&lt;span&gt;Open details&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/button&gt;)}{!isGuest &amp;&amp; &lt;button type="button" className="worlds-create-placeholder" onClick={onOpenCreateWorld}&gt;&lt;span&gt;+&lt;/span&gt;&lt;strong&gt;Create New World&lt;/strong&gt;&lt;small&gt;Start building a new world.&lt;/small&gt;&lt;/button&gt;}&lt;/div&gt; : &lt;div className="worlds-empty"&gt;&lt;BookOpen size={28} /&gt;&lt;h2&gt;No worlds found&lt;/h2&gt;&lt;p&gt;{searchQuery ? "No worlds match your current search." : <span class="branch-1 cbranch-no" title="branch not covered" >"There are no public worlds to explore yet."}&lt;</span>/p&gt;&lt;/div&gt;}
+    {pageCount &gt; 1 &amp;&amp; &lt;div className="worlds-pagination"&gt;&lt;button type="button" disabled={safePage === 1} onClick={() =&gt; setPage((pageNumber) =&gt; Math.max(1, pageNumber - 1))}&gt;&lt;ChevronLeft size={15} /&gt;&lt;/button&gt;{Array.from({ length: pageCount }, (_, index) =&gt; index + 1).map((number) =&gt; &lt;button key={number} type="button" className={safePage === number ? "active" : ""} onClick={() =&gt; setPage(number)}&gt;{number}&lt;/button&gt;)}&lt;button type="button" disabled={safePage === pageCount} onClick={() =&gt; setPage((pageNumber) =&gt; Math.min(pageCount, pageNumber + 1))}&gt;&lt;ChevronRight size={15} /&gt;&lt;/button&gt;&lt;/div&gt;}
+  &lt;/section&gt;
+  {selectedWorld &amp;&amp; isDetailOpen &amp;&amp; &lt;aside className="worlds-detail-panel"&gt;&lt;div className="worlds-detail-header"&gt;&lt;h2&gt;{selectedWorld.name}&lt;/h2&gt;&lt;button type="button" className="worlds-detail-close" onClick={() =&gt; setIsDetailOpen(false)} aria-label="Close world details"&gt;&lt;X size={18} /&gt;&lt;/button&gt;&lt;/div&gt;&lt;WorldCoverImage world={selectedWorld} className={`worlds-detail-image ${worldCoverClasses.get(selectedWorld.id) ?? <span class="branch-1 cbranch-no" title="branch not covered" >covers[0]}</span>`} /&gt;&lt;div className="worlds-detail-actions"&gt;&lt;button type="button" className="worlds-open-button" onClick={() =&gt; onOpenWorld(selectedWorld)}&gt;Open World&lt;/button&gt;&lt;button type="button" className="worlds-icon-action" onClick={() =&gt; onOpenKnowledgeGraph(selectedWorld)} title="Open knowledge graph"&gt;&lt;Share2 size={17} /&gt;&lt;/button&gt;{canManage &amp;&amp; &lt;button type="button" className="worlds-icon-action" onClick={() =&gt; onOpenAccessSettings(selectedWorld)} title="World access settings"&gt;&lt;Settings2 size={17} /&gt;&lt;/button&gt;}&lt;/div&gt;&lt;section className="worlds-detail-section"&gt;&lt;h3&gt;Overview&lt;/h3&gt;&lt;p&gt;{selectedWorld.description || "No description has been added to this world yet."}&lt;/p&gt;&lt;/section&gt;&lt;dl className="worlds-detail-list"&gt;&lt;div&gt;&lt;dt&gt;Visibility&lt;/dt&gt;&lt;dd&gt;{formatVisibility(selectedWorld.visibility)}&lt;/dd&gt;&lt;/div&gt;&lt;div&gt;&lt;dt&gt;Collaboration&lt;/dt&gt;&lt;dd&gt;{isCollaborationEnabled(selectedWorld.visibility) ? "Enabled" : "Disabled"}&lt;/dd&gt;&lt;/div&gt;&lt;div&gt;&lt;dt&gt;Your role&lt;/dt&gt;&lt;dd&gt;{isGuest ? <span class="branch-0 cbranch-no" title="branch not covered" >"Guest viewer" : r</span>oleLabel(selectedWorld)}&lt;/dd&gt;&lt;/div&gt;&lt;div&gt;&lt;dt&gt;Entities&lt;/dt&gt;&lt;dd&gt;{entities.length}&lt;/dd&gt;&lt;/div&gt;&lt;div&gt;&lt;dt&gt;Entity types&lt;/dt&gt;&lt;dd&gt;{entityTypes.length}&lt;/dd&gt;&lt;/div&gt;&lt;/dl&gt;&lt;section className="worlds-collaboration-summary"&gt;&lt;div&gt;&lt;Users size={17} /&gt;&lt;h3&gt;Access&lt;/h3&gt;&lt;/div&gt;&lt;p&gt;{canManage ? "You can manage this world's collaborators." : `You currently have ${isGuest ? <span class="branch-0 cbranch-no" title="branch not covered" >"guest viewer" : r</span>oleLabel(selectedWorld).toLowerCase()} access.`}&lt;/p&gt;{canManage &amp;&amp; &lt;button type="button" onClick={() =&gt; onOpenAccessSettings(selectedWorld)}&gt;Manage access&lt;/button&gt;}{isWorldPublic(selectedWorld.visibility) &amp;&amp; isCollaborationEnabled(selectedWorld.visibility) &amp;&amp; selectedWorld.role === "viewer" &amp;&amp; &lt;button type="button" onClick={() =&gt; onRequestEditAccess(selectedWorld)}&gt;Request edit access&lt;/button&gt;}&lt;/section&gt;{canDelete &amp;&amp; &lt;div className="worlds-danger-zone"&gt;&lt;button type="button" disabled={isSubmitting} onClick={() =&gt; onDeleteWorld(selectedWorld)}&gt;&lt;Trash2 size={15} /&gt;Delete world&lt;/button&gt;&lt;/div&gt;}&lt;/aside&gt;}
+  &lt;/div&gt;
+  &lt;/div&gt;;
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-10-30T01:55:10.937Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    
