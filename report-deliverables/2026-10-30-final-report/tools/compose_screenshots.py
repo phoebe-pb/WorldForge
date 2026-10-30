@@ -56,7 +56,7 @@ for i, (name, revision) in enumerate([('before', '3f0ea82'), ('after', 'de49337'
     crop = images[name].crop(boxes[name])
     crop = crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)
     body.paste(crop, (x + (870 - crop.width) // 2, 104))
-draw.text((35, 220), 'Actual terminal result-line crops; full screenshots are retained in Appendix T.', font=small, fill='#465d6d')
+draw.text((35, 220), 'Actual terminal result-line crops.', font=small, fill='#465d6d')
 body.save(FIG / 'figure-2-bug-fix-comparison.png')
 manifest['crops']['figure-2-bug-fix-comparison.png'] = {'before': boxes['before'], 'after': boxes['after'], 'scale': 2}
 

@@ -11,7 +11,7 @@ Use this compact side-by-side figure in the report body. Originals are retained 
 Image path:
 (D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-bug-fix-comparison.png)
 
-Full supplied screenshots side by side for Appendix T:
+Full supplied screenshots side by side for the linked supporting evidence:
 (D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-full-terminal-comparison.png)
 
 Figure 3 — EXISTING E2E EXECUTION IMAGE
