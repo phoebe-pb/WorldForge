@@ -1,0 +1,18 @@
+Frontend Coverage
+
+The frontend suite passes all 655 tests across 43 files, with 90.89% line coverage, 76.23% branch coverage, 87.33% statement coverage and 85.89% function coverage (Figure 3a). Every source file containing executable lines is exercised by the suite.
+
+Page tests verify world creation, permission-aware entity duplication, notification navigation, profile validation and failed-save recovery. Workspace tests check entity rollback, Editor proposal submission, nested conflict resolution, graph selection, object-history navigation and restoration after failed relationship writes. These assertions check visible outcomes and persistence requests, including that cancellation and rejected writes do not display success.
+
+All eight files under src/api/ achieve 100% line, function and statement coverage; their combined branch coverage is 98.48% (Figure 3c). Request-contract tests verify authentication, endpoint selection, payload serialization and error propagation with controlled network responses.
+
+WorldWorkspace achieves 88.56% line and 73.55% branch coverage. Notifications achieves 100.00% line and 76.92% branch coverage, while UserProfile achieves 100.00% line and 86.40% branch coverage (Figure 3b). The App controller achieves 92.85% line and 72.96% branch coverage. These measurements support regression confidence in the demonstrated workflows; they do not imply complete acceptance-criteria coverage. Native results and coverage data are retained in Appendix T.
+
+Figure 3a. Frontend source-coverage overview from the native V8 HTML report.
+Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-views/index.html
+
+Figure 3b. Page-level source coverage from the native V8 HTML report.
+Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-views/src/views/index.html
+
+Figure 3c. API wrapper/client coverage from the native V8 HTML report.
+Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-views/src/api/index.html

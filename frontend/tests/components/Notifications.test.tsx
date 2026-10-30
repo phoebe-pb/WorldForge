@@ -89,6 +89,48 @@ function renderPage(overrides: Partial<Parameters<typeof Notifications>[0]> = {}
   return callbacks;
 }
 
+describe("Notifications deep links and direct review", () => {
+  it.each([
+    ["Invitations", invitation()],
+    ["Access Requests", accessRequest()],
+    ["Pull Requests", pullRequest({ is_read: true })],
+  ])("opens a linked %s notification without changing its read state", async (channel, notification) => {
+    const callbacks = renderPage({ notifications: [notification], initialNotification: notification });
+    expect(await screen.findByRole("button", { name: new RegExp(channel) })).toHaveClass("active");
+    expect(callbacks.onMarkRead).not.toHaveBeenCalled();
+    expect(callbacks.onRespondInvitation).not.toHaveBeenCalled();
+    expect(callbacks.onReviewEditorRequest).not.toHaveBeenCalled();
+  });
+
+  it.each([["Accept", "approved"], ["Decline", "rejected"]])("%s reviews an access request from the row without opening the detail panel", async (button, decision) => {
+    const item = accessRequest();
+    const callbacks = renderPage({ notifications: [item] });
+    await userEvent.click(screen.getByRole("button", { name: /Access Requests/ }));
+    await userEvent.click(screen.getByRole("button", { name: button, exact: true }));
+    expect(callbacks.onReviewEditorRequest).toHaveBeenCalledWith(item, decision);
+    expect(screen.queryByRole("button", { name: /Close.*details/ })).not.toBeInTheDocument();
+  });
+
+  it("rejects an access request in its linked detail panel and closes it", async () => {
+    const item = accessRequest();
+    const callbacks = renderPage({ notifications: [item], initialNotification: item });
+    const decline = await screen.findAllByRole("button", { name: "Decline", exact: true });
+    expect(decline).toHaveLength(2);
+    await userEvent.click(decline[1]);
+    expect(callbacks.onReviewEditorRequest).toHaveBeenCalledWith(item, "rejected");
+    expect(screen.queryByRole("button", { name: /Close.*details/ })).not.toBeInTheDocument();
+  });
+
+  it("closes linked pull-request details without opening a world or changing read state", async () => {
+    const item = pullRequest();
+    const callbacks = renderPage({ notifications: [item], initialNotification: item });
+    await userEvent.click(await screen.findByRole("button", { name: "Close pull request details" }));
+    expect(screen.queryByRole("button", { name: "Close pull request details" })).not.toBeInTheDocument();
+    expect(callbacks.onOpenPullRequests).not.toHaveBeenCalled();
+    expect(callbacks.onMarkRead).not.toHaveBeenCalled();
+  });
+});
+
 describe("Notifications channel switching", () => {
   it("defaults to the Pull Requests channel", () => {
     renderPage({ notifications: [pullRequest()] });

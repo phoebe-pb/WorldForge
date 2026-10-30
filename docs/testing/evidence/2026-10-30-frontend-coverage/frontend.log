@@ -1,0 +1,345 @@
+
+ RUN  v5.0.1 D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend
+      Coverage enabled with v8
+
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/AssistantPanel.test.tsx (30 tests) 16004ms
+   ✓ AssistantPanel loading and draft list (3)
+     ✓ loads the workspace and lists existing drafts 459ms
+   ✓ AssistantPanel task and reference selection (4)
+     ✓ caps reference selection at five 844ms
+     ✓ filters references by search text 327ms
+     ✓ disables Generate until a prompt is entered, and re-disables it in update mode without a target 793ms
+   ✓ AssistantPanel generation (13)
+     ✓ sends the create word setting  independently from prompt text 699ms
+     ✓ sends the create word setting 1 independently from prompt text 849ms
+     ✓ sends the create word setting 50 independently from prompt text 868ms
+     ✓ sends the update word setting  independently from prompt text 745ms
+     ✓ sends the update word setting 1 independently from prompt text 802ms
+     ✓ sends the update word setting 50 independently from prompt text 825ms
+     ✓ rejects invalid desired word count 0 before streaming 695ms
+     ✓ rejects invalid desired word count -1 before streaming 656ms
+     ✓ rejects invalid desired word count 1.5 before streaming 723ms
+     ✓ saves edited summary as a draft without adoption and reopens it 767ms
+     ✓ streams status, sources, and text, then opens the finished draft 747ms
+     ✓ shows an error message when generation fails 721ms
+     ✓ stops generation from the Stop button 903ms
+   ✓ AssistantPanel adopting and discarding (8)
+     ✓ adds a predefined relationship label to the adoption request 542ms
+     ✓ adds a existing relationship label to the adoption request 532ms
+     ✓ adds a custom relationship label to the adoption request 822ms
+     ✓ adopts a draft and reports it was submitted for review 449ms
+ ✓ tests/components/WorldWorkspace.test.tsx (66 tests) 31816ms
+   ✓ WorldWorkspace tab visibility (6)
+     ✓ shows every tab to an owner 884ms
+     ✓ applies a role change in place and reloads the open pull requests 582ms
+   ✓ WorldWorkspace entities tab (13)
+     ✓ combines name matching and type filtering, and sorts by update time or name 1599ms
+     ✓ lists entities and filters them by search 396ms
+     ✓ shows a placeholder until an entity is selected, then its detail card 342ms
+     ✓ renders entity details before resource images finish downloading 882ms
+     ✓ opens the create-entity form and submits it 688ms
+     ✓ uses the existing editor approval workflow for entity creation 499ms
+     ✓ uses the existing co_owner approval workflow for entity creation 607ms
+     ✓ opens the edit form from an entity's detail card 454ms
+     ✓ rejects a wrong-type image dropped or chosen outside the accept filter 330ms
+     ✓ previews an entity photo crop and retains it for form submission 797ms
+     ✓ creates a custom entity type 669ms
+   ✓ WorldWorkspace relationships tab (10)
+     ✓ filters predefined and custom labels, combines filters with search, and sorts labels 1567ms
+     ✓ prefetches once and reuses the relationship list when revisiting the tab 482ms
+     ✓ lists relationships resolved to entity names and filters by search 689ms
+     ✓ matches either endpoint name or the label, but not description alone 1765ms
+     ✓ an owner creates a relationship directly 981ms
+     ✓ an editor submits a relationship proposal instead of creating directly 918ms
+     ✓ shows an error toast and preserves the form when a relationship proposal fails 886ms
+     ✓ removes a relationship through the confirm dialog 556ms
+     ✓ duplicates a relationship 453ms
+     ✓ compares and rolls back one relationship from its history 849ms
+   ✓ WorldWorkspace pull requests tab (15)
+     ✓ filters pull requests by status tab 350ms
+     ✓ an owner approves a pending proposal 357ms
+     ✓ previews and approves an image proposal as a co-owner 350ms
+     ✓ resolves an image conflict using current through the existing resolution handler 665ms
+     ✓ resolves an image conflict using proposal through the existing resolution handler 653ms
+     ✓ an owner rejects a pending proposal 400ms
+     ✓ an editor can edit their own pending proposal 568ms
+     ✓ an owner resolves a conflicted proposal 647ms
+     ✓ offers Resolve Conflict instead of Approve when a pending proposal already conflicts 467ms
+     ✓ names the entities a relationship proposal connects and the type of an entity proposal 351ms
+   ✓ WorldWorkspace version control tab (16)
+     ✓ keeps world activity read-only 355ms
+     ✓ explains recovery ordering and restores a legacy deleted entity 355ms
+     ✓ refreshes a stale recovery row instead of rolling back an active entity 335ms
+     ✓ deleted-object recovery failures (12)
+       ✓ does not restore a deleted entity without an active historical snapshot 361ms
+       ✓ does not restore a deleted relationship without an active historical snapshot 360ms
+       ✓ keeps a deleted entity recoverable after a failed history read 380ms
+       ✓ keeps a deleted relationship recoverable after a failed history read 349ms
+       ✓ retains the deleted entity row when the server rejects recovery 366ms
+       ✓ retains the deleted relationship row when the server rejects recovery 317ms
+       ✓ explains an unexpected entity recovery failure without reporting success 379ms
+       ✓ explains an unexpected relationship recovery failure without reporting success 412ms
+       ✓ refreshes a relationship restored by another user instead of rolling it back again 362ms
+       ✓ prevents duplicate entity recovery while one request is pending, then permits retry 568ms
+       ✓ prevents duplicate relationship recovery while one request is pending, then permits retry 501ms
+       ✓ allows retrying a failed activity load without an accidental restore 326ms
+   ✓ WorldWorkspace settings tab (1)
+     ✓ opens access settings and can delete the world for an owner 330ms
+ ✓ tests/components/App.test.tsx (58 tests) 14364ms
+   ✓ App guest exploration (1)
+     ✓ loads public worlds without a token and sends protected actions to registration 527ms
+   ✓ App world deletion failure and permissions (3)
+     ✓ retains a world after deletion fails and allows a confirmed retry 369ms
+   ✓ App authentication gate (3)
+     ✓ logs in and loads the dashboard 565ms
+     ✓ shows an error message when login fails 595ms
+   ✓ App view switching (6)
+     ✓ applies a role change to the open world when an access notification arrives 759ms
+     ✓ recovers from a world-load failure with a toast and clears the loading state 2039ms
+   ✓ App world management actions (6)
+     ✓ submits collaborator downgrades and removals as the desired member roles 407ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > opens a thread and shows its posts
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > creates a new thread and selects it
+Encountered two children with the same key, `t2`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > prompts guests to register instead of posting a reply
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > ignores an older detail response after another discussion is selected
+Encountered two children with the same key, `t2`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `p3`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ImageAssistantPanel.test.tsx (20 tests) 7884ms
+   ✓ Image illustration (20)
+     ✓ requires an existing entity and generates an image from one click 939ms
+     ✓ does not start duplicate requests while preparing image context 536ms
+     ✓ keeps a wide ratio for world covers 371ms
+     ✓ discards the streamed preview and keeps no draft when stopped 494ms
+     ✓ does not block a direct draft on old conflict text and clears selection when the request changes 475ms
+     ✓ clears GPT partial previews when the stream switches to Cloudflare 458ms
+     ✓ lets editors save and submit image proposals without direct creation 404ms
+     ✓ preserves text and image form inputs when switching modes 1506ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > requires guest registration before opening a message reply composer
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx (19 tests) 7298ms
+   ✓ ForumPanel (19)
+     ✓ requests the forum list only once on mount 406ms
+     ✓ lets viewers create public discussions without a visibility selector 669ms
+     ✓ creates a new thread and selects it 913ms
+     ✓ posts a reply to the open thread 532ms
+     ✓ prompts guests to register instead of posting a reply 366ms
+     ✓ debounces search input into a query parameter 390ms
+     ✓ combines the visibility filter with search 831ms
+     ✓ submits message replies with their parent and keeps top-level replies separate 1013ms
+     ✓ keeps an inline draft when submission fails and allows cancelling 657ms
+     ✓ groups saved child replies immediately beneath their parent after reopening 361ms
+ ✓ tests/components/AccessModal.test.tsx (18 tests) 4167ms
+   ✓ AccessModal invite candidate filtering (4)
+     ✓ still offers an existing editor as a co-owner promotion candidate 844ms
+     ✓ never offers an existing co-owner to either picker 452ms
+     ✓ excludes a candidate already queued in this form for an equal-or-higher role 498ms
+     ✓ offers a viewer-only member for both invitation roles 472ms
+   ✓ AccessModal interactions (14)
+     ✓ searches and selects a collaborator from the same combobox 463ms
+ ✓ tests/components/UserProfile.test.tsx (24 tests) 5893ms
+   ✓ UserProfile (24)
+     ✓ shows the signed-in user's name, email, bio and join date 335ms
+     ✓ edits the display name and bio 670ms
+     ✓ does not submit a blank display name 322ms
+     ✓ changes the password 935ms
+     ✓ rejects mismatched new passwords without calling the backend 857ms
+     ✓ shows the backend error when the current password is wrong 945ms
+Not implemented: HTMLFormElement's requestSubmit() method
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/UserSearchCombobox.test.tsx (11 tests) 3338ms
+   ✓ UserSearchCombobox (11)
+     ✓ selects a user on click, clears the query, and closes the menu 357ms
+     ✓ shows an explanatory badge for an auto-approved existing member 336ms
+     ✓ shows a searching indicator while the request is in flight 309ms
+     ✓ ignores a stale response that resolves after a newer query started 551ms
+     ✓ navigates candidates with the arrow keys and selects with Enter 302ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/Sidebar.test.tsx (12 tests) 4322ms
+   ✓ Sidebar navigation (3)
+     ✓ highlights the active view and navigates on click 374ms
+   ✓ Sidebar create-world modal (7)
+     ✓ configures visibility, collaboration, and invitation role independently 470ms
+     ✓ submits the selected invitation role for a public collaborative world 902ms
+     ✓ resets and closes the modal once creation succeeds 750ms
+   ✓ Sidebar create-world cover image (2)
+     ✓ previews a chosen cover and can remove it 422ms
+     ✓ passes the confirmed cropped cover to world creation 767ms
+ ✓ tests/components/Notifications.test.tsx (17 tests) 2933ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx (21 tests) 3042ms
+   ✓ KnowledgeGraphPanel toolbar, settings, and legend (3)
+     ✓ toggles the display settings panel and its options 384ms
+   ✓ KnowledgeGraphPanel relationship creation (6)
+     ✓ shows a relationship immediately without a creating banner 572ms
+     ✓ shows an error message when creation fails 420ms
+ ✓ tests/components/Dashboard.test.tsx (14 tests) 2361ms
+   ✓ Dashboard onboarding (2)
+     ✓ walks through all seven topics and finishes without navigating 1164ms
+     ✓ opens the relevant topic and routes Try it now through the feature callback 324ms
+ ✓ tests/components/WorldManagement.test.tsx (16 tests) 2400ms
+   ✓ WorldManagement listing (11)
+     ✓ shows every world by default 301ms
+   ✓ WorldManagement detail panel (5)
+     ✓ opens the world, its knowledge graph, and closes the panel 334ms
+ ✓ tests/components/EntityDetailCard.test.tsx (22 tests) 1303ms
+ ✓ tests/components/AuthPanel.test.tsx (9 tests) 1498ms
+   ✓ AuthPanel (9)
+     ✓ submits the form 569ms
+ ✓ tests/components/EntityEditModal.test.tsx (9 tests) 754ms
+ ✓ tests/components/RelationshipLabelField.test.tsx (2 tests) 1232ms
+   ✓ RelationshipLabelField (2)
+     ✓ submits predefined, existing and custom labels through the same form field 857ms
+     ✓ preserves an existing custom label while editing and rejects blank labels 372ms
+ ✓ tests/components/ImageCropModal.test.tsx (5 tests) 775ms
+   ✓ ImageCropModal (5)
+     ✓ lets the user select an off-center square and confirms it once 329ms
+ ✓ tests/components/WorldCoverSettings.test.tsx (6 tests) 558ms
+ ✓ tests/components/KnowledgeGraph.test.tsx (3 tests) 299ms
+ ✓ tests/components/ConfirmDialog.test.tsx (7 tests) 527ms
+ ✓ tests/components/ComingSoon.test.tsx (1 test) 233ms
+ ✓ tests/components/AppTopBar.test.tsx (4 tests) 314ms
+ ✓ tests/components/RelationshipThumbnail.test.tsx (3 tests) 264ms
+ ✓ tests/components/UserAvatar.test.tsx (4 tests) 122ms
+ ✓ tests/unit/api-client.test.mjs (18 tests) 42ms
+ ✓ tests/components/GraphCanvas.test.tsx (13 tests) 92ms
+ ✓ tests/unit/proposals.test.mjs (25 tests) 33ms
+ ✓ tests/unit/image-stream.test.mjs (13 tests) 45ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs (9 tests) 20ms
+ ✓ tests/unit/image-api.test.mjs (11 tests) 30ms
+ ✓ tests/unit/image-resize.test.mjs (16 tests) 29ms
+ ✓ tests/unit/assistant-api.test.mjs (6 tests) 27ms
+ ✓ tests/unit/relationships.test.mjs (6 tests) 8ms
+ ✓ tests/unit/worldVersions.test.mjs (7 tests) 19ms
+ ✓ tests/unit/graph-layout-store.test.mjs (17 tests) 27ms
+ ✓ tests/components/imageCrop.test.tsx (8 tests) 23ms
+ ✓ tests/unit/forms.test.mjs (2 tests) 6ms
+ ✓ tests/unit/adaptiveLayout.test.mjs (7 tests) 11ms
+ ✓ tests/unit/entityTypeColors.test.mjs (2 tests) 5ms
+ ✓ tests/unit/textDiff.test.mjs (2 tests) 8ms
+ ✓ tests/unit/objectVersions.test.mjs (1 test) 6ms
+ ✓ tests/unit/relationshipVisuals.test.mjs (3 tests) 8ms
+
+ Test Files  43 passed (43)
+      Tests  567 passed (567)
+   Start at  11:29:26
+   Duration  119.97s (tests 50%, environment 34%, setup 11%, import 3%, worker 1%, transform 1%)
+
+    Isolate  43 workers spawned · ~1.97s startup each (spawn + environment, per file)
+             at least ~40.34s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/frontend.json
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   79.06 |    69.89 |   78.58 |   82.41 |                   
+ src               |   71.18 |    54.29 |   67.95 |   73.79 |                   
+  App.tsx          |   71.14 |    54.29 |   67.95 |   73.76 | ...1368,1386,1401 
+ src/ai-assistant  |   81.16 |    73.23 |    77.4 |   88.91 |                   
+  ...tantPanel.tsx |   85.93 |    74.46 |    86.3 |   93.33 | 19,71,82-91,236   
+  ...tantPanel.tsx |   78.04 |       72 |   73.17 |   86.39 | ...97,300,317,338 
+  ...tantPanel.tsx |    87.5 |       80 |     100 |   85.71 | 13                
+  api.ts           |   62.85 |       50 |   55.55 |   71.42 | 90-113            
+  imageApi.ts      |    92.5 |    93.75 |      60 |     100 | 36,50,56          
+ src/api           |     100 |    98.48 |     100 |     100 |                   
+  client.ts        |     100 |     97.5 |     100 |     100 | 80                
+ src/components    |   84.58 |    79.78 |   85.22 |    88.8 |                   
+  AccessModal.tsx  |   92.18 |    95.89 |    87.5 |    92.3 | 73,152,204-206    
+  AppTopBar.tsx    |     100 |       75 |     100 |     100 | 18-26             
+  AuthPanel.tsx    |      90 |    96.66 |    87.5 |   88.88 | 43                
+  ...etailCard.tsx |   66.66 |    73.03 |   75.67 |   72.72 | 56-75,132,142     
+  ...EditModal.tsx |   94.44 |       92 |    92.3 |   94.11 | 39                
+  ForumPanel.tsx   |   94.15 |     85.1 |   94.87 |   95.45 | ...52,175,250,261 
+  ...CropModal.tsx |   77.16 |    65.62 |   83.33 |   85.41 | 59-65,153,158-167 
+  ...abelField.tsx |   95.23 |      100 |   88.88 |   94.73 | 26                
+  Sidebar.tsx      |   76.62 |    84.12 |   61.29 |   83.87 | ...94-195,209,238 
+  UserAvatar.tsx   |   96.29 |    96.77 |     100 |     100 | 28                
+  ...hCombobox.tsx |   91.78 |    84.09 |   94.73 |   91.93 | 48,79-82          
+  WorldCover.tsx   |   90.47 |    76.92 |   85.71 |   94.73 | 28                
+  ...rSettings.tsx |   85.29 |       88 |   77.77 |   86.66 | 46-47,62,85       
+  ...orgeGuide.tsx |   65.62 |    26.31 |     100 |   76.19 | 34-38             
+ ...nowledge-graph |   87.64 |    72.25 |   85.03 |   88.91 |                   
+  GraphCanvas.tsx  |   79.34 |    58.29 |   73.33 |   82.11 | ...21-622,625-626 
+  ...raphPanel.tsx |    90.5 |    81.87 |   90.16 |   91.19 | ...19,319,350,473 
+  ...tiveLayout.ts |     100 |    85.18 |     100 |     100 | 39-40,56-60       
+ src/utils         |   96.52 |    85.71 |     100 |    98.9 |                   
+  format.ts        |   86.36 |    84.61 |     100 |     100 | 7,51,57-58        
+  textDiff.ts      |   96.77 |    76.92 |     100 |   95.65 | 11                
+ src/views         |   73.46 |    65.42 |   74.46 |   76.26 |                   
+  Dashboard.tsx    |   95.83 |    92.59 |     100 |     100 | 70,208            
+  ...edgeGraph.tsx |     100 |    85.71 |     100 |     100 | 32                
+  ...fications.tsx |   93.33 |    74.17 |   93.33 |   92.78 | ...71-384,528-541 
+  UserProfile.tsx  |   88.72 |    70.87 |   91.89 |   89.83 | ...52,187,241,274 
+  ...anagement.tsx |   87.69 |    87.34 |   77.41 |     100 | 45-52,59,62,65    
+  ...Workspace.tsx |   68.68 |    61.32 |   68.29 |   71.89 | ...2340,2350-2360 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 79.06% ( 3709/4691 )
+Branches     : 69.89% ( 2812/4023 )
+Functions    : 78.58% ( 1064/1354 )
+Lines        : 82.41% ( 3113/3777 )
+================================================================================

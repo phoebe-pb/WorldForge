@@ -2,6 +2,10 @@
 
 The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **40 user stories, 150 concise AC summaries and 136 reviewed scenario groups**. Each AC links to its complete wording in the [user-story files](docs/user_story/), synchronised with the Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal inputs/actions and Expected results follow the main-branch acceptance matrix at b937f8d, with concise Passed outcomes. A passing scenario is not automatic acceptance of every AC in its story.
 
+## Frontend coverage — 30 October 2026
+
+**655 frontend tests pass** across 43 files. Coverage is **90.89% lines, 76.23% branches, 85.89% functions and 87.33% statements**. All eight `src/api/` files have 100% lines/functions/statements; every executable source file has positive line coverage. [Native evidence and reproduction](docs/testing/evidence/2026-10-30-frontend-views/README.md). Backend and E2E results are separate measurements.
+
 ## E2E expansion — 27 October 2026
 
 The browser suite now contains **35 Chromium cases (17 added), all passing without retries/failures/skips**, collected in five sequential shards and combined with Playwright's native merger. **40/40 user stories have passing mapped workflow evidence**; this is selected story-level coverage, not complete AC or code coverage. Only external AI adapters are deterministic; the browser, application routes, auth, retrieval and SQLite persistence execute normally.

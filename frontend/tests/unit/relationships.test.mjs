@@ -88,3 +88,18 @@ test("invalidating one world leaves other world graph caches intact", async () =
     "/worlds/world-1/graph",
   ]);
 });
+
+test("invalidating an in-flight graph prevents its late response from replacing a newer graph", async () => {
+  let finishOld;
+  const old = new Promise(resolve => { finishOld = resolve; });
+  let calls = 0;
+  const fresh = { world_id: "world-1", nodes: [{ id: "new" }], edges: [] };
+  const api = () => ++calls === 1 ? old : Promise.resolve(fresh);
+  const stale = graphApi.getWorldGraph(api, "world-1");
+  graphApi.invalidateWorldGraphCache("world-1");
+  assert.equal(await graphApi.getWorldGraph(api, "world-1"), fresh);
+  finishOld({ world_id: "world-1", nodes: [{ id: "deleted" }], edges: [] });
+  await stale;
+  assert.equal(await graphApi.getWorldGraph(api, "world-1"), fresh);
+  assert.equal(calls, 2);
+});

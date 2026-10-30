@@ -1,0 +1,134 @@
+﻿Appendix T. Test Execution and Coverage Evidence
+
+This appendix is referenced in Sections 3.5.1, 3.5.2 and 3.6. File paths below refer to the companion evidence bundle submitted with the report. The report figures are actual browser captures of native coverage pages or explicitly labelled read-only views of saved execution logs.
+
+Baseline: main b937f8d7242dba7938dd1e5a09603f1eebf7b18a
+Verified against origin/main after pulling on 24 October 2026.
+Data: synthetic users/worlds; disposable SQLite; jsdom and Chromium; external AI providers mocked.
+
+T1. Backend execution
+Full-run output: evidence/backend.log
+Native JUnit: evidence/backend.xml
+Original outcomes: {'passed': 875, 'error': 1}
+Environment rerun output: evidence/backend-rerun.log
+Environment rerun JUnit: evidence/backend-rerun.xml
+Final distinct backend outcomes: 876 passes (187 unit, 689 API/database), no unresolved failures or skips.
+The single setup error is retained in the original report. Its isolated successful rerun is included explicitly rather than replacing the original file.
+
+T2. Frontend execution
+Native output: evidence/frontend.log
+Native Vitest JSON: evidence/frontend.json
+Result: 523 passes (101 logic, 422 components), zero failures/skips.
+
+T3. Browser execution
+Native output: evidence/e2e.log
+Native Playwright JSON: evidence/e2e.json
+Native HTML: evidence/browser-html/index.html
+Optional appendix screenshot: figures/figure-T1-chromium-report.png
+Result: 18 Chromium passes, no unexpected, skipped or flaky cases. The optional live-AI case was not collected.
+
+T4. Historical failure and current focused regression
+Original failure checkpoint: https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/3f0ea82
+Product fix commit: https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/de49337
+Original raw output: evidence/historical-before.log
+Original JUnit: evidence/historical-before.xml
+Historical result: 39 passes, 13 failures, 13 October 2026.
+Current output: evidence/focused.log
+Current JUnit: evidence/focused.xml
+Current result: 52 passes, no failures/skips, 24 October 2026.
+Figure 2 was captured on 24 October from these saved logs. It is not an original 13 October terminal screenshot. Four representative failing lines are shown; all 13 failures remain in the source log. The 52 focused cases overlap T1 and are not additional tests in the 1,417 total.
+
+T5. Frontend coverage
+Native HTML: evidence/frontend-html/index.html
+File summaries: evidence/frontend-coverage-summary.json
+Detailed statement/function/branch counters: evidence/frontend-coverage.json
+Lines: 3095/3777 (81.94%).
+Statements: 3689/4691 (78.63%).
+Branches: 2803/4023 (69.67%).
+Functions: 1047/1354 (77.32%).
+Figures 3a, 3b and 3c capture the overview, view modules and API wrappers. Report colours and values are unmodified; excess page whitespace is cropped.
+
+T6. Backend coverage
+Native HTML: evidence/backend-html/index.html
+Detailed JSON: evidence/backend-coverage.json
+Statements: 4726/5066 (93.29%).
+Coverage is combined across the full process and the isolated migration rerun using --cov-append. Figure 4 captures the resulting native report.
+
+T7. Reproduction
+Install backend/requirements.txt in the backend virtual environment and frontend dependencies using pnpm. Run one pytest process at a time; its fixtures share backend/tests/test.db. Browser tests use a separate backend/tests/e2e.db. No command below resets the team's Neon database.
+
+From backend/ (PowerShell; activate .venv first):
+New-Item -ItemType Directory -Force test-results | Out-Null
+python -m pytest -v -p no:cacheprovider tests --basetemp=test-results/reproduce-full --cov=app --cov-fail-under=90 --cov-report=html:htmlcov/reproduce --cov-report=json:coverage.json --junitxml=results.xml
+python -m pytest -v -p no:cacheprovider tests/integration/test_ai_acceptance_contracts.py tests/integration/test_world_creation_acceptance.py tests/integration/test_ai_summary_controls.py --junitxml=focused.xml
+
+From frontend/:
+pnpm exec vitest run --pool=threads --maxWorkers=2 --coverage --coverage.reportsDirectory=coverage/reproduce --coverage.reporter=json --coverage.reporter=json-summary --coverage.reporter=html --reporter=json --outputFile=coverage/reproduce/results.json
+$env:E2E_AI_ENABLED='0'
+$env:PLAYWRIGHT_JSON_OUTPUT_NAME='coverage/reproduce/e2e.json'
+$env:PLAYWRIGHT_HTML_OPEN='never'
+pnpm exec playwright test --project=chromium --workers=1 --reporter=list,json,html
+
+Use 3f0ea82 in a separate checkout to reproduce the historical 13 failures; use the current main revision for corrected behaviour. Run with normal local browser/runtime access. Initial incomplete sandbox startup attempts are not counted as completed tests; the incomplete focused output is retained in evidence/focused-sandbox-incomplete.log.
+
+T8. Verification manifest
+evidence/run-summary.json records the tested revision, final/original/rerun counts, exact coverage totals and hashes of the saved native files. Local checks do not claim a successful remote CI execution. New 24 October outputs are provided in this evidence bundle; the GitHub sources and historical checkpoints are linked above.
+
+T9. E2E expansion — 27 October 2026
+35 Chromium cases passed across five sequential shards without retries/failures/skips. The 40/40 mapping measures selected story workflows, not full AC coverage. Only external AI adapters are deterministic; all application routes and persistence remain real.
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/execution.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/native-report/index.html
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/story-coverage.md
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/story-coverage.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/README.md
+
+
+T10. Real terminal screenshots and checkpoint re-execution
+
+The actual checkpoint executions reproduced 39 passed / 13 failed at 3f0ea82 and 52 passed at de49337. The three focused test files are byte-identical across the checkpoints; archived source fingerprints are retained. The user supplied native Windows Terminal screenshots of these executions and the 523-pass frontend run. Figure 1 uses a crop of the frontend screenshot; Figure 2 uses native outcome-line crops, with a separate full screenshot comparison. Original PNG bytes and hashes are preserved. These are real re-executions, not original 13 October terminal captures or recreated log viewers. Both focused runs reported 192 warnings, retained in the full images and native logs.
+
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/original-screenshots/before.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/original-screenshots/after.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/original-screenshots/frontend.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-1-real-frontend-terminal.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-2-real-terminal-comparison.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-2-real-terminals-full.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/screenshot-provenance.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/native/before.xml
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/native/after.xml
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/native/before.log
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/native/after.log
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/native/frontend.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/native/e2e.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/verified-results.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-6-mini-coverage.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-6-source.json
+
+
+T11. Final frontend source coverage — 30 October 2026
+
+567 tests passed after 44 API-contract/cache additions. Overall: 82.41% lines, 69.89% branches. All eight src/api/ files have 100% line/function/statement coverage; no executable frontend file remains at 0% lines. The historical full-regression/backend/E2E results are separate measurements. Figures 3a–3c are data-derived charts, not screenshots.
+
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/README.md
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/frontend.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/frontend.log
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/coverage-summary.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/coverage-final.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/source-checkpoint.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/run-summary.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/figure-3a-frontend-overview.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/figure-3b-frontend-views.png
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-coverage/figure-3c-frontend-api.png
+
+
+T12. Frontend page and API source coverage
+
+655 tests pass in 43 files. Source coverage: 90.89% lines, 76.23% branches, 87.33% statements, 85.89% functions. Native HTML provides the original pages for Figures 3a–3c. Backend/E2E remain separate measurements.
+
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/README.md
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/frontend.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/frontend.log
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/coverage-summary.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/coverage-final.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/source-checkpoint.json
+D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-30-frontend-views/run-summary.json

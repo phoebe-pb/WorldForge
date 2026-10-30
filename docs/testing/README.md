@@ -2,6 +2,24 @@
 
 This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the complete E1–E10 ACs in the [User stories update document](https://docs.google.com/document/d/1Q41xxKikG2UWhKjtQwrQanbD0RDSXn5lsl2ycKXe8xA/edit?tab=t.0), reviewed on **16 October 2026**: **40 stories and 150 unique ACs**. The [repository copies](../user_story/) have been synchronised to that wording. The source identifier `AC-E3-01- 03` is displayed as `AC-E3-01-03`; the requirement text is otherwise retained in full. E4 now has a separate label-display AC and E6 removal is AC-E6-05-04. Requirement review is separate from the execution date below.
 
+## Frontend coverage — 30 October 2026
+
+The frontend suite passes **655 tests across 43 files** (145 unit/request-contract tests and 510 component tests), with no failed or skipped tests.
+
+| Measure | Result |
+| --- | ---: |
+| Lines | **90.89%** |
+| Branches | **76.23%** |
+| Functions | **85.89%** |
+| Statements | **87.33%** |
+| All eight `src/api/` files: lines / functions / statements | **100% / 100% / 100%** |
+
+Every executable source file has positive line coverage. The suite exercises page permissions, mutation outcomes, object recovery, conflicts, notification routing, profile validation, pagination and controlled request failures. Coverage percentages describe executed code, not full AC acceptance. Production code and coverage rules are unchanged.
+
+[Native execution, coverage and reproduction](evidence/2026-10-30-frontend-views/README.md) · [Google Doc text](evidence/2026-10-30-frontend-views/google-doc-frontend-coverage.txt).
+
+Figures 3a–3c use the original HTML report generated at `frontend/coverage/report-2026-10-30-views/`: overview `index.html`, views `src/views/index.html`, APIs `src/api/index.html`. The backend and E2E measurements below remain separately dated.
+
 ## Latest E2E story coverage — 27 October 2026
 
 The expanded browser suite has **35 passing Chromium cases**, comprising the original 18 and 17 added journeys. Native results were collected in five sequential shards without retries, failures or skips, then combined by Playwright's native report merger. **Every one of the 40 user stories has an explicitly asserted, passing browser workflow**. This 40/40 result does not mean every AC, role/input combination or source line is covered.

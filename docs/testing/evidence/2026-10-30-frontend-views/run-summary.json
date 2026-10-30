@@ -1,0 +1,465 @@
+{
+  "date": "2026-10-30",
+  "source_revision": "33f6e6f936df5dfee498a5b7b20942ffda14b973",
+  "source_has_uncommitted_changes": true,
+  "passed_tests": 655,
+  "failed_tests": 0,
+  "skipped_tests": 0,
+  "test_files": 43,
+  "test_categories": {
+    "unit": 145,
+    "components": 510
+  },
+  "metrics": {
+    "lines": {
+      "total": 3777,
+      "covered": 3433,
+      "skipped": 0,
+      "pct": 90.89
+    },
+    "statements": {
+      "total": 4691,
+      "covered": 4097,
+      "skipped": 0,
+      "pct": 87.33
+    },
+    "functions": {
+      "total": 1354,
+      "covered": 1163,
+      "skipped": 0,
+      "pct": 85.89
+    },
+    "branches": {
+      "total": 4023,
+      "covered": 3067,
+      "skipped": 0,
+      "pct": 76.23
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "all_api_modules": {
+    "api/client.ts": {
+      "lines": {
+        "total": 43,
+        "covered": 43,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 49,
+        "covered": 49,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 40,
+        "covered": 39,
+        "skipped": 0,
+        "pct": 97.5
+      }
+    },
+    "api/forums.ts": {
+      "lines": {
+        "total": 7,
+        "covered": 7,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 4,
+        "covered": 4,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/objectVersions.ts": {
+      "lines": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/profile.ts": {
+      "lines": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 6,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/proposals.ts": {
+      "lines": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 14,
+        "covered": 14,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 8,
+        "covered": 8,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/relationships.ts": {
+      "lines": {
+        "total": 26,
+        "covered": 26,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 9,
+        "covered": 9,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 28,
+        "covered": 28,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 12,
+        "covered": 12,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/worldCovers.ts": {
+      "lines": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 3,
+        "covered": 3,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 5,
+        "covered": 5,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "api/worldVersions.ts": {
+      "lines": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    }
+  },
+  "view_modules": {
+    "views/Dashboard.tsx": {
+      "lines": {
+        "total": 18,
+        "covered": 18,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 15,
+        "covered": 15,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 24,
+        "covered": 23,
+        "skipped": 0,
+        "pct": 95.83
+      },
+      "branches": {
+        "total": 27,
+        "covered": 25,
+        "skipped": 0,
+        "pct": 92.59
+      }
+    },
+    "views/KnowledgeGraph.tsx": {
+      "lines": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 1,
+        "covered": 1,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 7,
+        "covered": 6,
+        "skipped": 0,
+        "pct": 85.71
+      }
+    },
+    "views/Notifications.tsx": {
+      "lines": {
+        "total": 97,
+        "covered": 97,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 60,
+        "covered": 60,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 120,
+        "covered": 119,
+        "skipped": 0,
+        "pct": 99.16
+      },
+      "branches": {
+        "total": 182,
+        "covered": 140,
+        "skipped": 0,
+        "pct": 76.92
+      }
+    },
+    "views/UserProfile.tsx": {
+      "lines": {
+        "total": 118,
+        "covered": 118,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 37,
+        "covered": 37,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 133,
+        "covered": 133,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 103,
+        "covered": 89,
+        "skipped": 0,
+        "pct": 86.4
+      }
+    },
+    "views/WorldManagement.tsx": {
+      "lines": {
+        "total": 33,
+        "covered": 33,
+        "skipped": 0,
+        "pct": 100
+      },
+      "functions": {
+        "total": 31,
+        "covered": 31,
+        "skipped": 0,
+        "pct": 100
+      },
+      "statements": {
+        "total": 65,
+        "covered": 65,
+        "skipped": 0,
+        "pct": 100
+      },
+      "branches": {
+        "total": 79,
+        "covered": 71,
+        "skipped": 0,
+        "pct": 89.87
+      }
+    },
+    "views/WorldWorkspace.tsx": {
+      "lines": {
+        "total": 1014,
+        "covered": 898,
+        "skipped": 0,
+        "pct": 88.56
+      },
+      "functions": {
+        "total": 369,
+        "covered": 304,
+        "skipped": 0,
+        "pct": 82.38
+      },
+      "statements": {
+        "total": 1236,
+        "covered": 1052,
+        "skipped": 0,
+        "pct": 85.11
+      },
+      "branches": {
+        "total": 1161,
+        "covered": 854,
+        "skipped": 0,
+        "pct": 73.55
+      }
+    }
+  },
+  "app_controller": {
+    "lines": {
+      "total": 686,
+      "covered": 637,
+      "skipped": 0,
+      "pct": 92.85
+    },
+    "functions": {
+      "total": 181,
+      "covered": 155,
+      "skipped": 0,
+      "pct": 85.63
+    },
+    "statements": {
+      "total": 818,
+      "covered": 735,
+      "skipped": 0,
+      "pct": 89.85
+    },
+    "branches": {
+      "total": 466,
+      "covered": 340,
+      "skipped": 0,
+      "pct": 72.96
+    }
+  },
+  "reported_files": 54,
+  "files_with_executable_lines": 52,
+  "zero_line_coverage_executable_files": [],
+  "view_test_files": [
+    "frontend/tests/components/App.test.tsx",
+    "frontend/tests/components/WorldWorkspace.test.tsx",
+    "frontend/tests/components/Notifications.test.tsx",
+    "frontend/tests/components/UserProfile.test.tsx",
+    "frontend/tests/components/WorldManagement.test.tsx"
+  ],
+  "scope": "Full frontend unit/component execution; backend and E2E were not rerun for this measurement.",
+  "report_pages": {
+    "3a": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-views/index.html",
+    "3b": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-views/src/views/index.html",
+    "3c": "D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-views/src/api/index.html"
+  },
+  "screenshots": "Use original native HTML pages for screenshots. No recreated charts are substituted for screenshots.",
+  "file_sha256": {
+    "coverage-final.json": "e4aa9767b14de573ea8dd451e9111f747790f9b72f3beb0d459fd44ed6b9ca6a",
+    "coverage-summary.json": "dc3932895ab3d7f8c33bed9f6666fe91daf55b0a6097f3577657908d0c009cef",
+    "frontend.json": "c6b2ccfb9707c39500478c8ed467324b0786326ad4b16ab62b8b134dc98a0b3e",
+    "frontend.log": "1199c33380aac77ad51c3e29e9b036f80495c5beb84f57036731261e07c0a099",
+    "google-doc-frontend-coverage.txt": "5c0eb0f11d23f64683829e1bff77ac5206a24d140975c00d9505cd9e7daa50d2",
+    "README.md": "01b58d31cb87d68f24f2c6a2b530ba45dcda06711bd235548a7da4c3d059cff2",
+    "source-checkpoint.json": "853b80877ee33caf977c9a45a033c1976345d14259392e52e73b793ee1c4e9a4"
+  }
+}
