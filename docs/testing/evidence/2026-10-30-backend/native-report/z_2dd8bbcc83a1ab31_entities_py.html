@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Coverage for app\api\routes\entities.py: 99.21%</title>
+    <title>Coverage for app\api\routes\entities.py: 100.00%</title>
     <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
     <link rel="stylesheet" href="style_cb_0853b3de.css" type="text/css">
     <script src="coverage_html_cb_188fc9a4.js" defer></script>
@@ -12,7 +12,7 @@
     <div class="content">
         <h1>
             <span class="text">Coverage for </span><b>app<span class="sep">\</span>api<span class="sep">\</span>routes<span class="sep">\</span>entities.py</b>:
-            <span class="pc_cov">99.21%</span>
+            <span class="pc_cov">100.00%</span>
         </h1>
         <aside id="help_panel_wrapper">
             <input id="help_panel_state" type="checkbox">
@@ -55,8 +55,8 @@
         </aside>
         <h2>
             <span class="text">254 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">252<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">2<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">254<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">0<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
         </h2>
         <p class="text">
@@ -65,7 +65,7 @@
             <a id="nextFileLink" class="nav" href="z_2dd8bbcc83a1ab31_forums_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.16.0">coverage.py v7.16.0</a>,
-            created at 2026-10-30 19:24 +1100
+            created at 2026-10-30 20:08 +1100
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -522,12 +522,12 @@
     <p class="run"><span class="n"><a id="t440" href="#t440">440</a></span><span class="t">    <span class="key">from</span> <span class="nam">app</span><span class="op">.</span><span class="nam">models</span> <span class="key">import</span> <span class="nam">AiImageDraft</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t441" href="#t441">441</a></span><span class="t">    <span class="nam">entity</span> <span class="op">=</span> <span class="nam">db</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="nam">Entity</span><span class="op">,</span> <span class="nam">entity_id</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t442" href="#t442">442</a></span><span class="t">    <span class="key">if</span> <span class="key">not</span> <span class="nam">entity</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t443" href="#t443">443</a></span><span class="t">        <span class="key">raise</span> <span class="nam">HTTPException</span><span class="op">(</span><span class="num">404</span><span class="op">,</span> <span class="str">&quot;Entity not found&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t443" href="#t443">443</a></span><span class="t">        <span class="key">raise</span> <span class="nam">HTTPException</span><span class="op">(</span><span class="num">404</span><span class="op">,</span> <span class="str">&quot;Entity not found&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t444" href="#t444">444</a></span><span class="t">    <span class="nam">require_world_role</span><span class="op">(</span><span class="nam">entity</span><span class="op">.</span><span class="nam">world_id</span><span class="op">,</span> <span class="nam">current_user</span><span class="op">.</span><span class="nam">id</span> <span class="key">if</span> <span class="nam">current_user</span> <span class="key">else</span> <span class="key">None</span><span class="op">,</span> <span class="nam">set</span><span class="op">(</span><span class="nam">WorldRole</span><span class="op">)</span><span class="op">,</span> <span class="nam">db</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t445" href="#t445">445</a></span><span class="t">    <span class="nam">archive</span> <span class="op">=</span> <span class="nam">db</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="nam">AiImageDraft</span><span class="op">,</span> <span class="nam">archive_id</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t446" href="#t446">446</a></span><span class="t">    <span class="key">if</span> <span class="op">(</span><span class="key">not</span> <span class="nam">archive</span> <span class="key">or</span> <span class="nam">archive</span><span class="op">.</span><span class="nam">entity_id</span> <span class="op">!=</span> <span class="nam">entity_id</span> <span class="key">or</span> <span class="nam">archive</span><span class="op">.</span><span class="nam">world_id</span> <span class="op">!=</span> <span class="nam">entity</span><span class="op">.</span><span class="nam">world_id</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t447" href="#t447">447</a></span><span class="t">            <span class="key">or</span> <span class="key">not</span> <span class="nam">archive</span><span class="op">.</span><span class="nam">context_snapshot_json</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="str">&quot;image_archive&quot;</span><span class="op">)</span> <span class="key">or</span> <span class="nam">archive</span><span class="op">.</span><span class="nam">output_bytes</span> <span class="key">is</span> <span class="key">None</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t448" href="#t448">448</a></span><span class="t">        <span class="key">raise</span> <span class="nam">HTTPException</span><span class="op">(</span><span class="num">404</span><span class="op">,</span> <span class="str">&quot;Version image not found&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t448" href="#t448">448</a></span><span class="t">        <span class="key">raise</span> <span class="nam">HTTPException</span><span class="op">(</span><span class="num">404</span><span class="op">,</span> <span class="str">&quot;Version image not found&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t449" href="#t449">449</a></span><span class="t">    <span class="key">return</span> <span class="nam">Response</span><span class="op">(</span><span class="nam">archive</span><span class="op">.</span><span class="nam">output_bytes</span><span class="op">,</span> <span class="nam">media_type</span><span class="op">=</span><span class="nam">archive</span><span class="op">.</span><span class="nam">mime_type</span><span class="op">,</span>&nbsp;</span><span class="r"></span></p>
     <p class="run run2"><span class="n"><a id="t450" href="#t450">450</a></span><span class="t">                    <span class="nam">headers</span><span class="op">=</span><span class="op">{</span><span class="str">&quot;Cache-Control&quot;</span><span class="op">:</span> <span class="str">&quot;private, no-store&quot;</span><span class="op">}</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t451" href="#t451">451</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
@@ -700,7 +700,7 @@
             <a class="nav" href="z_2dd8bbcc83a1ab31_forums_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.16.0">coverage.py v7.16.0</a>,
-            created at 2026-10-30 19:24 +1100
+            created at 2026-10-30 20:08 +1100
         </p>
     </div>
 </footer>

@@ -192,3 +192,41 @@ def test_optional_generation_name_is_preserved_or_trimmed(value):
 def test_blank_name_or_relationship_label_is_rejected(schema, values):
     with pytest.raises(ValueError):
         schema(**values)
+
+
+@pytest.mark.parametrize("failure", ["redirect", "event-error", "network"])
+def test_openai_stream_failures_close_transport_and_never_return_partial_output(monkeypatch, failure):
+    original_client = httpx.AsyncClient
+    calls, clients = [], []
+    def respond(request):
+        calls.append(request)
+        if failure == "network":
+            raise httpx.ReadError("connection lost", request=request)
+        if failure == "redirect":
+            return httpx.Response(307, headers={"location": "https://unit.invalid/redirect"})
+        return httpx.Response(200, content=b'data: {"type":"error","error":{"message":"Rejected scene"}}\n\n')
+    def client(**kwargs):
+        result = original_client(transport=httpx.MockTransport(respond), **kwargs)
+        clients.append(result)
+        return result
+    monkeypatch.setattr(provider.httpx, "AsyncClient", client)
+    monkeypatch.setattr(provider.settings, "openai_api_key", "fake-key")
+    received = []
+    async def consume():
+        async for value in provider.stream_openai_image({"aspect_ratio": "1:1"}, {"input_mode": "direct", "generation_prompt": "Draw"}):
+            received.append(value)
+    with pytest.raises(provider.ProviderError) as error:
+        asyncio.run(consume())
+    assert ("HTTP 307" if failure == "redirect" else "Rejected scene" if failure == "event-error" else "interrupted") in str(error.value)
+    assert not received and len(calls) == 1
+    assert clients and all(client.is_closed for client in clients)
+
+
+def test_large_profile_crop_is_resized_without_modifying_original():
+    source = BytesIO()
+    Image.new("RGB", (1600, 1400), "blue").save(source, "PNG")
+    original = source.getvalue()
+    result, mime = provider.crop_profile_image(original, "image/png", {"x": 0, "y": 0, "size": 1})
+    assert mime == "image/jpeg" and source.getvalue() == original
+    with Image.open(BytesIO(result)) as image:
+        assert image.size == (1024, 1024)

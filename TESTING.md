@@ -4,7 +4,9 @@ The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md)
 
 ## Backend coverage — 30 October 2026
 
-**965 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.34%** (4860/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
+**996 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.77%** (4881/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
+
+The [function-level comparison](docs/testing/evidence/2026-10-30-backend/function-coverage.md) separates file totals from per-function statement coverage. Two redundant action guards remain at 66.67%: enum validation rejects unsupported values before those error branches; tests verify supported and unsupported inputs through the public schemas.
 
 The unused schema-reset helper and optional demo-data seeder, including its README instructions and seeder-only tests, are removed. This removes 124 statements from the historical 5066-statement denominator; the percentage change reflects both new assertions and source removal. Application databases were not edited, and synthetic test fixtures remain. No exclusions or coverage thresholds changed.
 

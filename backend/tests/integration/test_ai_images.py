@@ -19,6 +19,57 @@ from app.models import AiGeneration, AiImageDraft, Entity, EntityResource, World
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
+@pytest.mark.parametrize("outcome", ["complete", "provider-failure", "superseded"])
+def test_retry_stream_preserves_newer_requests_and_recovers_failed_generation(alice, world_with_type, monkeypatch, outcome):
+    world = world_with_type[0]
+    draft = prepare(alice, world).json()
+    async def connected():
+        return False
+    async def stream(request, brief):
+        if outcome == "provider-failure":
+            raise image_provider.ProviderError("Controlled upstream interruption")
+        if outcome == "superseded":
+            with SessionLocal() as db:
+                row = db.get(AiImageDraft, draft["id"])
+                row.status = "prepared"
+                row.context_snapshot_json = {**row.context_snapshot_json, "stream_generation_id": "newer-generation"}
+                db.commit()
+        yield {"type": "complete", "content": PNG, "mime_type": "image/png"}
+    monkeypatch.setattr(image_provider, "stream_image", stream)
+    with SessionLocal() as db:
+        response = image_routes.retry_stream(draft["id"], SimpleNamespace(is_disconnected=connected), alice, db)
+    async def consume():
+        return [json.loads(line) async for line in response.body_iterator]
+    events = asyncio.run(consume())
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row is not None
+        if outcome == "complete":
+            assert events[-1]["type"] == "done" and row.status == "draft"
+            assert row.output_bytes == PNG
+        else:
+            assert events[-1]["type"] == "error" and row.status == "prepared"
+            assert row.output_bytes is None
+            if outcome == "provider-failure":
+                assert "Retry" in row.error_message
+            else:
+                assert "stopped" in events[-1]["message"]
+                assert row.context_snapshot_json["stream_generation_id"] == "newer-generation"
+
+
+def test_deleted_image_target_is_rejected_before_provider_call(alice, world_with_type, entity, provider):
+    draft = prepare(alice, world_with_type[0], entity["id"]).json()
+    with SessionLocal() as db:
+        db.get(Entity, entity["id"]).is_deleted = True
+        db.commit()
+    response = generate(alice, draft)
+    assert response.status_code == 409 and "deleted" in response.json()["detail"]
+    assert not provider["image"]
+    with SessionLocal() as db:
+        row = db.get(AiImageDraft, draft["id"])
+        assert row.status == "prepared" and row.output_bytes is None
+
+
 @pytest.fixture(autouse=True)
 def provider(monkeypatch):
     calls = {"brief": [], "image": []}

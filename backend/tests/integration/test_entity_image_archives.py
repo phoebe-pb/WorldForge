@@ -10,6 +10,18 @@ from app.db.session import SessionLocal
 from app.models import AiImageDraft, Entity, EntityResource
 
 
+@pytest.mark.parametrize("missing", ["entity", "archive"])
+def test_version_image_missing_records_return_404_without_exposing_bytes(image_state, missing):
+    db, entity, resource, user = image_state
+    entity_id = entity.id
+    db.commit()
+    path = f"/api/entities/{'absent' if missing == 'entity' else entity_id}/images/absent/content"
+    response = user.client.get(path, headers=user.headers)
+    assert response.status_code == 404
+    assert response.json()["detail"] == ("Entity not found" if missing == "entity" else "Version image not found")
+    assert resource.content_bytes == b"original bytes"
+
+
 @pytest.fixture
 def image_state(alice, world_with_type):
     world, entity_type = world_with_type
