@@ -16,7 +16,7 @@ All 35 Chromium cases pass without retries, failures or skips (Figure 3). At lea
 Figure 1. Real frontend terminal execution: 795 tests passed across 45 files.
 (D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-1-frontend-terminal.png)
 
-Figure 2. Real terminal result-line crops from the same 52 acceptance tests: 39 passes/13 failures at 3f0ea82 versus 52 passes at de49337. Original screenshots (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/7d29ad8f9f92e7eb94f8f0053c4bfc0153f894af/report-deliverables/2026-10-30-final-report/original-screenshots).
+Figure 2. Complete real terminal screenshots of the same 52 acceptance tests: 39 passes/13 failures at 3f0ea82 versus 52 passes at de49337. Original screenshots (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/7d29ad8f9f92e7eb94f8f0053c4bfc0153f894af/report-deliverables/2026-10-30-final-report/original-screenshots).
 (D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-bug-fix-comparison.png)
 
 Figure 3. Native Playwright results: 35 Chromium cases passed across five sequential shards.

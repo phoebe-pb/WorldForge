@@ -7,7 +7,7 @@ The text uses the retained **996 backend**, **795 frontend** and **35 Chromium**
 ## Images
 
 - [Figure 1: current frontend terminal crop](figures/figure-1-frontend-terminal.png)
-- [Figure 2: compact real before/after result-line crops](figures/figure-2-bug-fix-comparison.png)
+- [Figure 2: complete real before/after screenshots side by side](figures/figure-2-bug-fix-comparison.png)
 - [Figure 2: full supplied screenshots side by side for linked supporting evidence](figures/figure-2-full-terminal-comparison.png)
 - [Original frontend](original-screenshots/frontend.png), [original before](original-screenshots/before.png), [original after](original-screenshots/after.png)
 - [Image hashes, crop rectangles and matched native executions](screenshot-provenance.json)

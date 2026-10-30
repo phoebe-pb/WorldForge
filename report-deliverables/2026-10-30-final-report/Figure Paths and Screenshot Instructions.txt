@@ -6,8 +6,8 @@ Image path:
 (D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-1-frontend-terminal.png)
 
 Figure 2 — READY
-Real result-line crops from the user's BEFORE and AFTER screenshots: 13 failed / 39 passed at 3f0ea82, then 52 passed at de49337. Exit 1 in BEFORE is the intentionally reproduced historical defect result. Both use byte-identical focused test files at the preserved checkpoints. Native JUnit confirms that all 52 test identifiers match.
-Use this compact side-by-side figure in the report body. Originals are retained byte-for-byte; labels sit outside the screenshot pixels.
+Complete user-supplied BEFORE and AFTER screenshots side by side: 13 failed / 39 passed at 3f0ea82, then 52 passed at de49337. Exit 1 in BEFORE is the intentionally reproduced historical defect result. Both use byte-identical focused test files at the preserved checkpoints. Native JUnit confirms that all 52 test identifiers match.
+Use this full side-by-side figure in the report body. Both screenshots retain all supplied content; labels sit outside the screenshot pixels.
 Image path:
 (D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-bug-fix-comparison.png)
 

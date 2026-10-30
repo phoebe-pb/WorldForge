@@ -45,21 +45,6 @@ images['frontend'].crop(front_box).save(FIG / 'figure-1-frontend-terminal.png')
 manifest['crops']['figure-1-frontend-terminal.png'] = {'source': 'frontend', 'rectangle': front_box, 'scale': 1}
 
 font = ImageFont.truetype('C:/Windows/Fonts/segoeuib.ttf', 38)
-small = ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 25)
-boxes = {'before': (0, 706, 285, 734), 'after': (0, 230, 135, 262)}
-body = Image.new('RGB', (1800, 260), 'white')
-draw = ImageDraw.Draw(body)
-for i, (name, revision) in enumerate([('before', '3f0ea82'), ('after', 'de49337')]):
-    x = 20 + i * 890
-    draw.text((x + 15, 10), f'{name.title()}: {revision}', font=font, fill='#243c50')
-    draw.rectangle((x, 73, x + 870, 201), fill='#0c0c0c')
-    crop = images[name].crop(boxes[name])
-    crop = crop.resize((crop.width * 2, crop.height * 2), Image.Resampling.LANCZOS)
-    body.paste(crop, (x + (870 - crop.width) // 2, 104))
-draw.text((35, 220), 'Actual terminal result-line crops.', font=small, fill='#465d6d')
-body.save(FIG / 'figure-2-bug-fix-comparison.png')
-manifest['crops']['figure-2-bug-fix-comparison.png'] = {'before': boxes['before'], 'after': boxes['after'], 'scale': 2}
-
 width = max(images['before'].width, images['after'].width)
 full = Image.new('RGB', (width * 2 + 60, max(images['before'].height, images['after'].height) + 75), 'white')
 draw = ImageDraw.Draw(full)
@@ -68,5 +53,9 @@ for i, (name, revision) in enumerate([('before', '3f0ea82'), ('after', 'de49337'
     draw.text((x, 10), f'{name.title()}: {revision}', font=font, fill='#243c50')
     full.paste(images[name], (x, 65))
 full.save(FIG / 'figure-2-full-terminal-comparison.png')
+full.save(FIG / 'figure-2-bug-fix-comparison.png')
+manifest['compositions'] = {'figure-2-bug-fix-comparison.png': {
+    'sources': ['before', 'after'], 'cropped': False, 'scale': 1,
+    'layout': 'Full supplied screenshots side by side, top aligned, with labels outside the originals.'}}
 (OUT / 'screenshot-provenance.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
-print('Verified 795 frontend passes and identical focused cases: 39/13 -> 52/0. Saved Figure 1, compact Figure 2, full comparison and original images.')
+print('Verified 795 frontend passes and identical focused cases: 39/13 -> 52/0. Saved Figure 1 and full side-by-side Figure 2.')

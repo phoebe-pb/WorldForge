@@ -6,7 +6,7 @@ This section demonstrates the designed acceptance scenarios, their actual execut
 
 [Final concise report text](<../../report-deliverables/2026-10-30-final-report/Report Sections - Concise.txt>) · [Figures, originals and native re-executions](../../report-deliverables/2026-10-30-final-report/README.md).
 
-Figure 1 uses the supplied real 795-test frontend terminal capture. Figure 2 uses actual before/after result-line crops, with full supplied captures retained as linked GitHub evidence. Fresh native outputs reproduce 39 passes/13 failures at `3f0ea82` and 52 passes at `de49337` using the same 52 case identifiers. The report states backend class/function exceptions and frontend 0/0 type/re-export entries precisely; it supersedes the earlier low-coverage prose.
+Figure 1 uses the supplied real 795-test frontend terminal capture. Figure 2 shows the complete supplied before/after screenshots side by side, with originals retained as linked GitHub evidence. Fresh native outputs reproduce 39 passes/13 failures at `3f0ea82` and 52 passes at `de49337` using the same 52 case identifiers. The report states backend class/function exceptions and frontend 0/0 type/re-export entries precisely; it supersedes the earlier low-coverage prose.
 
 ## Backend coverage — 30 October 2026
 

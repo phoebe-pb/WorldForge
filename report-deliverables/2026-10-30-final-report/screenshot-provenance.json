@@ -106,21 +106,17 @@
         849
       ],
       "scale": 1
-    },
+    }
+  },
+  "compositions": {
     "figure-2-bug-fix-comparison.png": {
-      "before": [
-        0,
-        706,
-        285,
-        734
+      "sources": [
+        "before",
+        "after"
       ],
-      "after": [
-        0,
-        230,
-        135,
-        262
-      ],
-      "scale": 2
+      "cropped": false,
+      "scale": 1,
+      "layout": "Full supplied screenshots side by side, top aligned, with labels outside the originals."
     }
   }
 }
