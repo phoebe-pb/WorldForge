@@ -2,6 +2,12 @@
 
 This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the complete E1–E10 ACs in the [User stories update document](https://docs.google.com/document/d/1Q41xxKikG2UWhKjtQwrQanbD0RDSXn5lsl2ycKXe8xA/edit?tab=t.0), reviewed on **16 October 2026**: **40 stories and 150 unique ACs**. The [repository copies](../user_story/) have been synchronised to that wording. The source identifier `AC-E3-01- 03` is displayed as `AC-E3-01-03`; the requirement text is otherwise retained in full. E4 now has a separate label-display AC and E6 removal is AC-E6-05-04. Requirement review is separate from the execution date below.
 
+## Google Doc report and real terminal figures
+
+[Final concise report text](<../../report-deliverables/2026-10-30-final-report/Report Sections - Concise.txt>) · [Figures, originals and native re-executions](../../report-deliverables/2026-10-30-final-report/README.md).
+
+Figure 1 uses the supplied real 795-test frontend terminal capture. Figure 2 uses actual before/after result-line crops, with full supplied captures retained for Appendix T. Fresh native outputs reproduce 39 passes/13 failures at `3f0ea82` and 52 passes at `de49337` using the same 52 case identifiers. The report states backend class/function exceptions and frontend 0/0 type/re-export entries precisely; it supersedes the earlier low-coverage prose.
+
 ## Backend coverage — 30 October 2026
 
 **996 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.77%** (4881/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.

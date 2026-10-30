@@ -1,0 +1,111 @@
+[31mF[0m[31mF[0m[32m.[0m[32m.[0m[31mF[0m[31mF[0m[31mF[0m[31mF[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[31mF[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[31mF[0m[31mF[0m[31mF[0m[31mF[0m[31mF[0m[31mF[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[31m                     [100%][0m
+================================== FAILURES ===================================
+[31m[1m_________ test_word_count_requires_a_json_positive_integer[true-json] _________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:51: in test_word_count_requires_a_json_positive_integer
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"f23566a4-f87f-4c80-82e4-45b49a5518fd","world_id":"d7301a14-2d41-44ac-9276-3136f7cbd4d8","entity_id":null,"entity_type_id":"58e3450d-7d6f-4817-b44f-10bcd1ff7a31","name":"Guardian","prompt":"Describe the guardian","text":"A complete synthetic summary.","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}[0m
+[1m[31mE   assert 200 == 422[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m________ test_word_count_requires_a_json_positive_integer[true-stream] ________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:51: in test_word_count_requires_a_json_positive_integer
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"type": "status", "message": "Finding relevant world settings..."}[0m
+[1m[31mE     {"type": "sources", "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}[0m
+[1m[31mE     {"type": "status", "message": "Generating draft..."}[0m
+[1m[31mE     {"type": "delta", "text": "A complete synthetic summary."}[0m
+[1m[31mE     {"type": "done", "draft": {"id": "095ed086-e500-49f8-bdf8-28d96b1072e9", "world_id": "160e69d6-cb34-49ae-9963-61727f1bc12b", "entity_id": null, "entity_type_id": "0bf8e066-5822-4814-a04b-9eb6a55a1fd4", "name": "Guardian", "prompt": "Describe the guardian", "text": "A complete synthetic summary.", "status": "draft", "adoption": null, "reviewed_by_id": null, "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}}[0m
+[1m[31mE     [0m
+[1m[31mE   assert 200 == 422[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m________ test_word_count_requires_a_json_positive_integer[string-json] ________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:51: in test_word_count_requires_a_json_positive_integer
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"9958db4c-94a6-4e5a-aae6-465036c59587","world_id":"eceb2042-8254-4840-a42d-f7bf83c9853a","entity_id":null,"entity_type_id":"13efc127-b105-4476-bc47-25c66e3538a8","name":"Guardian","prompt":"Describe the guardian","text":"A complete synthetic summary.","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}[0m
+[1m[31mE   assert 200 == 422[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m_______ test_word_count_requires_a_json_positive_integer[string-stream] _______[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:51: in test_word_count_requires_a_json_positive_integer
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"type": "status", "message": "Finding relevant world settings..."}[0m
+[1m[31mE     {"type": "sources", "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}[0m
+[1m[31mE     {"type": "status", "message": "Generating draft..."}[0m
+[1m[31mE     {"type": "delta", "text": "A complete synthetic summary."}[0m
+[1m[31mE     {"type": "done", "draft": {"id": "1f05cbe0-d7bd-45c0-bf3c-8ccb04d0ce7e", "world_id": "21dd1b1b-6428-442d-b637-e68484da64d7", "entity_id": null, "entity_type_id": "8397128a-ed83-4199-b6da-68ecee10594a", "name": "Guardian", "prompt": "Describe the guardian", "text": "A complete synthetic summary.", "status": "draft", "adoption": null, "reviewed_by_id": null, "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}}[0m
+[1m[31mE     [0m
+[1m[31mE   assert 200 == 422[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m________ test_word_count_requires_a_json_positive_integer[float-json] _________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:51: in test_word_count_requires_a_json_positive_integer
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"365facbb-f35d-4e08-9d0d-b406b6a12f5e","world_id":"fa47b4e7-64c0-488d-89db-02c65fecae22","entity_id":null,"entity_type_id":"8a228b9c-f89a-4a92-be63-a90a6da4c74f","name":"Guardian","prompt":"Describe the guardian","text":"A complete synthetic summary.","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}[0m
+[1m[31mE   assert 200 == 422[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m_______ test_word_count_requires_a_json_positive_integer[float-stream] ________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:51: in test_word_count_requires_a_json_positive_integer
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"type": "status", "message": "Finding relevant world settings..."}[0m
+[1m[31mE     {"type": "sources", "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}[0m
+[1m[31mE     {"type": "status", "message": "Generating draft..."}[0m
+[1m[31mE     {"type": "delta", "text": "A complete synthetic summary."}[0m
+[1m[31mE     {"type": "done", "draft": {"id": "a3e7a6dd-bb2e-4c81-9e5b-3e2627585023", "world_id": "d1fbf1c7-3c0d-4f1c-ad96-e3d532702077", "entity_id": null, "entity_type_id": "88514bd0-7087-495c-9ccc-cb0e0f5fb633", "name": "Guardian", "prompt": "Describe the guardian", "text": "A complete synthetic summary.", "status": "draft", "adoption": null, "reviewed_by_id": null, "sources": [{"key": "world", "name": "Test World", "record": {"name": "Test World", "description": "created by tests"}, "origin": "world"}]}}[0m
+[1m[31mE     [0m
+[1m[31mE   assert 200 == 422[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m_________ test_image_defaults_match_selected_target[entity_image-1:1] _________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:111: in test_image_defaults_match_selected_target
+    [0m[94massert[39;49;00m draft[[33m"[39;49;00m[33maspect_ratio[39;49;00m[33m"[39;49;00m] == ratio[90m[39;49;00m
+[1m[31mE   AssertionError: assert '16:9' == '1:1'[0m
+[1m[31mE     [0m
+[1m[31mE     [0m[91m- 1:1[39;49;00m[90m[39;49;00m[0m
+[1m[31mE     [92m+ 16:9[39;49;00m[90m[39;49;00m[0m
+[31m[1m__________ test_incomplete_cloud_response_is_not_retained[truncated] __________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:143: in test_incomplete_cloud_response_is_not_retained
+    [0m[94massert[39;49;00m response.status_code == [94m503[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"58277b54-1d81-43bd-8b3b-28822bfadf07","world_id":"debe2463-b591-49c8-8fc2-8bca9a1c5652","entity_id":null,"entity_type_id":"e1df7699-a568-4fed-9436-f7de3a6d0292","name":"Guardian","prompt":"Describe the guardian","text":"An unfinished summary","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}[0m
+[1m[31mE   assert 200 == 503[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m___________ test_incomplete_cloud_response_is_not_retained[blocked] ___________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:143: in test_incomplete_cloud_response_is_not_retained
+    [0m[94massert[39;49;00m response.status_code == [94m503[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"bbefe49f-12ce-4d64-a71c-0e06f9dbadd8","world_id":"eef18975-59d9-43c3-9bf7-c45fa71baa13","entity_id":null,"entity_type_id":"8ffa2845-3986-4589-af39-5433deb64533","name":"Guardian","prompt":"Describe the guardian","text":"An unfinished summary","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}[0m
+[1m[31mE   assert 200 == 503[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m_______ test_incomplete_cloud_response_is_not_retained[missing-finish] ________[0m
+[1m[31mtests\integration\test_ai_acceptance_contracts.py[0m:143: in test_incomplete_cloud_response_is_not_retained
+    [0m[94massert[39;49;00m response.status_code == [94m503[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"b51c27b4-437c-4676-b046-d50a96d4cc0d","world_id":"d3f19a78-ed6e-43bb-9cd5-5d38144cb279","entity_id":null,"entity_type_id":"5f5bcb93-c26a-46f7-beda-60f380b03791","name":"Guardian","prompt":"Describe the guardian","text":"An unfinished summary","status":"draft","adoption":null,"reviewed_by_id":null,"sources":[{"key":"world","name":"Test World","record":{"name":"Test World","description":"created by tests"},"origin":"world"}]}[0m
+[1m[31mE   assert 200 == 503[0m
+[1m[31mE    +  where 200 = <Response [200 OK]>.status_code[0m
+[31m[1m____ test_missing_world_description_is_rejected_without_creation[missing] _____[0m
+[1m[31mtests\integration\test_world_creation_acceptance.py[0m:13: in test_missing_world_description_is_rejected_without_creation
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"7317f48a-ccd0-42c0-9485-0df50c276b79","name":"Uncreated world","description":"","cover_page_image_url":null,"cover_image_updated_at":null,"visibility":"private","created_at":"2026-10-30T09:31:20","updated_at":"2026-10-30T09:31:20","role":"owner","is_member":true}[0m
+[1m[31mE   assert 201 == 422[0m
+[1m[31mE    +  where 201 = <Response [201 Created]>.status_code[0m
+[31m[1m_____ test_missing_world_description_is_rejected_without_creation[empty] ______[0m
+[1m[31mtests\integration\test_world_creation_acceptance.py[0m:13: in test_missing_world_description_is_rejected_without_creation
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"4757ba9e-6135-44cd-8c9d-cc2776e1e8fb","name":"Uncreated world","description":"","cover_page_image_url":null,"cover_image_updated_at":null,"visibility":"private","created_at":"2026-10-30T09:31:22","updated_at":"2026-10-30T09:31:22","role":"owner","is_member":true}[0m
+[1m[31mE   assert 201 == 422[0m
+[1m[31mE    +  where 201 = <Response [201 Created]>.status_code[0m
+[31m[1m___ test_missing_world_description_is_rejected_without_creation[whitespace] ___[0m
+[1m[31mtests\integration\test_world_creation_acceptance.py[0m:13: in test_missing_world_description_is_rejected_without_creation
+    [0m[94massert[39;49;00m response.status_code == [94m422[39;49;00m, response.text[90m[39;49;00m
+[1m[31mE   AssertionError: {"id":"dadde60f-7aa1-4604-bff5-9dc6ade98997","name":"Uncreated world","description":" \n\t","cover_page_image_url":null,"cover_image_updated_at":null,"visibility":"private","created_at":"2026-10-30T09:31:25","updated_at":"2026-10-30T09:31:25","role":"owner","is_member":true}[0m
+[1m[31mE   assert 201 == 422[0m
+[1m[31mE    +  where 201 = <Response [201 Created]>.status_code[0m
+[36m[1m=========================== short test summary info ===========================[0m
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_word_count_requires_a_json_positive_integer[true-json][0m - AssertionError: {"id":"f23566a4-f87f-4c80-82e4-45b49a5518fd","world_id":"d7...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_word_count_requires_a_json_positive_integer[true-stream][0m - AssertionError: {"type": "status", "message": "Finding relevant world setti...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_word_count_requires_a_json_positive_integer[string-json][0m - AssertionError: {"id":"9958db4c-94a6-4e5a-aae6-465036c59587","world_id":"ec...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_word_count_requires_a_json_positive_integer[string-stream][0m - AssertionError: {"type": "status", "message": "Finding relevant world setti...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_word_count_requires_a_json_positive_integer[float-json][0m - AssertionError: {"id":"365facbb-f35d-4e08-9d0d-b406b6a12f5e","world_id":"fa...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_word_count_requires_a_json_positive_integer[float-stream][0m - AssertionError: {"type": "status", "message": "Finding relevant world setti...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_image_defaults_match_selected_target[entity_image-1:1][0m - AssertionError: assert '16:9' == '1:1'
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_incomplete_cloud_response_is_not_retained[truncated][0m - AssertionError: {"id":"58277b54-1d81-43bd-8b3b-28822bfadf07","world_id":"de...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_incomplete_cloud_response_is_not_retained[blocked][0m - AssertionError: {"id":"bbefe49f-12ce-4d64-a71c-0e06f9dbadd8","world_id":"ee...
+[31mFAILED[0m tests/integration/test_ai_acceptance_contracts.py::[1mtest_incomplete_cloud_response_is_not_retained[missing-finish][0m - AssertionError: {"id":"b51c27b4-437c-4676-b046-d50a96d4cc0d","world_id":"d3...
+[31mFAILED[0m tests/integration/test_world_creation_acceptance.py::[1mtest_missing_world_description_is_rejected_without_creation[missing][0m - AssertionError: {"id":"7317f48a-ccd0-42c0-9485-0df50c276b79","name":"Uncrea...
+[31mFAILED[0m tests/integration/test_world_creation_acceptance.py::[1mtest_missing_world_description_is_rejected_without_creation[empty][0m - AssertionError: {"id":"4757ba9e-6135-44cd-8c9d-cc2776e1e8fb","name":"Uncrea...
+[31mFAILED[0m tests/integration/test_world_creation_acceptance.py::[1mtest_missing_world_description_is_rejected_without_creation[whitespace][0m - AssertionError: {"id":"dadde60f-7aa1-4604-bff5-9dc6ade98997","name":"Uncrea...
+[31m[31m[1m13 failed[0m, [32m39 passed[0m, [33m192 warnings[0m[31m in 133.74s (0:02:13)[0m[0m

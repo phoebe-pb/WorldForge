@@ -1,0 +1,35 @@
+The report body is in Report Sections - Concise.txt. Figure numbering follows the user's pasted report. No screenshots are fabricated or replaced by typeset terminal text.
+
+Figure 1 — READY
+Actual crop from the user's supplied FRONTEND screenshot, retaining Test Files, Tests, source revision and Completed FRONTEND / process exit lines. Verified against native/frontend.json: 795 passing tests across 45 files.
+Image path:
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-1-frontend-terminal.png)
+
+Figure 2 — READY
+Real result-line crops from the user's BEFORE and AFTER screenshots: 13 failed / 39 passed at 3f0ea82, then 52 passed at de49337. Exit 1 in BEFORE is the intentionally reproduced historical defect result. Both use byte-identical focused test files at the preserved checkpoints. Native JUnit confirms that all 52 test identifiers match.
+Use this compact side-by-side figure in the report body. Originals are retained byte-for-byte; labels sit outside the screenshot pixels.
+Image path:
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-bug-fix-comparison.png)
+
+Full supplied screenshots side by side for Appendix T:
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-30-final-report/figures/figure-2-full-terminal-comparison.png)
+
+Figure 3 — EXISTING E2E EXECUTION IMAGE
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/docs/testing/evidence/2026-10-27-e2e/execution.png)
+
+Figure 4 — EXISTING COMPACT STORY-COVERAGE SUMMARY
+This is a mapped-workflow summary derived from native E2E evidence, not a terminal screenshot or source-coverage percentage.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-27-terminal-evidence/figure-6-mini-coverage.png)
+
+Figure 5 — FRONTEND OVERALL NATIVE HTML; TAKE A BROWSER SCREENSHOT
+Only the overall directory table is needed in the report body. App/views/API detail pages remain supporting appendix evidence.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/index.html)
+
+Figure 6 — BACKEND OVERALL NATIVE HTML; TAKE A BROWSER SCREENSHOT
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/backend/htmlcov/report-2026-10-30/index.html)
+
+Backend function/class exceptions are explained in the report body and the detailed evidence; they do not require additional body screenshots.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/backend/htmlcov/report-2026-10-30/function_index.html)
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/backend/htmlcov/report-2026-10-30/class_index.html)
+
+HTML paths identify native reports, not existing PNG files. Figures 1 and 2 have been created from the supplied real screenshots. Figures 5 and 6 require native browser captures if they have not yet been inserted in Google Doc. No ZIP is needed.
