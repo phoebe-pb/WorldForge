@@ -4,18 +4,18 @@ The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md)
 
 ## Frontend coverage — 30 October 2026
 
-**730 frontend tests pass across 45 files**, with zero failures or skips (161 unit/request-contract; 569 component tests).
+**795 frontend tests pass across 45 files**, with zero failures or skips (163 unit/request-contract; 632 component tests).
 
 | Measure | Result |
 | --- | ---: |
-| Lines | **94.46%** |
-| Branches | **82.57%** |
-| Functions | **91.21%** |
-| Statements | **91.87%** |
+| Lines | **96.29%** |
+| Branches | **87.24%** |
+| Functions | **92.90%** |
+| Statements | **94.03%** |
 
-All 31 executable files in `src/components/` (including knowledge graph) and `src/ai-assistant/` achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
+All 52 frontend files containing executable lines, including App and all six views, achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
 
-[Native execution, per-file metrics and reproduction](docs/testing/evidence/2026-10-30-frontend-components/README.md) · [Original HTML report](docs/testing/evidence/2026-10-30-frontend-components/native-report/index.html) · [Google Doc text](docs/testing/evidence/2026-10-30-frontend-components/google-doc-frontend-coverage.txt).
+[Native execution, per-file metrics and reproduction](docs/testing/evidence/2026-10-30-app-views/README.md) · [Original HTML report](docs/testing/evidence/2026-10-30-app-views/native-report/index.html) · [Google Doc text](docs/testing/evidence/2026-10-30-app-views/google-doc-frontend-coverage.txt).
 
 Backend and E2E results below are separately dated.
 

@@ -138,3 +138,9 @@ The final frontend execution contains 730 passing tests in 45 files, with zero f
 Evidence, native HTML, per-file results and reproduction commands:
 (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-frontend-components/README.md)
 This is a frontend execution; backend and E2E results retain their separately documented dates. The diagnostic default-fork run is retained alongside the final execution and is not presented as a product-defect checkpoint.
+
+T14. Final App and views coverage
+The final frontend execution contains 795 passing tests in 45 files, with zero failures or skips. All 52 executable frontend source files achieve at least 80% statements, branches, functions and lines. Source denominators and coverage thresholds are unchanged.
+Evidence, native HTML, per-file results and reproduction commands:
+(https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-app-views/README.md)
+This is a frontend execution; backend and E2E results retain their separately documented dates. The source checkpoint includes the merged main revision; the merge completed without conflicts. The initial run recorded 794 passes and one test-readiness failure. The helper was corrected to await the enabled New draft button, then the complete suite was rerun. No product fixes or coverage configuration changes were required for this checkpoint.

@@ -8,6 +8,15 @@ import { CurrentUser, Notification as AppNotification, World } from "../../src/t
 import { WorldCoverImage } from "../../src/components/WorldCover";
 import { CurrentUserAvatarContext } from "../../src/components/UserAvatar";
 
+vi.mock("../../src/utils/imageResize", async original => ({
+  ...await original<typeof import("../../src/utils/imageResize")>(),
+  resizeCoverImage: vi.fn(async () => new Blob(["resized cover"], { type: "image/webp" })),
+}));
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderRectCrop: vi.fn(async () => new Blob(["cropped cover"], { type: "image/jpeg" })),
+}));
+
 vi.mock("../../src/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof apiClient>();
   return { ...actual, requestApi: vi.fn(), requestApiBlob: vi.fn() };
@@ -35,6 +44,10 @@ vi.mock("../../src/views/Dashboard", () => ({
 vi.mock("../../src/views/WorldManagement", () => ({
   WorldManagement: (props: any) => (
     <div data-testid="world-management">
+      <input aria-label="Controller world search" value={props.searchQuery} onChange={event => props.onSetSearchQuery(event.target.value)}/>
+      <select aria-label="Controller role filter" value={props.roleFilter} onChange={event => props.onSetRoleFilter(event.target.value)}>
+        <option value="all">All</option><option value="editor">Editor</option><option value="co_owner">Co-owner</option>
+      </select>
       {[...props.ownedWorlds, ...props.editableWorlds, ...props.viewOnlyWorlds].map((world: World) => (
         <div key={world.id}>
           <button onClick={() => props.onOpenWorld(world)}>Manage-Open {world.name}</button>
@@ -413,6 +426,115 @@ describe("App complete workflow outcomes", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
     expect(await screen.findByText("Local reset disabled")).toBeInTheDocument();
     expect(localStorage.getItem("access_token")).toBeNull();
+  });
+});
+
+describe("App authentication and request recovery", () => {
+  beforeEach(() => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:auth-cover") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+  });
+  async function registerForm(password: string, confirm: string) {
+    render(<App/>);
+    await userEvent.click(screen.getByRole("tab", { name: "Register" }));
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ashley" } });
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "ashley@test.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: confirm } });
+    fireEvent.submit(document.querySelector("#auth-form")!);
+  }
+
+  it.each([["weak", "weak"], ["ValidPassword9", "DifferentPassword9"]])("rejects invalid registration before any authentication write: %s", async (password, confirm) => {
+    setupApi(defaultHandlers());
+    await registerForm(password, confirm);
+    expect(screen.getByRole("alert")).toHaveTextContent(password === "weak" ? /8 characters/ : "Passwords do not match.");
+    expect(apiClient.requestApi.mock.calls.some(([path]) => path === "/auth/register" || path === "/auth/login")).toBe(false);
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("registers before logging in and starts the returned session", async () => {
+    setupApi(defaultHandlers({ "POST /auth/register": {}, "POST /auth/login": { access_token: "registered" } }));
+    await registerForm("ValidPassword9", "ValidPassword9");
+    await screen.findByTestId("dashboard");
+    const calls = apiClient.requestApi.mock.calls.filter(([path]) => ["/auth/register", "/auth/login"].includes(path));
+    expect(calls.map(([path]) => path)).toEqual(["/auth/register", "/auth/login"]);
+    expect(JSON.parse(String(calls[0][2]?.body))).toMatchObject({ display_name: "Ashley", email: "ashley@test.com" });
+    expect(localStorage.getItem("access_token")).toBe("registered");
+  });
+
+  it("keeps the registration form after an unstructured authentication failure", async () => {
+    setupApi(defaultHandlers({ "POST /auth/register": () => { throw "offline"; } }));
+    await registerForm("ValidPassword9", "ValidPassword9");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Authentication failed");
+    expect(screen.getByLabelText("Display name")).toHaveValue("Ashley");
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("validates a local reset before sending it and preserves the account on unknown failure", async () => {
+    setupApi(defaultHandlers({ "POST /auth/local-reset-password": () => { throw "offline"; } }));
+    render(<App/>);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "a@test.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "weak" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
+    expect(apiClient.requestApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "ValidPassword9" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reset local password");
+  });
+
+  it.each(["/auth/me", "/notifications"])("continues displaying worlds when %s metadata cannot load", async path => {
+    let fail: (reason: unknown) => void = () => {};
+    await renderLoggedIn({ [`GET ${path}`]: () => new Promise((_resolve, reject) => { fail = reject; }) });
+    await act(async () => fail("offline"));
+    expect(screen.getByText("Open Elyria")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(path === "/auth/me" ? "Could not load the current user" : "Could not load notifications");
+  });
+
+  it("accepts a legacy world array and combines description search with role filtering", async () => {
+    await renderLoggedIn({ "GET /worlds": [makeWorld(), makeWorld({ id: "w2", name: "Harbour", description: "Ocean coast", role: "editor" }), makeWorld({ id: "w3", name: "Forest", role: "co_owner" }), makeWorld({ id: "w4", name: "Public", role: "viewer" })] });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    fireEvent.change(screen.getByLabelText("Controller world search"), { target: { value: " OCEAN " } });
+    expect(screen.getByText("Manage-Open Harbour")).toBeInTheDocument();
+    expect(screen.queryByText("Manage-Open Elyria")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Controller role filter"), { target: { value: "co_owner" } });
+    expect(screen.queryByText("Manage-Open Harbour")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Controller world search"), { target: { value: "Forest" } });
+    expect(screen.getByText("Manage-Open Forest")).toBeInTheDocument();
+  });
+
+  it.each(["read", "invitation", "review"])("reports failed %s notification writes and retains the list", async action => {
+    const item = { id: "n1", type: "world_invitation", title: "Retained notification", is_read: false, invitation_id: "i1", editor_request_id: "r1", created_at: "2026-01-01" } as AppNotification;
+    const paths = { read: "/notifications/n1/read", invitation: "/notifications/invitations/i1/respond", review: "/worlds/editor-requests/r1/review" };
+    await renderLoggedIn({ "GET /notifications": [item], [`POST ${paths[action as keyof typeof paths]}`]: () => { throw "offline"; } });
+    await userEvent.click(screen.getByRole("button", { name: /^Notification/ }));
+    await userEvent.click(screen.getByText(action === "read" ? "Mark-n1" : action === "invitation" ? "Accept-n1" : "Approve-n1"));
+    expect(await screen.findByRole("status")).toHaveTextContent(action === "read" ? "Could not update notification" : action === "invitation" ? "Could not respond to invitation" : "Could not review editor request");
+    expect(screen.getByText("Retained notification")).toBeInTheDocument();
+  });
+
+  it("ignores missing invitation, request and world identifiers without writes or navigation", async () => {
+    const item = { id: "n1", type: "change_proposal", title: "Legacy notice", is_read: true, created_at: "2026-01-01" } as AppNotification;
+    await renderLoggedIn({ "GET /notifications": [item] });
+    await userEvent.click(screen.getByRole("button", { name: /^Notification/ }));
+    const count = apiClient.requestApi.mock.calls.length;
+    for (const label of ["Accept-n1", "Approve-n1", "OpenPR-n1"]) await userEvent.click(screen.getByText(label));
+    expect(screen.getByTestId("notifications")).toBeInTheDocument();
+    expect(apiClient.requestApi.mock.calls.slice(count).some(([, , opts]) => opts?.method === "POST")).toBe(false);
+  });
+
+  it.each([new Error("Storage offline"), "offline"])("retains a successfully created world after its cover upload fails: %s", async failure => {
+    const created = makeWorld({ id: "new", name: "Cover world" });
+    await renderLoggedIn({ "POST /worlds": created, "PUT /worlds/new/cover": () => { throw failure; }, "GET /worlds/new/workspace": { entities: [], entity_types: [] } });
+    await userEvent.click(screen.getByRole("button", { name: "Create New World", exact: true }));
+    fireEvent.change(screen.getByLabelText("World Name"), { target: { value: "Cover world" } });
+    fireEvent.change(screen.getByLabelText("World Description"), { target: { value: "A world" } });
+    fireEvent.change(screen.getByLabelText("Cover image"), { target: { files: [new File(["cover"], "cover.png", { type: "image/png" })] } });
+    const image = screen.getByAltText("Cover crop preview");
+    Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } }); fireEvent.load(image);
+    await userEvent.click(screen.getByRole("button", { name: "Use this crop" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create World", exact: true }));
+    expect(await screen.findByRole("status")).toHaveTextContent('Created world "Cover world", but its cover image was not saved');
+    expect(screen.getByText("Open Cover world")).toBeInTheDocument();
   });
 });
 

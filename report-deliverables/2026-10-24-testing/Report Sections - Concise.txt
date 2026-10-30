@@ -2,6 +2,8 @@
 
 The regression suite was rerun on 24 October 2026 after synchronising main with the remote. The initial backend run recorded 875 passes and one temporary-directory setup error. After correcting the directory, the affected test passed on rerun. Across the recorded runs, all 1,417 distinct tests ultimately passed: 876 backend, 523 frontend and 18 Chromium tests. The original backend error and successful rerun are both retained in Appendix T, with full outputs and reproduction commands. Figure 1 shows a real frontend terminal rerun confirming 523 passing tests.
 
+The current frontend regression suite passes all 795 tests across 45 files. Native execution and coverage are retained in Appendix T, Evidence T14 (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-app-views/README.md).
+
 Before the fixes, acceptance-test commit 3f0ea82 recorded 39 passes and 13 failures, identifying four product defects (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/3f0ea82). The production fixes were preserved separately in commit de49337 (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/de49337):
 
 - Word count: reject booleans, strings and floating-point values with HTTP 422 instead of coercing them to integers.
@@ -24,24 +26,24 @@ Full screenshot comparison for the appendix: D:/MyCode/MyProject/COMP3888_TU10_0
 
 3.5.2 Test Coverage and Sufficiency
 
-Backend statement coverage remains 93.29% from the separately recorded backend execution. All 730 frontend tests pass across 45 files. Coverage reaches 94.46% of lines, 82.57% of branches, 91.87% of statements and 91.21% of functions (Figure 3a).
+Backend statement coverage remains 93.29% from the separately recorded backend execution. All 795 frontend tests pass across 45 files, with no failures or skips. Coverage reaches 96.29% of lines, 87.24% of branches, 94.03% of statements and 92.90% of functions (Figure 3a). Native execution and per-file measurements are retained in Appendix T (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-app-views/README.md).
 
-All 31 executable files in the shared-component, AI-assistant and knowledge-graph directories achieve at least 80% in each of the four coverage measures. Tests verify permissions, invitation roles, version comparisons, image cropping, keyboard navigation, graph selection and zoom, AI streaming, cancellation, draft review and failure recovery. These checks support regression confidence by asserting visible outcomes and requests, including that failed or cancelled operations do not display successful results.
+All 52 frontend files containing executable lines achieve at least 80% in each of the four measures. App achieves 95.33% lines, 80.04% branches, 92.54% statements and 86.74% functions. All six views also meet the four-measure 80% criterion (Figure 3b). Tests verify registration validation, world search and roles, notification failure recovery, entity resources, relationship rollback and proposals, conflict review and failed-write retries. They assert visible state and persistence requests, including that failed operations retain reviewable data rather than appearing successful.
 
-All eight src/api/ files achieve 100% line, statement and function coverage; their combined branch coverage is 98.48% (Figure 3c). These are source-coverage measurements. They complement the 35 passing Chromium workflows mapped across 40 user stories, and do not imply that every acceptance criterion, live AI response or production environment has been tested.
+All eight src/api/ files achieve 100% line, statement and function coverage, with 98.48% combined branch coverage (Figure 3c). Source coverage complements the 35 passing Chromium workflows mapped across all 40 user stories (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/52b94f541c219718bdb7dc983137cff7d328d56d/docs/testing/evidence/2026-10-27-e2e/story-coverage.md). These results support regression confidence in the demonstrated prototype scope, while leaving unexecuted combinations and production-specific behaviour for further evaluation. Mocked external AI responses do not establish live-provider quality or availability.
 
 The E2E suite provides 40/40 (100%) story-level workflow coverage: every user story has at least one explicitly asserted, passing browser workflow (Figure 6). The 35 cases can cover 40 stories because a single journey can verify several related stories, such as invitation creation and acceptance. Mapping is derived from native execution results and story annotations, rather than test names alone. Accounts, world management, entities/images, relationships/graphs, search, collaboration, versioning, AI drafts, forums and notifications are represented. This establishes breadth across the story inventory, not complete coverage of every acceptance criterion (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/52b94f541c219718bdb7dc983137cff7d328d56d/docs/testing/evidence/2026-10-27-e2e/story-coverage.md).
 
 Sufficiency is therefore assessed by complementary evidence: unit/component tests check validation and UI decisions; API tests verify permissions and stored-data integrity; E2E tests verify selected workflows across the browser, frontend, HTTP backend and SQLite database. Tests include normal inputs, boundaries, revoked access, conflicts, cancellation, provider failure and delayed/lost responses. API-created fixtures establish preconditions, while UI actions and API reads/reloads check outcomes. This is sufficient for regression confidence in the demonstrated prototype workflows, while remaining short of complete acceptance or production readiness. External AI adapters are deterministic, so live output quality and actual provider word-count accuracy remain unverified.
 
 Figure 3a. Frontend source coverage from the native V8 HTML report.
-Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/index.html
+Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/index.html
 
 Figure 3b. Page-level source coverage from the native V8 HTML report.
-Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/views/index.html
+Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/src/views/index.html
 
 Figure 3c. API wrapper/client source coverage from the native V8 HTML report.
-Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/api/index.html
+Original report page: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/src/api/index.html
 
 Figure 4. Backend statement coverage, including uncovered modules.
 Image path: D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/report-deliverables/2026-10-24-testing/figures/figure-4-backend-coverage.png

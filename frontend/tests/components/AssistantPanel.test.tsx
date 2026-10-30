@@ -76,7 +76,7 @@ function mockWorkspace(overrides: { entities?: Entity[]; types?: EntityType[]; d
 }
 
 async function waitForLoad() {
-  await waitFor(() => expect(screen.getByRole("button", { name: "New draft" })).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByRole("button", { name: "New draft" })).toBeEnabled());
 }
 
 beforeEach(() => {

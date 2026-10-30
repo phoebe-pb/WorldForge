@@ -90,6 +90,34 @@ function renderPage(overrides: Partial<Parameters<typeof Notifications>[0]> = {}
 }
 
 describe("Notifications deep links and direct review", () => {
+  it.each(["approved", "rejected", undefined] as const)("renders legacy access request metadata and %s decisions safely", async status => {
+    const item = accessRequest({ request_status: status, requester_name: "", requester_joined_at: undefined,
+      requester_world_count: undefined, requester_collaboration_count: undefined, request_message: "", world_name: "", is_read: status === "approved" });
+    renderPage({ notifications: [item], initialNotification: item });
+    expect(screen.getAllByText("Unknown user").length).toBeGreaterThan(0);
+    expect(screen.getByText("No message provided.", { selector: ".request-message-box" })).toBeInTheDocument();
+    expect(screen.getByText("Created 0 worlds")).toBeInTheDocument();
+    expect(screen.getByText("Contributes to 0 worlds")).toBeInTheDocument();
+    if (status === "rejected") expect(screen.getAllByText("Declined").length).toBeGreaterThan(0);
+  });
+
+  it.each(["approved", "rejected", undefined] as const)("renders %s proposal fallbacks without fabricating target metadata", status => {
+    const item = pullRequest({ proposal_status: status, proposal_target_type: undefined, proposal_target_name: "", proposal_action: undefined, world_name: "", body: "" });
+    renderPage({ notifications: [item], initialNotification: item });
+    expect(screen.getByRole("heading", { name: "Guard updated", level: 3 })).toBeInTheDocument();
+    expect(screen.getByText("Proposal request")).toBeInTheDocument();
+    expect(screen.getByText("Open the world pull request tab to review the field changes.")).toBeInTheDocument();
+    if (status) expect(screen.getAllByText(status === "approved" ? "Approved" : "Declined").length).toBeGreaterThan(0);
+  });
+
+  it.each(["accepted", "declined", undefined] as const)("renders %s invitations with absent optional names", async status => {
+    const item = invitation({ invitation_status: status, world_name: "", inviter_name: "", invitation_role: undefined });
+    renderPage({ notifications: [item], initialNotification: item });
+    expect(screen.getByRole("heading", { name: "A world" })).toBeInTheDocument();
+    expect(screen.getByText("You were invited")).toBeInTheDocument();
+    expect(screen.getByText("Join as an editor")).toBeInTheDocument();
+    if (status) expect(screen.getByText(status === "accepted" ? "Accepted" : "Declined")).toBeInTheDocument();
+  });
   it.each([
     ["Invitations", invitation()],
     ["Access Requests", accessRequest()],

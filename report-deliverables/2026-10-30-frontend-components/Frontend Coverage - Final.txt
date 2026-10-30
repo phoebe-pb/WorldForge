@@ -1,23 +1,19 @@
 Frontend Coverage
 
-All 730 frontend tests pass across 45 files. Coverage reaches 94.46% of lines, 82.57% of branches, 91.87% of statements and 91.21% of functions (Figure 3a).
+All 795 frontend tests pass across 45 files, with no failures or skips. Coverage reaches 96.29% of lines, 87.24% of branches, 94.03% of statements and 92.90% of functions (Figure 3a). Native execution and per-file measurements are retained in Appendix T (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-app-views/README.md).
 
-All 31 executable files in the shared-component, AI-assistant and knowledge-graph directories achieve at least 80% in each of the four coverage measures. Tests verify permissions, invitation roles, version comparisons, image cropping, keyboard navigation, graph selection and zoom, AI streaming, cancellation, draft review and failure recovery. These checks support regression confidence by asserting visible outcomes and requests, including that failed or cancelled operations do not display successful results.
+All 52 frontend files containing executable lines achieve at least 80% in each of the four measures. App achieves 95.33% lines, 80.04% branches, 92.54% statements and 86.74% functions. All six views also meet the four-measure 80% criterion (Figure 3b). Tests verify registration validation, world search and roles, notification failure recovery, entity resources, relationship rollback and proposals, conflict review and failed-write retries. They assert visible state and persistence requests, including that failed operations retain reviewable data rather than appearing successful.
 
-All eight src/api/ files achieve 100% line, statement and function coverage; their combined branch coverage is 98.48% (Figure 3c). These are source-coverage measurements. They complement the 35 passing Chromium workflows mapped across 40 user stories, and do not imply that every acceptance criterion, live AI response or production environment has been tested.
+All eight src/api/ files achieve 100% line, statement and function coverage, with 98.48% combined branch coverage (Figure 3c). Source coverage complements the 35 passing Chromium workflows mapped across all 40 user stories (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/52b94f541c219718bdb7dc983137cff7d328d56d/docs/testing/evidence/2026-10-27-e2e/story-coverage.md). These results support regression confidence in the demonstrated prototype scope, while leaving unexecuted combinations and production-specific behaviour for further evaluation. Mocked external AI responses do not establish live-provider quality or availability.
 
 Figure 3a. Native frontend source-coverage overview.
-(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/index.html)
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/index.html)
 
 Figure 3b. Native page-level source coverage.
-(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/views/index.html)
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/src/views/index.html)
 
-Figure 3c. Native API coverage.
-(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/api/index.html)
+Figure 3c. Native API source coverage.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/src/api/index.html)
 
-Native component coverage:
-(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/components/index.html)
-Native AI-assistant coverage:
-(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/ai-assistant/index.html)
-Native knowledge-graph coverage:
-(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-components/src/components/knowledge-graph/index.html)
+App controller coverage:
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/report-2026-10-30-app-views/src/index.html)

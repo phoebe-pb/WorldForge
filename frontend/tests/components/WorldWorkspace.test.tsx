@@ -1586,3 +1586,242 @@ describe("WorldWorkspace persistence and recovery outcomes", () => {
     expect(await screen.findByRole("heading", { name: saved ? "Guard copy" : "Guard", exact: true })).toBeInTheDocument();
   });
 });
+
+
+describe("WorldWorkspace proposal boundaries and recovery", () => {
+  const proposal: EntityProposal = { id: "more-p", world_id: "w1", target_type: "entity", entity_id: "e1", entity_name: "Guard", target_name: "Guard", submitted_by_name: "Editor", action_type: "update", base_version_no: 1,
+    base_snapshot: { ...entityA, summary: "Original" }, proposed_snapshot: { ...entityA, summary: "Proposed" }, changed_fields: ["summary"], conflicting_fields: [], status: "pending", submitted_at: "2026-01-01T00:00:00Z" };
+  async function open(value = proposal, role: World["role"] = "owner") {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([value]);
+    const props = renderWorkspace({ world: makeWorld({ role }), initialTab: "requests", initialProposalId: value.id });
+    await screen.findByText("Field changes");
+    return props;
+  }
+
+  it.each([
+    ["new entity", { action_type: "create", base_version_no: null, base_snapshot: {}, proposed_snapshot: { name: "New hero", summary: "Fresh lore" }, changed_fields: ["name", "summary"] }, 'Create entity "New hero".'],
+    ["new relationship", { target_type: "relationship", action_type: "create", relationship_id: null, proposed_snapshot: { source_entity_id: "e1", target_entity_id: "e2", label: "guards", description: "Route" }, base_snapshot: {}, changed_fields: ["label", "description", "is_deleted"] }, 'Create relationship "guards" from Guard to Blacksmith.'],
+    ["entity removal", { action_type: "delete", target_name: undefined, entity_name: undefined, relationship_label: undefined, proposed_snapshot: { is_deleted: true }, changed_fields: ["is_deleted"] }, 'Request to remove entity "this item".'],
+    ["relationship removal", { target_type: "relationship", action_type: "delete", target_name: undefined, entity_name: undefined, relationship_label: "guards", proposed_snapshot: { is_deleted: false } }, 'Request to remove relationship "guards".'],
+    ["added object attribute", { base_snapshot: {}, proposed_snapshot: { attributes: { details: { alive: false } } }, changed_fields: ["attributes.details"] }, 'Add details: {"alive":false}.'],
+    ["removed summary", { proposed_snapshot: { summary: "" } }, 'Remove summary "Original".'],
+    ["known type and endpoints", { base_snapshot: {}, proposed_snapshot: { entity_type_id: "type-1", source_entity_id: "e1", target_entity_id: "e2", entity_id: "e1" }, changed_fields: ["entity_type_id", "source_entity_id", "target_entity_id", "entity_id"] }, "Set"],
+    ["missing linked records", { base_snapshot: {}, proposed_snapshot: { entity_type_id: "missing-type", source_entity_id: "missing-source", target_entity_id: "missing-target" }, changed_fields: ["entity_type_id", "source_entity_id", "target_entity_id"] }, "missing-type"],
+  ] as const)("renders %s changes with a meaningful summary", async (label, overrides, expected) => {
+    await open({ ...proposal, ...overrides } as EntityProposal);
+    if (expected === "Set") {
+      expect(screen.getByText("Add entity type: Character.")).toBeInTheDocument();
+      expect(screen.getByText("Add source entity: Guard.")).toBeInTheDocument();
+    } else expect(screen.getAllByText((text) => text.includes(expected)).length).toBeGreaterThan(0);
+    if (label === "new relationship") expect(screen.queryByText(/Set deletion status/)).not.toBeInTheDocument();
+  });
+
+  it.each(["approved", "rejected", "pending"] as const)("locks %s delete requests for editors instead of presenting an edit form", async status => {
+    await open({ ...proposal, status, action_type: "delete", proposed_snapshot: { is_deleted: true } }, "editor");
+    expect(screen.getByText(status === "pending" ? "Delete requests are ready for owner review." : "Reviewed requests are locked.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit request" })).not.toBeInTheDocument();
+  });
+
+  it.each([new Error("List denied"), "offline"])("reports proposal list failure and preserves navigation: %s", async failure => {
+    vi.mocked(proposalsApi.listWorldProposals).mockRejectedValueOnce(failure);
+    renderWorkspace({ initialTab: "requests" });
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not load pull requests.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Entities/ })).toBeEnabled();
+  });
+
+  it("explains an unavailable deep-linked proposal", async () => {
+    vi.mocked(proposalsApi.listWorldProposals).mockResolvedValue([]);
+    renderWorkspace({ initialTab: "requests", initialProposalId: "removed" });
+    expect(await screen.findByText(/This pull request is no longer available/)).toBeInTheDocument();
+  });
+
+  it.each([new Error("Review denied"), "offline"])("keeps a failed approval reviewable: %s", async failure => {
+    vi.mocked(proposalsApi.reviewProposal).mockRejectedValueOnce(failure);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Approve", exact: true }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not review this proposal.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve", exact: true })).toBeEnabled();
+  });
+
+  it("shows conflicts returned by approval without reporting a successful merge", async () => {
+    vi.mocked(proposalsApi.reviewProposal).mockResolvedValue({ ...proposal, status: "conflict", conflicting_fields: ["summary"], current_snapshot: { summary: "Live" } });
+    const props = await open();
+    await userEvent.click(screen.getByRole("button", { name: "Approve", exact: true }));
+    expect(await screen.findByText("Proposal has field conflicts and needs manual resolution.")).toBeInTheDocument();
+    expect(props.onRefresh).not.toHaveBeenCalled();
+  });
+
+  it.each([new Error("Edit denied"), "offline"])("retains a relationship proposal edit after failure and allows a successful retry: %s", async failure => {
+    const row = { ...proposal, target_type: "relationship", relationship_id: null, action_type: "create", base_snapshot: {}, proposed_snapshot: { source_entity_id: "e1", target_entity_id: "e2", label: "guards", description: "Route" }, changed_fields: ["label"] } as EntityProposal;
+    vi.mocked(proposalsApi.updateRelationshipProposal).mockRejectedValueOnce(failure).mockResolvedValueOnce(row);
+    await open(row, "editor");
+    await userEvent.click(screen.getByRole("button", { name: "Edit request" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Edited route" } });
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not update this pull request.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Description")).toHaveValue("Edited route");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByText("Pull request updated.")).toBeInTheDocument();
+    expect(proposalsApi.updateRelationshipProposal).toHaveBeenLastCalledWith(fakeApi, row.id, expect.objectContaining({ relationship_id: null, description: "Edited route", action_type: "create" }));
+  });
+
+  it.each([new Error("Resolve denied"), "offline"])("retains a chosen conflict value after resolution fails: %s", async failure => {
+    const row = { ...proposal, status: "conflict", current_snapshot: { summary: "Current" }, conflicting_fields: ["summary"] } as EntityProposal;
+    vi.mocked(proposalsApi.resolveProposal).mockRejectedValueOnce(failure);
+    await open(row);
+    await userEvent.click(screen.getByRole("button", { name: /This proposal.*Use proposal/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save resolution" }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not save conflict resolution.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Merged Summary")).toHaveValue("Proposed");
+  });
+});
+
+
+describe("WorldWorkspace relationship recovery boundaries", () => {
+  const relationship: Relationship = { id: "more-r", world_id: "w1", source_entity_id: "e1", target_entity_id: "e2", label: "guards", description: "Route", current_version: 2, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
+  const version: RelationshipVersion = { id: "more-v", relationship_id: relationship.id, version_no: 1, snapshot: { ...relationship, description: "Old route", source_entity_id: "missing" }, action_type: "rollback", commit_source: "direct", rollback_target_version_id: "v0", saved_by_name: "Owner", saved_at: "2026-01-01T00:00:00Z" };
+  async function open(role: World["role"] = "owner") {
+    vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
+    renderWorkspace({ world: makeWorld({ role }), initialTab: "relationships" });
+    await screen.findByRole("button", { name: "Version History", exact: true });
+  }
+
+  it.each(["remove", "duplicate", "rollback"])("submits an editor %s proposal without changing the relationship directly", async action => {
+    vi.mocked(proposalsApi.submitRelationshipProposal).mockResolvedValue({ id: "queued" } as EntityProposal);
+    vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([version]);
+    vi.mocked(relationshipsApi.deleteRelationship).mockClear();
+    vi.mocked(relationshipsApi.createRelationship).mockClear();
+    await open("editor");
+    if (action === "remove") {
+      await userEvent.click(screen.getByRole("button", { name: "Remove", exact: true }));
+      await userEvent.click(screen.getByRole("button", { name: "Submit request", exact: true }));
+    } else if (action === "duplicate") await userEvent.click(screen.getByRole("button", { name: "Duplicate", exact: true }));
+    else {
+      await userEvent.click(screen.getByRole("button", { name: "Version History", exact: true }));
+      await userEvent.click(await screen.findByRole("button", { name: "Propose rollback of this relationship" }));
+      await userEvent.click(screen.getByRole("button", { name: "Submit rollback proposal" }));
+    }
+    await waitFor(() => expect(proposalsApi.submitRelationshipProposal).toHaveBeenCalledWith(fakeApi, expect.objectContaining({ action_type: action === "remove" ? "delete" : action === "duplicate" ? "create" : "rollback" })));
+    expect(relationshipsApi.deleteRelationship).not.toHaveBeenCalled();
+    expect(relationshipsApi.createRelationship).not.toHaveBeenCalled();
+    expect(objectVersionsApi.rollbackRelationshipVersion).not.toHaveBeenCalled();
+    expect(document.querySelector(".relationship-table")).toHaveTextContent("guards");
+  });
+
+  it.each([new Error("Duplicate denied"), "offline"])("reports relationship duplication failure without removing the original: %s", async failure => {
+    vi.mocked(relationshipsApi.createRelationship).mockRejectedValueOnce(failure);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Duplicate", exact: true }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not duplicate the relationship.")).toBeInTheDocument();
+    expect(document.querySelector(".relationship-table")).toHaveTextContent("guards");
+  });
+
+  it.each([new Error("History denied"), "offline"])("reports relationship history failure and leaves the inspector usable: %s", async failure => {
+    vi.mocked(objectVersionsApi.listRelationshipVersions).mockRejectedValueOnce(failure);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Version History", exact: true }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not load relationship history.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Overview", exact: true })).toBeEnabled();
+  });
+
+  it.each([new Error("Rollback denied"), "offline"])("retains the relationship rollback target when saving fails: %s", async failure => {
+    vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([version]);
+    vi.mocked(objectVersionsApi.rollbackRelationshipVersion).mockRejectedValueOnce(failure);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Version History", exact: true }));
+    await userEvent.click(await screen.findByRole("button", { name: "Roll back only this relationship" }));
+    await userEvent.click(screen.getByRole("button", { name: "Roll back relationship", exact: true }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not roll back this relationship.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Roll back relationship", exact: true })).toBeEnabled();
+  });
+
+  it("compares saved relationship versions and resets comparison when selecting the same version", async () => {
+    const same: RelationshipVersion = { ...version, id: "same", version_no: 2, snapshot: { ...relationship } };
+    vi.mocked(objectVersionsApi.listRelationshipVersions).mockResolvedValue([same, version]);
+    await open();
+    await userEvent.click(screen.getByRole("button", { name: "Version History", exact: true }));
+    expect(await screen.findByText("These versions match.")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Compare from"), version.id);
+    expect(screen.getByText("Missing entity", { selector: ".diff-removed" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Version 1rollback/ }));
+    expect(screen.getByLabelText("Compare from")).toHaveValue("current");
+    expect(screen.getAllByText(/restored from an earlier version/, { selector: ".object-history-list span" })).toHaveLength(2);
+  });
+});
+
+describe("WorldWorkspace entity resources and editor boundaries", () => {
+  beforeEach(() => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:resource") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+  });
+  const resource = { id: "more-res", entity_id: "e1", resource_url: "/image", title: "Portrait", original_filename: "portrait.png", is_profile_image: true, display_order: 0, created_at: "2026-01-01" } as EntityResource;
+  async function detail(resources: EntityResource[] = []) {
+    vi.mocked(fakeApi).mockResolvedValue(resources);
+    renderWorkspace({ initialTab: "entities" });
+    await userEvent.click(screen.getByText("Guard", { selector: ".entity-table-row strong" }));
+    await screen.findByRole("button", { name: "Edit", exact: true });
+    await waitFor(() => expect(fakeApi).toHaveBeenCalledWith("/entities/e1/resources"));
+  }
+
+  it.each([new Error("Details denied"), "offline"])("reports detail metadata failure while retaining the overview: %s", async failure => {
+    vi.mocked(fakeApi).mockRejectedValueOnce(failure);
+    renderWorkspace({ initialTab: "entities" });
+    await userEvent.click(screen.getByText("Guard", { selector: ".entity-table-row strong" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(failure instanceof Error ? failure.message : "Could not load entity details.");
+    expect(screen.getByText("Watches the gate.", { selector: ".entity-detail-content p" })).toBeInTheDocument();
+  });
+
+  it.each([new Error("Download denied"), "offline"])("reports a download error without removing image metadata: %s", async failure => {
+    vi.mocked(fakeBinaryApi).mockRejectedValue(failure);
+    await detail([resource]);
+    await userEvent.click(screen.getByRole("tab", { name: "Resource (1)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Download Portrait" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(failure instanceof Error ? failure.message : "Could not download the image.");
+    expect(screen.getByText("Portrait")).toBeInTheDocument();
+  });
+
+  it.each(["original", "title", "fallback"])("downloads the resource using its %s filename", async variant => {
+    const row = { ...resource, original_filename: variant === "original" ? "portrait.png" : "", title: variant === "fallback" ? "" : "Portrait" };
+    vi.mocked(fakeBinaryApi).mockResolvedValue(new Blob(["image"]));
+    const clicked = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    await detail([row]);
+    await userEvent.click(screen.getByRole("tab", { name: "Resource (1)" }));
+    await userEvent.click(screen.getByRole("button", { name: `Download ${row.title || row.original_filename || "image"}` }));
+    await waitFor(() => expect(clicked).toHaveBeenCalledOnce());
+    expect((clicked.mock.instances[0] as HTMLAnchorElement).download).toBe(variant === "original" ? "portrait.png" : variant === "title" ? "Portrait" : "entity-image");
+    expect(fakeBinaryApi).toHaveBeenCalledWith("/image?download=true");
+    clicked.mockRestore();
+  });
+
+  it("rejects oversized images, ignores picker cancellation and changes entity type through the legend", async () => {
+    const custom = { ...entityType, id: "custom", name: "Lore", type_kind: "custom", field_schema: { note: { display_name: "Note", data_type: "text", required: true, display_order: 1 } } } as EntityType;
+    renderWorkspace({ initialTab: "entities", entityTypes: [entityType, custom] });
+    await userEvent.click(screen.getByRole("button", { name: /New Entity/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Lore", exact: true }));
+    expect(screen.getByLabelText("Entity Type")).toHaveValue("custom");
+    expect(screen.getByLabelText("Note *")).toBeRequired();
+    const input = document.querySelector<HTMLInputElement>('.entity-editor-form input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [] } });
+    const big = new File(["image"], "big.png", { type: "image/png" }); Object.defineProperty(big, "size", { value: 20*1024*1024+1 });
+    fireEvent.change(input, { target: { files: [big] } });
+    expect(screen.getByRole("alert")).toHaveTextContent("20 MB or smaller");
+    const drop = document.querySelector(".entity-image-dropzone")!;
+    fireEvent.dragOver(drop); expect(drop).toHaveClass("active");
+    fireEvent.dragLeave(drop); expect(drop).not.toHaveClass("active");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    expect(document.querySelector(".entity-editor-form")).toBeNull();
+  });
+
+  it("returns from entity editing to details and supports deletion from the editor", async () => {
+    await detail();
+    await userEvent.click(screen.getByRole("button", { name: "Edit", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Edit", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Close entity editor" }));
+    expect(screen.getByRole("tab", { name: "Overview" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Edit", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete entity" }));
+    await waitFor(() => expect(document.querySelector(".entity-editor-form")).toBeNull());
+  });
+});
