@@ -2,6 +2,14 @@
 
 The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), containing **40 user stories, 150 concise AC summaries and 136 reviewed scenario groups**. Each AC links to its complete wording in the [user-story files](docs/user_story/), synchronised with the Google document reviewed on 16 October 2026; the recorded execution remains 13 October. The normal/boundary/abnormal inputs/actions and Expected results follow the main-branch acceptance matrix at b937f8d, with concise Passed outcomes. A passing scenario is not automatic acceptance of every AC in its story.
 
+## Backend coverage — 30 October 2026
+
+**965 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.34%** (4860/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
+
+The unused schema-reset helper and optional demo-data seeder, including its README instructions and seeder-only tests, are removed. This removes 124 statements from the historical 5066-statement denominator; the percentage change reflects both new assertions and source removal. Application databases were not edited, and synthetic test fixtures remain. No exclusions or coverage thresholds changed.
+
+[Execution and reproduction](docs/testing/evidence/2026-10-30-backend/README.md) · [Native HTML](docs/testing/evidence/2026-10-30-backend/native-report/index.html) · [Native JUnit](docs/testing/evidence/2026-10-30-backend/backend.xml) · [Coverage denominators and source hashes](docs/testing/evidence/2026-10-30-backend/run-summary.json) · [Google Doc text](docs/testing/evidence/2026-10-30-backend/google-doc-backend-coverage.txt).
+
 ## Frontend coverage — 30 October 2026
 
 **795 frontend tests pass across 45 files**, with zero failures or skips (163 unit/request-contract; 632 component tests).

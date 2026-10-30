@@ -1,0 +1,10 @@
+Backend Coverage
+
+All 965 backend tests pass, with no failures, errors or skips. Statement coverage reaches 98.34% (4,860/4,942; Figure 4). Tests check permissions, validation, transaction integrity, version restoration, image archives and AI transport failures. They verify that failed or superseded operations do not overwrite newer state or retain partial results (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/frontend-component-coverage/docs/testing/evidence/2026-10-30-backend/README.md).
+
+All 31 modules containing executable statements exceed 94% coverage, with none at 0%. Remaining gaps include provider interruptions, concurrent cancellation, selected authorization rejections and PostgreSQL migration paths. Passing tests and high statement coverage support regression confidence; they do not establish branch completeness, live AI quality or production-database compatibility.
+
+The unused schema-reset helper and optional demo-data seeder are removed, including the README seeding instructions. This removes 124 statements from the historical coverage denominator; the percentage change therefore reflects both additional testing and this smaller source scope. Test fixtures remain isolated from application data.
+
+Figure 4. Native backend statement-coverage report.
+(D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/backend/htmlcov/report-2026-10-30/index.html)

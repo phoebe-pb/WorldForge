@@ -2,6 +2,14 @@
 
 This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the complete E1–E10 ACs in the [User stories update document](https://docs.google.com/document/d/1Q41xxKikG2UWhKjtQwrQanbD0RDSXn5lsl2ycKXe8xA/edit?tab=t.0), reviewed on **16 October 2026**: **40 stories and 150 unique ACs**. The [repository copies](../user_story/) have been synchronised to that wording. The source identifier `AC-E3-01- 03` is displayed as `AC-E3-01-03`; the requirement text is otherwise retained in full. E4 now has a separate label-display AC and E6 removal is AC-E6-05-04. Requirement review is separate from the execution date below.
 
+## Backend coverage — 30 October 2026
+
+**965 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.34%** (4860/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
+
+The unused schema-reset helper and optional demo-data seeder, including its README instructions and seeder-only tests, are removed. This removes 124 statements from the historical 5066-statement denominator; the percentage change reflects both new assertions and source removal. Application databases were not edited, and synthetic test fixtures remain. No exclusions or coverage thresholds changed.
+
+[Execution and reproduction](evidence/2026-10-30-backend/README.md) · [Native HTML](evidence/2026-10-30-backend/native-report/index.html) · [Native JUnit](evidence/2026-10-30-backend/backend.xml) · [Coverage denominators and source hashes](evidence/2026-10-30-backend/run-summary.json) · [Google Doc text](evidence/2026-10-30-backend/google-doc-backend-coverage.txt).
+
 ## Frontend coverage — 30 October 2026
 
 **795 frontend tests pass across 45 files**, with zero failures or skips (163 unit/request-contract; 632 component tests).

@@ -71,17 +71,7 @@ On startup, the backend connects to the configured Neon database and creates any
 
 The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
 
-### 3. Seed the Knowledge Graph demo (Optional)
-
-Register an account first, then run this command from `backend/` with the same `DATABASE_URL` configuration used by the app:
-
-```bash
-python -m app.db.seed_wizarding_world --owner-email you@example.com
-```
-
-The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 14 directed relationships, including a reciprocal `friend of` pair between Harry and Ron. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
-
-### 4. Start the frontend (Required)
+### 3. Start the frontend (Required)
 
 Frontend:
 
@@ -101,7 +91,7 @@ Docker:
 docker compose up --build
 ```
 
-### 5. Set up AI Assistant
+### 4. Set up AI Assistant
 
 1. Install [Ollama](https://ollama.com/download), download the embedding model, and keep Ollama running:
 
