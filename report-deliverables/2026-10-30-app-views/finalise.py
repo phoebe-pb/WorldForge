@@ -58,6 +58,8 @@ All {passed} frontend tests pass across {files} files, with no failures or skips
 
 All {len(components)} frontend files containing executable lines achieve at least 80% in each of the four measures. App achieves {app['lines']['pct']:.2f}% lines, {app['branches']['pct']:.2f}% branches, {app['statements']['pct']:.2f}% statements and {app['functions']['pct']:.2f}% functions. All six views also meet the four-measure 80% criterion (Figure 3b). Tests verify registration validation, world search and roles, notification failure recovery, entity resources, relationship rollback and proposals, conflict review and failed-write retries. They assert visible state and persistence requests, including that failed operations retain reviewable data rather than appearing successful.
 
+The grey entries for src/types.ts and src/components/knowledge-graph/index.ts contain no instrumented executable statements (0/0): they provide type declarations and re-exports, respectively. Both files are used by the application; these entries do not represent untested business logic or reduce aggregate coverage.
+
 All eight src/api/ files achieve 100% line, statement and function coverage, with 98.48% combined branch coverage (Figure 3c). Source coverage complements the 35 passing Chromium workflows mapped across all 40 user stories (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/52b94f541c219718bdb7dc983137cff7d328d56d/docs/testing/evidence/2026-10-27-e2e/story-coverage.md). These results support regression confidence in the demonstrated prototype scope, while leaving unexecuted combinations and production-specific behaviour for further evaluation. Mocked external AI responses do not establish live-provider quality or availability.
 
 Figure 3a. Native frontend source-coverage overview.
@@ -129,6 +131,8 @@ section=f'''## Frontend coverage — 30 October 2026
 '''+''.join(f"| {m.title()} | **{total[m]['pct']:.2f}%** |\n" for m in ['lines','branches','functions','statements'])+f'''
 All {len(components)} frontend files containing executable lines, including App and all six views, achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
 
+The grey **0/0** entries for [`src/types.ts`](../../frontend/src/types.ts) and [`knowledge-graph/index.ts`](../../frontend/src/components/knowledge-graph/index.ts) contain no instrumented executable statements: they provide type declarations and re-exports, respectively. Both are used by the application. This is not untested business logic and does not reduce aggregate coverage; see the [native coverage denominators](evidence/2026-10-30-app-views/coverage-summary.json).
+
 [Native execution, per-file metrics and reproduction](evidence/2026-10-30-app-views/README.md) · [Original HTML report](evidence/2026-10-30-app-views/native-report/index.html) · [Google Doc text](evidence/2026-10-30-app-views/google-doc-frontend-coverage.txt).
 
 Backend and E2E results below are separately dated.
@@ -136,7 +140,7 @@ Backend and E2E results below are separately dated.
 '''
 doc.write_text(text[:start]+section+text[end:],encoding='utf-8')
 doc=ROOT/'TESTING.md'; text=doc.read_text(encoding='utf-8');start=text.index('## Frontend coverage — 30 October 2026');end=text.index('## E2E expansion',start)
-doc.write_text(text[:start]+section.replace('evidence/','docs/testing/evidence/')+text[end:],encoding='utf-8')
+doc.write_text(text[:start]+section.replace('evidence/','docs/testing/evidence/').replace('../../frontend/','frontend/')+text[end:],encoding='utf-8')
 for filename in ['report-deliverables/2026-10-24-testing/Report Sections - Concise.txt',
                  'report-deliverables/2026-10-27-e2e/Report Sections - Expanded Sufficiency.txt',
                  'report-deliverables/2026-10-27-terminal-evidence/Google Doc - Revised Sections.txt']:

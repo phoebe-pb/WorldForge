@@ -15,6 +15,8 @@ This section demonstrates the designed acceptance scenarios, their actual execut
 
 All 52 frontend files containing executable lines, including App and all six views, achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
 
+The grey **0/0** entries for [`src/types.ts`](../../frontend/src/types.ts) and [`knowledge-graph/index.ts`](../../frontend/src/components/knowledge-graph/index.ts) contain no instrumented executable statements: they provide type declarations and re-exports, respectively. Both are used by the application. This is not untested business logic and does not reduce aggregate coverage; see the [native coverage denominators](evidence/2026-10-30-app-views/coverage-summary.json).
+
 [Native execution, per-file metrics and reproduction](evidence/2026-10-30-app-views/README.md) · [Original HTML report](evidence/2026-10-30-app-views/native-report/index.html) · [Google Doc text](evidence/2026-10-30-app-views/google-doc-frontend-coverage.txt).
 
 Backend and E2E results below are separately dated.

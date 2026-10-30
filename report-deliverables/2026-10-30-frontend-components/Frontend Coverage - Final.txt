@@ -4,6 +4,8 @@ All 795 frontend tests pass across 45 files, with no failures or skips. Coverage
 
 All 52 frontend files containing executable lines achieve at least 80% in each of the four measures. App achieves 95.33% lines, 80.04% branches, 92.54% statements and 86.74% functions. All six views also meet the four-measure 80% criterion (Figure 3b). Tests verify registration validation, world search and roles, notification failure recovery, entity resources, relationship rollback and proposals, conflict review and failed-write retries. They assert visible state and persistence requests, including that failed operations retain reviewable data rather than appearing successful.
 
+The grey entries for src/types.ts and src/components/knowledge-graph/index.ts contain no instrumented executable statements (0/0): they provide type declarations and re-exports, respectively. Both files are used by the application; these entries do not represent untested business logic or reduce aggregate coverage.
+
 All eight src/api/ files achieve 100% line, statement and function coverage, with 98.48% combined branch coverage (Figure 3c). Source coverage complements the 35 passing Chromium workflows mapped across all 40 user stories (https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/blob/52b94f541c219718bdb7dc983137cff7d328d56d/docs/testing/evidence/2026-10-27-e2e/story-coverage.md). These results support regression confidence in the demonstrated prototype scope, while leaving unexecuted combinations and production-specific behaviour for further evaluation. Mocked external AI responses do not establish live-provider quality or availability.
 
 Figure 3a. Native frontend source-coverage overview.
