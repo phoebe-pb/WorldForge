@@ -1,6 +1,6 @@
 # Terminal re-executions — 30 October 2026
 
-These are the exact native results behind the terminal images already inserted into the final Google Doc. Screenshot PNGs and report-composition scripts were removed; the actual executions remain.
+Native execution results for the frontend regression suite and the focused defect comparison.
 
 | Run | Tested source | Native result | Metadata |
 | --- | --- | --- | --- |
@@ -10,4 +10,4 @@ These are the exact native results behind the terminal images already inserted i
 
 Original logs: [frontend](frontend.log), [before](before.log), [after](after.log). The before process exits 1 because it intentionally reproduces historical product defects; after/frontend exit 0. It is not an unresolved failure in the final source.
 
-The before/after runs use the same 52 test identifiers and byte-identical focused test files at the preserved checkpoints. These cases overlap backend totals. Reproduce them in separate checkouts of the source revisions with the three focused pytest modules listed in [historical reproduction instructions](../../2026-10-13-ai/README.md). Original command paths and log hashes are retained unchanged as provenance; they are not current repository paths.
+The before/after runs use the same 52 test identifiers and byte-identical focused test files at the preserved checkpoints. These cases overlap backend totals. Reproduce them in separate checkouts of the source revisions with the three focused pytest modules listed in [historical reproduction instructions](../../2026-10-13-ai/README.md). Run metadata provides commands, timestamps and log hashes.

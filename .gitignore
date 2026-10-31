@@ -5,7 +5,6 @@
 __pycache__/
 *.pyc
 *.db
-backend/data/dev_store.json
 node_modules/
 node_modules_backup_*/
 .pnpm-store/
@@ -26,8 +25,7 @@ backend/coverage.xml
 backend/coverage.json
 backend/test-results.xml
 
-# Local document drafts and disposable test output
-/report-deliverables/
+# Local test output and worktrees
 /backend/tests/.tmp-*/
 /backend/tests/.pytest-tmp-*/
 /.codex-testing-main/

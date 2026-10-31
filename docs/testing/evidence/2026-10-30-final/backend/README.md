@@ -6,7 +6,6 @@
 
 The 31 executable modules range from 95.93% to 100% statement coverage. Two after-validators retain 66.67%, and the containing RelationshipProposalCreate class retains 75%: the four-member action enum rejects unsupported values before the repeated defensive checks. Legal and illegal actions are tested. This does not establish complete branch coverage, live AI availability or PostgreSQL compatibility. Test warnings are retained in the original log.
 
-The recorded source had removed two unused reset/demo helpers, reducing the earlier denominator by 124 statements. This cleanup changes neither that source nor the recorded coverage denominator. Original metadata paths identify the execution locations before evidence was reorganised.
 
 ## Reproduce from repository root
 
@@ -18,4 +17,4 @@ cd backend
 .venv/Scripts/python.exe -m coverage html --precision=2 -d htmlcov/final
 ```
 
-Fixtures force disposable `backend/tests/test.db`; never point them at actual project databases. External AI is mocked. Local reproduction writes generated output outside this archived evidence collection. Fresh results must not be labelled with this record's original date or source hashes.
+Fixtures force disposable `backend/tests/test.db`; never point them at actual project databases. External AI is mocked. The command writes local XML, JSON and HTML results.

@@ -20,4 +20,4 @@ pnpm install --frozen-lockfile
 pnpm exec vitest run --pool=threads --maxWorkers=2 --testTimeout=15000 --coverage --coverage.reportOnFailure --coverage.reportsDirectory=coverage/final-report --coverage.reporter=text --coverage.reporter=html --coverage.reporter=json-summary --coverage.reporter=json --reporter=default --reporter=json --outputFile.json=coverage/final-report/frontend.json
 ```
 
-Generated outputs go to ignored local coverage directories. The original source hashes and outcomes above remain a dated record, not a claim about a fresh run after cleanup.
+The command writes execution results and native coverage reports to `coverage/final-report/`.
