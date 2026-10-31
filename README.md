@@ -2,14 +2,13 @@
 
 A web-based platform for creating, managing, and collaboratively expanding fictional worlds with AI assistance (Project 27).
 
-## Current Scope
+## Features
 
 - User registration and login
 - World workspaces with role-based membership
 - Predefined entity types, entities, and entity versions
 - Directed relationship CRUD with user-defined labels and version history
-- Reusable Cytoscape knowledge graph backed by PostgreSQL data, with a demo-only mock fallback and full/preview/entity variants
-- Minimal directed relationship creation flow with graph refresh
+- Interactive Cytoscape knowledge graph with full-world, preview and entity views
 - Editor proposals, owner/co-owner review, conflict resolution, and object recovery
 - AI lore generation endpoint with user review before persistence
 - React frontend for dashboards, worlds, entities, the knowledge graph, discussions, and notifications
@@ -17,7 +16,7 @@ A web-based platform for creating, managing, and collaboratively expanding ficti
 
 ## User Stories
 
-See the [user stories and acceptance criteria on GitHub](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/main/docs/user_story) for the E1–E10 requirements.
+See the [user stories and acceptance criteria](docs/user_story/) for the E1–E10 requirements.
 
 ## Run Locally
 
@@ -25,8 +24,16 @@ See the [user stories and acceptance criteria on GitHub](https://github.sydney.e
 
 The backend now connects to the shared Neon PostgreSQL database. Before running the app, create a local `.env` file from `.env.example`:
 
+On Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS/Linux:
+
 ```bash
-copy .env.example .env
+cp .env.example .env
 ```
 At minimum, local development needs:
 
@@ -112,13 +119,7 @@ AI_IMAGE_PROVIDER=openai
 AI_IMAGE_MODEL=gpt-image-2.5-flare
 ```
 
-## Test Account
-testuser1@gmail.com     Testuser1
-testuser2@gmail.com     Testuser2
-
-Registration is enabled for creating new demo account.
-
 ## Testing
 
 - [Test Demonstrate — Final Report & Final Demo](docs/testing/README.md): user stories and acceptance criteria, normal/boundary/abnormal cases, preserved failing and passing execution reports, verified bug fixes, source coverage, and acceptance limitations.
-- [Running tests](TESTING.md): test commands, environment setup, generated report locations, and evidence regeneration.
+- [Running tests](TESTING.md): test commands, environment setup, and execution reports.

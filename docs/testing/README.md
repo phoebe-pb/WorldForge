@@ -1,6 +1,6 @@
 # Test Demonstrate — Final Report & Final Demo
 
-This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the complete E1–E10 ACs in the [User stories update document](https://docs.google.com/document/d/1Q41xxKikG2UWhKjtQwrQanbD0RDSXn5lsl2ycKXe8xA/edit?tab=t.0), reviewed on **16 October 2026**: **40 stories and 150 unique ACs**. The [repository copies](../user_story/) have been synchronised to that wording. The source identifier `AC-E3-01- 03` is displayed as `AC-E3-01-03`; the requirement text is otherwise retained in full. E4 now has a separate label-display AC and E6 removal is AC-E6-05-04. Requirement review is separate from the execution date below.
+This section documents acceptance scenarios, execution results and verified bug fixes for **40 user stories and 150 acceptance criteria** across E1–E10. The [user-story documents](../user_story/) contain the complete requirements; the tables below map normal, boundary and abnormal cases to their observed outcomes.
 
 ## Test results
 
