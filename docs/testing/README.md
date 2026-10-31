@@ -1,22 +1,18 @@
 # Test Demonstrate — Final Report & Final Demo
 
-This section demonstrates the designed acceptance scenarios, their actual execution, and verified bug fixes. The requirements are the complete E1–E10 ACs in the [User stories update document](https://docs.google.com/document/d/1Q41xxKikG2UWhKjtQwrQanbD0RDSXn5lsl2ycKXe8xA/edit?tab=t.0), reviewed on **16 October 2026**: **40 stories and 150 unique ACs**. The [repository copies](../user_story/) have been synchronised to that wording. The source identifier `AC-E3-01- 03` is displayed as `AC-E3-01-03`; the requirement text is otherwise retained in full. E4 now has a separate label-display AC and E6 removal is AC-E6-05-04. Requirement review is separate from the execution date below.
+This section documents acceptance scenarios, execution results and verified bug fixes for **40 user stories and 150 acceptance criteria** across E1–E10. The [user-story documents](../user_story/) contain the complete requirements; the tables below map normal, boundary and abnormal cases to their observed outcomes.
 
-## Google Doc report and real terminal figures
+## Test results
 
-[Final concise report text](<../../report-deliverables/2026-10-30-final-report/Report Sections - Concise.txt>) · [Figures, originals and native re-executions](../../report-deliverables/2026-10-30-final-report/README.md).
-
-Figure 1 uses the supplied real 795-test frontend terminal capture. Figure 2 shows the complete supplied before/after screenshots side by side, with originals retained as linked GitHub evidence. Fresh native outputs reproduce 39 passes/13 failures at `3f0ea82` and 52 passes at `de49337` using the same 52 case identifiers. The report states backend class/function exceptions and frontend 0/0 type/re-export entries precisely; it supersedes the earlier low-coverage prose.
+[Final evidence index](evidence/2026-10-30-final/README.md) · [Original defect checkpoints](evidence/2026-10-13-ai/README.md) · [Exact terminal execution records](evidence/2026-10-30-final/terminal-reruns/README.md).
 
 ## Backend coverage — 30 October 2026
 
 **996 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.77%** (4881/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
 
-The [function-level comparison](evidence/2026-10-30-backend/function-coverage.md) separates file totals from per-function statement coverage. Two redundant action guards remain at 66.67%: enum validation rejects unsupported values before those error branches; tests verify supported and unsupported inputs through the public schemas.
+The [function-level comparison](evidence/2026-10-30-final/backend/function-coverage.md) separates file totals from per-function statement coverage. Two redundant action guards remain at 66.67%: enum validation rejects unsupported values before those error branches; tests verify supported and unsupported inputs through the public schemas.
 
-The unused schema-reset helper and optional demo-data seeder, including its README instructions and seeder-only tests, are removed. This removes 124 statements from the historical 5066-statement denominator; the percentage change reflects both new assertions and source removal. Application databases were not edited, and synthetic test fixtures remain. No exclusions or coverage thresholds changed.
-
-[Execution and reproduction](evidence/2026-10-30-backend/README.md) · [Native HTML](evidence/2026-10-30-backend/native-report/index.html) · [Native JUnit](evidence/2026-10-30-backend/backend.xml) · [Coverage denominators and source hashes](evidence/2026-10-30-backend/run-summary.json) · [Google Doc text](evidence/2026-10-30-backend/google-doc-backend-coverage.txt).
+[Execution and reproduction](evidence/2026-10-30-final/backend/README.md) · [Native HTML](evidence/2026-10-30-final/backend/native-report/index.html) · [Native JUnit](evidence/2026-10-30-final/backend/backend.xml) · [Coverage denominators and source hashes](evidence/2026-10-30-final/backend/run-summary.json).
 
 ## Frontend coverage — 30 October 2026
 
@@ -31,25 +27,23 @@ The unused schema-reset helper and optional demo-data seeder, including its READ
 
 All 52 frontend files containing executable lines, including App and all six views, achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
 
-The grey **0/0** entries for [`src/types.ts`](../../frontend/src/types.ts) and [`knowledge-graph/index.ts`](../../frontend/src/components/knowledge-graph/index.ts) contain no instrumented executable statements: they provide type declarations and re-exports, respectively. Both are used by the application. This is not untested business logic and does not reduce aggregate coverage; see the [native coverage denominators](evidence/2026-10-30-app-views/coverage-summary.json).
+The grey **0/0** entries for [`src/types.ts`](../../frontend/src/types.ts) and [`knowledge-graph/index.ts`](../../frontend/src/components/knowledge-graph/index.ts) contain no instrumented executable statements: they provide type declarations and re-exports, respectively. Both are used by the application. This is not untested business logic and does not reduce aggregate coverage; see the [native coverage denominators](evidence/2026-10-30-final/frontend/coverage-summary.json).
 
-[Native execution, per-file metrics and reproduction](evidence/2026-10-30-app-views/README.md) · [Original HTML report](evidence/2026-10-30-app-views/native-report/index.html) · [Google Doc text](evidence/2026-10-30-app-views/google-doc-frontend-coverage.txt).
+[Native execution, per-file metrics and reproduction](evidence/2026-10-30-final/frontend/README.md) · [Original HTML report](evidence/2026-10-30-final/frontend/native-report/index.html).
 
 Backend and E2E results below are separately dated.
 
 ## Latest E2E story coverage — 27 October 2026
 
-The expanded browser suite has **35 passing Chromium cases**, comprising the original 18 and 17 added journeys. Native results were collected in five sequential shards without retries, failures or skips, then combined by Playwright's native report merger. **Every one of the 40 user stories has an explicitly asserted, passing browser workflow**. This 40/40 result does not mean every AC, role/input combination or source line is covered.
+The browser suite has **35 passing Chromium cases**. Native results were collected in five sequential shards without retries, failures or skips, then combined by Playwright's native report merger. **Every one of the 40 user stories has an explicitly asserted, passing browser workflow**. This 40/40 result does not mean every AC, role/input combination or source line is covered.
 
-[Complete story-to-test mapping](evidence/2026-10-27-e2e/story-coverage.md) · [Merged native JSON](evidence/2026-10-27-e2e/execution.json) · [Native HTML report](evidence/2026-10-27-e2e/native-report/index.html) · [Machine-readable mapping and source hashes](evidence/2026-10-27-e2e/story-coverage.json).
+[Complete story-to-test mapping](evidence/2026-10-30-final/e2e/story-coverage.md) · [Merged native JSON](evidence/2026-10-30-final/e2e/execution.json) · [Machine-readable mapping and source hashes](evidence/2026-10-30-final/e2e/story-coverage.json).
 
-New journeys cover registration/profile, settings/discovery, predefined/custom entities and image uploads, relationship maintenance, invitations and role changes, forum filters, notifications/guides, and AI generation/save/discard/adoption including Editor-to-Owner approval. The real frontend/backend/SQLite run throughout; only external AI adapters are deterministic. Live-provider quality, contradictory image-size limits, Editor deleted-object restoration proposals, additional browsers and production-database compatibility remain outside this acceptance claim.
+The journeys cover registration/profile, settings/discovery, predefined/custom entities and image uploads, relationship maintenance, invitations and role changes, forum filters, notifications/guides, and AI generation/save/discard/adoption including Editor-to-Owner approval. The real frontend/backend/SQLite run throughout; only external AI adapters are deterministic. Live-provider quality, contradictory image-size limits, Editor deleted-object restoration proposals, additional browsers and production-database compatibility remain outside this acceptance claim.
 
-![Native Chromium execution](evidence/2026-10-27-e2e/execution.png)
 
-[All 40 story rows](evidence/2026-10-27-e2e/story-coverage.png) · [Rows 1–20](evidence/2026-10-27-e2e/story-coverage-part-1.png) · [Rows 21–40](evidence/2026-10-27-e2e/story-coverage-part-2.png) · [Reproduce this run](evidence/2026-10-27-e2e/README.md).
 
-The regression totals, defect checkpoints and source-coverage measurements below are retained as historical evidence; E2E expansion does not increase the earlier pytest/Vitest percentages.
+Browser execution counts and source coverage are separate measurements. The following defect comparison uses the dated 13 October records.
 
 The application was updated from `main` at [`e129f80`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/e129f80). Newly designed failing tests and their original report were committed at [`3f0ea82`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/3f0ea82), before product fixes at [`de49337`](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/commit/de49337). Execution date: **13 October 2026**. The final evidence includes subsequent test-fixture corrections and stronger Stop assertions; [source fingerprints, native outcomes and case matching](evidence/2026-10-13-ai/after/summary.json) identify the tested files.
 
@@ -57,7 +51,7 @@ The application was updated from `main` at [`e129f80`](https://github.sydney.edu
 
 ## Execution results and bug fixes
 
-*Table 1. Final outcomes across the complete regression suite after the fixes. Scenario groups below overlap these suites and are never added to their totals.*
+*Table 1. Historical outcomes from 13 October after the fixes. Scenario groups below overlap these suites and are never added to their totals.*
 
 | Test layer | Passed | Failed | Skipped |
 | --- | ---: | ---: | ---: |
@@ -84,7 +78,7 @@ Evidence: [before JUnit](evidence/2026-10-13-ai/before/acceptance.xml), [before 
 
 The [checkpoint record](evidence/2026-10-13-ai/README.md) explains reproduction and classification. Test-only corrections are separate: valid Gemini fixtures now include STOP, world-name/access/browser fixtures supply a valid Description, and the old relationship-label mapping now uses the complete test function name. A Windows browser-service launch path was made absolute and quoted. Missing local Pillow and an incomplete frontend fork-worker run were environment failures, not product defects. The complete frontend rerun uses thread workers with the original coverage floors. Integration fixtures retain real bcrypt verification at a lower test-only work factor; production and unit-security settings retain the default cost. No authentication-throughput claim is made.
 
-Earlier regression work remains documented in [historical bug/fix evidence](historical-regressions.md) and [previous execution data](evidence/previous-execution.json). PR #95 has post-fix regression evidence but no recorded pre-fix failing execution; it must not be presented as a red-to-green demonstration. The four defects in Table 2 do have preserved before/after runs.
+The four product defects in Table 2 have preserved before/after records in the retained 13 October evidence.
 
 ### What actually executes
 
@@ -99,15 +93,15 @@ AI tests establish world-context selection, length instructions, transport handl
 
 ## Test coverage and sufficiency
 
-*Table 3. Source coverage from this complete run, including AI source.*
+*Table 3. Final retained source coverage, including AI source; separately recorded backend and frontend runs.*
 
 | Measure | Result | Executed / total |
 | --- | ---: | ---: |
-| Backend Python statements under `app/` | **93.29%** | 4726 / 5066 |
-| Frontend lines under `src/` | **81.94%** | 3095 / 3777 |
-| Frontend branches | **69.67%** | 2803 / 4023 |
+| Backend Python statements under `app/` | **98.77%** | 4881 / 4942 |
+| Frontend lines under `src/` | **96.29%** | 3637 / 3777 |
+| Frontend branches | **87.24%** | 3510 / 4023 |
 
-[Current backend coverage data](evidence/2026-10-13-ai/after/backend-coverage.json) · [current frontend coverage data](evidence/2026-10-13-ai/after/frontend-coverage.json). Browser pass counts are execution evidence, not source-coverage percentages. Earlier [frontend](evidence/figures/frontend-coverage.png), [backend part 1](evidence/figures/backend-coverage-part-1.png), [backend part 2](evidence/figures/backend-coverage-part-2.png) and [Chromium](evidence/figures/chromium-execution.png) screenshots belong to the previous execution snapshot; they are historical figures and are not labelled as regenerated evidence for these fixes.
+[Final backend coverage](evidence/2026-10-30-final/backend/backend-coverage.json) · [Final frontend coverage](evidence/2026-10-30-final/frontend/coverage-summary.json). Browser outcomes are execution evidence, not source-coverage percentages. Historical coverage remains in the dated 13 October record.
 
 The cases partition Owner/Co-owner/Editor/Viewer/outsider access, public/private worlds, valid/invalid inputs, draft/submitted/approved/discarded states, and current/stale proposals. Boundaries include password length, relationship-label length, word-count validity, prompt length, reference limits, empty lists and repeated adoption. Abnormal cases include foreign-world references, revoked access, incomplete providers, lost responses, conflicts and failed transactions. Tests reread entities, proposals, resources and histories to check failed writes do not mutate canonical content. Query-count ceilings test bounded read growth; they do not establish production latency or stress capacity.
 
@@ -193,5 +187,3 @@ pnpm build
 For the current deterministic-AI browser scope, set `E2E_AI_MODE=stub` and `E2E_AI_ENABLED=0`; these are the defaults when unset. The current sources run 35 Chromium cases. Reproduce archived 18-case results from their recorded historical revision; see the dated E2E evidence for the expanded run. In PowerShell: `$env:E2E_AI_ENABLED='0'`. In Bash: prefix the browser command with `E2E_AI_ENABLED=0`. To save browser JSON and HTML at chosen paths, set `PLAYWRIGHT_JSON_OUTPUT_NAME`, `PLAYWRIGHT_HTML_OUTPUT_DIR` and `PLAYWRIGHT_HTML_OPEN=never` in that shell. The [configuration](../../frontend/playwright.config.ts) starts isolated services on ports 15173/18000 and a separate SQLite database. Use `E2E_USE_RUNNING_SERVERS=1` only with isolated test services.
 
 To reproduce the failures, check out `3f0ea82` in a separate checkout and run the focused backend command; its expected result is 39 passed / 13 failed (exit 1). Check out `de49337` for the product fixes and rerun it; expected 52 passed (exit 0). The final browser fixtures also include the required Description. This preserves the original failed assertions rather than changing expectations to obtain green results.
-
-The evidence-generation helpers operate on native outputs: `update_traceability.py` updates source selectors; `summarize_execution.py <stage-directory>` reads `backend.xml`, `frontend.json`, `e2e.json` and coverage JSON; rerun `update_traceability.py` then `render_report.py` to refresh matching outcomes and this document. Use a new dated folder for future runs and retain previous before/after artifacts. Do not reuse the current date, checkpoint IDs or outcome text for a different execution without updating them.

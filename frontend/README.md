@@ -1,22 +1,34 @@
-WorldForge CSS split
+# WorldForge frontend
 
-## Structure:
-src/
-├── styles.css
-└── styles/
-    ├── base.css
-    ├── sidebar.css
-    ├── dashboard.css
-    ├── worlds.css
-    ├── modal.css
-    └── responsive.css
+React and TypeScript application built with Vite. Start the backend using the [project setup instructions](../README.md#run-locally).
 
-What each file contains:
-- base.css: variables, reset, app-shell, generic auth/modal/world-detail styles
-- sidebar.css: sidebar, logo, nav, leaf image, create-world button
-- dashboard.css: dashboard-only styles
-- worlds.css: Worlds page and world detail panel styles
-- modal.css: Create New World modal styles
-- responsive.css: all media queries
+## Development
 
-See the [repository testing guide](../TESTING.md) for frontend test commands and the all-files TypeScript coverage scope.
+From `frontend/`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+The development server runs at `http://localhost:5173`.
+
+## Build and tests
+
+```bash
+pnpm build
+pnpm test
+pnpm test:coverage
+pnpm test:e2e
+```
+
+See the [testing guide](../TESTING.md) for browser prerequisites, isolated test services and execution commands. [Frontend results and coverage](../docs/testing/evidence/2026-10-30-final/frontend/README.md) document the recorded test scope and limitations.
+
+## Source structure
+
+- `src/views/`: application pages and world workspace.
+- `src/components/`: shared controls and knowledge graph components.
+- `src/api/` and `src/ai-assistant/`: API integration and AI draft workflows.
+- `src/utils/`: shared utilities.
+- `src/styles.css` and `src/styles/`: global and feature styles.
+- `tests/`: unit, component and Chromium workflow tests.

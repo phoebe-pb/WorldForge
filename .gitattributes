@@ -3,4 +3,4 @@ frontend/playwright.config.ts -text whitespace=blank-at-eol,blank-at-eof,space-b
 frontend/tests/e2e/*.ts -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 backend/tests/e2e_support/server.py -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # Native reports must retain their original whitespace and file fingerprints.
-docs/testing/evidence/2026-10-27-e2e/** -text -whitespace
+docs/testing/evidence/2026-10-30-final/** -text -whitespace
