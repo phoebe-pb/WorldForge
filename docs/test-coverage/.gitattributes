@@ -1,5 +1,0 @@
-# Native tool outputs: preserve formatting and collapse generated diffs.
-backend/** linguist-generated=true -whitespace
-frontend/** linguist-generated=true -whitespace
-*.png linguist-generated=true
-e2e/** linguist-generated=true -whitespace

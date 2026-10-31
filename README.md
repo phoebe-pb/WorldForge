@@ -19,10 +19,6 @@ A web-based platform for creating, managing, and collaboratively expanding ficti
 
 See the [user stories and acceptance criteria on GitHub](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/main/docs/user_story) for the E1–E10 requirements.
 
-## Architecture
-
-The [initial system design](docs/archive/initial-design/architecture.md) and [initial feature plan](docs/archive/initial-design/scope-to-feature-plan.md) are archived design history, rather than descriptions of the current implementation. See the [AI technical notes](docs/ai-assistant/) for retrieval, providers, drafts, and image workflows.
-
 ## Run Locally
 
 ### 1. Database Environment File (Required)

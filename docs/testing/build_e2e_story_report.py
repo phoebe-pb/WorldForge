@@ -13,6 +13,7 @@ from pathlib import Path
 import hashlib
 
 import html
+import os
 
 import json
 
@@ -158,7 +159,7 @@ def build(native_path):
 
     for row in rows:
 
-        names = '<br>'.join(f"[{c['title']}](../../../../{c['source']}#L{c['line']})" for c in row['tests'])
+        names = '<br>'.join(f"[{c['title']}]({Path(os.path.relpath(ROOT / c['source'], out)).as_posix()}#L{c['line']})" for c in row['tests'])
 
         lines.append(f"| {row['id']} — {row['title']} | {row['status']} | {names or 'No executed mapping'} |")
 

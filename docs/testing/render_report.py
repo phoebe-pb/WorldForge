@@ -77,7 +77,7 @@ Evidence: [before JUnit]({RUN}/before/acceptance.xml), [before failed assertions
 
 The [checkpoint record]({RUN}/README.md) explains reproduction and classification. Test-only corrections are separate: valid Gemini fixtures now include STOP, world-name/access/browser fixtures supply a valid Description, and the old relationship-label mapping now uses the complete test function name. A Windows browser-service launch path was made absolute and quoted. Missing local Pillow and an incomplete frontend fork-worker run were environment failures, not product defects. The complete frontend rerun uses thread workers with the original coverage floors. Integration fixtures retain real bcrypt verification at a lower test-only work factor; production and unit-security settings retain the default cost. No authentication-throughput claim is made.
 
-Earlier regression work remains documented in [historical bug/fix evidence](historical-regressions.md) and [previous execution data](evidence/previous-execution.json). PR #95 has post-fix regression evidence but no recorded pre-fix failing execution; it must not be presented as a red-to-green demonstration. The four defects in Table 2 do have preserved before/after runs.
+The four product defects retain their before/after evidence in the dated 13 October record.
 
 ### What actually executes
 
@@ -100,7 +100,7 @@ AI tests establish world-context selection, length instructions, transport handl
 | Frontend lines under `src/` | **{front['lines']['pct']:.2f}%** | {front['lines']['covered']} / {front['lines']['total']} |
 | Frontend branches | **{front['branches']['pct']:.2f}%** | {front['branches']['covered']} / {front['branches']['total']} |
 
-[Current backend coverage data]({RUN}/after/backend-coverage.json) · [current frontend coverage data]({RUN}/after/frontend-coverage.json). Browser pass counts are execution evidence, not source-coverage percentages. Earlier [frontend](evidence/figures/frontend-coverage.png), [backend part 1](evidence/figures/backend-coverage-part-1.png), [backend part 2](evidence/figures/backend-coverage-part-2.png) and [Chromium](evidence/figures/chromium-execution.png) screenshots belong to the previous execution snapshot; they are historical figures and are not labelled as regenerated evidence for these fixes.
+[Historical backend coverage](evidence/2026-10-13-ai/after/backend-coverage.json) · [Historical frontend coverage](evidence/2026-10-13-ai/after/frontend-coverage.json). Final evidence is indexed [separately](evidence/2026-10-30-final/README.md).
 
 The cases partition Owner/Co-owner/Editor/Viewer/outsider access, public/private worlds, valid/invalid inputs, draft/submitted/approved/discarded states, and current/stale proposals. Boundaries include password length, relationship-label length, word-count validity, prompt length, reference limits, empty lists and repeated adoption. Abnormal cases include foreign-world references, revoked access, incomplete providers, lost responses, conflicts and failed transactions. Tests reread entities, proposals, resources and histories to check failed writes do not mutate canonical content. Query-count ceilings test bounded read growth; they do not establish production latency or stress capacity.
 
@@ -189,7 +189,7 @@ The recorded frontend execution uses thread workers to avoid local fork-startup 
 
 ## Retained evidence
 
-The current before/after reports are checked in under `docs/testing/{RUN}/`. Earlier [execution data](docs/testing/evidence/previous-execution.json), [bug/fix narrative](docs/testing/historical-regressions.md), and screenshots under `docs/testing/evidence/figures/` remain as clearly labelled historical evidence. September reports are indexed in [the archive](docs/archive/README.md).
+The historical before/after reports remain in `docs/testing/evidence/2026-10-13-ai/`. Final records and migration provenance are indexed in [final evidence](docs/testing/evidence/2026-10-30-final/README.md). Drafts, screenshots and intermediate runs were removed.
 
 Generated HTML and traces stay in ignored coverage, htmlcov and playwright-report folders. Recreate local native HTML using the appendix commands; do not confuse those ignored files with the checked-in JSON/XML/log evidence. The [CI workflow](.github/workflows/tests.yml) defines broader automated checks, but no remote CI success is claimed by this local execution.
 """

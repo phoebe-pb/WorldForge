@@ -25,3 +25,9 @@ OllamaSetup.exe
 backend/coverage.xml
 backend/coverage.json
 backend/test-results.xml
+
+# Local document drafts and disposable test output
+/report-deliverables/
+/backend/tests/.tmp-*/
+/backend/tests/.pytest-tmp-*/
+/.codex-testing-main/
