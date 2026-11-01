@@ -1375,7 +1375,9 @@ describe("WorldWorkspace persistence and recovery outcomes", () => {
 
   it("keeps co-owner descriptions read-only while allowing access management", async () => {
     const props = renderWorkspace({ initialTab: "settings", world: makeWorld({ role: "co_owner", visibility: "public_collaborate" }) });
-    expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+    expect(screen.getByRole("textbox", { name: "World Description" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("textbox", { name: "World Name" })).toHaveAttribute("readonly");
+    expect(screen.queryByRole("button", { name: "Save name" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save description" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Manage access" }));
     expect(props.onOpenAccessSettings).toHaveBeenCalledWith(props.world);
@@ -1436,14 +1438,14 @@ describe("WorldWorkspace persistence and recovery outcomes", () => {
   });
 
   it.each([true, false])("entity duplication selects a returned copy but retains the original on a proposal-only outcome: %s", async saved => {
-    const copy = { ...entityA, id: "copy", name: "Guard copy" };
+    const copy = { ...entityA, id: "copy", name: "Copy of Guard" };
     const callback = vi.fn().mockResolvedValue(saved ? copy : null);
     const props = renderWorkspace({ onDuplicateEntity: callback });
     await openEntity();
     await userEvent.click(screen.getByRole("button", { name: "Duplicate", exact: true }));
     await waitFor(() => expect(callback).toHaveBeenCalledWith(entityA));
     if (saved) props.rerenderWith({ entities: [entityA, entityB, copy] });
-    expect(await screen.findByRole("heading", { name: saved ? "Guard copy" : "Guard", exact: true })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: saved ? "Copy of Guard" : "Guard", exact: true })).toBeInTheDocument();
   });
 
   it("selects graph nodes, opens the real entity editor and clears the graph inspector", async () => {
@@ -1614,7 +1616,7 @@ describe("WorldWorkspace persistence and recovery outcomes", () => {
   });
 
   it.each([true, false])("graph duplication navigates to the returned copy only after persistence: %s", async saved => {
-    const copy = { ...entityA, id: "copy", name: "Guard copy" };
+    const copy = { ...entityA, id: "copy", name: "Copy of Guard" };
     let props: ReturnType<typeof renderWorkspace>;
     const callback = vi.fn(async () => {
       if (saved) props.rerenderWith({ entities: [entityA, entityB, copy] });
@@ -1624,7 +1626,7 @@ describe("WorldWorkspace persistence and recovery outcomes", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Graph node Guard" }));
     await userEvent.click(await screen.findByRole("button", { name: "Duplicate", exact: true }));
     expect(callback).toHaveBeenCalledWith(entityA);
-    expect(await screen.findByRole("heading", { name: saved ? "Guard copy" : "Guard", exact: true })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: saved ? "Copy of Guard" : "Guard", exact: true })).toBeInTheDocument();
   });
 });
 

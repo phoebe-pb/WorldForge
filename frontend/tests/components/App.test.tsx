@@ -253,7 +253,7 @@ describe("App complete workflow outcomes", () => {
   });
 
   it.each(["owner", "co_owner", "editor", "viewer"] as const)("%s duplicates through canonical/proposal rules and keeps the original intact", async role => {
-    const copy = { ...original, id: "copy", name: "Guard copy" };
+    const copy = { ...original, id: "copy", name: "Copy of Guard" };
     let submitted: any;
     await open({
       "GET /worlds": { worlds: [makeWorld({ role })], total_world_count: 1, owned_world_count: 1, collaborator_count: 0 },
@@ -266,9 +266,9 @@ describe("App complete workflow outcomes", () => {
       expect(submitted).toBeUndefined();
     } else {
       expect(await screen.findByRole("status")).toHaveTextContent(role === "editor" ? "Submitted duplicate entity" : "Duplicated entity");
-      expect(submitted).toMatchObject({ world_id: "w1", entity_type_id: "t1", name: "Guard copy", summary: "Gate watcher", attributes: { rank: "0" } });
+      expect(submitted).toMatchObject({ world_id: "w1", entity_type_id: "t1", name: "Copy of Guard", summary: "Gate watcher", body: "Biography", attributes: { rank: "0" }, copy_source_entity_id: "e1" });
       expect(submitted.entity_id).toBe(role === "editor" ? null : undefined);
-      expect(screen.getByTestId("workspace-entities").textContent).toBe(role === "editor" ? "Guard" : "Guard copy,Guard");
+      expect(screen.getByTestId("workspace-entities").textContent).toBe(role === "editor" ? "Guard" : "Copy of Guard,Guard");
     }
   });
 
