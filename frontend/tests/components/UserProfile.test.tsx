@@ -73,6 +73,86 @@ function renderProfile(overrides: Partial<Parameters<typeof UserProfile>[0]> = {
   return { ...callbacks, api };
 }
 
+describe("UserProfile validation and recovery", () => {
+  it.each(["unsupported", "oversize"])("rejects an %s photo before creating a crop or upload", async kind => {
+    const { api, onUserUpdated } = renderProfile();
+    const file = new File(["photo"], kind === "unsupported" ? "notes.txt" : "photo.webp", { type: kind === "unsupported" ? "text/plain" : "image/webp" });
+    if (kind === "oversize") Object.defineProperty(file, "size", { value: 20 * 1024 * 1024 + 1 });
+    fireEvent.change(screen.getByTestId("avatar-input"), { target: { files: [file] } });
+    expect(await screen.findByText(kind === "unsupported" ? "Choose a PNG, JPG or WebP image." : "Images must be 20 MB or smaller.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.mock.calls.some(([path]) => path === "/auth/me/avatar")).toBe(false);
+    expect(onUserUpdated).not.toHaveBeenCalled();
+  });
+
+  it("opens the photo picker and handles cancelling the picker without uploading", async () => {
+    const { onUserUpdated } = renderProfile();
+    const input = screen.getByTestId("avatar-input") as HTMLInputElement;
+    const pick = vi.spyOn(input, "click");
+    await userEvent.click(screen.getByRole("button", { name: "Upload profile photo" }));
+    expect(pick).toHaveBeenCalledOnce();
+    fireEvent.change(input, { target: { files: [] } });
+    expect(onUserUpdated).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each([new Error("Photo removal denied"), "unavailable"])("retains the profile photo after a failed removal: %s", async failure => {
+    const api = makeApi({ "DELETE /auth/me/avatar": () => { throw failure; } });
+    const { onUserUpdated } = renderProfile({ api: api as never }, { ...user, avatar_updated_at: "2026-10-01" }, "blob:avatar");
+    await userEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    expect(await screen.findByText(failure instanceof Error ? failure.message : "Could not update your photo")).toBeInTheDocument();
+    expect(onUserUpdated).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Change profile photo" }).querySelector("img")).toHaveAttribute("src", "blob:avatar");
+    expect(screen.getByRole("button", { name: "Remove photo" })).toBeEnabled();
+  });
+
+  it.each([new Error("Profile save denied"), "unavailable"])("preserves an edited bio after a failed save: %s", async failure => {
+    const api = makeApi({ "PATCH /auth/me": () => { throw failure; } });
+    const { onUserUpdated } = renderProfile({ api: api as never });
+    await userEvent.click(screen.getByRole("button", { name: "Edit Profile" }));
+    const form = screen.getByRole("form", { name: "Edit profile" });
+    fireEvent.change(within(form).getByLabelText("Bio"), { target: { value: "Unsaved biography" } });
+    await userEvent.click(within(form).getByRole("button", { name: "Save", exact: true }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(failure instanceof Error ? failure.message : "Could not save your profile");
+    expect(within(form).getByLabelText("Bio")).toHaveValue("Unsaved biography");
+    expect(onUserUpdated).not.toHaveBeenCalled();
+    await userEvent.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("form", { name: "Edit profile" })).not.toBeInTheDocument();
+  });
+
+  it("closes password changes without submitting either a password or success notice", async () => {
+    const { api } = renderProfile();
+    await userEvent.click(screen.getByRole("button", { name: "Change Password" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close change password" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(api.mock.calls.some(([path]) => path === "/auth/me/password")).toBe(false);
+    expect(screen.queryByText("Password changed.")).not.toBeInTheDocument();
+  });
+
+  it.each([null, "invalid date"])("renders an absent/invalid member date safely: %s", async created_at => {
+    const person = { ...user, created_at } as CurrentUser;
+    const api = makeApi({ "GET /auth/me/profile": () => ({ ...summary, user: person }) });
+    renderProfile({ api: api as never }, person);
+    expect(await screen.findByRole("heading", { name: "Ada" })).toBeInTheDocument();
+    expect(screen.queryByText(/Worldbuilder since/)).not.toBeInTheDocument();
+  });
+
+  it("describes relationship, rollback-proposal and discussion activity without exposing raw action codes", async () => {
+    const recent_activity = [
+      { kind: "relationship", action: "rollback", title: "Protects" },
+      { kind: "proposal", action: "rollback", title: "Guard" },
+      { kind: "proposal", action: "update", title: "Castle" },
+      { kind: "forum_thread", action: "create", title: "Timeline" },
+    ].map(item => ({ ...item, world_id: "w1", world_name: "Elyria", occurred_at: "2026-10-01T00:00:00Z" }));
+    const api = makeApi({ "GET /auth/me/profile": () => ({ ...summary, recent_activity }) });
+    renderProfile({ api: api as never });
+    expect(await screen.findByText('You rolled back relationship "Protects" in Elyria')).toBeInTheDocument();
+    expect(screen.getByText('You proposed to roll back "Guard" in Elyria')).toBeInTheDocument();
+    expect(screen.getByText('You proposed to update "Castle" in Elyria')).toBeInTheDocument();
+    expect(screen.getByText('You started the discussion "Timeline" in Elyria')).toBeInTheDocument();
+  });
+});
+
 describe("UserProfile", () => {
   it("shows the signed-in user's name, email, bio and join date", () => {
     renderProfile();

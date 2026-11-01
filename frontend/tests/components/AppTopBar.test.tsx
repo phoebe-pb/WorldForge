@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { CurrentUser } from "../../src/types";
-import { AppTopBar, CurrentUserContext } from "../../src/components/AppTopBar";
+import { AppTopBar, CurrentUserContext, GuestModeContext } from "../../src/components/AppTopBar";
 
 function renderWithUser(user: CurrentUser | null, onSetActiveView = vi.fn()) {
   render(
@@ -15,6 +15,15 @@ function renderWithUser(user: CurrentUser | null, onSetActiveView = vi.fn()) {
 }
 
 describe("AppTopBar", () => {
+  it("labels the guest account and prevents profile navigation", async () => {
+    const navigate = vi.fn();
+    render(<GuestModeContext.Provider value={true}><AppTopBar unreadNotificationCount={0} onSetActiveView={navigate}/></GuestModeContext.Provider>);
+    const account = screen.getByRole("button", { name: "Guest account" });
+    expect(account).toBeDisabled();
+    expect(account).toHaveTextContent("Guest");
+    await userEvent.click(account);
+    expect(navigate).not.toHaveBeenCalled();
+  });
   it("shows the current user's name and initial", () => {
     renderWithUser({ id: "1", email: "alice@test.com", display_name: "Alice" });
 

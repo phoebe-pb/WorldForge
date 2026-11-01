@@ -2,14 +2,13 @@
 
 A web-based platform for creating, managing, and collaboratively expanding fictional worlds with AI assistance (Project 27).
 
-## Current Scope
+## Features
 
 - User registration and login
 - World workspaces with role-based membership
 - Predefined entity types, entities, and entity versions
 - Directed relationship CRUD with user-defined labels and version history
-- Reusable Cytoscape knowledge graph backed by PostgreSQL data, with a demo-only mock fallback and full/preview/entity variants
-- Minimal directed relationship creation flow with graph refresh
+- Interactive Cytoscape knowledge graph with full-world, preview and entity views
 - Editor proposals, owner/co-owner review, conflict resolution, and object recovery
 - AI lore generation endpoint with user review before persistence
 - React frontend for dashboards, worlds, entities, the knowledge graph, discussions, and notifications
@@ -17,11 +16,7 @@ A web-based platform for creating, managing, and collaboratively expanding ficti
 
 ## User Stories
 
-See the [user stories and acceptance criteria on GitHub](https://github.sydney.edu.au/COMP3888-TU10-03-PNR316/COMP3888_TU10_03_PNR316_P27/tree/main/docs/user_story) for the E1–E10 requirements.
-
-## Architecture
-
-The [initial system design](docs/archive/initial-design/architecture.md) and [initial feature plan](docs/archive/initial-design/scope-to-feature-plan.md) are archived design history, rather than descriptions of the current implementation. See the [AI technical notes](docs/ai-assistant/) for retrieval, providers, drafts, and image workflows.
+See the [user stories and acceptance criteria](docs/user_story/) for the E1–E10 requirements.
 
 ## Run Locally
 
@@ -29,8 +24,16 @@ The [initial system design](docs/archive/initial-design/architecture.md) and [in
 
 The backend now connects to the shared Neon PostgreSQL database. Before running the app, create a local `.env` file from `.env.example`:
 
+On Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env
+```
+
+On macOS/Linux:
+
 ```bash
-copy .env.example .env
+cp .env.example .env
 ```
 At minimum, local development needs:
 
@@ -71,17 +74,7 @@ On startup, the backend connects to the configured Neon database and creates any
 
 The backend runs at `http://127.0.0.1:8000`, and the health check is available at `http://127.0.0.1:8000/api/health`.
 
-### 3. Seed the Knowledge Graph demo (Optional)
-
-Register an account first, then run this command from `backend/` with the same `DATABASE_URL` configuration used by the app:
-
-```bash
-python -m app.db.seed_wizarding_world --owner-email you@example.com
-```
-
-The fixture creates a public-view `Wizarding World` owned by that account with 10 typed entities and 14 directed relationships, including a reciprocal `friend of` pair between Harry and Ron. It is repeatable: running it again updates/reactivates the same fixture records instead of duplicating them. Every registered user can discover the world as a viewer; only its owner can modify it. Refresh the frontend after seeding, select `Wizarding World` in World Management, then open Knowledge Graph.
-
-### 4. Start the frontend (Required)
+### 3. Start the frontend (Required)
 
 Frontend:
 
@@ -101,7 +94,7 @@ Docker:
 docker compose up --build
 ```
 
-### 5. Set up AI Assistant
+### 4. Set up AI Assistant
 
 1. Install [Ollama](https://ollama.com/download), download the embedding model, and keep Ollama running:
 
@@ -118,7 +111,8 @@ AI_GEMINI_MODEL=gemini-3.1-flash-lite
 AI_GEMINI_API_KEY=your-gemini-api-key
 ```
 
-3. For image generation:
+3. For AI image generation:
+The system uses OpenAI as the primary provider for AI image generation.
 
 ```env
 OPENAI_API_KEY=your-openai-api-key
@@ -126,13 +120,18 @@ AI_IMAGE_PROVIDER=openai
 AI_IMAGE_MODEL=gpt-image-2.5-flare
 ```
 
-## Test Account
-testuser1@gmail.com     Testuser1
-testuser2@gmail.com     Testuser2
+4. AI image generation fallback
+If OpenAI image generation is unavailable, for example due to network or IP-related access restrictions, the system falls back to Cloudflare for image generation.
 
-Registration is enabled for creating new demo account.
+Configure the following environment variables:
+
+```env
+CLOUDFLARE_ACCOUNT_ID= your-cloudflare-account-id
+CLOUDFLARE_API_TOKEN= your-cloudflare-api-token
+```
+You can obtain the Account ID and create a Workers AI API Token from the Cloudflare dashboard under Workers AI → Use REST API.
 
 ## Testing
 
 - [Test Demonstrate — Final Report & Final Demo](docs/testing/README.md): user stories and acceptance criteria, normal/boundary/abnormal cases, preserved failing and passing execution reports, verified bug fixes, source coverage, and acceptance limitations.
-- [Running tests](TESTING.md): test commands, environment setup, generated report locations, and evidence regeneration.
+- [Running tests](TESTING.md): test commands, environment setup, and execution reports.

@@ -1,31 +1,22 @@
 # Testing
 
-The Final Report and Final Demo share [Test Demonstrate](docs/testing/README.md), covering **40 user stories, 149 AC entries and 136 supporting scenario groups**. Functional, permission, privacy, reliability and persistence assertions are considered together. A passing scenario is not automatic acceptance of every AC in its story.
+[Test Demonstrate](docs/testing/README.md) contains the reviewed 40 user stories, 150 AC summaries and normal/boundary/abnormal scenarios. [User-story files](docs/user_story/) retain the full requirements. Passing a selected workflow is not complete acceptance of every AC.
 
-## Execution — 13 October 2026
+## Test results
 
-`main` was pulled at `e129f80`. The failing acceptance checkpoint is `3f0ea82`; product fixes are in `de49337`. Later fixture and Stop-assertion changes are included in the final evidence. [Source fingerprints and all matched native outcomes](docs/testing/evidence/2026-10-13-ai/after/summary.json) identify the final tested state.
+| Suite | Recorded result | Evidence and reproduction |
+| --- | --- | --- |
+| Backend, 30 October | 996 passed; 98.77% statements | [Backend](docs/testing/evidence/2026-10-30-final/backend/README.md) |
+| Frontend, 30 October | 795 passed; 96.29% lines, 94.03% statements, 92.90% functions, 87.24% branches | [Frontend](docs/testing/evidence/2026-10-30-final/frontend/README.md) |
+| Chromium, 27 October | 35 passed; workflows mapped to 40/40 stories | [E2E and mapping](docs/testing/evidence/2026-10-30-final/e2e/README.md) |
+| Real terminal re-executions, 30 October | Frontend 795 passed; focused 39 passed/13 failed before, 52 passed after | [Original execution records](docs/testing/evidence/2026-10-30-final/terminal-reruns/README.md) |
 
-The focused comparison is **39 passed / 13 failed → 52 passed / 0 failed**. Final outcomes across **1,417 distinct regression tests** are passing, with no unresolved failures or skips: 187 backend unit, 689 backend API/database, 101 frontend logic, 422 React component and 18 Chromium tests. One backend temporary-directory setup error required an isolated rerun; [both original and rerun outcomes](docs/testing/evidence/2026-10-13-ai/after/summary.json) are retained. The production build also passed.
+These are separate dated runs, not one combined execution. The 52 focused cases overlap backend totals. [Historical defect evidence](docs/testing/evidence/2026-10-13-ai/README.md) retains the four product defects, original failures, fixes, and earlier environment-error rerun. [Traceability JSON](docs/testing/evidence/traceability.json) retains requirement/test mapping.
 
-Coverage: backend statements **93.29%**, frontend lines **81.94%**, frontend branches **69.67%**. Exact denominators, sufficiency and acceptance limitations are in the report. AI providers are mocked: this does not establish real generated-content quality or real word-count compliance. Chromium/SQLite results do not establish additional-browser, PostgreSQL or production-stress acceptance.
+All 52 executable frontend files meet 80% in each measure. The type/re-export files have 0/0 instrumented statements, not untested logic. Backend Functions/Classes group statement coverage; branch coverage was not collected. The [two enum-guard exceptions](docs/testing/evidence/2026-10-30-final/backend/function-coverage.md) are explained with actual input-validation tests.
 
-| Purpose | Evidence |
-| --- | --- |
-| Detailed ACs and normal/boundary/abnormal scenarios | [Acceptance matrix](docs/testing/README.md#acceptance-criteria-and-test-cases) |
-| Reproduced defects and before/after runs | [Checkpoint record](docs/testing/evidence/2026-10-13-ai/README.md), [failed JUnit](docs/testing/evidence/2026-10-13-ai/before/acceptance.xml), [passed JUnit](docs/testing/evidence/2026-10-13-ai/after/acceptance.xml) |
-| Complete native reports | [Backend](docs/testing/evidence/2026-10-13-ai/after/backend.xml), [frontend](docs/testing/evidence/2026-10-13-ai/after/frontend.json), [Chromium](docs/testing/evidence/2026-10-13-ai/after/e2e.json), [build](docs/testing/evidence/2026-10-13-ai/after/build.log) |
-| Source coverage | [Backend JSON](docs/testing/evidence/2026-10-13-ai/after/backend-coverage.json), [frontend JSON](docs/testing/evidence/2026-10-13-ai/after/frontend-coverage.json) |
-| Requirement/test mapping | [Traceability JSON](docs/testing/evidence/traceability.json) |
+## Run tests
 
-## Run the tests
+Follow each evidence README above for dependency installation, commands and generated output paths. Backend source tests remain in `backend/tests/`; frontend unit/component/browser tests remain in `frontend/tests/`. Run one backend pytest process at a time: fixtures reset disposable `backend/tests/test.db`. E2E uses separate disposable `backend/tests/e2e.db` and isolated test ports. Actual project databases are not used.
 
-Follow [Appendix A](docs/testing/README.md#appendix-a--reproduce-the-tests) for installation, shell-specific instructions, isolated services, and native report generation. Backend test sources are in `backend/tests/unit/` and `backend/tests/integration/`; frontend logic/component/browser sources are in `frontend/tests/`. Run only one backend pytest process at a time because its synthetic fixtures share disposable `backend/tests/test.db`. Browser tests use a separate `backend/tests/e2e.db`. Actual project worlds are not used.
-
-The recorded frontend execution uses thread workers to avoid local fork-startup timeouts, retaining all assertions and coverage thresholds. Integration fixtures use real bcrypt with a reduced test-only work factor; production and unit-security configuration retain the default cost. Live AI browser tests are collected only with `E2E_AI_ENABLED=1`, outside this run.
-
-## Retained evidence
-
-The current before/after reports are checked in under `docs/testing/evidence/2026-10-13-ai/`. Earlier [execution data](docs/testing/evidence/previous-execution.json), [bug/fix narrative](docs/testing/historical-regressions.md), and screenshots under `docs/testing/evidence/figures/` remain as clearly labelled historical evidence. September reports are indexed in [the archive](docs/archive/README.md).
-
-Generated HTML and traces stay in ignored coverage, htmlcov and playwright-report folders. Recreate local native HTML using the appendix commands; do not confuse those ignored files with the checked-in JSON/XML/log evidence. The [CI workflow](.github/workflows/tests.yml) defines broader automated checks, but no remote CI success is claimed by this local execution.
+External AI is deterministic in the recorded tests; this does not establish live model quality or provider availability. SQLite/Chromium does not establish PostgreSQL, cross-browser or production stress acceptance. [CI configuration](.github/workflows/tests.yml) defines additional automated checks.

@@ -251,3 +251,67 @@ describe("Sidebar create-world cover image", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("Sidebar access and invitation boundaries", () => {
+  it("offers guest authentication without world creation or logout", async () => {
+    const onLogin = vi.fn(), onRegister = vi.fn();
+    const callbacks = renderSidebar({ isGuest: true, onLogin, onRegister });
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+    await userEvent.click(screen.getByRole("button", { name: "Explore Worlds" }));
+    await userEvent.click(screen.getByRole("button", { name: "WorldForge" }));
+    expect(onLogin).toHaveBeenCalledOnce(); expect(onRegister).toHaveBeenCalledOnce();
+    expect(callbacks.onSetActiveView.mock.calls).toEqual([["worlds"], ["home"]]);
+    expect(screen.queryByText("Logout")).not.toBeInTheDocument();
+    expect(callbacks.onCreateWorld).not.toHaveBeenCalled();
+  });
+
+  it("closes through the close icon and backdrop, but not inside the modal", async () => {
+    renderSidebar();
+    await userEvent.click(screen.getByRole("button", { name: /Create New World/ }));
+    fireEvent.mouseDown(document.querySelector(".create-world-modal")!);
+    expect(screen.getByText("Enter some basic information to start building your world.")).toBeInTheDocument();
+    await userEvent.click(document.querySelector<HTMLButtonElement>(".create-world-close")!);
+    expect(document.querySelector(".create-world-modal")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Create New World/ }));
+    fireEvent.mouseDown(document.querySelector(".create-world-backdrop")!);
+    expect(document.querySelector(".create-world-modal")).toBeNull();
+  });
+
+  it("retains the creation form after a rejected creation", async () => {
+    const callbacks = renderSidebar({ onCreateWorld: vi.fn(async event => { event.preventDefault(); return false; }) });
+    await userEvent.click(screen.getByRole("button", { name: /Create New World/ }));
+    await userEvent.type(screen.getByLabelText("World Name"), "Retained");
+    await userEvent.type(screen.getByLabelText("World Description"), "World text");
+    await userEvent.click(screen.getByRole("button", { name: "Create World" }));
+    expect(screen.getByLabelText("World Name")).toHaveValue("Retained");
+  });
+
+  it("rejects unsupported cover types and ignores a cancelled picker", async () => {
+    renderSidebar();
+    await userEvent.click(screen.getByRole("button", { name: /Create New World/ }));
+    const input = screen.getByLabelText("Cover image");
+    fireEvent.change(input, { target: { files: [] } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { files: [new File(["x"], "x.gif", { type: "image/gif" })] } });
+    expect(screen.getByRole("alert")).toHaveTextContent("PNG, JPG or WebP");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each(["editor", "co_owner"])("adds and removes invitees and submits only the selected %s role", async role => {
+    const onCreateWorld = vi.fn(async event => { event.preventDefault(); return false; });
+    renderSidebar({ onCreateWorld, onSearchUsers: vi.fn().mockResolvedValue([{ id: "u1", email: "bob@test.com", display_name: "Bob" }]) });
+    await userEvent.click(screen.getByRole("button", { name: /Create New World/ }));
+    await userEvent.type(screen.getByLabelText("World Name"), "World");
+    await userEvent.type(screen.getByLabelText("World Description"), "Description");
+    await userEvent.selectOptions(screen.getByLabelText("Collaboration"), "enabled");
+    await userEvent.selectOptions(screen.getByLabelText("Collaborator Invitation"), role);
+    const picker = screen.getByPlaceholderText("Search registered users by name or email");
+    await userEvent.type(picker, "bob");
+    await userEvent.click(await screen.findByRole("option", { name: /Bob/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Create World" }));
+    expect(onCreateWorld.mock.calls[0][1]).toEqual({ editorEmails: role === "editor" ? ["bob@test.com"] : [], coOwnerEmails: role === "co_owner" ? ["bob@test.com"] : [] });
+    await userEvent.click(screen.getByRole("button", { name: "bob@test.com" }));
+    expect(document.querySelector(".invite-chip")).toBeNull();
+  });
+});

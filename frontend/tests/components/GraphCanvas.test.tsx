@@ -10,6 +10,8 @@ type FakeElement = {
   isNode: boolean;
   source?: string;
   target?: string;
+  styles?: Record<string, unknown>;
+  selected?: boolean;
 };
 
 // Stands in for cose: it moves every node, which is exactly what must not
@@ -24,7 +26,10 @@ const layoutRuns = vi.fn(() => {
 const fitCalls = vi.fn();
 let onResize: () => void;
 let elements: FakeElement[] = [];
-const graphHandlers = new Map<string, () => void>();
+const graphHandlers = new Map<string, (event?: any) => void>();
+let graphInstance: any;
+let zoomLevel = 1;
+const zoomCalls = vi.fn();
 
 function wrap(element: FakeElement | undefined) {
   return {
@@ -32,8 +37,8 @@ function wrap(element: FakeElement | undefined) {
     isNode: () => Boolean(element?.isNode),
     empty: () => !element,
     nonempty: () => Boolean(element),
-    select: () => undefined,
-    style: () => undefined,
+    select: () => { if (element) element.selected = true; },
+    style: (value: Record<string, unknown>) => { if (element) Object.assign(element.styles ??= {}, value); },
     data: (value?: unknown) => {
       if (typeof value === "string") return element?.data[value];
       if (value && element) Object.assign(element.data, value);
@@ -70,7 +75,7 @@ function collection(items: FakeElement[]): any {
     nodes: () => collection(items.filter((item) => item.isNode)),
     nonempty: () => items.length > 0,
     empty: () => items.length === 0,
-    unselect: () => undefined,
+    unselect: () => { items.forEach(item => { item.selected = false; }); },
     boundingBox: () => ({ x1: 0, y1: 0, w: 0, h: 0 }),
     length: items.length,
   };
@@ -80,8 +85,11 @@ vi.mock("cytoscape", () => ({
   default: vi.fn(() => {
     // A fresh instance starts empty, the way a real remount does.
     elements = [];
-    return {
-    on: (event: string, selector: unknown, callback?: () => void) => { if (callback) graphHandlers.set(event, callback); },
+    graphInstance = {
+    on: (event: string, selector: unknown, callback?: (event?: any) => void) => {
+      if (callback) { graphHandlers.set(`${event}:${selector}`, callback); graphHandlers.set(event, callback); }
+      else graphHandlers.set(`${event}:background`, selector as (event?: any) => void);
+    },
     resize: () => undefined,
     destroy: () => undefined,
     batch: (callback: () => void) => callback(),
@@ -103,9 +111,9 @@ vi.mock("cytoscape", () => ({
     fit: fitCalls,
     center: () => undefined,
     reset: () => undefined,
-    zoom: () => 1,
+    zoom: (value?: number) => { if (value !== undefined) { zoomLevel = value; zoomCalls(value); } return zoomLevel; },
     extent: () => ({ x1: 0, y1: 0, x2: 0, y2: 0 }),
-    };
+    }; return graphInstance;
   }),
 }));
 
@@ -133,6 +141,7 @@ function positionOf(id: string) {
 
 beforeEach(() => {
   graphHandlers.clear();
+  zoomLevel = 1; zoomCalls.mockClear();
   elements = [];
   layoutRuns.mockClear();
   fitCalls.mockClear();
@@ -149,6 +158,76 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("GraphCanvas layout stability", () => {
+  it("fades unrelated nodes and edges and marks selected and hovered entities", () => {
+    const isolated = { ...nodeC, id: "n4", name: "Unrelated" };
+    const { rerender } = render(<GraphCanvas nodes={[nodeA, nodeB, nodeC, isolated]} edges={[edgeAB, edgeBC]} selectedNodeId="n1"/>);
+    const style = (id: string) => elements.find(item => item.id === id)!.styles!;
+    expect(style("n1")["border-width"]).toBe(3);
+    expect(style("n3").opacity).toBe(0.18);
+    expect(style("e2").opacity).toBe(0.08);
+    expect(style("e1").label).toBe("guards");
+    expect(elements.find(item => item.id === "n1")!.selected).toBe(true);
+    rerender(<GraphCanvas nodes={[nodeA, nodeB, nodeC, isolated]} edges={[edgeAB, edgeBC]} selectedEdgeId="e1" hoveredNodeId="n3"/>);
+    expect(style("e1").width).toBe(2.8);
+    expect(style("n2")["border-width"]).toBe(3);
+    expect(style("n3").scale).toBe(1.05);
+    expect(elements.find(item => item.id === "e1")!.selected).toBe(true);
+    rerender(<GraphCanvas nodes={[nodeA, nodeB, nodeC, isolated]} edges={[edgeAB, edgeBC]} hoveredNodeId="n1"/>);
+    expect(style("n4").opacity).toBe(0.55);
+    expect(style("e2").opacity).toBe(0.35);
+    rerender(<GraphCanvas nodes={[nodeA, nodeB, nodeC, isolated]} edges={[edgeAB, edgeBC]} selectedNodeId="n1" hoveredNodeId="n3" fadeUnrelated={false} sizeMode="uniform" alwaysShowRelationshipLabels/>);
+    expect(style("n4").opacity).toBe(1);
+    expect(style("n4").width).toBe(42);
+    expect(style("e2").label).toBe("employs");
+  });
+
+  it("routes node, edge, background and hover events to the latest callbacks", () => {
+    const select = vi.fn(), edge = vi.fn(), hover = vi.fn(), replaced = vi.fn();
+    const view = render(<GraphCanvas nodes={[nodeA, nodeB]} edges={[edgeAB]} onNodeSelect={select} onEdgeSelect={edge} onHoveredNodeChange={hover}/>);
+    graphHandlers.get("tap:node")!({ target: { id: () => "n1" } });
+    graphHandlers.get("tap:edge")!({ target: { id: () => "e1" } });
+    graphHandlers.get("mouseover:node")!({ target: { id: () => "n2" } });
+    graphHandlers.get("mouseout:node")!();
+    expect(select).toHaveBeenCalledWith("n1"); expect(edge).toHaveBeenCalledWith("e1");
+    expect(hover.mock.calls).toEqual([["n2"], [null]]);
+    graphHandlers.get("tap:background")!({ target: graphInstance });
+    expect(select).toHaveBeenLastCalledWith(null); expect(edge).toHaveBeenLastCalledWith(null);
+    view.rerender(<GraphCanvas nodes={[nodeA, nodeB]} edges={[edgeAB]} onNodeSelect={replaced}/>);
+    graphHandlers.get("tap:node")!({ target: { id: () => "n2" } });
+    expect(replaced).toHaveBeenCalledWith("n2");
+    graphHandlers.get("tap:edge")!({ target: { id: () => "e1" } });
+    graphHandlers.get("tap:background")!({ target: {} });
+  });
+
+  it("supports zoom controls and caps excessive fit zoom", () => {
+    const handle = { current: null as any };
+    render(<GraphCanvas ref={handle} nodes={[nodeA]} edges={[]} adaptToViewport={false}/>);
+    handle.current.zoomIn(); expect(zoomLevel).toBeCloseTo(1.15);
+    handle.current.zoomOut(); expect(zoomLevel).toBeCloseTo(1);
+    zoomLevel = 2;
+    handle.current.fit(); expect(zoomLevel).toBe(1.25);
+    expect(fitCalls).toHaveBeenCalled();
+  });
+
+  it("sizes nodes by connection count and renders parallel relationships", () => {
+    const neighbours = Array.from({ length: 6 }, (_, i) => ({ ...nodeB, id: `other-${i}` }));
+    const edges = neighbours.map((node, i) => ({ ...edgeAB, id: `r-${i}`, target_entity_id: node.id }));
+    const view = render(<GraphCanvas nodes={[nodeA, ...neighbours]} edges={edges}/>);
+    expect(elements.find(item => item.id === "n1")!.styles!.width).toBe(68);
+    view.rerender(<GraphCanvas nodes={[nodeA, ...neighbours]} edges={edges.slice(0, 3)}/>);
+    expect(elements.find(item => item.id === "n1")!.styles!.width).toBe(48);
+    view.rerender(<GraphCanvas nodes={[nodeA, nodeB]} edges={[edgeAB, { ...edgeAB, id: "parallel", label: "visits" }]}/>);
+    expect(elements.find(item => item.id === "e1")!.styles!["curve-style"]).toBe("unbundled-bezier");
+  });
+
+  it("places disconnected newcomers without moving settled nodes", () => {
+    const view = render(<GraphCanvas nodes={[nodeA]} edges={[]}/>);
+    const position = positionOf("n1");
+    view.rerender(<GraphCanvas nodes={[nodeA, nodeB, nodeC]} edges={[edgeBC]}/>);
+    expect(positionOf("n1")).toEqual(position);
+    expect(positionOf("n2")).not.toEqual(positionOf("n3"));
+    expect(positionOf("n2")).not.toEqual({ x: 0, y: 0 });
+  });
   it("adapts on an aspect-ratio change, preserves dragged positions, and resumes auto layout on request", () => {
     vi.useFakeTimers();
     let bounds = { width: 400, height: 800 };

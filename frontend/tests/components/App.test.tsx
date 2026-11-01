@@ -6,6 +6,17 @@ import { App } from "../../src/App";
 import * as apiClient from "../../src/api/client";
 import { WorldWorkspace } from "../../src/views/WorldWorkspace";
 import { CurrentUser, Notification as AppNotification, World } from "../../src/types";
+import { WorldCoverImage } from "../../src/components/WorldCover";
+import { CurrentUserAvatarContext } from "../../src/components/UserAvatar";
+
+vi.mock("../../src/utils/imageResize", async original => ({
+  ...await original<typeof import("../../src/utils/imageResize")>(),
+  resizeCoverImage: vi.fn(async () => new Blob(["resized cover"], { type: "image/webp" })),
+}));
+vi.mock("../../src/utils/imageCrop", async original => ({
+  ...await original<typeof import("../../src/utils/imageCrop")>(),
+  renderRectCrop: vi.fn(async () => new Blob(["cropped cover"], { type: "image/jpeg" })),
+}));
 
 vi.mock("../../src/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof apiClient>();
@@ -16,11 +27,16 @@ vi.mock("../../src/views/Dashboard", () => ({
   Dashboard: (props: any) => (
     <div data-testid="dashboard">
       <span data-testid="dashboard-loading">{String(props.isWorldLoading)}</span>
+      <CurrentUserAvatarContext.Consumer>{url => <span data-testid="session-avatar">{url}</span>}</CurrentUserAvatarContext.Consumer>
       <button onClick={() => props.onSetActiveView("profile")}>Open Profile</button>
+      {["create", "overview", "entities", "relationships", "assistant", "proposals", "collaboration"].map(topic =>
+        <button key={topic} onClick={() => props.onTryGuide(topic)}>Guide-{topic}</button>)}
+      {props.notifications?.map((item: AppNotification) => <button key={item.id} onClick={() => props.onOpenNotification(item)}>Inbox-{item.id}</button>)}
       {props.worlds.map((world: World) => (
-        <button key={world.id} onClick={() => props.onSelectWorld(world)}>
+        <div key={world.id}><WorldCoverImage world={world} className={`cover-${world.id}`} />
+        <button onClick={() => props.onSelectWorld(world)}>
           Open {world.name}
-        </button>
+        </button></div>
       ))}
     </div>
   ),
@@ -29,12 +45,17 @@ vi.mock("../../src/views/Dashboard", () => ({
 vi.mock("../../src/views/WorldManagement", () => ({
   WorldManagement: (props: any) => (
     <div data-testid="world-management">
+      <input aria-label="Controller world search" value={props.searchQuery} onChange={event => props.onSetSearchQuery(event.target.value)}/>
+      <select aria-label="Controller role filter" value={props.roleFilter} onChange={event => props.onSetRoleFilter(event.target.value)}>
+        <option value="all">All</option><option value="editor">Editor</option><option value="co_owner">Co-owner</option>
+      </select>
       {[...props.ownedWorlds, ...props.editableWorlds, ...props.viewOnlyWorlds].map((world: World) => (
         <div key={world.id}>
           <button onClick={() => props.onOpenWorld(world)}>Manage-Open {world.name}</button>
           <button onClick={() => props.onDeleteWorld(world)}>Manage-Delete {world.name}</button>
           <button onClick={() => props.onOpenAccessSettings(world)}>Manage-Access {world.name}</button>
           <button onClick={() => props.onRequestEditAccess(world)}>Manage-Request {world.name}</button>
+          <button onClick={() => props.onOpenKnowledgeGraph(world)}>Manage-Graph {world.name}</button>
         </div>
       ))}
     </div>
@@ -44,6 +65,7 @@ vi.mock("../../src/views/WorldManagement", () => ({
 vi.mock("../../src/views/Notifications", () => ({
   Notifications: (props: any) => (
     <div data-testid="notifications">
+      <span data-testid="linked-notification">{props.initialNotification?.id}</span>
       {props.notifications.map((notification: AppNotification) => (
         <div key={notification.id}>
           <span>{notification.title}</span>
@@ -74,11 +96,14 @@ vi.mock("../../src/views/WorldWorkspace", () => ({
       <span data-testid="workspace-types">{props.entityTypes.map((type: any) => type.name).join(",")}</span>
       <span data-testid="workspace-entities">{props.entities.map((entity: any) => entity.name).join(",")}</span>
       <span data-testid="workspace-loading">{String(props.isLoading)}</span>
+      <span data-testid="workspace-tab">{props.initialTab}</span>
+      <span data-testid="workspace-proposal">{props.initialProposalId}</span>
       <form aria-label="Create entity" onSubmit={(event) => props.onCreateEntity(event,
         (event.currentTarget.elements.namedItem("image") as HTMLInputElement).files?.[0])}>
         <input aria-label="Entity name" name="name" defaultValue="New artifact" />
         <input name="entity_type_id" value={props.entityTypes[0]?.id ?? ""} readOnly />
         <input aria-label="Entity image" name="image" type="file" />
+        {props.entityTypes[0]?.field_schema?.rank && <input aria-label="Entity rank" name="attribute.rank" defaultValue="0" />}
         <button type="submit">Workspace-CreateEntity</button>
       </form>
       {props.entities[0] && <form aria-label="Update entity" onSubmit={(event) => props.onUpdateEntity(event, props.entities[0],
@@ -89,7 +114,11 @@ vi.mock("../../src/views/WorldWorkspace", () => ({
         <button type="submit">Workspace-UpdateEntity</button>
       </form>}
       <button onClick={props.onBackToWorlds}>Workspace-Back</button>
-      {props.entities[0] && <button onClick={() => props.onDuplicateEntity(props.entities[0])}>Workspace-DuplicateEntity</button>}
+      <button onClick={() => props.onOpenFullGraph(true)}>Workspace-Graph</button>
+      <button onClick={props.onRefresh}>Workspace-Refresh</button>
+      <button onClick={() => props.onWorldUpdated({ ...props.world, description: "Updated cover description" })}>Workspace-WorldUpdated</button>
+      {props.entities[0] && <button onClick={() => props.onDuplicateEntity(props.entities[0])}>Workspace-Duplicate</button>}
+
       {props.entities[0] && <button onClick={() => props.onDeleteEntity(props.entities[0])}>Workspace-DeleteEntity</button>}
       <button onClick={() => props.onDeleteWorld(props.world)}>Workspace-Delete</button>
       <button onClick={() => props.onOpenAccessSettings(props.world)}>Workspace-Access</button>
@@ -210,6 +239,307 @@ async function renderLoggedIn(overrides: Record<string, Handler> = {}) {
   await waitFor(() => expect(screen.getByTestId("dashboard-loading")).toHaveTextContent("false"));
 }
 
+describe("App complete workflow outcomes", () => {
+  const type = { id: "t1", name: "Character", type_kind: "predefined", field_schema: { rank: { data_type: "text" } } };
+  const original = { id: "e1", world_id: "w1", entity_type_id: "t1", name: "Guard", summary: "Gate watcher", body: "Biography", attributes: { rank: "0" }, current_version: 1 };
+  async function open(overrides: Record<string, Handler> = {}) {
+    await renderLoggedIn({ "GET /worlds/w1/workspace": { entity_types: [type], entities: [original] }, ...overrides });
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+  }
+  beforeEach(() => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:cover") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+  });
+
+  it.each(["owner", "co_owner", "editor", "viewer"] as const)("%s duplicates through canonical/proposal rules and keeps the original intact", async role => {
+    const copy = { ...original, id: "copy", name: "Guard copy" };
+    let submitted: any;
+    await open({
+      "GET /worlds": { worlds: [makeWorld({ role })], total_world_count: 1, owned_world_count: 1, collaborator_count: 0 },
+      "POST /entities": options => { submitted = JSON.parse(String(options.body)); return copy; },
+      "POST /proposals/entities": options => { submitted = JSON.parse(String(options.body)); return { id: "p1", status: "pending" }; },
+    });
+    await userEvent.click(screen.getByText("Workspace-Duplicate"));
+    if (role === "viewer") {
+      expect(apiClient.requestApi.mock.calls.some(([path, , options]) => path === "/entities" && options?.method === "POST")).toBe(false);
+      expect(submitted).toBeUndefined();
+    } else {
+      expect(await screen.findByRole("status")).toHaveTextContent(role === "editor" ? "Submitted duplicate entity" : "Duplicated entity");
+      expect(submitted).toMatchObject({ world_id: "w1", entity_type_id: "t1", name: "Guard copy", summary: "Gate watcher", attributes: { rank: "0" } });
+      expect(submitted.entity_id).toBe(role === "editor" ? null : undefined);
+      expect(screen.getByTestId("workspace-entities").textContent).toBe(role === "editor" ? "Guard" : "Guard copy,Guard");
+    }
+  });
+
+  it.each([new Error("Duplicate denied"), "offline"])("retains entity state after duplication fails: %s", async failure => {
+    await open({ "POST /entities": () => { throw failure; } });
+    await userEvent.click(screen.getByText("Workspace-Duplicate"));
+    expect(await screen.findByRole("status")).toHaveTextContent(failure instanceof Error ? failure.message : "Could not duplicate entity");
+    expect(screen.getByTestId("workspace-entities")).toHaveTextContent(/^Guard$/);
+    expect(screen.getByTestId("workspace-submitting")).toHaveTextContent("false");
+  });
+
+  it("serializes predefined form attributes, preserving a zero value", async () => {
+    let submitted: any;
+    await open({ "POST /entities": options => { submitted = JSON.parse(String(options.body)); return { ...original, id: "created", name: "New artifact" }; } });
+    await userEvent.click(screen.getByText("Workspace-CreateEntity"));
+    await waitFor(() => expect(submitted).toBeDefined());
+    expect(submitted.attributes).toEqual({ rank: "0" });
+    expect(submitted).toMatchObject({ name: "New artifact", entity_type_id: "t1", world_id: "w1" });
+  });
+
+  it.each(["owner", undefined])("creates and selects a world using the explicit/default owner role: %s", async role => {
+    let submitted: any;
+    const created = { ...makeWorld({ id: "new", name: "New realm" }), role };
+    await renderLoggedIn({ "POST /worlds": options => { submitted = JSON.parse(String(options.body)); return created; }, "GET /worlds/new/workspace": { entity_types: [], entities: [] } });
+    await userEvent.click(screen.getByRole("button", { name: "Create New World", exact: true }));
+    fireEvent.change(await screen.findByPlaceholderText("Enter world name"), { target: { value: "New realm" } });
+    fireEvent.change(screen.getByPlaceholderText("Describe your world..."), { target: { value: "New lore" } });
+    await userEvent.click(screen.getByRole("button", { name: "Create World", exact: true }));
+    expect(await screen.findByRole("status")).toHaveTextContent('Created world "New realm".');
+    expect(submitted).toMatchObject({ name: "New realm", description: "New lore", viewer_emails: [], editor_emails: [], co_owner_emails: [] });
+    await userEvent.click(screen.getByText("Open New realm"));
+    expect(await screen.findByTestId("workspace-role")).toHaveTextContent("owner");
+  });
+
+  it.each([new Error("World name already exists"), "offline"])("keeps world creation inputs on failure: %s", async failure => {
+    await renderLoggedIn({ "POST /worlds": () => { throw failure; } });
+    await userEvent.click(screen.getByRole("button", { name: "Create New World", exact: true }));
+    fireEvent.change(await screen.findByPlaceholderText("Enter world name"), { target: { value: "Keep this world" } });
+    fireEvent.change(screen.getByPlaceholderText("Describe your world..."), { target: { value: "Unsaved lore" } });
+    await userEvent.click(screen.getByRole("button", { name: "Create World", exact: true }));
+    expect(await screen.findByRole("status")).toHaveTextContent(failure instanceof Error ? failure.message : "Could not create world");
+    expect(screen.getByPlaceholderText("Enter world name")).toHaveValue("Keep this world");
+    expect(screen.getByRole("button", { name: "Create World", exact: true })).toBeEnabled();
+  });
+
+  it("refreshes the active workspace, applies updated world data and returns from the full graph", async () => {
+    await open();
+    const oldCount = apiClient.requestApi.mock.calls.filter(([path]) => path === "/worlds/w1/workspace").length;
+    await userEvent.click(screen.getByText("Workspace-Refresh"));
+    await waitFor(() => expect(apiClient.requestApi.mock.calls.filter(([path]) => path === "/worlds/w1/workspace").length).toBeGreaterThan(oldCount));
+    await userEvent.click(screen.getByText("Workspace-WorldUpdated"));
+    await userEvent.click(screen.getByText("Workspace-Graph"));
+    await screen.findByTestId("knowledge-graph");
+    await userEvent.click(screen.getByText("Graph-Back"));
+    expect(await screen.findByTestId("world-workspace")).toHaveTextContent("Workspace for Elyria");
+    await userEvent.click(screen.getByText("Workspace-Back"));
+    expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
+  });
+
+  it("opens the graph from world management and returns to its origin", async () => {
+    await renderLoggedIn();
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    await userEvent.click(screen.getByText("Manage-Graph Elyria"));
+    await screen.findByTestId("knowledge-graph");
+    await userEvent.click(screen.getByText("Graph-Back"));
+    expect(await screen.findByTestId("world-management")).toBeInTheDocument();
+  });
+
+  it.each(["overview", "entities", "relationships", "assistant", "proposals"])("guide %s enters the appropriate workspace tab", async topic => {
+    await renderLoggedIn();
+    await userEvent.click(screen.getByText(`Guide-${topic}`));
+    expect(await screen.findByTestId("workspace-tab")).toHaveTextContent(topic === "proposals" ? "requests" : topic);
+    await userEvent.click(screen.getByText("Workspace-Back"));
+    expect(await screen.findByTestId("dashboard")).toBeInTheDocument();
+  });
+
+  it("the create guide opens world creation without making a write", async () => {
+    await renderLoggedIn();
+    await userEvent.click(screen.getByText("Guide-create"));
+    expect(await screen.findByPlaceholderText("Enter world name")).toBeInTheDocument();
+    expect(apiClient.requestApi.mock.calls.some(([path, , options]) => path === "/worlds" && options?.method === "POST")).toBe(false);
+  });
+
+  it("the collaboration guide opens access only for an eligible world", async () => {
+    const collaborative = makeWorld({ visibility: "public_collaborate" });
+    await renderLoggedIn({ "GET /worlds": { worlds: [collaborative], total_world_count: 1, owned_world_count: 1, collaborator_count: 0 }, "GET /worlds/w1/access": { visibility: "public_collaborate", members: [], pending_invitations: [] } });
+    await userEvent.click(screen.getByText("Guide-collaboration"));
+    expect(await screen.findByTestId("access-modal")).toHaveTextContent("Access for Elyria");
+  });
+
+  it.each(["assistant", "collaboration"])("the %s guide explains missing permissions without opening a restricted feature", async topic => {
+    await renderLoggedIn({ "GET /worlds": { worlds: [makeWorld({ role: "viewer" })], total_world_count: 1, owned_world_count: 0, collaborator_count: 1 } });
+    await userEvent.click(screen.getByText(`Guide-${topic}`));
+    expect(await screen.findByTestId("world-management")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(topic === "collaboration" ? "collaboration enabled" : "access to this feature");
+    expect(screen.queryByTestId("world-workspace")).not.toBeInTheDocument();
+  });
+
+  it.each(["proposal", "invitation", "access", "world", "orphan"])("opens a %s notification at the correct destination", async kind => {
+    const item: AppNotification = { id: "linked", type: "world_access_changed", title: "Linked event", body: "", is_read: false, created_at: "2026-01-01T00:00:00Z", world_id: kind === "orphan" ? "removed" : "w1",
+      ...(kind === "proposal" ? { entity_proposal_id: "p1" } : {}), ...(kind === "invitation" ? { invitation_id: "wi1" } : {}), ...(kind === "access" ? { editor_request_id: "req1" } : {}) };
+    await renderLoggedIn({ "GET /notifications": [item], "POST /notifications/linked/read": null });
+    await userEvent.click(screen.getByText("Inbox-linked"));
+    if (kind === "world" || kind === "proposal") {
+      await screen.findByTestId("world-workspace");
+      if (kind === "proposal") expect(screen.getByTestId("workspace-proposal")).toHaveTextContent("p1");
+      await waitFor(() => expect(apiClient.requestApi).toHaveBeenCalledWith("/notifications/linked/read", "tok-1", { method: "POST" }, expect.any(Function)));
+    } else {
+      expect(await screen.findByTestId("linked-notification")).toHaveTextContent("linked");
+      if (kind === "orphan") expect(screen.getByRole("status")).toHaveTextContent("linked content may no longer be available");
+    }
+  });
+
+  it("caches a cover across workspace navigation and revokes cached image URLs on logout", async () => {
+    vi.mocked(apiClient.requestApiBlob).mockResolvedValue(new Blob(["cover"], { type: "image/png" }));
+    const covered = makeWorld({ cover_image_updated_at: "2026-10-30T00:00:00Z" });
+    await renderLoggedIn({ "GET /worlds": { worlds: [covered], total_world_count: 1, owned_world_count: 1, collaborator_count: 0 } });
+    await waitFor(() => expect((document.querySelector(".cover-w1") as HTMLElement).style.backgroundImage).toContain("blob:cover"));
+    await userEvent.click(screen.getByText("Open Elyria"));
+    await screen.findByTestId("world-workspace");
+    await userEvent.click(screen.getByText("Workspace-Back"));
+    await screen.findByTestId("dashboard");
+    expect(apiClient.requestApiBlob).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:cover"));
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it.each([false, true])("handles avatar load success/failure without breaking the session: %s", async fail => {
+    if (fail) vi.mocked(apiClient.requestApiBlob).mockRejectedValue(new Error("Avatar unavailable"));
+    else vi.mocked(apiClient.requestApiBlob).mockResolvedValue(new Blob(["avatar"]));
+    await renderLoggedIn({ "GET /auth/me": { ...makeUser(), avatar_updated_at: "2026-10-30T00:00:00Z" } });
+    await waitFor(() => expect(apiClient.requestApiBlob).toHaveBeenCalled());
+    if (!fail) await waitFor(() => expect(screen.getByTestId("session-avatar")).toHaveTextContent("blob:cover"));
+    else expect(screen.getByTestId("session-avatar")).toBeEmptyDOMElement();
+    await userEvent.click(screen.getByRole("button", { name: "Logout" }));
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("resets a local password and starts the returned authenticated session", async () => {
+    let payload: any;
+    setupApi(defaultHandlers({ "POST /auth/local-reset-password": options => { payload = JSON.parse(String(options.body)); return { access_token: "reset-token" }; } }));
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "alice@test.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "NewPassword9" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
+    await screen.findByTestId("dashboard");
+    expect(localStorage.getItem("access_token")).toBe("reset-token");
+    expect(payload).toEqual({ email: "alice@test.com", password: "NewPassword9" });
+  });
+
+  it("keeps authentication open when local password reset fails", async () => {
+    setupApi(defaultHandlers({ "POST /auth/local-reset-password": new Error("Local reset disabled") }));
+    render(<App />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "alice@test.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "NewPassword9" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
+    expect(await screen.findByText("Local reset disabled")).toBeInTheDocument();
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+});
+
+describe("App authentication and request recovery", () => {
+  beforeEach(() => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:auth-cover") });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+  });
+  async function registerForm(password: string, confirm: string) {
+    render(<App/>);
+    await userEvent.click(screen.getByRole("tab", { name: "Register" }));
+    fireEvent.change(screen.getByLabelText("Display name"), { target: { value: "Ashley" } });
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "ashley@test.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+    fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: confirm } });
+    fireEvent.submit(document.querySelector("#auth-form")!);
+  }
+
+  it.each([["weak", "weak"], ["ValidPassword9", "DifferentPassword9"]])("rejects invalid registration before any authentication write: %s", async (password, confirm) => {
+    setupApi(defaultHandlers());
+    await registerForm(password, confirm);
+    expect(screen.getByRole("alert")).toHaveTextContent(password === "weak" ? /8 characters/ : "Passwords do not match.");
+    expect(apiClient.requestApi.mock.calls.some(([path]) => path === "/auth/register" || path === "/auth/login")).toBe(false);
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("registers before logging in and starts the returned session", async () => {
+    setupApi(defaultHandlers({ "POST /auth/register": {}, "POST /auth/login": { access_token: "registered" } }));
+    await registerForm("ValidPassword9", "ValidPassword9");
+    await screen.findByTestId("dashboard");
+    const calls = apiClient.requestApi.mock.calls.filter(([path]) => ["/auth/register", "/auth/login"].includes(path));
+    expect(calls.map(([path]) => path)).toEqual(["/auth/register", "/auth/login"]);
+    expect(JSON.parse(String(calls[0][2]?.body))).toMatchObject({ display_name: "Ashley", email: "ashley@test.com" });
+    expect(localStorage.getItem("access_token")).toBe("registered");
+  });
+
+  it("keeps the registration form after an unstructured authentication failure", async () => {
+    setupApi(defaultHandlers({ "POST /auth/register": () => { throw "offline"; } }));
+    await registerForm("ValidPassword9", "ValidPassword9");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Authentication failed");
+    expect(screen.getByLabelText("Display name")).toHaveValue("Ashley");
+    expect(localStorage.getItem("access_token")).toBeNull();
+  });
+
+  it("validates a local reset before sending it and preserves the account on unknown failure", async () => {
+    setupApi(defaultHandlers({ "POST /auth/local-reset-password": () => { throw "offline"; } }));
+    render(<App/>);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "a@test.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "weak" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
+    expect(apiClient.requestApi).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "ValidPassword9" } });
+    await userEvent.click(screen.getByRole("button", { name: "Reset local password" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reset local password");
+  });
+
+  it.each(["/auth/me", "/notifications"])("continues displaying worlds when %s metadata cannot load", async path => {
+    let fail: (reason: unknown) => void = () => {};
+    await renderLoggedIn({ [`GET ${path}`]: () => new Promise((_resolve, reject) => { fail = reject; }) });
+    await act(async () => fail("offline"));
+    expect(screen.getByText("Open Elyria")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(path === "/auth/me" ? "Could not load the current user" : "Could not load notifications");
+  });
+
+  it("accepts a legacy world array and combines description search with role filtering", async () => {
+    await renderLoggedIn({ "GET /worlds": [makeWorld(), makeWorld({ id: "w2", name: "Harbour", description: "Ocean coast", role: "editor" }), makeWorld({ id: "w3", name: "Forest", role: "co_owner" }), makeWorld({ id: "w4", name: "Public", role: "viewer" })] });
+    await userEvent.click(screen.getByRole("button", { name: "World Management" }));
+    fireEvent.change(screen.getByLabelText("Controller world search"), { target: { value: " OCEAN " } });
+    expect(screen.getByText("Manage-Open Harbour")).toBeInTheDocument();
+    expect(screen.queryByText("Manage-Open Elyria")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Controller role filter"), { target: { value: "co_owner" } });
+    expect(screen.queryByText("Manage-Open Harbour")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Controller world search"), { target: { value: "Forest" } });
+    expect(screen.getByText("Manage-Open Forest")).toBeInTheDocument();
+  });
+
+  it.each(["read", "invitation", "review"])("reports failed %s notification writes and retains the list", async action => {
+    const item = { id: "n1", type: "world_invitation", title: "Retained notification", is_read: false, invitation_id: "i1", editor_request_id: "r1", created_at: "2026-01-01" } as AppNotification;
+    const paths = { read: "/notifications/n1/read", invitation: "/notifications/invitations/i1/respond", review: "/worlds/editor-requests/r1/review" };
+    await renderLoggedIn({ "GET /notifications": [item], [`POST ${paths[action as keyof typeof paths]}`]: () => { throw "offline"; } });
+    await userEvent.click(screen.getByRole("button", { name: /^Notification/ }));
+    await userEvent.click(screen.getByText(action === "read" ? "Mark-n1" : action === "invitation" ? "Accept-n1" : "Approve-n1"));
+    expect(await screen.findByRole("status")).toHaveTextContent(action === "read" ? "Could not update notification" : action === "invitation" ? "Could not respond to invitation" : "Could not review editor request");
+    expect(screen.getByText("Retained notification")).toBeInTheDocument();
+  });
+
+  it("ignores missing invitation, request and world identifiers without writes or navigation", async () => {
+    const item = { id: "n1", type: "change_proposal", title: "Legacy notice", is_read: true, created_at: "2026-01-01" } as AppNotification;
+    await renderLoggedIn({ "GET /notifications": [item] });
+    await userEvent.click(screen.getByRole("button", { name: /^Notification/ }));
+    const count = apiClient.requestApi.mock.calls.length;
+    for (const label of ["Accept-n1", "Approve-n1", "OpenPR-n1"]) await userEvent.click(screen.getByText(label));
+    expect(screen.getByTestId("notifications")).toBeInTheDocument();
+    expect(apiClient.requestApi.mock.calls.slice(count).some(([, , opts]) => opts?.method === "POST")).toBe(false);
+  });
+
+  it.each([new Error("Storage offline"), "offline"])("retains a successfully created world after its cover upload fails: %s", async failure => {
+    const created = makeWorld({ id: "new", name: "Cover world" });
+    await renderLoggedIn({ "POST /worlds": created, "PUT /worlds/new/cover": () => { throw failure; }, "GET /worlds/new/workspace": { entities: [], entity_types: [] } });
+    await userEvent.click(screen.getByRole("button", { name: "Create New World", exact: true }));
+    fireEvent.change(screen.getByLabelText("World Name"), { target: { value: "Cover world" } });
+    fireEvent.change(screen.getByLabelText("World Description"), { target: { value: "A world" } });
+    fireEvent.change(screen.getByLabelText("Cover image"), { target: { files: [new File(["cover"], "cover.png", { type: "image/png" })] } });
+    const image = screen.getByAltText("Cover crop preview");
+    Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } }); fireEvent.load(image);
+    await userEvent.click(screen.getByRole("button", { name: "Use this crop" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create World", exact: true }));
+    expect(await screen.findByRole("status")).toHaveTextContent('Created world "Cover world", but its cover image was not saved');
+    expect(screen.getByText("Open Cover world")).toBeInTheDocument();
+  });
+});
+
 beforeEach(() => {
   localStorage.clear();
   vi.mocked(apiClient.requestApi).mockReset();
@@ -231,7 +561,7 @@ describe("Entity duplication", () => {
       },
     });
     await userEvent.click(screen.getByRole("button", { name: "Open Elyria" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Workspace-DuplicateEntity" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Workspace-Duplicate" }));
     await waitFor(() => expect(submitted).toEqual(expect.objectContaining({
       world_id: entity.world_id, entity_type_id: entity.entity_type_id, name: "Copy of Guard",
       summary: entity.summary, body: entity.body, attributes: entity.attributes,

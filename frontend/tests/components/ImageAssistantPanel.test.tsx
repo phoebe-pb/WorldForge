@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ImageAssistantPanel } from "../../src/ai-assistant/ImageAssistantPanel";
+import { ImageAssistantPanel, ImagePreview } from "../../src/ai-assistant/ImageAssistantPanel";
 import { WorldAssistantPanel } from "../../src/ai-assistant/WorldAssistantPanel";
 import * as imageApi from "../../src/ai-assistant/imageApi";
 import * as textApi from "../../src/ai-assistant/api";
@@ -53,6 +53,157 @@ beforeEach(() => {
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:image") });
   Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
   vi.mocked(imageApi.imageBlob).mockResolvedValue(new Blob(["image"], { type: "image/png" }));
+});
+
+describe("Image illustration additional user journeys", () => {
+  it("shows retained generation status and refreshes it when returning to the panel", async () => {
+    const calls = setup([{ ...generated, status: "generating" }]);
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.click(screen.getByRole("button", { name: /Guardian/ }));
+    expect(screen.getByText(/Generating image. It will appear here/)).toBeInTheDocument();
+    const before = calls.length;
+    await act(async () => { fireEvent(window, new Event("focus")); });
+    expect(calls.length).toBeGreaterThan(before);
+    vi.mocked(imageApi.imageRequest).mockRejectedValueOnce(new Error("Temporary offline"));
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.getByText(/Generating image. It will appear here/)).toBeInTheDocument();
+    expect(screen.queryByText("Temporary offline")).not.toBeInTheDocument();
+  });
+
+  it("preserves source records of all origins and legacy scene information", async () => {
+    const sources = (["world", "selected", "selected_relationship", "retrieved"] as const).map((origin, i) => ({ key: `source:${i}`, name: `Reference ${i}`, origin, record: { description: "Saved fact", data: { alive: false } } }));
+    setup([{ ...generated, sources, image_model: "image-model", brief: { ...generated.brief, input_mode: undefined } }]);
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.click(screen.getByRole("button", { name: /Guardian/ }));
+    await userEvent.click(screen.getByText("Image details and settings"));
+    await userEvent.click(screen.getByText(/Settings used for this image/));
+    expect(screen.getByText("Reference 0 · World setting")).toBeInTheDocument();
+    expect(screen.getByText("Reference 2 · Direct relationship")).toBeInTheDocument();
+    expect(screen.getByText("Reference 3 · Automatically retrieved")).toBeInTheDocument();
+    expect(screen.getByText("Original scene description")).toBeInTheDocument();
+    expect(screen.getByText("image-model")).toBeInTheDocument();
+  });
+
+  it("shows sources and provider details after an unsuccessful streamed request", async () => {
+    setup();
+    vi.mocked(imageApi.streamImage).mockImplementation(async (_path, _token, _body, _id, _signal, emit) => {
+      emit({ type: "sources", sources: prepared.sources });
+      emit({ type: "request", payload: { model: "@cf/image" } });
+      throw new Error("Provider unavailable");
+    });
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.type(screen.getByLabelText("Describe the image"), "A city");
+    await userEvent.click(screen.getByRole("button", { name: "Generate image" }));
+    expect(await screen.findByText("Provider unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/Settings used for the last image request/)).toBeInTheDocument();
+    expect(screen.getByText("Cloudflare request JSON")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save draft" })).not.toBeInTheDocument();
+  });
+  it("blocks viewers and postpones loading while inactive", async () => {
+    setup();
+    const view = render(<ImageAssistantPanel token="t" world={{ ...world, role: "viewer" }}/>);
+    expect(screen.getByText(/Generation is available to owners/)).toBeInTheDocument();
+    expect(imageApi.imageRequest).not.toHaveBeenCalled();
+    view.rerender(<ImageAssistantPanel token="t" world={world} active={false}/>);
+    expect(imageApi.imageRequest).not.toHaveBeenCalled();
+    view.rerender(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    expect(imageApi.imageRequest).toHaveBeenCalled();
+  });
+
+  it("filters references, enforces five references and submits chosen style and ratio", async () => {
+    const entities = Array.from({ length: 7 }, (_, i) => ({ ...entity, id: `e${i}`, name: `Person ${i}` }));
+    const calls = setup([], entities);
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.click(screen.getByText(/Reference entities \(optional/));
+    for (let i = 0; i < 5; i++) await userEvent.click(screen.getByRole("checkbox", { name: `Person ${i}` }));
+    expect(screen.getByRole("checkbox", { name: "Person 5" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Person 0" }));
+    expect(screen.getByRole("checkbox", { name: "Person 5" })).toBeEnabled();
+    await userEvent.type(screen.getByLabelText("Find an image reference"), "Person 6");
+    expect(screen.queryByRole("checkbox", { name: "Person 1" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Existing entity" }));
+    await userEvent.selectOptions(screen.getByLabelText("Entity to illustrate"), "e1");
+    await userEvent.selectOptions(screen.getByLabelText("Art style"), "ink");
+    await userEvent.selectOptions(screen.getByLabelText("Aspect ratio"), "3:4");
+    await userEvent.type(screen.getByLabelText("Describe the image"), "A portrait");
+    await userEvent.click(screen.getByRole("button", { name: "Generate image" }));
+    await screen.findByRole("img", { name: "Generated illustration for Guardian" });
+    expect(calls.find(call => call.path.endsWith("/generate/stream"))?.body).toMatchObject({ reference_ids: ["e2", "e3", "e4"], style: "ink", aspect_ratio: "3:4", entity_id: "e1" });
+  });
+
+  it("discards a retained image draft without applying it", async () => {
+    const calls = setup([generated]);
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.click(screen.getByRole("button", { name: /Guardian/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Discard draft" }));
+    expect(await screen.findByText("Image draft deleted.")).toBeInTheDocument();
+    expect(screen.getByText("No image drafts yet.")).toBeInTheDocument();
+    expect(calls.some(call => call.path.endsWith("/adopt"))).toBe(false);
+  });
+
+  it.each(["image/jpeg", "image/webp", "image/png"])("downloads %s using the appropriate filename", async mime => {
+    setup([generated]);
+    vi.mocked(imageApi.imageBlob).mockResolvedValue(new Blob(["image"], { type: mime }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.click(screen.getByRole("button", { name: /Guardian/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Download image" }));
+    await waitFor(() => expect(click).toHaveBeenCalledOnce());
+    const anchor = click.mock.instances[0] as HTMLAnchorElement;
+    expect(anchor.download).toBe(`illustration-d1.${mime === "image/jpeg" ? "jpg" : mime === "image/webp" ? "webp" : "png"}`);
+    click.mockRestore();
+  });
+
+  it("displays proposal status and opens review without offering direct creation", async () => {
+    setup([{ ...generated, status: "submitted", proposal_status: null, adoption: { destination: "entity_image", kept_current: true } }]);
+    const open = vi.fn();
+    render(<ImageAssistantPanel token="t" world={{ ...world, role: "editor" }} onOpenRequests={open}/>); await loaded();
+    await userEvent.click(screen.getByRole("button", { name: /Guardian/ }));
+    expect(screen.getByRole("heading", { name: /Approved · Current state kept/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "View proposal" }));
+    expect(open).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Create entity image" })).not.toBeInTheDocument();
+  });
+
+  it("retains a draft when saving fails with an unstructured error", async () => {
+    setup([generated]);
+    const original = vi.mocked(imageApi.imageRequest).getMockImplementation()!;
+    vi.mocked(imageApi.imageRequest).mockImplementation((async (path, ...args) => {
+      if (path.endsWith("/save")) throw "Offline";
+      return original(path, ...args);
+    }) as typeof imageApi.imageRequest);
+    render(<ImageAssistantPanel token="t" world={world}/>); await loaded();
+    await userEvent.click(screen.getByRole("button", { name: /Guardian/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Image request failed")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
+  });
+
+  it("reports initial loading and image-preview failures", async () => {
+    setup(); vi.mocked(imageApi.imageRequest).mockRejectedValue(new Error("Workspace offline"));
+    const view = render(<ImageAssistantPanel token="t" world={world}/>);
+    expect(await screen.findByText("Workspace offline")).toBeInTheDocument();
+    view.unmount();
+    vi.mocked(imageApi.imageBlob).mockRejectedValue(new Error("Image unavailable"));
+    render(<ImagePreview draft={generated} token="t"/>);
+    expect(await screen.findByRole("status")).toHaveTextContent(/Loading image preview|Image unavailable/);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Image unavailable"));
+  });
+
+  it("loads thumbnail bytes only after intersection and revokes the object URL on unmount", async () => {
+    let observe: IntersectionObserverCallback = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal("IntersectionObserver", class { constructor(callback: IntersectionObserverCallback) { observe = callback; } observe() {} disconnect = disconnect; });
+    const view = render(<ImagePreview draft={generated} token="t" thumbnail/>);
+    expect(imageApi.imageBlob).not.toHaveBeenCalled();
+    act(() => observe([{ isIntersecting: false }] as IntersectionObserverEntry[], {} as IntersectionObserver));
+    expect(imageApi.imageBlob).not.toHaveBeenCalled();
+    act(() => observe([{ isIntersecting: true }] as IntersectionObserverEntry[], {} as IntersectionObserver));
+    await waitFor(() => expect(view.container.querySelector("img")).toHaveAttribute("src", "blob:image"));
+    view.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:image");
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("Image illustration", () => {

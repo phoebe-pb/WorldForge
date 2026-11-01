@@ -82,3 +82,27 @@ def test_chinese_scenery_and_visual_descriptions_are_supported(records):
     assert "entity:bridge" in context.supplied
     assert "银色头发" in context.supplied["entity:mira"]["description"]
     assert "出生" not in context.supplied["entity:mira"]["description"]
+
+
+def test_excerpt_empty_budget_and_truncation_preserve_original_text():
+    from app.ai_assistant.image_context import excerpt
+    assert excerpt("A silver tower.", 0) == ""
+    assert excerpt("A silver tower beside a river.", 8) == "A silve…"
+    assert len(excerpt("A silver tower beside a river.", 8)) == 8
+
+
+def test_cover_context_rejects_oversized_background(records):
+    data = {**records, "world": {"name": "Huge", "description": "x"*1000}}
+    with pytest.raises(ValueError, match="context limit"):
+        cover_context("oversized", data, "A city", [], budget=100)
+
+
+def test_duplicate_ranked_scene_does_not_consume_second_reference_slot(records, monkeypatch):
+    from types import SimpleNamespace
+    from app.ai_assistant import image_context
+    monkeypatch.setattr(image_context, "ranked_chunks", lambda *args: [
+        SimpleNamespace(source="entity:bridge"), SimpleNamespace(source="entity:bridge"), SimpleNamespace(source="entity:castle")])
+    context = cover_context("duplicates", records, "snow", [], budget=24000)
+    assert context.origins["entity:bridge"] == "retrieved"
+    assert context.origins["entity:castle"] == "retrieved"
+    assert len([origin for origin in context.origins.values() if origin == "retrieved"]) == 2

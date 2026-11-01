@@ -1,0 +1,12 @@
+
+Running 7 tests using 1 worker, shard 4 of 5
+
+  ok 1 [chromium] › tests\e2e\client-milestone.spec.ts:653:5 › an owner reviews and merges another user's pending proposal (5.6s)
+  ok 2 [chromium] › tests\e2e\client-milestone.spec.ts:761:5 › guest discovery exposes public worlds and requests registration before a protected action (2.6s)
+  ok 3 [chromium] › tests\e2e\client-milestone.spec.ts:799:5 › profile cropping cancels without uploading and saves real canvas pixels across reload (3.8s)
+  ok 4 [chromium] › tests\e2e\collaboration-discovery.spec.ts:6:5 › owner invites through the UI, changes a member role and removes access (7.8s)
+  ok 5 [chromium] › tests\e2e\collaboration-discovery.spec.ts:46:5 › forum search and visibility filters return only matching accessible discussions (4.3s)
+  ok 6 [chromium] › tests\e2e\collaboration-discovery.spec.ts:75:5 › dashboard guide navigates and notification sorting/read state persist (5.2s)
+  ok 7 [chromium] › tests\e2e\entity-validation.spec.ts:4:5 › create a predefined Character in the UI and verify details after reload (4.1s)
+
+  7 passed (48.0s)
