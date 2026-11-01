@@ -111,13 +111,25 @@ AI_GEMINI_MODEL=gemini-3.1-flash-lite
 AI_GEMINI_API_KEY=your-gemini-api-key
 ```
 
-3. For image generation:
+3. For AI image generation:
+The system uses OpenAI as the primary provider for AI image generation.
 
 ```env
 OPENAI_API_KEY=your-openai-api-key
 AI_IMAGE_PROVIDER=openai
 AI_IMAGE_MODEL=gpt-image-2.5-flare
 ```
+
+4. AI image generation fallback
+If OpenAI image generation is unavailable, for example due to network or IP-related access restrictions, the system falls back to Cloudflare for image generation.
+
+Configure the following environment variables:
+
+```env
+CLOUDFLARE_ACCOUNT_ID= your-cloudflare-account-id
+CLOUDFLARE_API_TOKEN= your-cloudflare-api-token
+```
+You can obtain the Account ID and create a Workers AI API Token from the Cloudflare dashboard under Workers AI → Use REST API.
 
 ## Testing
 
