@@ -118,6 +118,36 @@ def test_owner_can_change_world_description(client, alice):
     assert response.json()["description"] == "Updated owner description"
 
 
+def test_owner_can_rename_world_without_changing_description(client, alice):
+    world = alice.create_world()
+    response = client.patch(f"/api/worlds/{world['id']}", headers=alice.headers,
+                            json={"name": "  Renamed world  "})
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "Renamed world"
+    assert response.json()["id"] == world["id"]
+    assert response.json()["description"] == world["description"]
+    assert client.get(f"/api/worlds/{world['id']}", headers=alice.headers).json()["name"] == "Renamed world"
+
+
+@pytest.mark.parametrize("name", ["", " \n\t", None, "x" * 256])
+def test_invalid_world_name_does_not_modify_world(client, alice, name):
+    world = alice.create_world()
+    response = client.patch(f"/api/worlds/{world['id']}", headers=alice.headers, json={"name": name})
+    assert response.status_code == 422
+    assert client.get(f"/api/worlds/{world['id']}", headers=alice.headers).json()["name"] == world["name"]
+
+
+@pytest.mark.parametrize("role", [WorldRole.CO_OWNER, WorldRole.EDITOR, WorldRole.VIEWER])
+def test_only_owner_can_rename_world(client, alice, bob, role):
+    world = alice.create_world(visibility="private_group")
+    with SessionLocal() as db:
+        db.add(WorldMember(world_id=world["id"], user_id=bob.id, role=role))
+        db.commit()
+    assert client.patch(f"/api/worlds/{world['id']}", headers=bob.headers,
+                        json={"name": "Unauthorized rename"}).status_code == 403
+    assert client.get(f"/api/worlds/{world['id']}", headers=alice.headers).json()["name"] == world["name"]
+
+
 def test_owner_can_delete_world(client, alice):
     world = alice.create_world()
     assert client.delete(f"/api/worlds/{world['id']}", headers=alice.headers).status_code == 204

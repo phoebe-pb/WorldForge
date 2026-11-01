@@ -75,10 +75,13 @@ def test_entity_rollback_creates_a_new_version_without_touching_other_entities(
     updated_versions = alice.client.get(
         f"/api/entities/{entity['id']}/versions", headers=alice.headers
     ).json()
-    assert [version["version_no"] for version in updated_versions] == [4, 3, 2, 1]
+    assert [version["version_no"] for version in updated_versions] == [4, 3, 2]
     assert updated_versions[0]["action_type"] == "rollback"
     assert updated_versions[0]["commit_source"] == "rollback"
-    assert updated_versions[0]["rollback_target_version_id"] == original["id"]
+    assert updated_versions[0]["rollback_target_version_id"] is None  # target aged out
+    assert alice.client.post(
+        f"/api/entities/{entity['id']}/versions/{original['id']}/rollback", headers=alice.headers
+    ).status_code == 404
 
 
 def test_editor_cannot_roll_back_an_entity(alice, bob, world_with_type):

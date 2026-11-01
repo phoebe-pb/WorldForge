@@ -156,6 +156,25 @@ class WorldDescriptionUpdate(BaseModel):
     description: str = Field(max_length=10000)
 
 
+class WorldUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=10000)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("World name is required")
+        return WorldCreate.name_must_not_be_blank(value)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("World description cannot be null")
+        return value.strip()
+
+
 class WorldRead(BaseModel):
     id: str
     name: str

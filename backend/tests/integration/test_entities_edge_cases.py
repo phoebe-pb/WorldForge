@@ -213,7 +213,7 @@ def test_delete_missing_entity_is_404(alice):
 
 
 def test_delete_soft_deletes_relationships_and_preserves_history(alice, world_with_type):
-    """Deleting an entity retains every object needed for recovery and audit."""
+    """Deletion preserves recovery objects while world history obeys retention."""
     from app.db.session import SessionLocal
     from app.models import (
         EntityChangeProposal,
@@ -325,9 +325,7 @@ def test_delete_soft_deletes_relationships_and_preserves_history(alice, world_wi
 
         entity_change = db.get(WorldVersionChange, entity_change_id)
         relationship_change = db.get(WorldVersionChange, relationship_change_id)
-        assert entity_change is not None
-        assert entity_change.entity_version_id == entity_version_id
-        assert entity_change.after_snapshot_json["name"] == "Aragorn"
+        assert entity_change is None  # The creation world version is older than the retained window.
         assert relationship_change is not None
         assert relationship_change.relationship_version_id == relationship_version_id
         assert relationship_change.after_snapshot_json["label"] == "married to"
@@ -346,7 +344,7 @@ def test_delete_soft_deletes_relationships_and_preserves_history(alice, world_wi
     ).status_code == 200
 
 
-def test_complete_entity_history_keeps_world_history_reference(alice, world_with_type):
+def test_entity_history_expires_old_versions_and_keeps_valid_references(alice, world_with_type):
     from app.db.session import SessionLocal
     from app.models import EntityVersion, WorldVersionChange
 
@@ -375,12 +373,13 @@ def test_complete_entity_history_keeps_world_history_reference(alice, world_with
         assert response.status_code == 200, response.text
 
     with SessionLocal() as db:
-        assert db.get(EntityVersion, first_version_id) is not None
-        assert db.query(EntityVersion).filter_by(entity_id=entity["id"]).count() == 4
+        assert db.get(EntityVersion, first_version_id) is None
+        assert db.query(EntityVersion).filter_by(entity_id=entity["id"]).count() == 3
         first_change = db.get(WorldVersionChange, first_change_id)
-        assert first_change is not None
-        assert first_change.entity_version_id == first_version_id
-        assert first_change.after_snapshot_json["name"] == "Aragorn"
+        assert first_change is None  # Its world version has also aged out.
+        changes = db.query(WorldVersionChange).filter(WorldVersionChange.target_id == entity["id"]).all()
+        assert len(changes) == 3
+        assert all(db.get(EntityVersion, change.entity_version_id) is not None for change in changes)
 
 
 def test_delete_entity_without_relationships_still_works(alice, world_with_type):

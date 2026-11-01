@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_optional_current_user, require_world_role
 from app.db.session import get_db
+from app.services.version_retention import prune_relationship_versions
 from app.models import (
     CommitSource,
     Entity,
@@ -56,10 +57,6 @@ def relationship_read(relationship: EntityRelationship) -> dict:
         "created_at": relationship.created_at,
         "updated_at": relationship.updated_at,
     }
-
-
-def prune_relationship_versions(db: Session, relationship_id: str) -> None:
-    """Retain the full object history so every recorded version remains rollbackable."""
 
 
 def get_relationship_or_404(
