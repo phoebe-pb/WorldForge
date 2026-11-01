@@ -1375,8 +1375,8 @@ describe("WorldWorkspace persistence and recovery outcomes", () => {
 
   it("keeps co-owner descriptions read-only while allowing access management", async () => {
     const props = renderWorkspace({ initialTab: "settings", world: makeWorld({ role: "co_owner", visibility: "public_collaborate" }) });
-    expect(screen.getByRole("textbox", { name: "World Description" })).toHaveAttribute("readonly");
-    expect(screen.getByRole("textbox", { name: "World Name" })).toHaveAttribute("readonly");
+    expect(screen.getByRole("textbox", { name: /^World Description/ })).toHaveAttribute("readonly");
+    expect(screen.getByRole("textbox", { name: /^World Name/ })).toHaveAttribute("readonly");
     expect(screen.queryByRole("button", { name: "Save name" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save description" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Manage access" }));
