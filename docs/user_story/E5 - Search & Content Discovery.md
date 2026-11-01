@@ -6,7 +6,7 @@ Search helps users find accessible worlds or entities within a world by keyword.
 
 ## US-E5-01 — Search and sort accessible worlds
 
-**As a user, I want to search and sort accessible worlds, so that I can find relevant content without browsing every workspace.**
+**As a user, I want to search and sort accessible worlds, so that I can find relevant content without browsing every world.**
 
 ### Acceptance criteria
 
@@ -36,6 +36,6 @@ Search helps users find accessible worlds or entities within a world by keyword.
 
 - [x] **AC-E5-03-01** — Search relationships: Given I am on the Relationship page, when I enter a keyword in the search field, then only relationships whose Source Entity name, Relationship Label, or Target Entity name contains the keyword are displayed.
 - [x] **AC-E5-03-02** — Filter by label: Given I am on the Relationship page, when I select a Relationship label filter, then only relationships with the selected label are displayed.
-- [x] **AC-E5-03-03** — Sort relationships: Given I am on the page, when I sort by “Recently updated”, “Name A-Z” or “Name Z-A”, then the entities are ordered by the corresponding order.
+- [x] **AC-E5-03-03** — Sort relationships: Given I am on the page, when I sort by “Recently updated”, “Name A-Z” or “Name Z-A”, then the relationships are ordered by the corresponding order.
 
 ---

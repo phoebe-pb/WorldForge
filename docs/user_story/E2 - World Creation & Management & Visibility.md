@@ -2,9 +2,9 @@
 
 A world is an independent workspace. Its entity types, entities, relationships, members, proposals, forum content, versions, resources, and AI context belong only to that world. Each world has two independent access settings:
 
-- World Visibility determines who can discover and view a world. Public worlds can be discovered and accessed by registered users, while Private worlds are limited to the Owner and invited members.
+- World Visibility determines who can discover and view a world. Public worlds can be discovered and accessed by registered users, while Private worlds are limited to an Owner and invited members.
 
-- Collaboration determines whether users other than the Owner can contribute to the world. When Enabled, collaborators can be invited, and Viewers can request Editor access and participate in the Discussion Forum. When Disabled, collaborator invitations and Viewer Editor requests are closed, and Viewers cannot participate in the Discussion Forum.
+- Collaboration determines whether users other than an Owner can contribute to the world. When Enabled, collaborators can be invited, and Viewers can request Editor access and participate in the Discussion Forum. When Disabled, collaborator invitations and Viewer Editor requests are closed, and Viewers cannot participate in the Discussion Forum.
 
 ---
 
@@ -36,7 +36,7 @@ A world is an independent workspace. Its entity types, entities, relationships, 
 
 ## US-E2-03 — View my worlds
 
-**As a world Owner, Co-owner or Editor, I want to view the worlds I own or collaborate on and my role, so that I can easily understand my access and responsibilities.**
+**As a world user, I want to view the worlds I own or collaborate on and my role, so that I can easily understand my access and responsibilities.**
 
 ### Acceptance criteria
 

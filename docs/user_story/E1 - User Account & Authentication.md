@@ -34,7 +34,7 @@ An account gives a person a persistent profile and lets the system identify them
 
 ## US-E1-03 — View and update my Profile
 
-**As a registered user, I want to view or update my profile, so that I can have an overview of my personal info, My recent activity and My worlds.**
+**As a registered user, I want to view or update my profile, so that I can see my activity and worlds in one place and keep my personal details, password and photo up to date.**
 
 ### Acceptance criteria
 

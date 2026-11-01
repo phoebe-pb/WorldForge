@@ -5,7 +5,7 @@ The knowledge graph is the required visual model for connections between entitie
 
 ## US-E4-01 — Create a relationship between entities using a predefined or custom relationship label
 
-**As a world Owner, Co-owner, or Editor, I want to create a relationship between entities using a predefined relationship label, so that I can represent connections within the world.**
+**As a world Owner, Co-owner, or Editor, I want to create a relationship between entities using a predefined or custom relationship label, so that I can represent connections within the world.**
 
 ### Acceptance criteria
 
