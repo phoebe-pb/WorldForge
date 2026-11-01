@@ -168,7 +168,7 @@ describe("Image illustration", () => {
     await user.click(screen.getByRole("button", { name: "Retry image" }));
     expect(await screen.findByRole("img", { name: "Generated illustration for Guardian" })).toBeInTheDocument();
     expect(calls.some(call => call.path.endsWith("/adopt"))).toBe(false);
-    await user.click(screen.getByRole("button", { name: "Create entity image" }));
+    await user.click(screen.getByRole("button", { name: "Save to Entity Resource" }));
     expect(await screen.findByText("Entity image updated and saved to resources.")).toBeInTheDocument();
     expect(calls.find(call => call.path.endsWith("/adopt"))?.body).toEqual({ destination: "entity_image" });
     expect(onSaved).toHaveBeenCalledOnce();
@@ -188,7 +188,7 @@ describe("Image illustration", () => {
     expect(await screen.findByText("Image draft saved.")).toBeInTheDocument();
     expect(calls.filter(call => call.path.endsWith("/save"))).toHaveLength(1);
     expect(calls.some(call => call.path.endsWith("/adopt"))).toBe(false);
-    expect(screen.getByRole("button", { name: "Create entity image" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save to Entity Resource" })).toBeEnabled();
   });
 
   it("shows saved sources, the request, art style and aspect ratio", async () => {
@@ -254,7 +254,7 @@ describe("Image illustration", () => {
     render(<ImageAssistantPanel token="t" world={{ ...world, role: "editor" }} onOpenRequests={onOpenRequests} />); await loaded();
     await user.click(screen.getByRole("button", { name: /Guardian/ }));
     expect(screen.getByRole("button", { name: "Download image" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Create entity image" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Save to Entity Resource" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Set as profile image" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Discard draft" })).toBeEnabled();
@@ -271,7 +271,7 @@ describe("Image illustration", () => {
     const user = userEvent.setup(); setup([{ ...generated, target_kind: "world_cover", entity_id: null }]);
     render(<ImageAssistantPanel token="t" world={{ ...world, role: "co_owner" }} />); await loaded();
     await user.click(screen.getByRole("button", { name: /Guardian/ }));
-    expect(screen.getByRole("button", { name: "Create world image" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save as World Cover" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Save draft" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Discard draft" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Submit proposal" })).not.toBeInTheDocument();
@@ -287,7 +287,7 @@ describe("Image illustration", () => {
     const onWorldUpdated = vi.fn();
     render(<ImageAssistantPanel token="t" world={{ ...world, role }} onWorldUpdated={onWorldUpdated} />); await loaded();
     await user.click(screen.getByRole("button", { name: /Guardian/ }));
-    await user.click(screen.getByRole("button", { name: "Create world image" }));
+    await user.click(screen.getByRole("button", { name: "Save as World Cover" }));
     await waitFor(() => expect(onWorldUpdated).toHaveBeenCalledWith(expect.objectContaining({ cover_image_updated_at: "new-cover" })));
     expect(screen.queryByRole("button", { name: /Guardian/ })).not.toBeInTheDocument();
     expect(screen.getByText("No image drafts yet.")).toBeInTheDocument();

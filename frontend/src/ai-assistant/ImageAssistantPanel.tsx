@@ -332,7 +332,7 @@ export function ImageAssistantPanel({ token, world, active = true, onSaved, onWo
           {world.role === "editor"
             ? <button type="button" className="ai-primary" disabled={blocked} onClick={() => void run("Submitting image proposal...", submitProposal)}>Submit proposal</button>
             : <button type="button" className="ai-primary" disabled={blocked} onClick={() => void run("Creating image...", signal => adopt(draft.target_kind === "world_cover" ? "world_cover" : "entity_image", signal))}>
-              {draft.target_kind === "world_cover" ? "Create world image" : "Create entity image"}
+              {draft.target_kind === "world_cover" ? "Save as World Cover" : "Save to Entity Resource"}
             </button>}
         </>}
         {["prepared", "draft"].includes(draft.status) && <button type="button" disabled={blocked} onClick={() => void run("Deleting image draft...", discard)}>Discard draft</button>}

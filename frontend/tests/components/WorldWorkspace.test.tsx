@@ -655,19 +655,21 @@ describe("WorldWorkspace relationships tab", () => {
     finishDelete();
   });
 
-  it("duplicates a relationship", async () => {
+  it.each(["owner", "editor"] as const)("duplicates a relationship as %s", async role => {
     const user = userEvent.setup();
     vi.mocked(relationshipsApi.listWorldRelationships).mockResolvedValue([relationship]);
-    renderWorkspace({ world: makeWorld({ role: "owner" }) });
+    renderWorkspace({ world: makeWorld({ role }) });
     await goToTab("Relationships");
     const duplicateTable = (await screen.findByText("Source Entity")).closest(".relationship-table") as HTMLElement;
     await user.click(within(duplicateTable).getByText("supplies"));
 
     await user.click(screen.getByRole("button", { name: "Duplicate" }));
 
-    await waitFor(() => expect(relationshipsApi.createRelationship).toHaveBeenCalledWith(
+    await waitFor(() => expect(role === "editor" ? proposalsApi.submitRelationshipProposal : relationshipsApi.createRelationship).toHaveBeenCalledWith(
       fakeApi,
-      expect.objectContaining({ label: "supplies copy" }),
+      { world_id: relationship.world_id, source_entity_id: relationship.source_entity_id,
+        target_entity_id: relationship.target_entity_id, label: "Copy of supplies",
+        description: relationship.description, ...(role === "editor" ? { action_type: "create" } : {}) },
     ));
   });
 
@@ -1271,6 +1273,45 @@ describe("WorldWorkspace version control tab", () => {
 });
 
 describe("WorldWorkspace settings tab", () => {
+  it("saves a trimmed world name without changing the description", async () => {
+    const user = userEvent.setup();
+    const { onWorldUpdated, rerenderWith } = renderWorkspace();
+    await goToTab("Settings");
+    const input = screen.getByRole("textbox", { name: "World Name" });
+    expect(input).toHaveValue("Elyria");
+    expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, "  New Elyria  ");
+    const updated = makeWorld({ name: "New Elyria" });
+    vi.mocked(fakeApi).mockResolvedValueOnce(updated);
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    expect(fakeApi).toHaveBeenCalledWith("/worlds/w1", { method: "PATCH", body: JSON.stringify({ name: "New Elyria" }) });
+    await waitFor(() => expect(onWorldUpdated).toHaveBeenCalledWith(updated));
+    rerenderWith({ world: updated });
+    expect(screen.getByText("World name updated.")).toBeInTheDocument();
+    expect(input).toHaveValue("New Elyria");
+    expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "World Description" })).toHaveValue("A misty realm.");
+  });
+
+  it("rejects blank names and preserves edits when saving fails", async () => {
+    const user = userEvent.setup();
+    const { onWorldUpdated } = renderWorkspace();
+    await goToTab("Settings");
+    const input = screen.getByRole("textbox", { name: "World Name" });
+    await user.clear(input);
+    await user.type(input, "   ");
+    expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, "New name");
+    vi.mocked(fakeApi).mockRejectedValueOnce(new Error("Could not save"));
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    expect(await screen.findByText("Could not save")).toBeInTheDocument();
+    expect(input).toHaveValue("New name");
+    expect(onWorldUpdated).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save name" })).toBeEnabled();
+  });
+
   it("opens access settings and can delete the world for an owner", async () => {
     const user = userEvent.setup();
     const { onOpenAccessSettings, onDeleteWorld } = renderWorkspace({ world: makeWorld({ role: "owner" }) });

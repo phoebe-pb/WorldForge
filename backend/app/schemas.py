@@ -362,6 +362,7 @@ class EntityTypeRead(BaseModel):
 
 
 class EntityCreate(BaseModel):
+    copy_source_entity_id: str | None = None
     world_id: str
     entity_type_id: str
     name: str = Field(min_length=1, max_length=255)
@@ -409,6 +410,7 @@ class EntityRelationshipIntent(BaseModel):
 
 
 class EntityProposalCreate(BaseModel):
+    copy_source_entity_id: str | None = None
     world_id: str
     entity_id: str | None = None
     entity_type_id: str
