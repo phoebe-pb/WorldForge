@@ -22,7 +22,7 @@ pnpm test:coverage
 pnpm test:e2e
 ```
 
-See the [testing guide](../TESTING.md) for browser prerequisites, isolated test services and execution commands. [Frontend results and coverage](../docs/testing/evidence/2026-10-30-final/frontend/README.md) document the recorded test scope and limitations.
+See the [testing guide](../TESTING.md) for browser prerequisites, isolated test services and execution commands. [Frontend results and coverage](../docs/testing/evidence/2026-11-01-final/frontend/README.md) document the recorded test scope and limitations.
 
 ## Source structure
 

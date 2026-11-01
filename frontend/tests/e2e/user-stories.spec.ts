@@ -185,12 +185,22 @@ test("relationship details, filters, edits and deletion agree with persisted dat
   await expect(page.locator(".relationship-inspector")).toContainText("Initial connection");
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.locator(".relationship-form").getByRole("textbox", { name: "Description", exact: true }).fill("Browser reviewed connection");
+  // The inspector updates optimistically; wait for the actual write before reading persistence.
+  const updateResponse = page.waitForResponse(response => response.request().method() === "PATCH"
+    && new URL(response.url()).pathname.startsWith("/api/relationships/"));
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+  const updated = await updateResponse;
+  expect(updated.ok(), await updated.text()).toBeTruthy();
+  const savedRelationship = await updated.json();
+  expect(savedRelationship.description).toBe("Browser reviewed connection");
   await expect(page.locator(".relationship-inspector")).toContainText("Browser reviewed connection");
   const saved = await jsonGet(request, `/relationships?world_id=${f.world.id}`, f.headers);
   expect(saved.find((r: { label: string }) => r.label === "friend of").description).toBe("Browser reviewed connection");
   await page.getByRole("button", { name: "Remove", exact: true }).click();
+  const deleteResponse = page.waitForResponse(response => response.request().method() === "DELETE"
+    && new URL(response.url()).pathname === `/api/relationships/${savedRelationship.id}`);
   await page.getByRole("dialog").getByRole("button", { name: "Remove relationship", exact: true }).click();
+  expect((await deleteResponse).status()).toBe(204);
   await expect(page.locator(".relationship-table-row")).toHaveCount(1);
   await page.reload();
   await openWorld(page, f.world.name);

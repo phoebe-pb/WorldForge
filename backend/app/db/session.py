@@ -1,8 +1,8 @@
 from collections.abc import Generator
 
-from sqlalchemy import inspect, text
+from sqlalchemy import event, inspect, text
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
 
@@ -20,6 +20,23 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 class Base(DeclarativeBase):
     pass
+
+
+@event.listens_for(Session, "before_flush")
+def track_version_retention(db, context, instances):
+    from app.services.version_retention import mark_versions_for_retention
+    mark_versions_for_retention(db, context, instances)
+
+
+@event.listens_for(Session, "before_commit")
+def retain_latest_versions(db):
+    from app.services.version_retention import enforce_version_retention
+    enforce_version_retention(db)
+
+
+@event.listens_for(Session, "after_rollback")
+def clear_version_retention(db):
+    db.info.pop("version_retention", None)
 
 
 def init_db() -> None:

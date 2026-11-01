@@ -145,10 +145,36 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   const [deletedEntities, setDeletedEntities] = useState<Entity[]>([]);
   const [deletedRelationships, setDeletedRelationships] = useState<Relationship[]>([]);
   const [worldDescription, setWorldDescription] = useState(world.description);
+  const [worldName, setWorldName] = useState(world.name);
+  const [isSavingWorldName, setIsSavingWorldName] = useState(false);
+  const [worldNameMessage, setWorldNameMessage] = useState("");
   const [isSavingWorldDescription, setIsSavingWorldDescription] = useState(false);
   const [worldSettingsMessage, setWorldSettingsMessage] = useState("");
 
   useEffect(() => setWorldDescription(world.description), [world.id, world.description]);
+  useEffect(() => setWorldName(world.name), [world.id, world.name]);
+  useEffect(() => setWorldNameMessage(""), [world.id]);
+
+  async function saveWorldName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = worldName.trim();
+    if (world.role !== "owner" || isSavingWorldName || !name || name === world.name) return;
+    setIsSavingWorldName(true);
+    setWorldNameMessage("");
+    try {
+      const updated = await api<World>(`/worlds/${world.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name }),
+      });
+      onWorldUpdated(updated);
+      setWorldName(updated.name);
+      setWorldNameMessage("World name updated.");
+    } catch (error) {
+      setWorldNameMessage(error instanceof Error ? error.message : "Could not update the world name.");
+    } finally {
+      setIsSavingWorldName(false);
+    }
+  }
 
   async function saveWorldDescription(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1081,7 +1107,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
   }
 
   async function handleDuplicateRelationship() {
-    if (!selectedRelationship) return;
+    if (!selectedRelationship || isRelationshipLoading) return;
     setIsRelationshipLoading(true);
     setRelationshipMessage("");
     try {
@@ -1090,7 +1116,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           world_id: world.id,
           source_entity_id: selectedRelationship.source_entity_id,
           target_entity_id: selectedRelationship.target_entity_id,
-          label: `${selectedRelationship.label} copy`,
+          label: `Copy of ${selectedRelationship.label}`,
           description: selectedRelationship.description,
           action_type: "create",
         });
@@ -1102,7 +1128,7 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
         world_id: world.id,
         source_entity_id: selectedRelationship.source_entity_id,
         target_entity_id: selectedRelationship.target_entity_id,
-        label: `${selectedRelationship.label} copy`,
+        label: `Copy of ${selectedRelationship.label}`,
         description: selectedRelationship.description,
       });
       await refreshWorldGraph();
@@ -2276,6 +2302,15 @@ export function WorldWorkspace({ api, token, binaryApi, world, entities, entityT
           <section>
             <div className="world-section-heading"><div><h2>World Settings</h2><p>Review the current world information and access settings.</p></div></div>
             <div className="settings-card">
+              {world.role === "owner" ? (
+                <form className="settings-field" onSubmit={saveWorldName}>
+                  <label><span>World Name</span><input value={worldName} required maxLength={255} disabled={isSavingWorldName} onChange={event => setWorldName(event.target.value)}/></label>
+                  <button type="submit" className="world-primary-outline" disabled={isSavingWorldName || !worldName.trim() || worldName.trim() === world.name}>{isSavingWorldName ? "Saving..." : "Save name"}</button>
+                  {worldNameMessage && <p className="settings-help" role="status">{worldNameMessage}</p>}
+                </form>
+              ) : (
+                <label><span>World Name</span><input value={world.name} readOnly/><small className="settings-help">Only the world owner can change the name.</small></label>
+              )}
               <WorldCoverSettings
                 api={api}
                 world={world}

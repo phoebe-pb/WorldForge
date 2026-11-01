@@ -46,7 +46,7 @@ from app.schemas import (
     WorldAccessRead,
     WorldAccessUpdate,
     WorldCreate,
-    WorldDescriptionUpdate,
+    WorldUpdate,
     WorldListResponse,
     WorldRead,
     WorldVersionRead,
@@ -543,9 +543,9 @@ def get_world(
 
 
 @router.patch("/{world_id}", response_model=WorldRead)
-def update_world_description(
+def update_world(
     world_id: str,
-    payload: WorldDescriptionUpdate,
+    payload: WorldUpdate,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -553,7 +553,10 @@ def update_world_description(
     world = db.get(World, world_id)
     if not world:
         raise HTTPException(status_code=404, detail="World not found")
-    world.summary = payload.description.strip()
+    if "name" in payload.model_fields_set:
+        world.name = payload.name
+    if "description" in payload.model_fields_set:
+        world.summary = payload.description
     db.commit()
     db.refresh(world)
     return serialize_world(world, membership.role)

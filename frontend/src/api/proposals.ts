@@ -7,6 +7,7 @@ export function listWorldProposals(api: ApiClient, worldId: string) {
 export function submitEntityProposal(api: ApiClient, payload: {
   world_id: string;
   entity_id?: string | null;
+  copy_source_entity_id?: string;
   entity_type_id: string;
   name: string;
   summary: string;

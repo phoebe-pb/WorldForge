@@ -229,13 +229,15 @@ export function App() {
   const viewOnlyWorlds = filteredWorlds.filter((world) => world.role === "viewer");
   const unreadNotificationCount = notifications.filter((notification) => !notification.is_read).length;
 
-  async function api<T = unknown>(path: string, options: RequestInit = {}) {
+  // Keep consumers' effects stable during notification and other background updates.
+  // Authentication changes intentionally invalidate both clients and their image effects.
+  const api = useMemo(() => async <T,>(path: string, options: RequestInit = {}) => {
     return requestApi<T>(path, token, options, clearSession);
-  }
+  }, [token]);
 
-  async function binaryApi(path: string, options: RequestInit = {}) {
+  const binaryApi = useMemo(() => async (path: string, options: RequestInit = {}) => {
     return requestApiBlob(path, token, options, clearSession);
-  }
+  }, [token]);
 
 
   function showWorkspaceMessage(text: string, type: "success" | "error" = "success") {
@@ -826,7 +828,8 @@ export function App() {
           world_id: entity.world_id,
           entity_id: null,
           entity_type_id: entity.entity_type_id,
-          name: `${entity.name} copy`,
+          name: `Copy of ${entity.name}`,
+          copy_source_entity_id: entity.id,
           summary: entity.summary,
           body: entity.body,
           attributes: entity.attributes,
@@ -840,7 +843,8 @@ export function App() {
         body: JSON.stringify({
           world_id: entity.world_id,
           entity_type_id: entity.entity_type_id,
-          name: `${entity.name} copy`,
+          name: `Copy of ${entity.name}`,
+          copy_source_entity_id: entity.id,
           summary: entity.summary,
           body: entity.body,
           attributes: entity.attributes,

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../src/App";
 import * as apiClient from "../../src/api/client";
+import { WorldWorkspace } from "../../src/views/WorldWorkspace";
 import { CurrentUser, Notification as AppNotification, World } from "../../src/types";
 import { WorldCoverImage } from "../../src/components/WorldCover";
 import { CurrentUserAvatarContext } from "../../src/components/UserAvatar";
@@ -87,7 +88,7 @@ vi.mock("../../src/views/UserProfile", () => ({
 }));
 
 vi.mock("../../src/views/WorldWorkspace", () => ({
-  WorldWorkspace: (props: any) => (
+  WorldWorkspace: vi.fn((props: any) => (
     <div data-testid="world-workspace">
       <span>Workspace for {props.world.name}</span>
       <span data-testid="workspace-role">{props.world.role}</span>
@@ -117,6 +118,7 @@ vi.mock("../../src/views/WorldWorkspace", () => ({
       <button onClick={props.onRefresh}>Workspace-Refresh</button>
       <button onClick={() => props.onWorldUpdated({ ...props.world, description: "Updated cover description" })}>Workspace-WorldUpdated</button>
       {props.entities[0] && <button onClick={() => props.onDuplicateEntity(props.entities[0])}>Workspace-Duplicate</button>}
+
       {props.entities[0] && <button onClick={() => props.onDeleteEntity(props.entities[0])}>Workspace-DeleteEntity</button>}
       <button onClick={() => props.onDeleteWorld(props.world)}>Workspace-Delete</button>
       <button onClick={() => props.onOpenAccessSettings(props.world)}>Workspace-Access</button>
@@ -124,7 +126,7 @@ vi.mock("../../src/views/WorldWorkspace", () => ({
         Workspace-CreateType
       </button>
     </div>
-  ),
+  )),
 }));
 
 vi.mock("../../src/views/KnowledgeGraph", () => ({
@@ -251,7 +253,7 @@ describe("App complete workflow outcomes", () => {
   });
 
   it.each(["owner", "co_owner", "editor", "viewer"] as const)("%s duplicates through canonical/proposal rules and keeps the original intact", async role => {
-    const copy = { ...original, id: "copy", name: "Guard copy" };
+    const copy = { ...original, id: "copy", name: "Copy of Guard" };
     let submitted: any;
     await open({
       "GET /worlds": { worlds: [makeWorld({ role })], total_world_count: 1, owned_world_count: 1, collaborator_count: 0 },
@@ -264,9 +266,9 @@ describe("App complete workflow outcomes", () => {
       expect(submitted).toBeUndefined();
     } else {
       expect(await screen.findByRole("status")).toHaveTextContent(role === "editor" ? "Submitted duplicate entity" : "Duplicated entity");
-      expect(submitted).toMatchObject({ world_id: "w1", entity_type_id: "t1", name: "Guard copy", summary: "Gate watcher", attributes: { rank: "0" } });
+      expect(submitted).toMatchObject({ world_id: "w1", entity_type_id: "t1", name: "Copy of Guard", summary: "Gate watcher", body: "Biography", attributes: { rank: "0" }, copy_source_entity_id: "e1" });
       expect(submitted.entity_id).toBe(role === "editor" ? null : undefined);
-      expect(screen.getByTestId("workspace-entities").textContent).toBe(role === "editor" ? "Guard" : "Guard copy,Guard");
+      expect(screen.getByTestId("workspace-entities").textContent).toBe(role === "editor" ? "Guard" : "Copy of Guard,Guard");
     }
   });
 
@@ -544,6 +546,30 @@ beforeEach(() => {
   vi.mocked(apiClient.requestApiBlob).mockReset();
 });
 
+describe("Entity duplication", () => {
+  it.each(["owner", "editor"] as const)("copies all entity fields as %s", async role => {
+    const entity = { id: "e1", world_id: "w1", entity_type_id: "t1", name: "Guard",
+      summary: "Summary", body: "Details", attributes: { age: "26" }, current_version: 1 };
+    const path = role === "editor" ? "/proposals/entities" : "/entities";
+    let submitted: Record<string, unknown> | undefined;
+    await renderLoggedIn({
+      "GET /worlds": { worlds: [makeWorld({ role })], total_world_count: 1 },
+      "GET /worlds/w1/workspace": { entity_types: [], entities: [entity] },
+      [`POST ${path}`]: (options: RequestInit) => {
+        submitted = JSON.parse(options.body as string);
+        return { ...entity, id: "copy", name: "Copy of Guard" };
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Open Elyria" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Workspace-Duplicate" }));
+    await waitFor(() => expect(submitted).toEqual(expect.objectContaining({
+      world_id: entity.world_id, entity_type_id: entity.entity_type_id, name: "Copy of Guard",
+      summary: entity.summary, body: entity.body, attributes: entity.attributes,
+      copy_source_entity_id: entity.id,
+    })));
+  });
+});
+
 describe("App guest exploration", () => {
   it("loads public worlds without a token and sends protected actions to registration", async () => {
     const world = makeWorld({ visibility: "public_collaborate", role: "viewer", is_member: false });
@@ -582,6 +608,18 @@ describe("App entity mutation outcomes", () => {
     await userEvent.click(screen.getByText("Workspace-DeleteEntity"));
     await userEvent.click(screen.getByRole("button", { name: "Delete entity", exact: true }));
   }
+
+  it("keeps image and graph clients stable when background notifications refresh", async () => {
+    await openWorkspace();
+    const before = vi.mocked(WorldWorkspace).mock.calls.at(-1)![0];
+    const callsBefore = vi.mocked(apiClient.requestApi).mock.calls.filter(([path]) => path === "/notifications").length;
+    fireEvent.focus(window);
+    await waitFor(() => expect(vi.mocked(apiClient.requestApi).mock.calls.filter(([path]) => path === "/notifications").length).toBeGreaterThan(callsBefore));
+    await act(async () => {});
+    const after = vi.mocked(WorldWorkspace).mock.calls.at(-1)![0];
+    expect(after.api).toBe(before.api);
+    expect(after.binaryApi).toBe(before.binaryApi);
+  });
 
   it("keeps an entity removed while deletion is pending and reports success after confirmation", async () => {
     let resolveDelete!: (value: unknown) => void;

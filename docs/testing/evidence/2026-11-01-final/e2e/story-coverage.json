@@ -1,0 +1,1565 @@
+{
+  "date": "2026-11-01T07:35:10.632Z",
+  "source_revision": "95982dac8ead277b1206876008a9f793e827b193",
+  "native_file": "execution.json",
+  "native_sha256": "394a58bfb3e95c874e9645219d88d2e2d0de078fe4b8bcc63a8ec7ace445052e",
+  "stats": {
+    "startTime": "2026-11-01T07:35:10.632Z",
+    "duration": 468104.796,
+    "expected": 35,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "distinct_chromium_cases": 35,
+  "stories_passed": 40,
+  "stories_total": 40,
+  "workflow_coverage_percent": 100,
+  "scope": "Selected asserted workflows per story; not complete AC or source-code coverage. Real browser/frontend/backend/SQLite; deterministic external AI adapters.",
+  "stories": [
+    {
+      "id": "US-E1-01",
+      "title": "Register an account",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "register in the browser, reject a duplicate account and end the session",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E1-01",
+            "US-E1-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E1-02",
+      "title": "Log in and log out",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "login and create a world through the real browser",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 312,
+          "stories": [
+            "US-E1-02",
+            "US-E2-01"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "register in the browser, reject a duplicate account and end the session",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E1-01",
+            "US-E1-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "profile edits and password changes survive logout and reload",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 32,
+          "stories": [
+            "US-E1-03",
+            "US-E1-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E1-03",
+      "title": "View and update my Profile",
+      "source": "docs/user_story/E1 - User Account & Authentication.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "profile cropping cancels without uploading and saves real canvas pixels across reload",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 807,
+          "stories": [
+            "US-E1-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "profile edits and password changes survive logout and reload",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 32,
+          "stories": [
+            "US-E1-03",
+            "US-E1-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E10-01",
+      "title": "Navigate the dashboard and world features",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 75,
+          "stories": [
+            "US-E10-01",
+            "US-E10-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E10-02",
+      "title": "View and track my notifications",
+      "source": "docs/user_story/E10 - Dashboard, Navigation & Notifications.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "dashboard guide navigates and notification sorting/read state persist",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 75,
+          "stories": [
+            "US-E10-01",
+            "US-E10-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-01",
+      "title": "Create a world and set world Visibility and Collaboration",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "login and create a world through the real browser",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 312,
+          "stories": [
+            "US-E1-02",
+            "US-E2-01"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "world creation rejects a missing Description before any world is saved",
+          "source": "frontend/tests/e2e/entity-validation.spec.ts",
+          "line": 29,
+          "stories": [
+            "US-E2-01"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-02",
+      "title": "Manage world Visibility and Collaboration",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner changes visibility and collaboration, saves description and confirms deletion",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 83,
+          "stories": [
+            "US-E2-02",
+            "US-E2-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-03",
+      "title": "View my worlds",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "invitation grants access only after acceptance; decline grants none",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 387,
+          "stories": [
+            "US-E6-04",
+            "US-E2-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "world discovery searches descriptions, sorts names and groups owned worlds",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 60,
+          "stories": [
+            "US-E2-03",
+            "US-E5-01"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-04",
+      "title": "Explore public worlds",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "guest discovery exposes public worlds and requests registration before a protected action",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 769,
+          "stories": [
+            "US-E2-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E2-05",
+      "title": "Manage world information and settings",
+      "source": "docs/user_story/E2 - World Creation & Management & Visibility.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner changes visibility and collaboration, saves description and confirms deletion",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 83,
+          "stories": [
+            "US-E2-02",
+            "US-E2-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-01",
+      "title": "Create an entity using a pre-defined entity type",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "source": "frontend/tests/e2e/entity-validation.spec.ts",
+          "line": 4,
+          "stories": [
+            "US-E3-01",
+            "US-E3-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-02",
+      "title": "Create a custom entity type",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-03",
+      "title": "Browse and view entity details",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "create a predefined Character in the UI and verify details after reload",
+          "source": "frontend/tests/e2e/entity-validation.spec.ts",
+          "line": 4,
+          "stories": [
+            "US-E3-01",
+            "US-E3-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-04",
+      "title": "Edit or Remove an entity",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "entity deletion stays successful when the response is delayed",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 338,
+          "stories": [
+            "US-E3-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "entity deletion stays successful when the response is lost",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 338,
+          "stories": [
+            "US-E3-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E3-05",
+      "title": "Attach or edit entity image",
+      "source": "docs/user_story/E3 - Entity Types & Entities.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-01",
+      "title": "Create a relationship between entities using a predefined or custom relationship label",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 501,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-02",
+      "title": "View an entity's relationships",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 166,
+          "stories": [
+            "US-E4-02",
+            "US-E4-03",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-03",
+      "title": "Edit or remove a relationship",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 166,
+          "stories": [
+            "US-E4-02",
+            "US-E4-03",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E4-04",
+      "title": "Explore the world knowledge graph",
+      "source": "docs/user_story/E4 - Relationships & Knowledge Graph.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 501,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E5-01",
+      "title": "Search and sort accessible worlds",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 501,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "world discovery searches descriptions, sorts names and groups owned worlds",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 60,
+          "stories": [
+            "US-E2-03",
+            "US-E5-01"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E5-02",
+      "title": "Search and filter entities within a world",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 501,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E5-03",
+      "title": "Search and filter relationships within a world",
+      "source": "docs/user_story/E5 - Search & Content Discovery.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a relationship created in the browser is persisted in the real graph",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 501,
+          "stories": [
+            "US-E4-01",
+            "US-E4-04",
+            "US-E5-01",
+            "US-E5-02",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "relationship details, filters, edits and deletion agree with persisted data",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 166,
+          "stories": [
+            "US-E4-02",
+            "US-E4-03",
+            "US-E5-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-01",
+      "title": "Request Editor access to a Public world with enabled  Collaboration",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "viewer requests Editor access and owner approves",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 453,
+          "stories": [
+            "US-E6-01",
+            "US-E6-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-02",
+      "title": "Review an Editor’s access request",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "viewer requests Editor access and owner approves",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 453,
+          "stories": [
+            "US-E6-01",
+            "US-E6-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-03",
+      "title": "Invite a collaborator",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E6-03",
+            "US-E6-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-04",
+      "title": "Accept or Reject an invitation",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "invitation grants access only after acceptance; decline grants none",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 387,
+          "stories": [
+            "US-E6-04",
+            "US-E2-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E6-05",
+      "title": "Manage existing collaborator access",
+      "source": "docs/user_story/E6 - Collaboration.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a demoted co-owner cannot approve from a page opened before access changed",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 231,
+          "stories": [
+            "US-E6-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "a removed co-owner cannot approve from a page opened before access changed",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 231,
+          "stories": [
+            "US-E6-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "owner invites through the UI, changes a member role and removes access",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 6,
+          "stories": [
+            "US-E6-03",
+            "US-E6-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-01",
+      "title": "Record committed object changes",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-02",
+      "title": "View world activity",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "custom type and entity lifecycle persist images, edits and committed history",
+          "source": "frontend/tests/e2e/user-stories.spec.ts",
+          "line": 116,
+          "stories": [
+            "US-E3-01",
+            "US-E3-02",
+            "US-E3-03",
+            "US-E3-04",
+            "US-E3-05",
+            "US-E7-01",
+            "US-E7-02"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-03",
+      "title": "View and Compare an entity or relationship versions",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-04",
+      "title": "Rollback an earlier version or Recover a deleted entity or relationship",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "co_owner compares object versions, rolls back and recovers deleted content without changing neighbours",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 84,
+          "stories": [
+            "US-E7-01",
+            "US-E7-02",
+            "US-E7-03",
+            "US-E7-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides approved",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides rejected",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-05",
+      "title": "Review, Approve or Reject a non-conflict proposal",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "Editor AI adoption remains a proposal until owner approval",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 112,
+          "stories": [
+            "US-E8-04",
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides approved",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor rollback remains a proposal until the owner decides rejected",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 134,
+          "stories": [
+            "US-E7-04",
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "an owner reviews and merges another user's pending proposal",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 661,
+          "stories": [
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E7-06",
+      "title": "Resolve a conflicting change proposal",
+      "source": "docs/user_story/E7 - Version Control, Proposals & Conflict Resolution.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "a stale proposal conflict preserves current content until the resolved change is approved",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 172,
+          "stories": [
+            "US-E7-06"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "a stale proposal conflict preserves current content until the resolved change is rejected",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 172,
+          "stories": [
+            "US-E7-06"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-01",
+      "title": "Generate a world context-aware summary draft",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI summary references and requested length survive review, save and adoption",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 8,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 39,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI invalid length, stop and provider failure retain no draft",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 63,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-02",
+      "title": "Control the intended AI entity summary draft length",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI summary references and requested length survive review, save and adoption",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 8,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 39,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI invalid length, stop and provider failure retain no draft",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 63,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-03",
+      "title": "Use AI assistant to generate a image draft",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI world_cover has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI entity_image has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E8-04",
+      "title": "Review, Refine and Manage the AI generated drafts",
+      "source": "docs/user_story/E8 - AI Assistant.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "AI summary references and requested length survive review, save and adoption",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 8,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI improvement and regeneration preserve earlier drafts; discard leaves entity unchanged",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 39,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI invalid length, stop and provider failure retain no draft",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 63,
+          "stories": [
+            "US-E8-01",
+            "US-E8-02",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI world_cover has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "AI entity_image has correct default ratio and is applied only after review",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 88,
+          "stories": [
+            "US-E8-03",
+            "US-E8-04"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        },
+        {
+          "title": "Editor AI adoption remains a proposal until owner approval",
+          "source": "frontend/tests/e2e/ai-user-stories.spec.ts",
+          "line": 112,
+          "stories": [
+            "US-E8-04",
+            "US-E7-05"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E9-01",
+      "title": "Browse, search and filter a world’s discussions",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "forum search and visibility filters return only matching accessible discussions",
+          "source": "frontend/tests/e2e/collaboration-discovery.spec.ts",
+          "line": 46,
+          "stories": [
+            "US-E9-01"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E9-02",
+      "title": "Start a new discussion",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "an owner creates a discussion and posts a reply",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 623,
+          "stories": [
+            "US-E9-02",
+            "US-E9-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "US-E9-03",
+      "title": "Reply to a discussion",
+      "source": "docs/user_story/E9 - World-Specific Forum.md",
+      "status": "Passed",
+      "tests": [
+        {
+          "title": "an owner creates a discussion and posts a reply",
+          "source": "frontend/tests/e2e/client-milestone.spec.ts",
+          "line": 623,
+          "stories": [
+            "US-E9-02",
+            "US-E9-03"
+          ],
+          "status": "expected",
+          "passed_without_retry": true,
+          "attempt_statuses": [
+            "passed"
+          ]
+        }
+      ]
+    }
+  ],
+  "source_sha256": {
+    "backend/app/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "backend/app/ai_assistant/__init__.py": "e349d13f04f4bcab0cbe5b94aebd45372b97eef20de37052e91f7d7724a95daf",
+    "backend/app/ai_assistant/config.py": "609af93e21f022617905c61df7f10f8ac69fc06cc3cae1da789d40ae3858a182",
+    "backend/app/ai_assistant/entity_images.py": "1df6bdc0f9a8ff36303a2a1d7ac4a11d7920f067a4aa982e50f8a1118f887271",
+    "backend/app/ai_assistant/image_context.py": "7ab3167536b37a775f301aa71260d86d9b11eef9fa7ab49c19eebda1b7296847",
+    "backend/app/ai_assistant/image_proposals.py": "e8ade36e2d763d8e22ebf12d24a7de7b4ed85bb3d0b950b22e4572885f55dd0c",
+    "backend/app/ai_assistant/image_provider.py": "04e2417d8e6af2657c05da6766a039926c092fb2ff0d123cf75c7562316507eb",
+    "backend/app/ai_assistant/image_routes.py": "325d7f7edced84a3955a4bebd6529174e0e84e15d52c2304fce67fa2347a1418",
+    "backend/app/ai_assistant/image_schemas.py": "797bfb34f469a8160c2afb98b984bfe923d8f54247c85e78e89258e4dcdfa57f",
+    "backend/app/ai_assistant/providers.py": "00f503ed4fc160970788c4574d4f2521deacc9425899aacd8a96f150f26dc818",
+    "backend/app/ai_assistant/retrieval.py": "48fc6fa8f368a31ac0ef4e50f09512b6a5b4dc58d6f57cc34c4e01691a294b06",
+    "backend/app/ai_assistant/routes.py": "153dda3a6bd230c8c91de8448faca6ea369a81f2365dfc3106aa8c9447079346",
+    "backend/app/ai_assistant/schemas.py": "5e9e687cae3891ac2a950775ceca804674c7dd922003393090e7971fd3939af8",
+    "backend/app/api/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "backend/app/api/deps.py": "b7f78f2a5283a7245073299682cd0e03f11c721ee7c1069da22f3546556e5820",
+    "backend/app/api/routes/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "backend/app/api/routes/ai.py": "0cc13036288d756a27c2b8d9527efe81b8ed7794fa465e12a7ae1e86639d52be",
+    "backend/app/api/routes/auth.py": "64ecef3b14ef3ae3f82f655b25094d97f73abe7e05a08fcc215c360a27abd62d",
+    "backend/app/api/routes/entities.py": "3153cf38f396ddebb52e8ca76c3243a7639be0ebc16218ac19bbd288151a4995",
+    "backend/app/api/routes/forums.py": "9e6f2cb69e746e266b7434aa65e3492a6537d408fbdf8ffb9ef02ba966752692",
+    "backend/app/api/routes/notifications.py": "da272948c5ded2b3f8f108b05f6d9c99c54785456da10ecbd02c3436395d6f4f",
+    "backend/app/api/routes/proposals.py": "9c3336679bdb82498bfd966976e3ecdfab83e5b6fb5131f4ac178c9f3dfe611b",
+    "backend/app/api/routes/relationships.py": "e2bdbd3fc5af9dc4f2afb38326cce17aebab878950b1338403a040a50a342df6",
+    "backend/app/api/routes/worlds.py": "ea0aeb61b2ac74cfdd33c3aa2335ef346d9a1015c9f2af2cef7d22695ac1926c",
+    "backend/app/core/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "backend/app/core/config.py": "791731bdfb18c4d461e632b54ee792cd4a0179f738f033de27db8b891d66fa3a",
+    "backend/app/core/images.py": "b5edd7d15c891906df069b0666e4ca926382f8b16e4daaba21d1b58deab1aad6",
+    "backend/app/core/security.py": "725a2d93df85b60d31fc7c71ee5974f68a3db72874a5da84976b0fd418894a99",
+    "backend/app/db/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "backend/app/db/prune_version_history.py": "8128bdd4a320103b31cd0c92ad3168b06579671a48e56a93cedf793269182b58",
+    "backend/app/db/session.py": "3bca85b8065a1160a399fe247c202910a9cb0b1f7d55fc51a714b06920f0b133",
+    "backend/app/main.py": "0647fd0328975fc7c70dc12d1145cb1407491e68940d83516b1fc115f2c21a2b",
+    "backend/app/models.py": "4839790a7571268f2b89254b2847afff73d5ee69816653eb15bb95463143c7c3",
+    "backend/app/schemas.py": "7b6e704c4838c28b8a6778cb37ca8d207bd1f647988967069a004e5137e33d6e",
+    "backend/app/services/__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "backend/app/services/entity_copy.py": "fd84ade8758fe6d6ab8d4527ee0f4c711e02c9d2d6c7fa0bae440960b5f9cd2f",
+    "backend/app/services/llm_service.py": "d34aeb2058cce337e9d26e812936848421724f833d43a5259583206cb1aa54d9",
+    "backend/app/services/proposal_merge.py": "7432306c9d6893a9376ddc566a120e7f8a3e501865943f63cad94111427aa1c1",
+    "backend/app/services/version_retention.py": "5a0fa3787fbd997f06e2b5a1634e45cc01d4e9f019c9eb7905462fce2a16de31",
+    "backend/app/services/world_context.py": "1f93c7c34ac66d8ed78f6fb3494c2f4b89e7fb9e69fa98756aafbe5cf804f6e9",
+    "backend/app/services/world_versions.py": "3bbbd9092d130110219d0fed1eeedfef31751668f91909dfa12cb87625ef9175",
+    "backend/tests/e2e_support/server.py": "cf0519ca475fbcdffb0a0c61b3eb463160a28b85f698511a272e14ef68a5b979",
+    "frontend/playwright.config.ts": "66d90d1facad23533ba40b0d859d5e3b8c68c55dd5b60147d2d5eb0ef2024887",
+    "frontend/src/App.tsx": "7e5fe146dd3c0aafa55a5e1602e650211700eff38336ec5f856ea7b382ebf3e4",
+    "frontend/src/ai-assistant/AssistantPanel.tsx": "64eec6492451a09fb9df2b3c2a56697a02eb680c4614ac5cd8922f0f28d49743",
+    "frontend/src/ai-assistant/ImageAssistantPanel.tsx": "a17c0dd3cf8b75a87f580df9cf056f0fa3789e326a44d2425184ded8cbd5b3d7",
+    "frontend/src/ai-assistant/WorldAssistantPanel.tsx": "08f9b9506d14dcd154a7ffa4ce3338c7d69d8fbb00e1cd90f1daf88334e0e4ce",
+    "frontend/src/ai-assistant/api.ts": "0f212eff165fc9d236c7c7fffc8d1c9cb0a587996edc9f26714c862720a7c075",
+    "frontend/src/ai-assistant/imageApi.ts": "64780a0855a4532df5fa37c551eb4ffc9793dddc8208c3fc78cbffb2543670f4",
+    "frontend/src/api/client.ts": "26711e5b42cbc13fa150bf235eae0e2abcbea33eebb10861db0ab79c844129a0",
+    "frontend/src/api/forums.ts": "a0226298460ffb12ddd51622f7da8704918d87d2018d81992a265b309cd4ea70",
+    "frontend/src/api/objectVersions.ts": "06bb46ed544f6aa12ab919d1789522e74f754c28cbd4ebd3aa0c1d1fc296c936",
+    "frontend/src/api/profile.ts": "e00ea17076641875e01a41597f2f0fda0e58cfed3ea007a977bbe33f048d152b",
+    "frontend/src/api/proposals.ts": "f374f80cd2483345d30111efcdf5be8d8dc6308ffcf81b74b64c75c9830c679d",
+    "frontend/src/api/relationships.ts": "ec52b948dc223b591fbccbe5fd78448656243fdf9eb2028618dac865bfb53db0",
+    "frontend/src/api/worldCovers.ts": "dd1ffa5bf5f07c86b8f620e4b5bfb3381ce9e36b4d8b4104d6c4de29cb87d244",
+    "frontend/src/api/worldVersions.ts": "a6f423fd79e5a03e1576a494f364af27718009199851a9c9ff3cdd1638fa0dd7",
+    "frontend/src/components/AccessModal.tsx": "412ffe9403bb215b99022369239f62aca9d3c035bf603c7b89bae82ec0570fa3",
+    "frontend/src/components/AppTopBar.tsx": "fd674f069593f39fdef05d0840218173a2e3154dd7effafe344e2b8d01c39240",
+    "frontend/src/components/AuthPanel.tsx": "d659e4bf9513b89c71091efb0077a31ef18f5b4b8056c469982b3c8617cff674",
+    "frontend/src/components/ComingSoon.tsx": "69be9d317e682c908eef9b1d160fec01b055fed58e4309f2248d1c03d444d56e",
+    "frontend/src/components/ConfirmDialog.tsx": "32724b4e7383e908ee9f49e5bf4efcc21d185960b18309e3548603667286b778",
+    "frontend/src/components/EntityDetailCard.tsx": "27a5676cb1ead7ad1d4ffd3efa818417bf529f9e66fc7a48c48a737a60132f03",
+    "frontend/src/components/EntityEditModal.tsx": "279f01e114617d939582877acaae8ab4cbe0fdc9eae93875c3560ad8f76db2b4",
+    "frontend/src/components/ForumPanel.tsx": "5a5295d39a822b4f64b5cb2e4e75ca58ee465bccb5cc351b2e245ff73ba60173",
+    "frontend/src/components/ImageCropModal.tsx": "3dcb358ee362f0f44d96c9595e7c6153b6cef72d8975706f679b6cc0d9e2592e",
+    "frontend/src/components/InlineTextDiff.tsx": "11a1e0112d8ea0e282c297184fb110d0f83b6b17a6aed577053841aa757c7dc0",
+    "frontend/src/components/RegistrationPrompt.tsx": "4a99abdcac02d5dce1776002228e6c387bc0b43413eb9745379e4819eb6230d1",
+    "frontend/src/components/RelationshipLabelField.tsx": "9d29f3fe85c1006e5b47848e1c90890457c119b7986d8a2a9c39670e3ceb23d4",
+    "frontend/src/components/Sidebar.tsx": "64b94b3293c3537d4f219d5ac12ada45cbadafb57fc8f2edf71973ee6e48c67d",
+    "frontend/src/components/UserAvatar.tsx": "e17bb18a8d413e3a98770f67c0e70de97ae66d730fad4266f07c63cba5cfc015",
+    "frontend/src/components/UserSearchCombobox.tsx": "2ccc4e48628f76904d37750a972e301dd4147b8bed52c90d7cb9b7202a4f5809",
+    "frontend/src/components/WorkspaceToast.tsx": "ba93fff0eeebe5cc7494fd60356435705eee94d5411df020ee1f6c857146eed5",
+    "frontend/src/components/WorldCover.tsx": "984ffdbb504286b9a4904c604a8a7186fd9555a349257de76776b95368c86cb6",
+    "frontend/src/components/WorldCoverSettings.tsx": "50ca6c2691b209e7d89d2fdb4f1346a7e9083910e54c0d9a47412dc8d7709719",
+    "frontend/src/components/WorldForgeGuide.tsx": "eeeefa40f15b688dd1f003d69aa83abdfcf80df033688c82aa423e950f01ac6c",
+    "frontend/src/components/knowledge-graph/GraphCanvas.tsx": "27edd8d08c6c9d913636df1863202d7faa65045e7c6c969b2e3bb76296f7998c",
+    "frontend/src/components/knowledge-graph/KnowledgeGraphPanel.tsx": "d082494d91b8f09510c82792f5f50034878e8f0b65bf81d39ef161896cc95d05",
+    "frontend/src/components/knowledge-graph/RelationshipThumbnail.tsx": "01cf1ec1074be5c55fe6623f27ae3fa9c1b437fc6caeddb285098acb830a63da",
+    "frontend/src/components/knowledge-graph/adaptiveLayout.ts": "fe3b5a827429b18e78a847e57cbdcfd2ad033cdd3ac81f617baf90ed7e636c16",
+    "frontend/src/components/knowledge-graph/entityTypeColors.ts": "ac25a370966982cb246728797e7a6b3366ae4f2e87d2e468d2c42e3ea73d7953",
+    "frontend/src/components/knowledge-graph/graphLayoutStore.ts": "94064bf96aa53862b31bb8579e184a3a1b8b8e3aab632564d123f283359afda8",
+    "frontend/src/components/knowledge-graph/index.ts": "564cfa1d02a3a85abbb5071a64cad4205a0bb314678af1fd21613f371c904734",
+    "frontend/src/components/knowledge-graph/relationshipVisuals.ts": "5cef71ed8d59eb8519e93b606f87480c9483c7bf9c30a430a85cf89f06354ecd",
+    "frontend/src/navigation.ts": "6a31d60eb7f961751733097a590d879aaf560e7401f1b0bdfd8b34ca793112c0",
+    "frontend/src/types.ts": "f8acbb2a05e6a7063124d5429e49cfa3386f89e0b0f3e5bb91f6db2afaab7f89",
+    "frontend/src/utils/format.ts": "a72bc58b5eea93032ed19fe2bc8856d2946cffc3045e719027981594add65891",
+    "frontend/src/utils/forms.ts": "db80b54e75eeef3f0df0c9d0df748b6517f3241917261e2ffb207f82e415e6ac",
+    "frontend/src/utils/imageCrop.ts": "298dd21832daa835f0d74ec32e66748b4630e64c7e98fe95f2a7e4415429b25c",
+    "frontend/src/utils/imageResize.ts": "df3ff134f0d79810241d7c6273dd25e69f0aa8c6a5922e1be23c573284c11b9f",
+    "frontend/src/utils/textDiff.ts": "3fb14050958bf8ecc4cdd9e53ccfd2a196e6de86214191fd4501b1ef59db8d42",
+    "frontend/src/views/Dashboard.tsx": "2f94472e847b2e25759a9d85ea0cf4642c75c0f698ccdf854bf84a93c478476e",
+    "frontend/src/views/KnowledgeGraph.tsx": "c9749cb2ba0212b8bda3380f8d6eefdb7639c66bff4f61a68208518409144d28",
+    "frontend/src/views/Notifications.tsx": "574755ebd9695d4edb1505c851ada00bc703d3b20d08a7c9e4a462e53c729aa3",
+    "frontend/src/views/UserProfile.tsx": "94ce923ff1cf9f7313b35e7ede19dc2c658295eaec931485aa155034f1db86c5",
+    "frontend/src/views/WorldManagement.tsx": "30e987191f8db2cb8cd3ef2968cda1fbf7c80d128e8d39045a0f21211267328c",
+    "frontend/src/views/WorldWorkspace.tsx": "a6dbd144157647bcaff72d9644c0f64e75ee61cff0ac788de095d6e9d2348560",
+    "frontend/src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "frontend/tests/e2e/ai-user-stories.spec.ts": "58c9d8163b64e0091b2483221fdd8f4656eae21b91125a329413a757edd91d33",
+    "frontend/tests/e2e/client-milestone.spec.ts": "345056c001b26f117dee07a5bc5e3a57e4443a2529daa89d65e0b8114b3ea525",
+    "frontend/tests/e2e/collaboration-discovery.spec.ts": "7f6579d2c76af1152495174e34a152b32e4fcb80737087adaf693cba48e355f5",
+    "frontend/tests/e2e/entity-validation.spec.ts": "68ae2754df39414e294e068627c22baa3de6afa4736a4d47d4a69c48775f4d03",
+    "frontend/tests/e2e/support.ts": "c3f5c23d01e4c0002bf469ce805a928566775ff554679e0fc93d949f5862f371",
+    "frontend/tests/e2e/user-stories.spec.ts": "2f941755bd1784aad4df74b41fb24bce8eebc3f6b5343c31ca2a220f726829c9"
+  },
+  "execution_mode": "One sequential Chromium run using installed Microsoft Edge. No test-attempt retries; invitation GETs allow one ECONNRESET transport retry only."
+}

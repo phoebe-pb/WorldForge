@@ -139,6 +139,10 @@ def normalize_world_version_numbers(db: Session, world_id: str) -> None:
     )
     if not rows:
         return
+    # Once retention removes the baseline, the remaining labels are an existing
+    # history window, not a new history to renumber from 1.0.0.
+    if not any(row.title in {"Initial world", "Imported current world"} for row in rows):
+        return
     baseline = min(
         rows,
         key=lambda version: (

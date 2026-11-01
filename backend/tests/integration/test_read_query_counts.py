@@ -110,11 +110,11 @@ def test_entity_delete_has_bounded_queries_with_world_history(alice, world_with_
     with measured_queries() as statements:
         response = alice.client.delete(f"/api/entities/{entity_id}", headers=alice.headers)
         assert response.status_code == 204, response.text
-    assert len(statements) <= 12, f"Entity delete issued {len(statements)} SELECTs with {history_size} revisions"
+    assert len(statements) <= 16, f"Entity delete issued {len(statements)} SELECTs with {history_size} revisions"
     assert alice.client.get(f"/api/entities/{entity_id}", headers=alice.headers).status_code == 404
     with SessionLocal() as db:
         versions = db.query(WorldVersion).filter_by(world_id=world["id"]).all()
-        assert len(versions) == history_size + 3
+        assert len(versions) == 3
         deletion = next(version for version in versions if version.title == "Deleted entity Delete target")
         assert deletion.snapshot_json["entities"][0]["is_deleted"] is True
         assert deletion.changes[0].after_snapshot_json["is_deleted"] is True

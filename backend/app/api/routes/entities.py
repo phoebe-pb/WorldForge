@@ -22,6 +22,8 @@ from app.models import (
 )
 from app.schemas import EntityCreate, EntityRead, EntityResourceRead, EntityUpdate, EntityVersionRead
 from app.ai_assistant.entity_images import ensure_archived, record_entity_image, restore_display_image
+from app.services.version_retention import prune_entity_versions
+from app.services.entity_copy import copy_entity_resources
 from app.services.world_versions import (
     build_entity_change,
     build_relationship_change,
@@ -50,10 +52,6 @@ def entity_snapshot(entity: Entity) -> dict:
         "is_deleted": entity.is_deleted,
         "display_image": entity.display_image,
     }
-
-
-def prune_entity_versions(db: Session, entity_id: str) -> None:
-    """Retain the full object history so every recorded version remains rollbackable."""
 
 
 def entity_read(entity: Entity) -> dict:
@@ -154,6 +152,8 @@ def create_entity(
     )
     db.add(entity)
     db.flush()
+    if payload.copy_source_entity_id:
+        copy_entity_resources(db, payload.copy_source_entity_id, entity, current_user.id)
     version = EntityVersion(
         entity_id=entity.id,
         version_no=1,

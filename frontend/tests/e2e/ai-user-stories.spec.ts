@@ -102,7 +102,7 @@ test.describe("AI workflows with deterministic external adapters", () => {
       await expect(panel.getByRole("img", { name: /Generated illustration for/ })).toBeVisible();
       if (target === "world_cover") expect((await jsonGet(request, `/worlds/${f.world.id}`, f.headers)).cover_image_updated_at).toBeFalsy();
       else expect(await jsonGet(request, `/entities/${f.entities[0].id}/resources`, f.headers)).toHaveLength(0);
-      await panel.getByRole("button", { name: target === "world_cover" ? "Create world image" : "Create entity image", exact: true }).click();
+      await panel.getByRole("button", { name: target === "world_cover" ? "Save as World Cover" : "Save to Entity Resource", exact: true }).click();
       if (target === "world_cover") await expect.poll(async () => !!(await jsonGet(request, `/worlds/${f.world.id}`, f.headers)).cover_image_updated_at).toBeTruthy();
       else await expect.poll(async () => (await jsonGet(request, `/entities/${f.entities[0].id}/resources`, f.headers)).length).toBe(1);
       expect((await jsonGet(request, `/entities/${f.entities[0].id}`, f.headers)).summary).toBe(f.entities[0].summary);

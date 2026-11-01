@@ -384,7 +384,7 @@ def test_cover_requires_review_then_updates_existing_cover_endpoint(alice, world
     assert adopt(alice, draft, "world_cover").status_code == 200
 
 
-def test_entity_history_restores_image_bytes_and_empty_selection(alice, world_with_type, entity, monkeypatch):
+def test_entity_history_restores_retained_image_bytes_and_expires_old_versions(alice, world_with_type, entity, monkeypatch):
     world, _ = world_with_type
     path = f"/api/entities/{entity['id']}"
     baseline = alice.client.get(f"{path}/versions", headers=alice.headers).json()[0]
@@ -414,13 +414,13 @@ def test_entity_history_restores_image_bytes_and_empty_selection(alice, world_wi
     assert restored.json()["summary"] == entity["summary"]
     assert alice.client.get(f"/api{image_url}", headers=alice.headers).content == PNG
     empty = alice.client.post(f"{path}/versions/{baseline['id']}/rollback", headers=alice.headers)
-    assert empty.status_code == 200 and empty.json()["display_image"] is None
+    assert empty.status_code == 404  # The empty baseline is outside the last three versions.
     versions = alice.client.get(f"{path}/versions", headers=alice.headers).json()
-    assert len(versions) == 6
-    assert versions[0]["rollback_target_version_id"] == baseline["id"]
+    assert [version["version_no"] for version in versions] == [5, 4, 3]
+    assert versions[0]["rollback_target_version_id"] is None
     with SessionLocal() as db:
         resources = db.query(EntityResource).filter(EntityResource.entity_id == entity["id"]).all()
-        assert len(resources) == 2 and not any(row.is_profile_image for row in resources)
+        assert len(resources) == 2 and sum(row.is_profile_image for row in resources) == 1
         assert db.get(Entity, entity["id"]).attributes == entity["attributes"]
     assert alice.client.get("/api/assistant/images/drafts", headers=alice.headers,
                             params={"world_id": world["id"]}).json() == []

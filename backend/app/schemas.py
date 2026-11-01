@@ -156,6 +156,25 @@ class WorldDescriptionUpdate(BaseModel):
     description: str = Field(max_length=10000)
 
 
+class WorldUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = Field(default=None, max_length=10000)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("World name is required")
+        return WorldCreate.name_must_not_be_blank(value)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("World description cannot be null")
+        return value.strip()
+
+
 class WorldRead(BaseModel):
     id: str
     name: str
@@ -343,6 +362,7 @@ class EntityTypeRead(BaseModel):
 
 
 class EntityCreate(BaseModel):
+    copy_source_entity_id: str | None = None
     world_id: str
     entity_type_id: str
     name: str = Field(min_length=1, max_length=255)
@@ -390,6 +410,7 @@ class EntityRelationshipIntent(BaseModel):
 
 
 class EntityProposalCreate(BaseModel):
+    copy_source_entity_id: str | None = None
     world_id: str
     entity_id: str | None = None
     entity_type_id: str

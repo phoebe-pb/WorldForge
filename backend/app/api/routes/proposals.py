@@ -1,6 +1,7 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from app.services.entity_copy import copy_entity_resources, get_copy_source
 
 from app.api.deps import get_current_user, require_world_role
 from app.api.routes.entities import entity_snapshot, prune_entity_versions, validate_entity_fields
@@ -126,6 +127,8 @@ def snapshot_from_entity_payload(payload: EntityProposalCreate, entity_type: Ent
     }
     if payload.relationship:
         snapshot["relationship"] = payload.relationship.model_dump()
+    if payload.copy_source_entity_id:
+        snapshot["copy_source_entity_id"] = payload.copy_source_entity_id
     return snapshot
 
 
@@ -278,6 +281,10 @@ def create_entity_proposal(
     db: Session = Depends(get_db),
 ):
     membership = require_world_role(payload.world_id, current_user.id, SUBMIT_ROLES, db)
+    if payload.copy_source_entity_id:
+        if payload.action_type != ProposalAction.CREATE:
+            raise HTTPException(400, "Only new entities can copy resources")
+        get_copy_source(db, payload.copy_source_entity_id, payload.world_id)
     entity_type = db.get(EntityType, payload.entity_type_id)
     if not entity_type or entity_type.world_id != payload.world_id:
         raise HTTPException(status_code=400, detail="Entity type does not belong to world")
@@ -461,6 +468,9 @@ def update_entity_proposal(
     previous_relationship = (proposal.proposed_snapshot_json or {}).get("relationship")
     if proposal.action_type == ProposalAction.CREATE:
         proposed_snapshot = snapshot_from_entity_payload(payload, entity_type)
+        copy_source = (proposal.proposed_snapshot_json or {}).get("copy_source_entity_id")
+        if copy_source:
+            proposed_snapshot["copy_source_entity_id"] = copy_source
     else:
         if payload.entity_id != proposal.entity_id:
             raise HTTPException(status_code=400, detail="Proposal target cannot be changed")
@@ -739,6 +749,9 @@ def apply_entity_proposal(
         )
         db.add(entity)
         db.flush()
+        entity.body = proposed_snapshot.get("body") or ""
+        if proposed_snapshot.get("copy_source_entity_id"):
+            copy_entity_resources(db, proposed_snapshot["copy_source_entity_id"], entity, current_user.id)
         proposal.entity_id = entity.id
         version = EntityVersion(
             entity_id=entity.id,
