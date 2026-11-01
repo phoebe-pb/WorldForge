@@ -4,40 +4,52 @@ This section documents acceptance scenarios, execution results and verified bug 
 
 ## Test results
 
-[Final evidence index](evidence/2026-10-30-final/README.md) · [Original defect checkpoints](evidence/2026-10-13-ai/README.md) · [Exact terminal execution records](evidence/2026-10-30-final/terminal-reruns/README.md).
+[Final evidence index](evidence/2026-11-01-final/README.md) · [Original defect checkpoints](evidence/2026-10-13-ai/README.md) · [Exact terminal execution records](evidence/2026-11-01-final/terminal-reruns/README.md).
 
-## Backend coverage — 30 October 2026
+## Current workflow checks
 
-**996 backend tests pass**, with zero failures, errors or skips. Statement coverage reaches **98.77%** (4881/4942). Branch coverage was not collected. Tests assert snapshot restoration, audit integrity, image archive recovery, proposal conflicts, permissions and failed/superseded AI generation. External providers are mocked; database tests use disposable SQLite.
+| Workflow | Assertions | Executable evidence |
+| --- | --- | --- |
+| Owner changes the world name | Trimmed names persist without changing the description; empty, whitespace-only, null and overlength names are rejected; other roles cannot rename. | [API checks](../../backend/tests/integration/test_worlds_permissions.py), [settings UI](../../frontend/tests/components/WorldWorkspace.test.tsx) |
+| Entity and relationship duplication | `Copy of …` naming; entity fields and image bytes are preserved in independent resources; Editors submit proposals; cross-world resource copying is rejected. | [Resource-copy contracts](../../backend/tests/integration/test_entity_copy.py), [App contracts](../../frontend/tests/components/App.test.tsx), [relationship UI](../../frontend/tests/components/WorldWorkspace.test.tsx) |
+| Bounded version history | The newest three snapshots are retained per world/entity/relationship; version numbers keep increasing; expired rollback targets return 404; retained content and unrelated objects remain unchanged. | [Retention contracts](../../backend/tests/integration/test_version_retention.py), [rollback contracts](../../backend/tests/integration/test_object_version_rollbacks.py), [browser conflict review](../../frontend/tests/e2e/client-milestone.spec.ts) |
+| History-maintenance command | Default preview makes no changes; apply requires a backup; existing backups are preserved; verification failure rolls back deletes; backup serialization handles enums, dates and identifiers. | [Real entry-point and transaction checks](../../backend/tests/integration/test_version_retention_cli.py) |
+| AI review and persistence | `Save as World Cover` and `Save to Entity Resource` follow image review; optimistic relationship updates are checked only after successful writes and verified through stored data. | [AI browser workflows](../../frontend/tests/e2e/ai-user-stories.spec.ts), [relationship persistence](../../frontend/tests/e2e/user-stories.spec.ts) |
 
-The [function-level comparison](evidence/2026-10-30-final/backend/function-coverage.md) separates file totals from per-function statement coverage. Two redundant action guards remain at 66.67%: enum validation rejects unsupported values before those error branches; tests verify supported and unsupported inputs through the public schemas.
+The version-history window limits recovery and long-term auditing. E7 wording that promises all recorded versions exceeds this three-version implementation scope; selected passing workflows do not establish that broader requirement.
 
-[Execution and reproduction](evidence/2026-10-30-final/backend/README.md) · [Native HTML](evidence/2026-10-30-final/backend/native-report/index.html) · [Native JUnit](evidence/2026-10-30-final/backend/backend.xml) · [Coverage denominators and source hashes](evidence/2026-10-30-final/backend/run-summary.json).
+## Backend coverage — 1 November 2026
 
-## Frontend coverage — 30 October 2026
+**1,022 backend tests pass**, with zero failures, errors or skips. Statement coverage is **98.69%** (5045/5112); branch coverage was not collected. Tests check permissions, copy-resource isolation, bounded version retention, failed writes, conflict resolution, maintenance backup/rollback and incomplete AI responses.
 
-**795 frontend tests pass across 45 files**, with zero failures or skips (163 unit/request-contract; 632 component tests).
+The 34 executable modules reach at least 93.10% statement coverage. The maintenance command's entry and serialization paths are exercised through temporary-data tests. PostgreSQL-specific locking needs a PostgreSQL environment. Two action-enum guards retain 66.67% grouped statement coverage because unsupported values are rejected by earlier enum validation; [function evidence](evidence/2026-11-01-final/backend/function-coverage.md) retains exact results.
+
+[Execution and commands](evidence/2026-11-01-final/backend/README.md) · [Native HTML](evidence/2026-11-01-final/backend/native-report/index.html) · [Native JUnit](evidence/2026-11-01-final/backend/backend.xml) · [Totals and source hashes](evidence/2026-11-01-final/backend/run-summary.json).
+
+## Frontend coverage — 1 November 2026
+
+**801 frontend tests pass across 45 files**, with zero failures or skips (163 unit/request-contract; 638 component tests).
 
 | Measure | Result |
 | --- | ---: |
-| Lines | **96.29%** |
-| Branches | **87.24%** |
-| Functions | **92.90%** |
-| Statements | **94.03%** |
+| Lines | **96.31%** |
+| Branches | **87.25%** |
+| Functions | **92.94%** |
+| Statements | **94.04%** |
 
 All 52 frontend files containing executable lines, including App and all six views, achieve at least 80% in each measure. All eight `src/api/` files achieve 100% lines/statements/functions and 98.48% combined branches. Permissions, review, image cropping, accessibility, graph interaction, streaming cancellation and failure recovery are asserted. Source coverage supports regression confidence but does not establish complete AC acceptance.
 
-The grey **0/0** entries for [`src/types.ts`](../../frontend/src/types.ts) and [`knowledge-graph/index.ts`](../../frontend/src/components/knowledge-graph/index.ts) contain no instrumented executable statements: they provide type declarations and re-exports, respectively. Both are used by the application. This is not untested business logic and does not reduce aggregate coverage; see the [native coverage denominators](evidence/2026-10-30-final/frontend/coverage-summary.json).
+The grey **0/0** entries for [`src/types.ts`](../../frontend/src/types.ts) and [`knowledge-graph/index.ts`](../../frontend/src/components/knowledge-graph/index.ts) contain no instrumented executable statements: they provide type declarations and re-exports, respectively. Both are used by the application. This is not untested business logic and does not reduce aggregate coverage; see the [native coverage denominators](evidence/2026-11-01-final/frontend/coverage-summary.json).
 
-[Native execution, per-file metrics and reproduction](evidence/2026-10-30-final/frontend/README.md) · [Original HTML report](evidence/2026-10-30-final/frontend/native-report/index.html).
+[Native execution, per-file metrics and reproduction](evidence/2026-11-01-final/frontend/README.md) · [Original HTML report](evidence/2026-11-01-final/frontend/native-report/index.html).
 
-Backend and E2E results below are separately dated.
+The suites were executed separately.
 
-## Latest E2E story coverage — 27 October 2026
+## Latest E2E story coverage — 1 November 2026
 
-The browser suite has **35 passing Chromium cases**. Native results were collected in five sequential shards without retries, failures or skips, then combined by Playwright's native report merger. **Every one of the 40 user stories has an explicitly asserted, passing browser workflow**. This 40/40 result does not mean every AC, role/input combination or source line is covered.
+The browser suite has **35 passing Chromium cases**, with no failures, skips or test-attempt retries. **40/40 user stories have an explicitly asserted passing browser workflow**. This does not mean every AC, role/input combination or source line is covered.
 
-[Complete story-to-test mapping](evidence/2026-10-30-final/e2e/story-coverage.md) · [Merged native JSON](evidence/2026-10-30-final/e2e/execution.json) · [Machine-readable mapping and source hashes](evidence/2026-10-30-final/e2e/story-coverage.json).
+[Story-to-test mapping](evidence/2026-11-01-final/e2e/story-coverage.md) · [Native JSON](evidence/2026-11-01-final/e2e/execution.json) · [Detailed mapping and source hashes](evidence/2026-11-01-final/e2e/story-coverage.json).
 
 The journeys cover registration/profile, settings/discovery, predefined/custom entities and image uploads, relationship maintenance, invitations and role changes, forum filters, notifications/guides, and AI generation/save/discard/adoption including Editor-to-Owner approval. The real frontend/backend/SQLite run throughout; only external AI adapters are deterministic. Live-provider quality, contradictory image-size limits, Editor deleted-object restoration proposals, additional browsers and production-database compatibility remain outside this acceptance claim.
 
@@ -93,19 +105,21 @@ AI tests establish world-context selection, length instructions, transport handl
 
 ## Test coverage and sufficiency
 
-*Table 3. Final retained source coverage, including AI source; separately recorded backend and frontend runs.*
+*Table 3. Source coverage from the separate 1 November backend and frontend runs.*
 
 | Measure | Result | Executed / total |
 | --- | ---: | ---: |
-| Backend Python statements under `app/` | **98.77%** | 4881 / 4942 |
-| Frontend lines under `src/` | **96.29%** | 3637 / 3777 |
-| Frontend branches | **87.24%** | 3510 / 4023 |
+| Backend Python statements | **98.69%** | 5045 / 5112 |
+| Frontend lines | **96.31%** | 3657 / 3797 |
+| Frontend statements | **94.04%** | 4435 / 4716 |
+| Frontend functions | **92.94%** | 1264 / 1360 |
+| Frontend branches | **87.25%** | 3527 / 4042 |
 
-[Final backend coverage](evidence/2026-10-30-final/backend/backend-coverage.json) · [Final frontend coverage](evidence/2026-10-30-final/frontend/coverage-summary.json). Browser outcomes are execution evidence, not source-coverage percentages. Historical coverage remains in the dated 13 October record.
+[Final backend coverage](evidence/2026-11-01-final/backend/backend-coverage.json) · [Final frontend coverage](evidence/2026-11-01-final/frontend/coverage-summary.json). Browser outcomes are execution evidence, not source-coverage percentages. Historical coverage remains in the dated 13 October record.
 
 The cases partition Owner/Co-owner/Editor/Viewer/outsider access, public/private worlds, valid/invalid inputs, draft/submitted/approved/discarded states, and current/stale proposals. Boundaries include password length, relationship-label length, word-count validity, prompt length, reference limits, empty lists and repeated adoption. Abnormal cases include foreign-world references, revoked access, incomplete providers, lost responses, conflicts and failed transactions. Tests reread entities, proposals, resources and histories to check failed writes do not mutate canonical content. Query-count ceilings test bounded read growth; they do not establish production latency or stress capacity.
 
-This is sufficient for substantial regression confidence in the implemented scope: API persistence checks, visible component assertions and selected real-browser journeys cover complementary risks. It is **not complete customer acceptance**. Outstanding limitations include the source's conflicting <=20 MB versus >5 MB entity-image rules, MB versus MiB, the Editor deleted-object Restore proposal workflow, conflict-entry wording, and live AI quality/word-count compliance. The requirements review also identified UI details, exact messages and role combinations outside the selected assertions. E6's old duplicate numbering is corrected in the current source; the old 13 October reports retain their historical identifiers. The former required-Description API gap is fixed and demonstrated. PostgreSQL, additional browsers, sustained load and per-teammate AI installation were not established by this run.
+The API, component and browser layers provide substantial regression confidence in the implemented scope: they check visible behaviour together with canonical persistence and permissions. This is not complete customer acceptance. Recovery is limited to retained snapshots; E7 wording promising all recorded versions exceeds that scope. Other limitations include conflicting entity-image size rules, the Editor deleted-object restoration-proposal workflow, exact messages and untested role/input combinations, live AI quality/word-count compliance, production PostgreSQL, additional browsers and sustained load.
 
 ## Acceptance criteria and test cases
 
@@ -171,19 +185,19 @@ The marker should use the native reports linked above for recorded outcomes and 
 From `backend/`, run one pytest process at a time:
 
 ```text
-python -m pytest -p no:cacheprovider tests --cov=app --cov-report=json:coverage.json --cov-report=html:htmlcov/acceptance --junitxml=backend.xml
+python -m pytest -p no:cacheprovider tests --basetemp=tests/.tmp-final-reproduction --cov=app --cov-report=json:htmlcov/final/backend-coverage.json --cov-report=html:htmlcov/final/native-report --junitxml=htmlcov/final/backend.xml
 python -m pytest -p no:cacheprovider tests/integration/test_ai_acceptance_contracts.py tests/integration/test_world_creation_acceptance.py tests/integration/test_ai_summary_controls.py --junitxml=acceptance.xml
 ```
 
 From `frontend/`:
 
 ```text
-pnpm exec vitest run --pool=threads --maxWorkers=2 --coverage --coverage.reportsDirectory=coverage/acceptance --coverage.reporter=json-summary --coverage.reporter=html --reporter=default --reporter=json --outputFile=coverage/acceptance/frontend.json
+pnpm exec vitest run --pool=threads --maxWorkers=2 --coverage --coverage.reportsDirectory=coverage/acceptance --coverage.reporter=json-summary --coverage.reporter=html --reporter=default --reporter=json --outputFile.json=coverage/acceptance/frontend.json
 pnpm exec playwright install chromium
 pnpm exec playwright test --project=chromium --workers=1 --reporter=list,json,html
 pnpm build
 ```
 
-For the current deterministic-AI browser scope, set `E2E_AI_MODE=stub` and `E2E_AI_ENABLED=0`; these are the defaults when unset. The current sources run 35 Chromium cases. Reproduce archived 18-case results from their recorded historical revision; see the dated E2E evidence for the expanded run. In PowerShell: `$env:E2E_AI_ENABLED='0'`. In Bash: prefix the browser command with `E2E_AI_ENABLED=0`. To save browser JSON and HTML at chosen paths, set `PLAYWRIGHT_JSON_OUTPUT_NAME`, `PLAYWRIGHT_HTML_OUTPUT_DIR` and `PLAYWRIGHT_HTML_OPEN=never` in that shell. The [configuration](../../frontend/playwright.config.ts) starts isolated services on ports 15173/18000 and a separate SQLite database. Use `E2E_USE_RUNNING_SERVERS=1` only with isolated test services.
+For the current deterministic-AI browser scope, set `E2E_AI_MODE=stub` and `E2E_AI_ENABLED=0`; these are the defaults when unset. The current sources run 35 Chromium cases. Reproduce archived 18-case results from their recorded historical revision; see the current E2E evidence for the 35-case run. In PowerShell: `$env:E2E_AI_ENABLED='0'`. In Bash: prefix the browser command with `E2E_AI_ENABLED=0`. To save browser JSON and HTML at chosen paths, set `PLAYWRIGHT_JSON_OUTPUT_NAME`, `PLAYWRIGHT_HTML_OUTPUT_DIR` and `PLAYWRIGHT_HTML_OPEN=never` in that shell. The [configuration](../../frontend/playwright.config.ts) starts isolated services on ports 15173/18000 and a separate SQLite database. Use `E2E_USE_RUNNING_SERVERS=1` only with isolated test services.
 
 To reproduce the failures, check out `3f0ea82` in a separate checkout and run the focused backend command; its expected result is 39 passed / 13 failed (exit 1). Check out `de49337` for the product fixes and rerun it; expected 52 passed (exit 0). The final browser fixtures also include the required Description. This preserves the original failed assertions rather than changing expectations to obtain green results.

@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-01",
+  "source_revision": "95982dac8ead277b1206876008a9f793e827b193",
+  "passed_tests": 801,
+  "failed_tests": 0,
+  "skipped_tests": 0,
+  "test_files": 45,
+  "test_categories": {
+    "unit": 163,
+    "components": 638
+  },
+  "metrics": {
+    "lines": {
+      "total": 3797,
+      "covered": 3657,
+      "skipped": 0,
+      "pct": 96.31
+    },
+    "statements": {
+      "total": 4716,
+      "covered": 4435,
+      "skipped": 0,
+      "pct": 94.04
+    },
+    "functions": {
+      "total": 1360,
+      "covered": 1264,
+      "skipped": 0,
+      "pct": 92.94
+    },
+    "branches": {
+      "total": 4042,
+      "covered": 3527,
+      "skipped": 0,
+      "pct": 87.25
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  },
+  "files_with_executable_lines": 52,
+  "metrics_below_80": [],
+  "scope": "Unit/request-contract and React/jsdom; external dependencies controlled. Browser integration is measured separately."
+}

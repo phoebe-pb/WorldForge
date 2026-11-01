@@ -1,0 +1,2787 @@
+{
+  "source_revision": "95982dac8ead277b1206876008a9f793e827b193",
+  "functions": [
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "archive_resource",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "set_display_image",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "ensure_archived",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "restore_display_image",
+      "percent": 100.0,
+      "statements": 30,
+      "covered": 30,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "record_entity_image",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "checkpoint",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "record_image_commit",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\entity_images.py",
+      "function": "notify_image_reviewers",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_context.py",
+      "function": "terms",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_context.py",
+      "function": "excerpt",
+      "percent": 100.0,
+      "statements": 23,
+      "covered": 23,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_context.py",
+      "function": "scene_record",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_context.py",
+      "function": "cover_context",
+      "percent": 100.0,
+      "statements": 37,
+      "covered": 37,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "target_image",
+      "percent": 100.0,
+      "statements": 26,
+      "covered": 26,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "image_base",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "base_image_state",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "current_image_state",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "proposed_image",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "image_conflicts",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "image_changes",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_proposals.py",
+      "function": "resolve_image_state",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "fallback_configured",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "generation_timeout",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "image_post_json",
+      "percent": 100.0,
+      "statements": 17,
+      "covered": 17,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "prepare_brief",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "validate_image",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "openai_headers",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "openai_run",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "cloudflare_endpoint",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "cloudflare_payload",
+      "percent": 100.0,
+      "statements": 46,
+      "covered": 46,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "cloudflare_image",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "fallback_error",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "drawing_prompt",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "crop_image",
+      "percent": 100.0,
+      "statements": 22,
+      "covered": 22,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "crop_profile_image",
+      "percent": 100.0,
+      "statements": 26,
+      "covered": 26,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "image_payload",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "decode_image",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "generate_image",
+      "percent": 100.0,
+      "statements": 23,
+      "covered": 23,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "image_events",
+      "percent": 100.0,
+      "statements": 21,
+      "covered": 21,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "image_generation_error",
+      "percent": 100.0,
+      "statements": 31,
+      "covered": 31,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "image_generation_error.detail",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "stream_payload",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "stream_openai_image",
+      "percent": 94.73684210526316,
+      "statements": 38,
+      "covered": 36,
+      "missing_lines": [
+        450,
+        452
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_provider.py",
+      "function": "stream_image",
+      "percent": 94.28571428571429,
+      "statements": 35,
+      "covered": 33,
+      "missing_lines": [
+        491,
+        496
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "request_data",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "draft_read",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "recover_expired",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "own_draft",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "ensure_target",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_context",
+      "percent": 80.64516129032258,
+      "statements": 31,
+      "covered": 25,
+      "missing_lines": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "prepared_values",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "prepare",
+      "percent": 100.0,
+      "statements": 12,
+      "covered": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_stream",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_stream.begin_retry",
+      "percent": 84.61538461538461,
+      "statements": 13,
+      "covered": 11,
+      "missing_lines": [
+        159,
+        162
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_stream.save",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_stream.cleanup",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_stream.event",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_stream.events",
+      "percent": 95.91836734693878,
+      "statements": 49,
+      "covered": 47,
+      "missing_lines": [
+        237,
+        244
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "generate_stream",
+      "percent": 90.0,
+      "statements": 10,
+      "covered": 9,
+      "missing_lines": [
+        275
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "generate_stream.prepare_inputs",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "retry_stream",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "stop_generation",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "list_drafts",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "generate",
+      "percent": 100.0,
+      "statements": 36,
+      "covered": 36,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "content",
+      "percent": 80.0,
+      "statements": 10,
+      "covered": 8,
+      "missing_lines": [
+        372,
+        379
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "discard",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "adopt",
+      "percent": 85.71428571428571,
+      "statements": 7,
+      "covered": 6,
+      "missing_lines": [
+        401
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "apply_image",
+      "percent": 97.77777777777777,
+      "statements": 45,
+      "covered": 44,
+      "missing_lines": [
+        421
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "save",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "image_proposal_read",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "list_image_proposals",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "submit",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "review",
+      "percent": 93.54838709677419,
+      "statements": 31,
+      "covered": 29,
+      "missing_lines": [
+        536,
+        554
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_routes.py",
+      "function": "resolve",
+      "percent": 94.44444444444444,
+      "statements": 18,
+      "covered": 17,
+      "missing_lines": [
+        588
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_schemas.py",
+      "function": "ImageBriefRequest.nonblank",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\image_schemas.py",
+      "function": "ImageBriefRequest.target_matches",
+      "percent": 88.88888888888889,
+      "statements": 9,
+      "covered": 8,
+      "missing_lines": [
+        33
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\image_schemas.py",
+      "function": "ImageAdoptRequest.profile_crop_only",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "generation_plan",
+      "percent": 100.0,
+      "statements": 12,
+      "covered": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "post_json",
+      "percent": 100.0,
+      "statements": 18,
+      "covered": 18,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "embed",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "messages",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "ollama_payload",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "generate",
+      "percent": 95.0,
+      "statements": 20,
+      "covered": 19,
+      "missing_lines": [
+        154
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\providers.py",
+      "function": "stream_generate",
+      "percent": 98.21428571428571,
+      "statements": 56,
+      "covered": 55,
+      "missing_lines": [
+        183
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "fingerprint",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "chunks",
+      "percent": 100.0,
+      "statements": 36,
+      "covered": 36,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "Index.__init__",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "Index.sync",
+      "percent": 100.0,
+      "statements": 16,
+      "covered": 16,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "ranked_chunks",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "compact_retrieve",
+      "percent": 100.0,
+      "statements": 39,
+      "covered": 39,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "compact_retrieve.core",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "compact_retrieve.edge",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "compact_retrieve.size",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "compact_retrieve.add",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "retrieve",
+      "percent": 100.0,
+      "statements": 25,
+      "covered": 25,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\retrieval.py",
+      "function": "retrieve.add",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "DeferredCommit.__init__",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "DeferredCommit.__getattr__",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "DeferredCommit.commit",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "world_records",
+      "percent": 100.0,
+      "statements": 16,
+      "covered": 16,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "draft_read",
+      "percent": 100.0,
+      "statements": 18,
+      "covered": 18,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "own_draft",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "prepare_generation",
+      "percent": 100.0,
+      "statements": 18,
+      "covered": 18,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "model_context",
+      "percent": 100.0,
+      "statements": 29,
+      "covered": 29,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "retain_draft",
+      "percent": 100.0,
+      "statements": 12,
+      "covered": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "generate_draft",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "generate_stream",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "generate_stream.save",
+      "percent": 80.0,
+      "statements": 5,
+      "covered": 4,
+      "missing_lines": [
+        235
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "generate_stream.event",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "generate_stream.events",
+      "percent": 100.0,
+      "statements": 25,
+      "covered": 25,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "list_drafts",
+      "percent": 100.0,
+      "statements": 12,
+      "covered": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "discard",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "save_draft",
+      "percent": 85.71428571428571,
+      "statements": 7,
+      "covered": 6,
+      "missing_lines": [
+        313
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\routes.py",
+      "function": "adopt",
+      "percent": 96.66666666666667,
+      "statements": 60,
+      "covered": 58,
+      "missing_lines": [
+        343,
+        349
+      ]
+    },
+    {
+      "file": "app\\ai_assistant\\schemas.py",
+      "function": "GenerateRequest.nonblank_name",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\schemas.py",
+      "function": "GenerateRequest.nonblank_prompt",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\schemas.py",
+      "function": "RelationshipIntent.normalize_label",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\ai_assistant\\schemas.py",
+      "function": "AdoptRequest.nonblank",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\deps.py",
+      "function": "get_optional_current_user",
+      "percent": 100.0,
+      "statements": 16,
+      "covered": 16,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\deps.py",
+      "function": "get_current_user",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\deps.py",
+      "function": "require_world_role",
+      "percent": 100.0,
+      "statements": 17,
+      "covered": 17,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\ai.py",
+      "function": "generate_lore",
+      "percent": 100.0,
+      "statements": 20,
+      "covered": 20,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "register",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "login",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "read_current_user",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "update_current_user",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "change_password",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "upload_avatar",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "delete_avatar",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "read_avatar",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "read_current_user_profile",
+      "percent": 100.0,
+      "statements": 10,
+      "covered": 10,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "read_current_user_profile.count",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "recent_activity",
+      "percent": 100.0,
+      "statements": 22,
+      "covered": 22,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "activity_item",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "local_reset_password",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\auth.py",
+      "function": "search_users",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "entity_snapshot",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "entity_read",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "validate_entity_fields",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "escape_like",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "list_entities",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "create_entity",
+      "percent": 100.0,
+      "statements": 22,
+      "covered": 22,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "get_entity",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "list_entity_versions",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "rollback_entity_version",
+      "percent": 100.0,
+      "statements": 44,
+      "covered": 44,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "list_entity_resources",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "upload_entity_resource",
+      "percent": 100.0,
+      "statements": 33,
+      "covered": 33,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "get_entity_resource_content",
+      "percent": 100.0,
+      "statements": 10,
+      "covered": 10,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "get_entity_version_image",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "update_entity",
+      "percent": 100.0,
+      "statements": 32,
+      "covered": 32,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\entities.py",
+      "function": "delete_entity",
+      "percent": 100.0,
+      "statements": 28,
+      "covered": 28,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "thread_or_404",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "require_thread_access",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "forum_avatar_url",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "read_author_avatar",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "serialize_thread_summary",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "list_threads",
+      "percent": 100.0,
+      "statements": 16,
+      "covered": 16,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "create_thread",
+      "percent": 100.0,
+      "statements": 12,
+      "covered": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "get_thread",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\forums.py",
+      "function": "create_post",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\notifications.py",
+      "function": "read_requester_avatar",
+      "percent": 87.5,
+      "statements": 8,
+      "covered": 7,
+      "missing_lines": [
+        41
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\notifications.py",
+      "function": "serialize_notifications",
+      "percent": 100.0,
+      "statements": 43,
+      "covered": 43,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\notifications.py",
+      "function": "serialize_notification",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\notifications.py",
+      "function": "list_notifications",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\notifications.py",
+      "function": "mark_notification_read",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\notifications.py",
+      "function": "respond_to_invitation",
+      "percent": 95.23809523809524,
+      "statements": 21,
+      "covered": 20,
+      "missing_lines": [
+        239
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "proposal_title",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "current_entity_snapshot",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "current_relationship_snapshot",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "live_conflicting_fields",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "proposal_read",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "snapshot_from_entity_payload",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "deleted_entity_snapshot",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "proposal_display_image",
+      "percent": 83.33333333333333,
+      "statements": 6,
+      "covered": 5,
+      "missing_lines": [
+        143
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "snapshot_from_relationship_payload",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "apply_entity_snapshot",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "apply_relationship_snapshot",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "proposal_notification_kwargs",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "notify_world_reviewers",
+      "percent": 85.71428571428571,
+      "statements": 7,
+      "covered": 6,
+      "missing_lines": [
+        203
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "notify_submitter",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "validate_relationship_snapshot",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "validate_entity_relationship_intent",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "create_entity_proposal",
+      "percent": 97.14285714285714,
+      "statements": 35,
+      "covered": 34,
+      "missing_lines": [
+        286
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "create_relationship_proposal",
+      "percent": 100.0,
+      "statements": 28,
+      "covered": 28,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "list_world_proposals",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "get_entity_proposal",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "get_relationship_proposal",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "update_entity_proposal",
+      "percent": 93.33333333333333,
+      "statements": 45,
+      "covered": 42,
+      "missing_lines": [
+        473,
+        486,
+        489
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "update_relationship_proposal",
+      "percent": 100.0,
+      "statements": 30,
+      "covered": 30,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "resolve_proposal_conflict",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "ensure_has_live_conflicts",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "resolve_entity_proposal",
+      "percent": 93.33333333333333,
+      "statements": 15,
+      "covered": 14,
+      "missing_lines": [
+        600
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "resolve_relationship_proposal",
+      "percent": 93.75,
+      "statements": 16,
+      "covered": 15,
+      "missing_lines": [
+        629
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "review_change_proposal",
+      "percent": 100.0,
+      "statements": 27,
+      "covered": 27,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "apply_entity_relationship_intent",
+      "percent": 100.0,
+      "statements": 10,
+      "covered": 10,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "apply_entity_proposal",
+      "percent": 100.0,
+      "statements": 60,
+      "covered": 60,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "apply_relationship_proposal",
+      "percent": 100.0,
+      "statements": 32,
+      "covered": 32,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "review_entity_proposal",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\proposals.py",
+      "function": "review_relationship_proposal",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "relationship_snapshot",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "relationship_read",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "get_relationship_or_404",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "validate_endpoints",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "ensure_not_duplicate",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "list_relationships",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "create_relationship",
+      "percent": 100.0,
+      "statements": 14,
+      "covered": 14,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "list_entity_relationships",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "get_relationship",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "list_relationship_versions",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "rollback_relationship_version",
+      "percent": 100.0,
+      "statements": 31,
+      "covered": 31,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "update_relationship",
+      "percent": 100.0,
+      "statements": 26,
+      "covered": 26,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "delete_relationship",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\relationships.py",
+      "function": "get_world_graph",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "normalized_visibility",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "serialize_world",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "serialize_entity",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "serialize_world_version",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "apply_membership",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "invitation_role_is_allowed",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "users_by_email",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "notify_user",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "invite_user_to_world",
+      "percent": 90.9090909090909,
+      "statements": 11,
+      "covered": 10,
+      "missing_lines": [
+        232
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "apply_world_access",
+      "percent": 95.55555555555556,
+      "statements": 45,
+      "covered": 43,
+      "missing_lines": [
+        277,
+        281
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "validate_co_owner_access_update",
+      "percent": 86.36363636363636,
+      "statements": 22,
+      "covered": 19,
+      "missing_lines": [
+        396,
+        401,
+        408
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "list_worlds",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "create_world",
+      "percent": 100.0,
+      "statements": 14,
+      "covered": 14,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "get_world",
+      "percent": 85.71428571428571,
+      "statements": 7,
+      "covered": 6,
+      "missing_lines": [
+        537
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "update_world",
+      "percent": 90.9090909090909,
+      "statements": 11,
+      "covered": 10,
+      "missing_lines": [
+        555
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "get_world_access",
+      "percent": 87.5,
+      "statements": 8,
+      "covered": 7,
+      "missing_lines": [
+        574
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "list_world_versions",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "get_world_version",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "rollback_world_version",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "update_world_access",
+      "percent": 90.9090909090909,
+      "statements": 11,
+      "covered": 10,
+      "missing_lines": [
+        679
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "request_editor_access",
+      "percent": 90.0,
+      "statements": 20,
+      "covered": 18,
+      "missing_lines": [
+        698,
+        702
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "review_editor_access_request",
+      "percent": 95.65217391304348,
+      "statements": 23,
+      "covered": 22,
+      "missing_lines": [
+        768
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "upload_world_cover",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "delete_world_cover",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "read_world_cover",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "delete_world",
+      "percent": 96.42857142857143,
+      "statements": 28,
+      "covered": 27,
+      "missing_lines": [
+        869
+      ]
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "get_world_workspace",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "list_entity_types",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\api\\routes\\worlds.py",
+      "function": "create_entity_type",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\core\\config.py",
+      "function": "Settings.normalize_postgres_driver",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\core\\images.py",
+      "function": "read_uploaded_image",
+      "percent": 100.0,
+      "statements": 10,
+      "covered": 10,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\core\\images.py",
+      "function": "versioned_image_response",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\core\\security.py",
+      "function": "verify_password",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\core\\security.py",
+      "function": "hash_password",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\core\\security.py",
+      "function": "create_access_token",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\prune_version_history.py",
+      "function": "excess_groups",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\prune_version_history.py",
+      "function": "report",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\prune_version_history.py",
+      "function": "json_value",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\prune_version_history.py",
+      "function": "cleanup",
+      "percent": 90.0,
+      "statements": 20,
+      "covered": 18,
+      "missing_lines": [
+        47,
+        48
+      ]
+    },
+    {
+      "file": "app\\db\\prune_version_history.py",
+      "function": "main",
+      "percent": 100.0,
+      "statements": 12,
+      "covered": 12,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "track_version_retention",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "retain_latest_versions",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "clear_version_retention",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "init_db",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "ensure_schema_columns",
+      "percent": 98.78048780487805,
+      "statements": 82,
+      "covered": 81,
+      "missing_lines": [
+        65
+      ]
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "ensure_user_profile_columns",
+      "percent": 85.71428571428571,
+      "statements": 14,
+      "covered": 12,
+      "missing_lines": [
+        241,
+        242
+      ]
+    },
+    {
+      "file": "app\\db\\session.py",
+      "function": "get_db",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\main.py",
+      "function": "lifespan",
+      "percent": 100.0,
+      "statements": 2,
+      "covered": 2,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\main.py",
+      "function": "create_app",
+      "percent": 100.0,
+      "statements": 16,
+      "covered": 16,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\main.py",
+      "function": "create_app.health_check",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "new_id",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "User.display_name",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "World.description",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "EntityType.description",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "EntityType.layer_order",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "EntityType.color",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "EntityType.display_size",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "EntityType.field_schema",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "Entity.attributes",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "Entity.display_image",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "Entity.body",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "Entity.current_version",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "Entity.created_by_name",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "WorldVersion.version_label",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "AiGeneration.generated_text",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "AiGeneration.accepted",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\models.py",
+      "function": "seed_entity_type_templates",
+      "percent": 95.83333333333333,
+      "statements": 48,
+      "covered": 46,
+      "missing_lines": [
+        933,
+        972
+      ]
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "UserCreate.password_must_be_strong",
+      "percent": 88.88888888888889,
+      "statements": 9,
+      "covered": 8,
+      "missing_lines": [
+        31
+      ]
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "UserProfileUpdate.display_name_must_not_be_blank",
+      "percent": 83.33333333333333,
+      "statements": 6,
+      "covered": 5,
+      "missing_lines": [
+        61
+      ]
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "PasswordChangeRequest.password_must_be_strong",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "LocalPasswordResetRequest.password_must_be_strong",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "WorldCreate.name_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "WorldCreate.description_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "WorldUpdate.validate_name",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "WorldUpdate.validate_description",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EditorAccessRequestReview.decision_must_be_final",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "InvitationResponse.decision_must_be_final",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "ProposalReview.decision_must_be_final",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EntityTypeCreate.name_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EntityCreate.name_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EntityUpdate.name_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EntityRelationshipIntent.normalize_label",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EntityProposalCreate.name_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "EntityProposalCreate.action_must_be_entity_change",
+      "percent": 66.66666666666667,
+      "statements": 3,
+      "covered": 2,
+      "missing_lines": [
+        437
+      ]
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "RelationshipCreate.normalize_label",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "RelationshipUpdate.normalize_label",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "RelationshipProposalCreate.normalize_label",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "RelationshipProposalCreate.action_must_be_relationship_change",
+      "percent": 66.66666666666667,
+      "statements": 3,
+      "covered": 2,
+      "missing_lines": [
+        575
+      ]
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "ForumThreadCreate.forum_text_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\schemas.py",
+      "function": "ForumPostCreate.content_must_not_be_blank",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\entity_copy.py",
+      "function": "get_copy_source",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\entity_copy.py",
+      "function": "copy_entity_resources",
+      "percent": 90.0,
+      "statements": 20,
+      "covered": 18,
+      "missing_lines": [
+        31,
+        37
+      ]
+    },
+    {
+      "file": "app\\services\\llm_service.py",
+      "function": "LLMService.__init__",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\llm_service.py",
+      "function": "LLMService.generate_world_content",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\proposal_merge.py",
+      "function": "flatten_snapshot",
+      "percent": 100.0,
+      "statements": 7,
+      "covered": 7,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\proposal_merge.py",
+      "function": "changed_field_paths",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\proposal_merge.py",
+      "function": "delete_path",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\proposal_merge.py",
+      "function": "set_path",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\proposal_merge.py",
+      "function": "merge_changed_fields",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\proposal_merge.py",
+      "function": "conflicting_field_paths",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\version_retention.py",
+      "function": "version_specs",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\version_retention.py",
+      "function": "mark_versions_for_retention",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\version_retention.py",
+      "function": "prune_versions",
+      "percent": 100.0,
+      "statements": 13,
+      "covered": 13,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\version_retention.py",
+      "function": "enforce_version_retention",
+      "percent": 100.0,
+      "statements": 6,
+      "covered": 6,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\version_retention.py",
+      "function": "prune_entity_versions",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\version_retention.py",
+      "function": "prune_relationship_versions",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_context.py",
+      "function": "build_world_context",
+      "percent": 100.0,
+      "statements": 11,
+      "covered": 11,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "detach_world_version_change_references",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "entity_snapshot",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "relationship_snapshot",
+      "percent": 100.0,
+      "statements": 1,
+      "covered": 1,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "world_snapshot",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "classify_change",
+      "percent": 100.0,
+      "statements": 5,
+      "covered": 5,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "levels_for_version",
+      "percent": 100.0,
+      "statements": 14,
+      "covered": 14,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "bump_version_numbers",
+      "percent": 100.0,
+      "statements": 8,
+      "covered": 8,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "normalize_world_version_numbers",
+      "percent": 100.0,
+      "statements": 40,
+      "covered": 40,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "next_version_numbers",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "highest_level",
+      "percent": 100.0,
+      "statements": 4,
+      "covered": 4,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "create_world_version",
+      "percent": 100.0,
+      "statements": 9,
+      "covered": 9,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "ensure_world_versions_backfilled",
+      "percent": 100.0,
+      "statements": 28,
+      "covered": 28,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "build_entity_change",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "build_relationship_change",
+      "percent": 100.0,
+      "statements": 3,
+      "covered": 3,
+      "missing_lines": []
+    },
+    {
+      "file": "app\\services\\world_versions.py",
+      "function": "apply_world_snapshot",
+      "percent": 100.0,
+      "statements": 41,
+      "covered": 41,
+      "missing_lines": []
+    }
+  ]
+}
