@@ -1,13 +1,13 @@
 # E10 — Dashboard, Navigation & Notifications
 
 
-The Dashboard provides an overview of the user’s worlds and recent activity. The Notification Center brings invitations, access requests and Pull Requests together and links users to the relevant workflow.
+The Dashboard provides an overview of the user’s worlds and recent activity. The Notification brings invitations, access requests and Pull Requests together and links users to the relevant workflow.
 
 ---
 
 ## US-E10-01 — Navigate the dashboard and world features
 
-**As a registered user, I want to view my dashboard and world navigation, so that I can quickly access my worlds, notifications, and key features.**
+**As a registered user, I want to navigate my dashboard and access key world features, so that I can easily manage my worlds, view notifications and access relevant functionality.**
 
 ### Acceptance criteria
 

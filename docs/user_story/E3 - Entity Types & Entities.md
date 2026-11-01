@@ -79,6 +79,6 @@ During entity creation, entity type creation and entity edition, the field “Na
 
 - [x] **AC-E3-05-01** — Given I am an Owner or Co-owner and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<=20 MB) and click “Save Changes”, then the image is stored in the Resource page and displayed as entity profile image.
 - [x] **AC-E3-05-02** — Given I am an Editor and on the Create new entity or Edit entity page, when I upload a non-empty PNG or JPEG image (<=20 MB) and click “Submit proposal”, then this change will submit a proposal for review.
-- [x] **AC-E3-05-03** — Given I upload an image over 5MB, then the file is rejected and an error message is displayed.
+- [x] **AC-E3-05-03** — Given I upload an image over 20MB, then the file is rejected and an error message is displayed.
 
 ---

@@ -6,7 +6,7 @@ Each world has its own discussion forum. Users can only access discussions belon
 
 ## US-E9-01 — Browse, search and filter a world’s discussions
 
-**As a user, I want to browse, search and filter a word’s discussions, so that I can follow conversations relevant to that world.**
+**As a user, I want to browse, search and filter a world’s discussions, so that I can follow conversations relevant to that world.**
 
 ### Acceptance criteria
 
@@ -32,7 +32,7 @@ Each world has its own discussion forum. Users can only access discussions belon
 
 ## US-E9-03 — Reply to a discussion
 
-**As a Owner, Co-owner, Editor, or Viewer with access to a visible forum thread, I want to submit a reply, so that I can participate in that world’s discussion.**
+**As an Owner, Co-owner, Editor, or Viewer with access to a visible forum thread, I want to submit a reply, so that I can participate in that world’s discussion.**
 
 ### Acceptance criteria
 
