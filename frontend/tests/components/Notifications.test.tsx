@@ -89,6 +89,76 @@ function renderPage(overrides: Partial<Parameters<typeof Notifications>[0]> = {}
   return callbacks;
 }
 
+describe("Notifications deep links and direct review", () => {
+  it.each(["approved", "rejected", undefined] as const)("renders legacy access request metadata and %s decisions safely", async status => {
+    const item = accessRequest({ request_status: status, requester_name: "", requester_joined_at: undefined,
+      requester_world_count: undefined, requester_collaboration_count: undefined, request_message: "", world_name: "", is_read: status === "approved" });
+    renderPage({ notifications: [item], initialNotification: item });
+    expect(screen.getAllByText("Unknown user").length).toBeGreaterThan(0);
+    expect(screen.getByText("No message provided.", { selector: ".request-message-box" })).toBeInTheDocument();
+    expect(screen.getByText("Created 0 worlds")).toBeInTheDocument();
+    expect(screen.getByText("Contributes to 0 worlds")).toBeInTheDocument();
+    if (status === "rejected") expect(screen.getAllByText("Declined").length).toBeGreaterThan(0);
+  });
+
+  it.each(["approved", "rejected", undefined] as const)("renders %s proposal fallbacks without fabricating target metadata", status => {
+    const item = pullRequest({ proposal_status: status, proposal_target_type: undefined, proposal_target_name: "", proposal_action: undefined, world_name: "", body: "" });
+    renderPage({ notifications: [item], initialNotification: item });
+    expect(screen.getByRole("heading", { name: "Guard updated", level: 3 })).toBeInTheDocument();
+    expect(screen.getByText("Proposal request")).toBeInTheDocument();
+    expect(screen.getByText("Open the world pull request tab to review the field changes.")).toBeInTheDocument();
+    if (status) expect(screen.getAllByText(status === "approved" ? "Approved" : "Declined").length).toBeGreaterThan(0);
+  });
+
+  it.each(["accepted", "declined", undefined] as const)("renders %s invitations with absent optional names", async status => {
+    const item = invitation({ invitation_status: status, world_name: "", inviter_name: "", invitation_role: undefined });
+    renderPage({ notifications: [item], initialNotification: item });
+    expect(screen.getByRole("heading", { name: "A world" })).toBeInTheDocument();
+    expect(screen.getByText("You were invited")).toBeInTheDocument();
+    expect(screen.getByText("Join as an editor")).toBeInTheDocument();
+    if (status) expect(screen.getByText(status === "accepted" ? "Accepted" : "Declined")).toBeInTheDocument();
+  });
+  it.each([
+    ["Invitations", invitation()],
+    ["Access Requests", accessRequest()],
+    ["Pull Requests", pullRequest({ is_read: true })],
+  ])("opens a linked %s notification without changing its read state", async (channel, notification) => {
+    const callbacks = renderPage({ notifications: [notification], initialNotification: notification });
+    expect(await screen.findByRole("button", { name: new RegExp(channel) })).toHaveClass("active");
+    expect(callbacks.onMarkRead).not.toHaveBeenCalled();
+    expect(callbacks.onRespondInvitation).not.toHaveBeenCalled();
+    expect(callbacks.onReviewEditorRequest).not.toHaveBeenCalled();
+  });
+
+  it.each([["Accept", "approved"], ["Decline", "rejected"]])("%s reviews an access request from the row without opening the detail panel", async (button, decision) => {
+    const item = accessRequest();
+    const callbacks = renderPage({ notifications: [item] });
+    await userEvent.click(screen.getByRole("button", { name: /Access Requests/ }));
+    await userEvent.click(screen.getByRole("button", { name: button, exact: true }));
+    expect(callbacks.onReviewEditorRequest).toHaveBeenCalledWith(item, decision);
+    expect(screen.queryByRole("button", { name: /Close.*details/ })).not.toBeInTheDocument();
+  });
+
+  it("rejects an access request in its linked detail panel and closes it", async () => {
+    const item = accessRequest();
+    const callbacks = renderPage({ notifications: [item], initialNotification: item });
+    const decline = await screen.findAllByRole("button", { name: "Decline", exact: true });
+    expect(decline).toHaveLength(2);
+    await userEvent.click(decline[1]);
+    expect(callbacks.onReviewEditorRequest).toHaveBeenCalledWith(item, "rejected");
+    expect(screen.queryByRole("button", { name: /Close.*details/ })).not.toBeInTheDocument();
+  });
+
+  it("closes linked pull-request details without opening a world or changing read state", async () => {
+    const item = pullRequest();
+    const callbacks = renderPage({ notifications: [item], initialNotification: item });
+    await userEvent.click(await screen.findByRole("button", { name: "Close pull request details" }));
+    expect(screen.queryByRole("button", { name: "Close pull request details" })).not.toBeInTheDocument();
+    expect(callbacks.onOpenPullRequests).not.toHaveBeenCalled();
+    expect(callbacks.onMarkRead).not.toHaveBeenCalled();
+  });
+});
+
 describe("Notifications channel switching", () => {
   it("defaults to the Pull Requests channel", () => {
     renderPage({ notifications: [pullRequest()] });

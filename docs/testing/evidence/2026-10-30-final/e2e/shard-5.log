@@ -1,0 +1,12 @@
+
+Running 7 tests using 1 worker, shard 5 of 5
+
+  ok 1 [chromium] › tests\e2e\entity-validation.spec.ts:29:5 › world creation rejects a missing Description before any world is saved (5.0s)
+  ok 2 [chromium] › tests\e2e\user-stories.spec.ts:6:5 › register in the browser, reject a duplicate account and end the session (3.5s)
+  ok 3 [chromium] › tests\e2e\user-stories.spec.ts:32:5 › profile edits and password changes survive logout and reload (9.2s)
+  ok 4 [chromium] › tests\e2e\user-stories.spec.ts:60:5 › world discovery searches descriptions, sorts names and groups owned worlds (4.8s)
+  ok 5 [chromium] › tests\e2e\user-stories.spec.ts:83:5 › owner changes visibility and collaboration, saves description and confirms deletion (8.7s)
+  ok 6 [chromium] › tests\e2e\user-stories.spec.ts:116:5 › custom type and entity lifecycle persist images, edits and committed history (8.6s)
+  ok 7 [chromium] › tests\e2e\user-stories.spec.ts:166:5 › relationship details, filters, edits and deletion agree with persisted data (6.0s)
+
+  7 passed (1.2m)

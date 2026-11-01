@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -297,5 +297,75 @@ describe("EntityDetailCard editor actions", () => {
     expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Duplicate/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove" })).toBeDisabled();
+  });
+});
+
+describe("EntityDetailCard version images and comparison", () => {
+  const snapshot = { name: entity.name, summary: entity.summary, body: entity.body, entity_type_id: entity.entity_type_id, attributes: entity.attributes, display_image: null };
+  const saved: EntityVersion = { id: "image-v1", entity_id: entity.id, version_no: 1, snapshot,
+    action_type: "rollback", commit_source: "direct", saved_by_name: "Bob", saved_at: "2026-01-02T00:00:00Z", rollback_target_version_id: "old" };
+
+  it("shows identical recorded fields and proposes rollback for an editor", async () => {
+    const callbacks = renderCard({ activeTab: "history", versions: [saved], entity: { ...entity, display_image: null }, canRollback: "proposal" });
+    expect(screen.getByText("No differences in recorded fields.")).toBeInTheDocument();
+    expect(screen.getByText(/restored from an earlier version/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Propose rollback of this entity" }));
+    expect(callbacks.onRollbackVersion).toHaveBeenCalledWith(saved);
+  });
+
+  it("selects saved versions and resets a comparison against the same version", async () => {
+    renderCard({ activeTab: "history", versions: [saved, { ...saved, id: "v2", version_no: 2, snapshot: { ...snapshot, summary: "New" } }] });
+    await userEvent.selectOptions(screen.getByLabelText("Compare from"), "v2");
+    await userEvent.click(screen.getByRole("button", { name: /^Version 2rollback/ }));
+    expect(screen.getByLabelText("Compare from")).toHaveValue("current");
+  });
+
+  it("loads historical and current images through authenticated binary API", async () => {
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:version-image");
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    const binaryApi = vi.fn().mockResolvedValue(new Blob(["image"]));
+    renderCard({ activeTab: "history", binaryApi, entity: { ...entity, display_image: "/current" },
+      versions: [{ ...saved, snapshot: { ...snapshot, display_image: "/historical" } }] });
+    expect(await screen.findByAltText("Guard version 1 image")).toHaveAttribute("src", "blob:version-image");
+    expect(screen.getByAltText("Guard comparison image")).toHaveAttribute("src", "blob:version-image");
+    expect(binaryApi).toHaveBeenCalledWith("/historical", { signal: expect.any(AbortSignal) });
+    expect(create).toHaveBeenCalled();
+    create.mockRestore(); revoke.mockRestore();
+  });
+
+  it("renders missing legacy images separately from an explicitly empty image", () => {
+    renderCard({ activeTab: "history", entity: { ...entity, display_image: "/current" },
+      versions: [{ ...saved, snapshot: { ...snapshot, display_image: undefined } }] });
+    expect(screen.getByText("Not recorded in this version")).toBeInTheDocument();
+  });
+
+  it("does not display a failed image as a successful preview", async () => {
+    const binaryApi = vi.fn().mockRejectedValue(new Error("Not found"));
+    renderCard({ entity: { ...entity, display_image: "/missing" }, binaryApi });
+    await waitFor(() => expect(binaryApi).toHaveBeenCalled());
+    expect(screen.queryByAltText("Guard profile")).not.toBeInTheDocument();
+  });
+
+  it.each(["", "invalid-date"])("uses a safe date fallback for %s", updated_at => {
+    renderCard({ entity: { ...entity, updated_at, attributes: { custom_field: 0 } } });
+    expect(screen.getByText("Recently")).toBeInTheDocument();
+    expect(screen.getByText("custom field")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+  });
+
+  it("shows loading history rather than stale saved versions", () => {
+    renderCard({ activeTab: "history", isLoading: true, versions: [saved] });
+    expect(screen.getByRole("status")).toHaveTextContent("Loading version history");
+    expect(screen.queryByText("Compare versions")).not.toBeInTheDocument();
+  });
+
+  it("labels resources with filename and generic fallbacks when titles are absent", async () => {
+    const resources = [{ id: "r1", entity_id: "e1", resource_url: "/file", title: "", original_filename: "portrait.png" },
+      { id: "r2", entity_id: "e1", resource_url: "/other", title: "" }] as EntityResource[];
+    const callbacks = renderCard({ activeTab: "resources", resources });
+    await userEvent.click(screen.getByRole("button", { name: "Download portrait.png" }));
+    expect(callbacks.onDownloadResource).toHaveBeenCalledWith(resources[0]);
+    expect(screen.getByRole("button", { name: "Download image" })).toBeInTheDocument();
+    expect(screen.getByText("Image")).toBeInTheDocument();
   });
 });

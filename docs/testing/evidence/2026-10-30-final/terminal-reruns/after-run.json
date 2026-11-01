@@ -1,0 +1,24 @@
+{
+  "suite": "after",
+  "revision": "de4933777f0637d25a76807474ca3df1a43cfec9",
+  "started": "2026-10-30T20:33:42.080638+11:00",
+  "finished": "2026-10-30T20:35:18.791652+11:00",
+  "cwd": "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-27-terminal-evidence\\snapshots\\after\\backend",
+  "argv": [
+    "D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\backend\\.venv\\Scripts\\python.exe",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/integration/test_ai_acceptance_contracts.py",
+    "tests/integration/test_world_creation_acceptance.py",
+    "tests/integration/test_ai_summary_controls.py",
+    "--color=yes",
+    "--tb=short",
+    "--disable-warnings",
+    "--junitxml=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\native\\after.xml",
+    "--basetemp=D:\\MyCode\\MyProject\\COMP3888_TU10_03_PNR316_P27\\report-deliverables\\2026-10-30-final-report\\tmp\\after"
+  ],
+  "exit_code": 0,
+  "log_sha256": "e6617ba63c50febb06228a01fa4dfe7cd10e0b80eff443950d016dedef3ef52e"
+}

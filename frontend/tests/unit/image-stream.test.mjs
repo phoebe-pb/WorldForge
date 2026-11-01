@@ -102,3 +102,37 @@ test("the stream deadline waits 370 seconds then confirms cleanup without retryi
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(vi.getTimerCount()).toBe(0);
 });
+
+test("a non-JSON gateway error is actionable and does not open a stream", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Bad gateway", { status: 502 })));
+  const emit = vi.fn();
+  await expect(streamImage(path, "token", {}, draft.id, new AbortController().signal, emit)).rejects.toThrow("Request failed (502)");
+  expect(emit).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledOnce();
+});
+
+test("a reader cancellation failure cannot replace a confirmed completed draft", async () => {
+  const r = response([encode(done + "\n")]);
+  r.reader.cancel.mockRejectedValue(new Error("Reader already closed"));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(r.value));
+  await expect(streamImage(path, "token", {}, draft.id, new AbortController().signal, vi.fn())).resolves.toEqual(draft);
+  expect(r.reader.releaseLock).toHaveBeenCalledOnce();
+});
+
+test("cleanup has its own ten-second deadline and reports unconfirmed deletion", async () => {
+  vi.useFakeTimers();
+  const caller = new AbortController();
+  vi.stubGlobal("fetch", vi.fn((_url, { signal }) => new Promise((_resolve, reject) => {
+    const fail = () => reject(new DOMException("Aborted", "AbortError"));
+    if (signal.aborted) fail(); else signal.addEventListener("abort", fail, { once: true });
+  })));
+  const result = streamImage(path, "token", {}, draft.id, caller.signal, vi.fn()).catch(error => error);
+  caller.abort();
+  await vi.advanceTimersByTimeAsync(9999);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch.mock.calls[1][1].signal.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  expect((await result).message).toContain("Could not confirm draft cleanup");
+  expect(fetch.mock.calls[1][1].signal.aborted).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});

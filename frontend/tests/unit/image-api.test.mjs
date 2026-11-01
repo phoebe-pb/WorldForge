@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { imageRequest } from "../../src/ai-assistant/imageApi";
+import { imageBlob, imageRequest } from "../../src/ai-assistant/imageApi";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -77,4 +77,13 @@ test("a dropped connection is surfaced once without replaying a potentially comp
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Network unavailable")));
   await expect(imageRequest("/assistant/images/d1/generate", "token", {})).rejects.toThrow("Network unavailable");
   expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test("image download uses authenticated binary transport and forwards cancellation", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("image bytes", { headers: { "Content-Type": "image/jpeg" } })));
+  const signal = new AbortController().signal;
+  expect(await (await imageBlob("/assistant/images/d1/content", "token", signal)).text()).toBe("image bytes");
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining("/assistant/images/d1/content"), expect.objectContaining({
+    headers: expect.objectContaining({ Authorization: "Bearer token" }), signal: expect.any(AbortSignal),
+  }));
 });

@@ -148,7 +148,7 @@ jobs:
       - name: Package the tested commit for deployment review
         run: |
           mkdir -p delivery/backend
-          cp -R backend/app backend/migrations delivery/backend/
+          cp -R backend/app delivery/backend/
           cp backend/requirements.txt delivery/backend/
           cp .env.example delivery/
           git rev-parse HEAD > delivery/COMMIT_SHA.txt
