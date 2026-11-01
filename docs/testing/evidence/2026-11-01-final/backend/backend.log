@@ -1,0 +1,237 @@
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 21%]
+........................................................................ [ 28%]
+........................................................................ [ 35%]
+........................................................................ [ 42%]
+........................................................................ [ 49%]
+........................................................................ [ 56%]
+........................................................................ [ 63%]
+........................................................................ [ 70%]
+........................................................................ [ 77%]
+........................................................................ [ 84%]
+........................................................................ [ 91%]
+........................................................................ [ 98%]
+D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\coverage\bytecode.py:27: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F53956AB60>
+  code = compile(text, filename or "<string>", "exec", dont_inherit=True)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..............                                                           [100%]
+============================== warnings summary ===============================
+tests/integration/test_account_audit_boundaries.py: 14 warnings
+tests/integration/test_ai.py: 90 warnings
+tests/integration/test_ai_acceptance_contracts.py: 84 warnings
+tests/integration/test_ai_assistant.py: 258 warnings
+tests/integration/test_ai_images.py: 560 warnings
+tests/integration/test_ai_summary_controls.py: 104 warnings
+tests/integration/test_auth.py: 3 warnings
+tests/integration/test_auth_edge_cases.py: 17 warnings
+tests/integration/test_editor_requests.py: 110 warnings
+tests/integration/test_entities.py: 69 warnings
+tests/integration/test_entities_edge_cases.py: 113 warnings
+tests/integration/test_entity_copy.py: 24 warnings
+tests/integration/test_entity_image_archives.py: 38 warnings
+tests/integration/test_entity_proposals.py: 114 warnings
+tests/integration/test_entity_resources.py: 46 warnings
+tests/integration/test_entity_type_management.py: 20 warnings
+tests/integration/test_forums.py: 68 warnings
+tests/integration/test_guest_access.py: 7 warnings
+tests/integration/test_knowledge_graph.py: 161 warnings
+tests/integration/test_notifications.py: 120 warnings
+tests/integration/test_object_rollback_boundaries.py: 81 warnings
+tests/integration/test_object_version_rollbacks.py: 119 warnings
+tests/integration/test_proposal_edge_cases.py: 252 warnings
+tests/integration/test_read_query_counts.py: 39 warnings
+tests/integration/test_relationship_intent_boundaries.py: 13 warnings
+tests/integration/test_relationship_proposals.py: 79 warnings
+tests/integration/test_relationships.py: 378 warnings
+tests/integration/test_user_profile.py: 44 warnings
+tests/integration/test_version_access_boundaries.py: 526 warnings
+tests/integration/test_version_retention.py: 37 warnings
+tests/integration/test_version_retention_cli.py: 12 warnings
+tests/integration/test_world_access.py: 119 warnings
+tests/integration/test_world_covers.py: 43 warnings
+tests/integration/test_world_creation_acceptance.py: 4 warnings
+tests/integration/test_world_snapshot_contracts.py: 5 warnings
+tests/integration/test_world_versions.py: 55 warnings
+tests/integration/test_worlds_permissions.py: 55 warnings
+tests/unit/test_security.py: 1 warning
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\jose\jwt.py:311: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now = timegm(datetime.utcnow().utctimetuple())
+
+tests/integration/test_ai_assistant.py: 4 warnings
+tests/integration/test_ai_images.py: 1 warning
+tests/integration/test_entity_copy.py: 1 warning
+tests/integration/test_entity_proposals.py: 10 warnings
+tests/integration/test_object_version_rollbacks.py: 2 warnings
+tests/integration/test_proposal_edge_cases.py: 9 warnings
+tests/integration/test_relationship_proposals.py: 8 warnings
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\proposals.py:667: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    committed_at = datetime.utcnow()
+
+tests/integration/test_ai_assistant.py::test_editor_cannot_approve_and_owner_rejection_does_not_change_world
+tests/integration/test_entity_proposals.py::test_non_submitter_and_reviewed_entity_proposals_cannot_be_edited
+tests/integration/test_entity_proposals.py::test_reject_marks_proposal_without_changing_entity
+tests/integration/test_proposal_edge_cases.py::test_edit_reviewed_relationship_proposal_is_rejected
+tests/integration/test_proposal_edge_cases.py::test_reviewing_an_already_reviewed_proposal_is_rejected
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\proposals.py:659: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    proposal.reviewed_at = datetime.utcnow()
+
+tests/integration/test_db_schema_migrations.py::test_retired_stale_status_is_migrated_once_without_changing_other_decisions[entity_change_proposals]
+  C:\Python313\Lib\re\__init__.py:167: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F53955FD30>
+    return _compile(pattern, flags).match(string)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_db_schema_migrations.py::test_retired_stale_status_is_migrated_once_without_changing_other_decisions[entity_change_proposals]
+  C:\Python313\Lib\re\__init__.py:167: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F53A41FA60>
+    return _compile(pattern, flags).match(string)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_db_schema_migrations.py::test_ensure_schema_columns_skips_tables_that_do_not_exist_yet
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1297: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F53A41FB50>
+    raise AttributeError(key)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_db_schema_migrations.py::test_ensure_schema_columns_skips_tables_that_do_not_exist_yet
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1297: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F5391D36A0>
+    raise AttributeError(key)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_db_schema_migrations.py::test_ensure_schema_columns_skips_tables_that_do_not_exist_yet
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:1297: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F53955F790>
+    raise AttributeError(key)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_editor_requests.py::test_a_public_viewer_can_request_editor_access
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\orm\loading.py:811: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F539AD24D0>
+    def _instance_processor(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_editor_requests.py::test_a_public_viewer_can_request_editor_access
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\orm\loading.py:811: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F538F03970>
+    def _instance_processor(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_editor_requests.py::test_approval_grants_editor_membership
+tests/integration/test_editor_requests.py::test_approval_lets_the_requester_submit_entity_proposals
+tests/integration/test_editor_requests.py::test_rejection_grants_nothing
+tests/integration/test_editor_requests.py::test_review_notifies_the_requester
+tests/integration/test_editor_requests.py::test_rejection_notifies_the_requester
+tests/integration/test_editor_requests.py::test_review_clears_the_reviewer_notification
+tests/integration/test_editor_requests.py::test_a_request_can_only_be_reviewed_once
+tests/integration/test_editor_requests.py::test_co_owners_can_review
+tests/integration/test_editor_requests.py::test_a_rejected_requester_can_ask_again
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\worlds.py:772: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    editor_request.reviewed_at = datetime.utcnow()
+
+tests/integration/test_editor_requests.py: 10 warnings
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\worlds.py:801: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    notification.read_at = datetime.utcnow()
+
+tests/integration/test_forums.py::test_owner_can_create_and_world_member_can_read_and_reply
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\engine\cursor.py:1422: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F539841B70>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_notifications.py::test_marking_read_clears_it_from_the_unread_count
+tests/integration/test_notifications.py::test_marking_read_twice_is_harmless
+tests/integration/test_notifications.py::test_marking_read_twice_is_harmless
+tests/integration/test_world_access.py::test_demoting_a_collaborator_to_viewer_sends_a_read_only_notification
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\notifications.py:216: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    notification.read_at = datetime.utcnow()
+
+tests/integration/test_notifications.py: 11 warnings
+tests/integration/test_world_access.py: 4 warnings
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\notifications.py:242: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    invitation.responded_at = datetime.utcnow()
+
+tests/integration/test_notifications.py: 10 warnings
+tests/integration/test_world_access.py: 3 warnings
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\notifications.py:249: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    notification.read_at = datetime.utcnow()
+
+tests/integration/test_proposal_edge_cases.py::test_reviewing_an_update_relationship_proposal_for_a_missing_relationship_returns_404
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\proposals.py:926: SAWarning: fully NULL primary key identity cannot load any object.  This condition may raise an error in a future release.
+    relationship = db.get(EntityRelationship, proposal.relationship_id)
+
+tests/integration/test_world_access.py::test_lowering_visibility_rejects_invitations_it_no_longer_allows
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\app\api\routes\worlds.py:353: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    invitation.responded_at = datetime.utcnow()
+
+tests/integration/test_world_context.py::test_context_survives_an_unknown_world_id
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\engine\cursor.py:347: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F539E2F970>
+    def __init__(
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_world_covers.py::test_new_world_has_no_cover
+  C:\Python313\Lib\re\__init__.py:167: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F539D4FC40>
+    return _compile(pattern, flags).match(string)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/integration/test_world_versions.py::test_world_versions_start_at_initial_and_bump_by_change_level
+  D:\MyCode\MyProject\COMP3888_TU10_03_PNR316_P27\backend\.venv\Lib\site-packages\sqlalchemy\orm\instrumentation.py:507: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001F539B5D7B0>
+    instance = self.class_.__new__(self.class_)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.5-final-0 _______________
+
+Name                                  Stmts   Miss  Cover
+---------------------------------------------------------
+app\__init__.py                           0      0   100%
+app\ai_assistant\__init__.py              0      0   100%
+app\ai_assistant\config.py               15      0   100%
+app\ai_assistant\entity_images.py        82      0   100%
+app\ai_assistant\image_context.py        85      0   100%
+app\ai_assistant\image_proposals.py      74      0   100%
+app\ai_assistant\image_provider.py      372      4    99%
+app\ai_assistant\image_routes.py        442     18    96%
+app\ai_assistant\image_schemas.py        44      1    98%
+app\ai_assistant\providers.py           147      2    99%
+app\ai_assistant\retrieval.py           171      0   100%
+app\ai_assistant\routes.py              280      4    99%
+app\ai_assistant\schemas.py              45      0   100%
+app\api\__init__.py                       0      0   100%
+app\api\deps.py                          48      0   100%
+app\api\routes\__init__.py                0      0   100%
+app\api\routes\ai.py                     33      0   100%
+app\api\routes\auth.py                  136      0   100%
+app\api\routes\entities.py              257      0   100%
+app\api\routes\forums.py                 92      0   100%
+app\api\routes\notifications.py         105      2    98%
+app\api\routes\proposals.py             484      8    98%
+app\api\routes\relationships.py         159      0   100%
+app\api\routes\worlds.py                352     14    96%
+app\core\__init__.py                      0      0   100%
+app\core\config.py                       20      0   100%
+app\core\images.py                       15      0   100%
+app\core\security.py                     14      0   100%
+app\db\__init__.py                        0      0   100%
+app\db\prune_version_history.py          56      2    96%
+app\db\session.py                       136      4    97%
+app\main.py                              31      0   100%
+app\models.py                           543      2    99%
+app\schemas.py                          544      4    99%
+app\services\__init__.py                  0      0   100%
+app\services\entity_copy.py              29      2    93%
+app\services\llm_service.py              14      0   100%
+app\services\proposal_merge.py           48      0   100%
+app\services\version_retention.py        36      0   100%
+app\services\world_context.py            14      0   100%
+app\services\world_versions.py          189      0   100%
+---------------------------------------------------------
+TOTAL                                  5112     67    99%
+Coverage HTML written to dir htmlcov/ai-assistant-fixes/native-report
+Coverage JSON written to file htmlcov/ai-assistant-fixes/coverage.json
+1022 passed, 3986 warnings in 1614.50s (0:26:54)

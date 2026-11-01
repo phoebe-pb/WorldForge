@@ -1,0 +1,943 @@
+
+ RUN  v5.0.1 D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend
+      Coverage enabled with v8
+
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > shows a loading error and disables generation when no entity types exist 449ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > owner duplicates through canonical/proposal rules and keeps the original intact 579ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > resets an opened draft without deleting it and allows reference deselection 655ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > co_owner duplicates through canonical/proposal rules and keeps the original intact 186ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > editor duplicates through canonical/proposal rules and keeps the original intact 186ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > opens pending drafts read-only with their source records 377ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > viewer duplicates through canonical/proposal rules and keeps the original intact 148ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > retains entity state after duplication fails: Error: Duplicate denied 211ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > opens conflict drafts read-only with their source records 384ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > retains entity state after duplication fails: offline 161ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > serializes predefined form attributes, preserving a zero value 165ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > opens resolved drafts read-only with their source records 330ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > creates and selects a world using the explicit/default owner role: owner 347ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > opens unavailable drafts read-only with their source records 300ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > creates and selects a world using the explicit/default owner role: undefined 286ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > opens rejected drafts read-only with their source records 331ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > keeps world creation inputs on failure: Error: World name already exists 330ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > retains edited content on save failure and shows a safe error for unknown rejections 386ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > refreshes review status on return and retains content through transient refresh failure 135ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > keeps world creation inputs on failure: offline 289ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel recovery and review states > does not apply a generation result after leaving the panel 432ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel access > shows an unavailable message for a viewer 4ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel access > shows a read-only-mode message for a non-viewer in read-only mode 3ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel loading and draft list > loads the workspace and lists existing drafts 81ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel loading and draft list > shows a no-drafts message when there are none 66ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > refreshes the active workspace, applies updated world data and returns from the full graph 695ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel loading and draft list > opens a stored draft from the list 127ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel task and reference selection > switches between create and update, showing the matching field 91ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > opens the graph from world management and returns to its origin 207ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > guide overview enters the appropriate workspace tab 145ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > guide entities enters the appropriate workspace tab 133ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > guide relationships enters the appropriate workspace tab 129ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel task and reference selection > caps reference selection at five 484ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > guide assistant enters the appropriate workspace tab 151ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel task and reference selection > filters references by search text 255ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > guide proposals enters the appropriate workspace tab 136ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > the create guide opens world creation without making a write 92ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > the collaboration guide opens access only for an eligible world 72ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > the assistant guide explains missing permissions without opening a restricted feature 96ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > the collaboration guide explains missing permissions without opening a restricted feature 117ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > opens a proposal notification at the correct destination 110ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > opens a invitation notification at the correct destination 115ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > opens a access notification at the correct destination 94ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel task and reference selection > disables Generate until a prompt is entered, and re-disables it in update mode without a target 674ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > opens a world notification at the correct destination 119ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > opens a orphan notification at the correct destination 109ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > caches a cover across workspace navigation and revokes cached image URLs on logout 293ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > handles avatar load success/failure without breaking the session: false 148ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > sends the create word setting  independently from prompt text 735ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > handles avatar load success/failure without breaking the session: true 118ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > resets a local password and starts the returned authenticated session 92ms
+ ✓ tests/components/App.test.tsx > App complete workflow outcomes > keeps authentication open when local password reset fails 70ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > rejects invalid registration before any authentication write: weak 71ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > rejects invalid registration before any authentication write: ValidPassword9 87ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > registers before logging in and starts the returned session 117ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > keeps the registration form after an unstructured authentication failure 110ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > validates a local reset before sending it and preserves the account on unknown failure 149ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > continues displaying worlds when /auth/me metadata cannot load 25ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > sends the create word setting 1 independently from prompt text 793ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > continues displaying worlds when /notifications metadata cannot load 39ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > accepts a legacy world array and combines description search with role filtering 124ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > reports failed read notification writes and retains the list 166ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > reports failed invitation notification writes and retains the list 168ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > reports failed review notification writes and retains the list 148ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > sends the create word setting 50 independently from prompt text 800ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > ignores missing invitation, request and world identifiers without writes or navigation 234ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > retains a successfully created world after its cover upload fails: Error: Storage offline 335ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > sends the update word setting  independently from prompt text 666ms
+ ✓ tests/components/App.test.tsx > App authentication and request recovery > retains a successfully created world after its cover upload fails: offline 345ms
+ ✓ tests/components/App.test.tsx > Entity duplication > copies all entity fields as owner 199ms
+ ✓ tests/components/App.test.tsx > Entity duplication > copies all entity fields as editor 200ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > sends the update word setting 1 independently from prompt text 701ms
+ ✓ tests/components/App.test.tsx > App guest exploration > loads public worlds without a token and sends protected actions to registration 226ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > keeps image and graph clients stable when background notifications refresh 118ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > keeps an entity removed while deletion is pending and reports success after confirmation 294ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > confirms deletion after a lost response using 404 instead of restoring the entity 282ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > sends the update word setting 50 independently from prompt text 784ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > confirms deletion after a lost response using deleted state instead of restoring the entity 302ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > does not report deletion as successful when entity still exists 283ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > rejects invalid desired word count 0 before streaming 733ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > does not report deletion as successful when verification is unavailable 286ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > does not report deletion as successful when verification is forbidden 280ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > restores the entity on a rejected deletion without mistaking it for a lost response 262ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > rejects invalid desired word count -1 before streaming 750ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > keeps form input and existing entities when creation fails, then allows retry 148ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > retains the successful create when the subsequent image upload fails 109ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > retains the successful update when the subsequent image upload fails 127ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > uploads an entity image and reports a successful creation 153ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > shows a created entity without waiting for its image upload 128ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > rejects invalid desired word count 1.5 before streaming 635ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > keeps the original entity after update fails 86ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > submits an editor's create for review without modifying local entities 113ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > submits an editor's update for review without modifying local entities 109ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > shows an error toast when an editor entity proposal fails 142ms
+ ✓ tests/components/App.test.tsx > App entity mutation outcomes > blocks a viewer's update even when the callback is invoked 122ms
+ ✓ tests/components/App.test.tsx > App invitation search isolation > filters search results by normalized email or display name and clears them for blank input 199ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > saves edited summary as a draft without adoption and reopens it 783ms
+ ✓ tests/components/App.test.tsx > App invitation search isolation > ignores an older search that later resolves after a newer search succeeds 187ms
+ ✓ tests/components/App.test.tsx > App invitation search isolation > ignores an older search that later rejects after a newer search succeeds 217ms
+ ✓ tests/components/App.test.tsx > App invitation search isolation > shows no matches for a failed search and recovers on a new query 184ms
+ ✓ tests/components/App.test.tsx > App invitation search isolation > does not search users for private visibility and searches when collaboration is enabled 243ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > streams status, sources, and text, then opens the finished draft 768ms
+ ✓ tests/components/App.test.tsx > App world deletion failure and permissions > denies world deletion to a editor without opening confirmation or sending a request 171ms
+ ✓ tests/components/App.test.tsx > App world deletion failure and permissions > denies world deletion to a viewer without opening confirmation or sending a request 180ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > shows an error message when generation fails 616ms
+ ✓ tests/components/App.test.tsx > App world deletion failure and permissions > retains a world after deletion fails and allows a confirmed retry 389ms
+ ✓ tests/components/App.test.tsx > App world isolation during delayed loads > does not let an older world request that resolves overwrite the current world 234ms
+ ✓ tests/components/App.test.tsx > App world isolation during delayed loads > does not let an older world request that rejects overwrite the current world 252ms
+ ✓ tests/components/App.test.tsx > App authentication gate > shows the login form when there is no token 19ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel generation > stops generation from the Stop button 860ms
+ ✓ tests/components/App.test.tsx > App authentication gate > logs in and loads the dashboard 522ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > adds a predefined relationship label to the adoption request 536ms
+ ✓ tests/components/App.test.tsx > App authentication gate > shows an error message when login fails 582ms
+ ✓ tests/components/App.test.tsx > App view switching > shows a loading state on first mount before the dashboard resolves 32ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > adds a existing relationship label to the adoption request 514ms
+ ✓ tests/components/App.test.tsx > App view switching > navigates between views via the sidebar 294ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > adds a custom relationship label to the adoption request 749ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > does not offer relationships when improving an existing entity 106ms
+ ✓ tests/components/App.test.tsx > App view switching > opens a world workspace and returns to the originating view 153ms
+ ✓ tests/components/App.test.tsx > App view switching > applies a role change to the open world when an access notification arrives 762ms
+ ✓ tests/components/App.test.tsx > App view switching > returns to the dashboard when access to the open world is removed 93ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > removes a directly saved draft from Your drafts 219ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > adopts a draft and reports it was submitted for review 463ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > discards a draft 169ms
+ ✓ tests/components/AssistantPanel.test.tsx > AssistantPanel adopting and discarding > shows a read-only view with a Pull Requests link for a submitted draft 161ms
+ ✓ tests/components/App.test.tsx > App view switching > recovers from a world-load failure with a toast and clears the loading state 2045ms
+ ✓ tests/components/App.test.tsx > App world management actions > deletes a world after confirming 316ms
+ ✓ tests/components/App.test.tsx > App world management actions > cancels a world deletion without calling the API 257ms
+ ✓ tests/components/App.test.tsx > App world management actions > opens and closes access settings 296ms
+ ✓ tests/components/App.test.tsx > App world management actions > submits collaborator downgrades and removals as the desired member roles 352ms
+ ✓ tests/components/App.test.tsx > App world management actions > only mentions invitations when the save actually queues a new collaborator 250ms
+ ✓ tests/components/App.test.tsx > App world management actions > auto-approves an existing member promotion without reporting an invitation 260ms
+ ✓ tests/components/App.test.tsx > App role-corresponding entity type creation > creates a custom entity type from the world workspace 134ms
+ ✓ tests/components/App.test.tsx > App notifications actions > polls notifications every 5 seconds and still refreshes on focus 40ms
+ ✓ tests/components/App.test.tsx > App notifications actions > marks a notification read and responds to an invitation 244ms
+ ✓ tests/components/App.test.tsx > App notifications actions > reviews an editor access request and opens a pull request notification in its world 185ms
+ ✓ tests/components/App.test.tsx > App session expiry > returns to the login screen when a request is unauthorized 25ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > does not create an entity type for a editor even when the action is invoked 106ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > does not create an entity type for a viewer even when the action is invoked 116ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > allows a co-owner to create an entity type and updates the workspace 149ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > preserves existing types after creation fails and permits a successful retry 216ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > reports a workspace loading failure and can reopen the world successfully 188ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > does not open an access modal when access settings cannot be loaded 164ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > keeps access settings open after a failed save and closes them after a successful retry 286ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > reports a failed Mark notification operation without displaying success 185ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > reports a failed Accept notification operation without displaying success 190ms
+ ✓ tests/components/App.test.tsx > App permission boundaries and failure recovery > reports a failed Approve notification operation without displaying success 196ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > shows retained generation status and refreshes it when returning to the panel 707ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > preserves source records of all origins and legacy scene information 406ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > shows sources and provider details after an unsuccessful streamed request 402ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > blocks viewers and postpones loading while inactive 81ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > filters references, enforces five references and submits chosen style and ratio 1454ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > discards a retained image draft without applying it 166ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > downloads image/jpeg using the appropriate filename 165ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > downloads image/webp using the appropriate filename 149ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > downloads image/png using the appropriate filename 235ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > displays proposal status and opens review without offering direct creation 255ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > retains a draft when saving fails with an unstructured error 270ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > reports initial loading and image-preview failures 57ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration additional user journeys > loads thumbnail bytes only after intersection and revokes the object URL on unmount 16ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > requires an existing entity and generates an image from one click 661ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > does not start duplicate requests while preparing image context 538ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > keeps a wide ratio for world covers 351ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > discards the streamed preview and keeps no draft when stopped 470ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > rejects an unsupported photo before creating a crop or upload 183ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > rejects an oversize photo before creating a crop or upload 59ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > opens the photo picker and handles cancelling the picker without uploading 338ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > does not block a direct draft on old conflict text and clears selection when the request changes 433ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > retains the profile photo after a failed removal: Error: Photo removal denied 244ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > retains the profile photo after a failed removal: unavailable 194ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > clears GPT partial previews when the stream switches to Cloudflare 389ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > preserves an edited bio after a failed save: Error: Profile save denied 257ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > generates a preview and removes the draft after owner creates the entity image 249ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > generates a preview and removes the draft after co_owner creates the entity image 244ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > preserves an edited bio after a failed save: unavailable 249ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > closes password changes without submitting either a password or success notice 234ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > saves an image draft without applying it and removes profile and crop guidance 198ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > renders an absent/invalid member date safely: null 69ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > renders an absent/invalid member date safely: invalid date 77ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile validation and recovery > describes relationship, rollback-proposal and discussion activity without exposing raw action codes 73ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > shows saved sources, the request, art style and aspect ratio 231ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows the signed-in user's name, email, bio and join date 83ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > does not link to a separate settings page 66ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > asks for a new draft instead of retrying an old ungenerated draft 155ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows stats from the profile summary 169ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > does not infer direct generation readiness from conflicts 170ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > lists recent activity from the backend 67ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows an empty state when there is no activity 59ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows an error when the profile summary cannot be loaded 46ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > retains the prepared image after failure and retries without preparing it twice 251ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > lets editors save and submit image proposals without direct creation 345ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > edits the display name and bio 562ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > offers cover creation to co-owners 165ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > does not submit a blank display name 262ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > refreshes world metadata and removes the draft after owner applies a cover 211ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > refreshes world metadata and removes the draft after co_owner applies a cover 189ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > removes an approved editor draft when returning to the active panel 158ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > handles an empty world without offering new entity creation in image mode 113ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > changes the password 906ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > rejects mismatched new passwords without calling the backend 848ms
+ ✓ tests/components/ImageAssistantPanel.test.tsx > Image illustration > preserves text and image form inputs when switching modes 1498ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows the backend error when the current password is wrong 966ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows the initial when the user has no avatar 235ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows the avatar image when the user has one 159ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > previews a chosen photo and uploads only after confirming its crop 289ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > shows an error when the photo upload fails 191ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > cancels a photo crop without uploading 123ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > opens the current photo for recropping 133ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > removes the photo 132ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > lists up to 3 worlds as cards 69ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > labels an owned world as Owner and a non-owned one as Collaborator 74ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > opens a world when its card is clicked 116ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > triggers world creation from the create-world card 82ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > navigates back to the dashboard 50ms
+ ✓ tests/components/UserProfile.test.tsx > UserProfile > navigates to World Management from 'View all' 117ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar navigation > highlights the active view and navigates on click 425ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar navigation > shows the unread badge only when there are unread notifications 26ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar navigation > calls onLogout 119ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > is closed by default and opens from the create-world button 135ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > opens whenever createWorldRequestKey increases 36ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > configures visibility, collaboration, and invitation role independently 520ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > closes from Cancel, the X button, and the backdrop 208ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > submits the selected invitation role for a public collaborative world 834ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > requests the forum list only once on mount 404ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > shows a loading state and then the thread list 41ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > shows an empty state when there are no threads 41ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > shows an error message when loading fails 202ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > resets and closes the modal once creation succeeds 705ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world modal > disables the submit button and shows a working label while submitting 176ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > opens a thread and shows its posts
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers create public discussions without a visibility selector 867ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world cover image > previews a chosen cover and can remove it 608ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > opens a thread and shows its posts 211ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/Sidebar.test.tsx > Sidebar create-world cover image > passes the confirmed cropped cover to world creation 792ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > creates a new thread and selects it
+Encountered two children with the same key, `t2`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > creates a new thread and selects it 907ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar access and invitation boundaries > offers guest authentication without world creation or logout 249ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar access and invitation boundaries > closes through the close icon and backdrop, but not inside the modal 241ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > prompts guests to register instead of posting a reply
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > posts a reply to the open thread 481ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar access and invitation boundaries > retains the creation form after a rejected creation 535ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > prompts guests to register instead of posting a reply 362ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar access and invitation boundaries > rejects unsupported cover types and ignores a cancelled picker 138ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > debounces search input into a query parameter 416ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > reloads from scratch when the world changes 134ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > offers all visibility filters to editors 152ms
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > lets viewers show all authorised discussions and disables private filtering 132ms
+ ✓ tests/components/Sidebar.test.tsx > Sidebar access and invitation boundaries > adds and removes invitees and submits only the selected editor role 1172ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > ignores an older detail response after another discussion is selected
+Encountered two children with the same key, `t2`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > combines the visibility filter with search 764ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > ignores an older detail response after another discussion is selected 143ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/Sidebar.test.tsx > Sidebar access and invitation boundaries > adds and removes invitees and submits only the selected co_owner role 1047ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `p3`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > submits message replies with their parent and keeps top-level replies separate 1042ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > requires guest registration before opening a message reply composer
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > keeps an inline draft when submission fails and allows cancelling 586ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > requires guest registration before opening a message reply composer 151ms
+stderr | tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening
+Encountered two children with the same key, `t1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ tests/components/ForumPanel.test.tsx > ForumPanel > groups saved child replies immediately beneath their parent after reopening 415ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders legacy access request metadata and approved decisions safely 192ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders legacy access request metadata and rejected decisions safely 84ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders legacy access request metadata and undefined decisions safely 70ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders approved proposal fallbacks without fabricating target metadata 349ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders rejected proposal fallbacks without fabricating target metadata 105ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders undefined proposal fallbacks without fabricating target metadata 87ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders accepted invitations with absent optional names 57ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders declined invitations with absent optional names 50ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > renders undefined invitations with absent optional names 49ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > opens a linked Invitations notification without changing its read state 83ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > opens a linked Access Requests notification without changing its read state 99ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > opens a linked Pull Requests notification without changing its read state 65ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > Accept reviews an access request from the row without opening the detail panel 231ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > Decline reviews an access request from the row without opening the detail panel 194ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > rejects an access request in its linked detail panel and closes it 242ms
+ ✓ tests/components/Notifications.test.tsx > Notifications deep links and direct review > closes linked pull-request details without opening a world or changing read state 188ms
+ ✓ tests/components/Notifications.test.tsx > Notifications channel switching > defaults to the Pull Requests channel 65ms
+ ✓ tests/components/Notifications.test.tsx > Notifications channel switching > switches to Invitations and Access Requests, resetting the detail selection 221ms
+ ✓ tests/components/Notifications.test.tsx > Notifications channel switching > shows unread counts as channel badges 80ms
+ ✓ tests/components/Notifications.test.tsx > Notifications invitations > shows an empty state with no invitations 113ms
+ ✓ tests/components/Notifications.test.tsx > Notifications invitations > accepts, declines, and marks an invitation read 297ms
+ ✓ tests/components/Notifications.test.tsx > Notifications invitations > shows a settled invitation's status instead of actions 102ms
+ ✓ tests/components/Notifications.test.tsx > Notifications invitations > lists replies to invitations the user sent, with their own mark-read 136ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal invite candidate filtering > still offers an existing editor as a co-owner promotion candidate 1224ms
+ ✓ tests/components/Notifications.test.tsx > Notifications invitations > shows viewer downgrade notices with who, when, and only a mark-read action 159ms
+ ✓ tests/components/Notifications.test.tsx > Notifications access requests > filters by tab using unread counts per status 415ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal invite candidate filtering > never offers an existing co-owner to either picker 545ms
+ ✓ tests/components/Notifications.test.tsx > Notifications access requests > sorts requests by date 197ms
+ ✓ tests/components/Notifications.test.tsx > Notifications access requests > opens the detail panel and approves/declines from it 281ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal invite candidate filtering > excludes a candidate already queued in this form for an equal-or-higher role 494ms
+ ✓ tests/components/Notifications.test.tsx > Notifications access requests > closes the detail panel from its close button 233ms
+ ✓ tests/components/Notifications.test.tsx > Notifications access requests > shows an empty state naming the active tab 91ms
+ ✓ tests/components/Notifications.test.tsx > Notifications pull requests > groups conflict/resolved proposals under the pending tab 111ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal invite candidate filtering > offers a viewer-only member for both invitation roles 485ms
+ ✓ tests/components/Notifications.test.tsx > Notifications pull requests > opens the pull request detail panel and forwards open/mark-read 220ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > combines the independent visibility and collaboration settings for the API 102ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > prevents a co-owner from turning a private collaborative world into owner-only access 30ms
+ ✓ tests/components/Notifications.test.tsx > Notifications pull requests > hides mark-read in the detail panel once already read 112ms
+ ✓ tests/components/Notifications.test.tsx > Notifications pull requests > disables actions while submitting 136ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > limits co-owner management to editor invitations and editor/viewer transitions 333ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > submits the form 106ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > calls onClose from the close button 115ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > lets public collaborative worlds choose either invitation role 140ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > searches and selects a collaborator from the same combobox 508ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > shows no invitation controls when collaboration is disabled 44ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > shows pending and rejected invitation activity with sent times 62ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > shows roles as status badges and opens collaborator actions on demand 230ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > lets the owner explicitly downgrade a co-owner to viewer in a public world 177ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > offers direct upgrades for editors and viewers in Current access 468ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > hides direct upgrade actions while collaboration is disabled 154ms
+ ✓ tests/components/AccessModal.test.tsx > AccessModal interactions > does not let a co-owner change their own access 100ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard worlds section > shows a loading state while worlds have not loaded yet 546ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard worlds section > shows an empty state with no owned or co-owned worlds 69ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard worlds section > lists only owned/co-owned worlds, capped at two 345ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard worlds section > opens a world card 267ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard worlds section > navigates to World Management from 'View all worlds' 166ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard onboarding > walks through all seven topics and finishes without navigating 1824ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement pagination and detail permissions > moves across page boundaries and resets pagination when sorting changes 858ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard onboarding > opens the relevant topic and routes Try it now through the feature callback 432ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > shows world, collaborator, and owned counts 43ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > does not count discovery-only public worlds as the user's worlds 29ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > shows the three newest notifications without changing the full list 62ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > shows only the available notifications when there are fewer than three 51ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > shows the empty notification state 31ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement pagination and detail permissions > allows a co-owner to manage access from either detail action and close the panel 417ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > shows every world by default 81ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > opens a preview notification using the supplied navigation handler 181ms
+ ✓ tests/components/Dashboard.test.tsx > Dashboard statistics and notifications > navigates to Notifications from 'View all' 151ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > filters to owned worlds only 148ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > filters to public worlds only 207ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > includes discovery-only public worlds in All Worlds and the Public tab 215ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > includes accepted co-owner/editor access and keeps public discovery out of Collaborating 369ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > deduplicates a world that appears in more than one list 34ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > sorts worlds by name 107ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > shows an empty state with no matching worlds 18ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > forwards typed search text and resets to page 1 96ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > paginates beyond five worlds 281ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement listing > opens the create-world flow 68ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement detail panel > opens the detail panel when a world card is clicked 65ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement detail panel > shows manage actions for an owner but not for a viewer 263ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement detail panel > opens the world, its knowledge graph, and closes the panel 361ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement detail panel > lets a public-collaborate viewer request edit access 179ms
+ ✓ tests/components/WorldManagement.test.tsx > WorldManagement detail panel > deletes the selected world 215ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel loading > shows an error when no data or api is configured 306ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel loading > loads graph data from the api 76ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel loading > falls back to demo data on a load error when fallbackData is given 59ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel loading > shows an error with no fallback data 25ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel loading > shows an empty-graph message 8ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel loading > uses data directly without calling the api 45ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel entity-scoped variant > shows only nodes and edges connected to the focused entity 93ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel entity-scoped variant > falls back to the full graph if the focused entity is not present 36ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel selection > selects a node, shows its details, and reports it via onNodeSelect 149ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel selection > selecting an edge clears the node selection and vice versa 188ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel toolbar, settings, and legend > wires zoom, fit, and re-arrange buttons to the canvas ref 345ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel toolbar, settings, and legend > toggles the display settings panel and its options 442ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel toolbar, settings, and legend > toggles the legend and lists distinct entity types alphabetically 116ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel relationship creation > is hidden without canCreateRelationships, without an api, or when using fallback data 51ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel relationship creation > shows the form for the full variant with create permission and an api 49ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel relationship creation > keeps the form collapsed until the user opens it 311ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel relationship creation > disables an entity already chosen on one side from being picked on the other 255ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > shows a prompt before any query is typed 391ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > debounces the search and lists matching users 295ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel relationship creation > shows a relationship immediately without a creating banner 634ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > hides candidates already in excludedEmails 233ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > selects a user on click, clears the query, and closes the menu 343ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel relationship creation > shows an error message when creation fails 500ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel preview variant > shows an 'Open full graph' link that calls back 108ms
+ ✓ tests/components/KnowledgeGraphPanel.test.tsx > KnowledgeGraphPanel preview variant > never shows the entity selection details panel in preview 86ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > shows an explanatory badge for an auto-approved existing member 312ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > shows a searching indicator while the request is in flight 276ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > reports no matches once a settled search comes back empty 116ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > ignores a stale response that resolves after a newer query started 557ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > navigates candidates with the arrow keys and selects with Enter 364ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > closes the menu on Escape without selecting anything 264ms
+ ✓ tests/components/UserSearchCombobox.test.tsx > UserSearchCombobox > closes the menu when a click lands outside the combobox 301ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > resizes the top left corner using both keyboard axes and pointer movement 737ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > resizes the top right corner using both keyboard axes and pointer movement 337ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > resizes the bottom left corner using both keyboard axes and pointer movement 149ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > resizes the bottom right corner using both keyboard axes and pointer movement 125ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > moves the frame with arrow keys, wraps focus, and ignores unrelated pointer events 85ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > renders a rectangular cover at the requested resolution 117ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > reports unreadable images and keeps confirmation disabled 75ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > prevents dismissal during saving and reports a non-Error rejection 240ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > lets the user select an off-center square and confirms it once 187ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > resets adjustments and cancels without saving 247ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > retains the selection and allows retry after a failed save 235ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > drags the image under the frame and keeps the saved crop inside the source 91ms
+ ✓ tests/components/ImageCropModal.test.tsx > ImageCropModal > supports escape cancellation and cleans up its object URL 13ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard header and overview > shows the entity's name, type, and metadata 402ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard header and overview > falls back to a generic label and 'Unknown' when there is no entity type or creator 28ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard header and overview > shows a placeholder summary when none was written 20ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard header and overview > shows known overview content while related details are loading 27ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard header and overview > shows a server message as an alert 37ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard header and overview > switches tabs and marks the active one 109ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard relationships tab > lists a relationship with the resolved name of the other entity 28ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard relationships tab > labels an incoming relationship as 'from' 20ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard relationships tab > shows an empty state with no relationships 19ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard history tab > lists version history 90ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard history tab > compares an older version and requests an object-only rollback 178ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard history tab > compares one saved version with another 159ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard history tab > does not offer rollback to viewers 74ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard history tab > shows an empty state with no versions 17ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard resources tab > shows the resource count in the tab label 25ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard resources tab > shows an existing gallery image when no display image is marked 14ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard resources tab > prefers the marked display image over the gallery fallback 15ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard resources tab > lists resources and previews the selected one 196ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard resources tab > shows an empty state with no resources 16ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard editor actions > hides edit/duplicate/remove for a viewer 20ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard editor actions > calls the edit, duplicate, and remove callbacks 224ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard editor actions > disables the action buttons while submitting 53ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > shows identical recorded fields and proposes rollback for an editor 117ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > selects saved versions and resets a comparison against the same version 187ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > loads historical and current images through authenticated binary API 70ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > renders missing legacy images separately from an explicitly empty image 38ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > does not display a failed image as a successful preview 25ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > uses a safe date fallback for  21ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > uses a safe date fallback for invalid-date 17ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > shows loading history rather than stale saved versions 29ms
+ ✓ tests/components/EntityDetailCard.test.tsx > EntityDetailCard version images and comparison > labels resources with filename and generic fallbacks when titles are absent 160ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > shows login copy and hides register-only fields in login mode 649ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > shows register copy and the extra fields in register mode 150ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > switches mode from the tabs, the brand, and the header login link 261ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > enters guest exploration from the header 117ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > toggles the password field's visibility 218ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > submits the form 699ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > disables the submit button and shows a working label while submitting 79ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > calls onResetLocalPassword with the form element 86ms
+ ✓ tests/components/AuthPanel.test.tsx > AuthPanel > shows a server message as an alert 29ms
+ ✓ tests/components/WorldForgeGuide.test.tsx > navigates all guide topics, invokes the matching destination and finishes 1756ms
+ ✓ tests/components/WorldForgeGuide.test.tsx > traps keyboard focus, restores focus on close and closes only from the backdrop 82ms
+ ✓ tests/components/RelationshipLabelField.test.tsx > RelationshipLabelField > submits predefined, existing and custom labels through the same form field 1326ms
+ ✓ tests/components/RelationshipLabelField.test.tsx > RelationshipLabelField > preserves an existing custom label while editing and rejects blank labels 343ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > shows editable fields, current values, and the entity's version 406ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > hides the attribute grid for a custom type 21ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > hides the attribute grid once the type is switched to a custom one 139ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > read-only mode disables every field and hides delete/save 90ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > disables inputs and shows a saving label while submitting 84ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > calls onDelete with the entity 89ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > calls onClose from the Close button, the X icon, and the backdrop 173ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > does not close when a mousedown lands inside the dialog 32ms
+ ✓ tests/components/EntityEditModal.test.tsx > EntityEditModal > submits the form with the entity 104ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > opens the picker, validates the file type and cancels a crop without a write 581ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > retains the cover and reports an unstructured removal failure 151ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > shows an empty state and an upload button when there is no cover 40ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > loads and shows the existing cover 59ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > uploads a chosen cover only after crop confirmation 116ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > removes the cover 105ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > shows the error when an upload fails 150ms
+ ✓ tests/components/WorldCoverSettings.test.tsx > WorldCoverSettings > is read-only for members who cannot edit 6ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace tab visibility > shows every tab to an owner 904ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace tab visibility > hides settings from an editor 183ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace tab visibility > limits a viewer to read-only tabs 294ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace tab visibility > navigates back to the world list 687ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace tab visibility > applies a role change in place and reloads the open pull requests 652ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace tab visibility > leaves a tab the new role no longer allows 444ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace overview tab > shows the world description and can switch to list mode 262ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace overview tab > opens the full graph with the current edit permission 239ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > combines name matching and type filtering, and sorts by update time or name 1565ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > uses the workspace entity cache instead of refetching when opened 227ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > lists entities and filters them by search 525ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > renders the title, message and confirm label 404ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > calls onConfirm when the confirm button is clicked 103ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > calls onCancel from the cancel button, the close icon, and the backdrop 131ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > does not treat a click inside the dialog as a backdrop dismissal 20ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > disables both actions and shows a working label while submitting 49ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > shows a placeholder until an entity is selected, then its detail card 414ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > applies the danger tone to the confirm button 31ms
+ ✓ tests/components/ConfirmDialog.test.tsx > ConfirmDialog > falls back to the default cancel label when none is given 32ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > renders entity details before resource images finish downloading 965ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > opens the create-entity form and submits it 1124ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > uses the existing editor approval workflow for entity creation 643ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > uses the existing co_owner approval workflow for entity creation 683ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > opens the edit form from an entity's detail card 678ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > hides create/edit affordances for a viewer 358ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > rejects a wrong-type image dropped or chosen outside the accept filter 506ms
+Not implemented: HTMLFormElement's requestSubmit() method
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > previews an entity photo crop and retains it for form submission 1459ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entities tab > creates a custom entity type 881ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > filters predefined and custom labels, combines filters with search, and sorts labels 1919ms
+ ✓ tests/components/AppTopBar.test.tsx > AppTopBar > labels the guest account and prevents profile navigation 432ms
+ ✓ tests/components/AppTopBar.test.tsx > AppTopBar > shows the current user's name and initial 46ms
+ ✓ tests/components/AppTopBar.test.tsx > AppTopBar > falls back to 'User' when there is no current user 30ms
+ ✓ tests/components/AppTopBar.test.tsx > AppTopBar > falls back to 'User' when the display name is blank 8ms
+ ✓ tests/components/AppTopBar.test.tsx > AppTopBar > navigates to the profile view when the avatar is clicked 63ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > prefetches once and reuses the relationship list when revisiting the tab 714ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > lists relationships resolved to entity names and filters by search 1114ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > matches either endpoint name or the label, but not description alone 2254ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > an owner creates a relationship directly 1320ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > an editor submits a relationship proposal instead of creating directly 1112ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > shows an error toast and preserves the form when a relationship proposal fails 1131ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > removes a relationship through the confirm dialog 936ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > duplicates a relationship as owner 747ms
+ ✓ tests/components/KnowledgeGraph.test.tsx > KnowledgeGraph > prompts to select a world when none is open 129ms
+ ✓ tests/components/KnowledgeGraph.test.tsx > KnowledgeGraph > shows the graph panel for the open world, scoped to its permissions 28ms
+ ✓ tests/components/KnowledgeGraph.test.tsx > KnowledgeGraph > goes back using the provided label 420ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > duplicates a relationship as editor 601ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationships tab > compares and rolls back one relationship from its history 1185ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace assistant and forum tabs > renders the assistant panel 264ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace assistant and forum tabs > renders the forum panel with write access for an editor 233ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace assistant and forum tabs > renders the forum panel read-only for a viewer 167ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > lists pull requests and shows field changes for the selected one 372ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > shows a database-previewed conflict before approval 384ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > filters pull requests by status tab 635ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > an owner approves a pending proposal 556ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > previews and approves an image proposal as a co-owner 516ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > resolves an image conflict using current through the existing resolution handler 1005ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > resolves an image conflict using proposal through the existing resolution handler 1242ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > an owner rejects a pending proposal 584ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > uses backend conflict results without treating pending field overlap as a conflict 328ms
+ ✓ tests/components/RelationshipThumbnail.test.tsx > RelationshipThumbnail > builds an accessible label from source, label, and target 319ms
+ ✓ tests/components/RelationshipThumbnail.test.tsx > RelationshipThumbnail > marks a reciprocal relationship in the label and badge 34ms
+ ✓ tests/components/RelationshipThumbnail.test.tsx > RelationshipThumbnail > truncates a long label with an ellipsis 14ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > an editor can edit their own pending proposal 840ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > an owner resolves a conflicted proposal 1118ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > offers Resolve Conflict instead of Approve when a pending proposal already conflicts 1286ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > names the entities a relationship proposal connects and the type of an entity proposal 652ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > describes a resolved field that matches the current world as kept 393ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace pull requests tab > shows an empty state when there are no pull requests 315ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > lists versions and shows the selected version's changes 588ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > keeps world activity read-only 641ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > explains recovery ordering and restores a legacy deleted entity 487ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > refreshes a stale recovery row instead of rolling back an active entity 508ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > does not restore a deleted entity without an active historical snapshot 829ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > does not restore a deleted relationship without an active historical snapshot 670ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > keeps a deleted entity recoverable after a failed history read 630ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > keeps a deleted relationship recoverable after a failed history read 590ms
+ ✓ tests/components/ComingSoon.test.tsx > ComingSoon > renders the title, body text, and icon inside the shared top bar 388ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > retains the deleted entity row when the server rejects recovery 647ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > retains the deleted relationship row when the server rejects recovery 586ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > explains an unexpected entity recovery failure without reporting success 582ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > explains an unexpected relationship recovery failure without reporting success 559ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > refreshes a relationship restored by another user instead of rolling it back again 568ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > prevents duplicate entity recovery while one request is pending, then permits retry 645ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > prevents duplicate relationship recovery while one request is pending, then permits retry 614ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace version control tab > deleted-object recovery failures > allows retrying a failed activity load without an accidental restore 506ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace settings tab > saves a trimmed world name without changing the description 1384ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace settings tab > rejects blank names and preserves edits when saving fails 1262ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace settings tab > opens access settings and can delete the world for an owner 415ms
+ ✓ tests/components/WorldCover.test.tsx > ignores an old cover result after the world changes 336ms
+ ✓ tests/components/WorldCover.test.tsx > shows a placeholder after a load error or absent world 12ms
+ ✓ tests/components/WorldCover.test.tsx > does not change state when a failed cover request finishes after unmount 4ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > saves the owner's changed description and forwards the authoritative world 436ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > keeps an unsaved description editable after failure: Error: Save denied 484ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > keeps an unsaved description editable after failure: offline 484ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > keeps co-owner descriptions read-only while allowing access management 363ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > owner rolls back an entity using the appropriate direct/proposal workflow 969ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > co_owner rolls back an entity using the appropriate direct/proposal workflow 948ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > editor rolls back an entity using the appropriate direct/proposal workflow 883ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > cancels an entity rollback without writing a version 720ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > retains a failed entity rollback for review: Error: Rollback denied 966ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > fades unrelated nodes and edges and marks selected and hovered entities 77ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > routes node, edge, background and hover events to the latest callbacks 13ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > supports zoom controls and caps excessive fit zoom 6ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > retains a failed entity rollback for review: offline 932ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > sizes nodes by connection count and renders parallel relationships 9ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > places disconnected newcomers without moving settled nodes 7ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > adapts on an aspect-ratio change, preserves dragged positions, and resumes auto layout on request 20ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > fits resized viewports without moving saved nodes or rerunning layout 5ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > lays out once on first data and keeps the same cytoscape instance across refreshes 6ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > preserves node positions when a refresh delivers unchanged data 5ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > adds a new node without re-running the layout for the existing ones 6ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > drops a removed node without disturbing the survivors 5ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > runs a full layout when every node is replaced, such as switching world 4ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > restores a saved layout instead of laying the graph out again 4ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > reopens the same layout after the canvas is unmounted and mounted again 10ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > keeps each world's layout under its own key 7ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > keeps positions for nodes outside a scoped view 4ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > re-tidies and forgets the saved layout when reset is requested 5ms
+ ✓ tests/components/GraphCanvas.test.tsx > GraphCanvas layout stability > refreshes a renamed entity in place without moving it 5ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > entity removal closes the inspector only for a confirmed deletion: true 731ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > entity removal closes the inspector only for a confirmed deletion: false 534ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > entity duplication selects a returned copy but retains the original on a proposal-only outcome: true 565ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > entity duplication selects a returned copy but retains the original on a proposal-only outcome: false 518ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > selects graph nodes, opens the real entity editor and clears the graph inspector 1043ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > graph removal clears selection only when the parent confirms deletion: true 656ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > graph removal clears selection only when the parent confirms deletion: false 550ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > inspects a graph edge by entity names and closes the edge inspector 523ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > opens entity object history from the world activity timeline 425ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > opens relationship object history from the world activity timeline 400ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > shows recovery guidance instead of fabricating history for a deleted entity 402ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > shows recovery guidance instead of fabricating history for a deleted relationship 372ms
+ ✓ tests/components/UserAvatar.test.tsx > UserAvatar > uses the specified author's photo and falls back on image errors 95ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > keeps activity visible when relationship history fails during list 388ms
+ ✓ tests/components/UserAvatar.test.tsx > UserAvatar > never uses the current user's photo for an author without a photo 4ms
+ ✓ tests/components/UserAvatar.test.tsx > UserAvatar > loads protected photos and releases object URLs 16ms
+ ✓ tests/components/UserAvatar.test.tsx > UserAvatar > keeps initials when the protected image cannot be loaded 5ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > keeps activity visible when relationship history fails during versions 372ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > renders audit actions and exact nested values without treating zero or false as empty 181ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > owner edits a relationship using its allowed persistence path 668ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > editor edits a relationship using its allowed persistence path 535ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > restores the original relationship and edit form after a failed optimistic update: Error: Relationship update denied 823ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > restores the original relationship and edit form after a failed optimistic update: offline 948ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > restores a failed relationship deletion, including locally edited graph state: false 767ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > restores a failed relationship deletion, including locally edited graph state: true 1062ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > cancels relationship editing without a write 1310ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > merges nested fields using all current values plus a custom edit without approving 909ms
+ ✓ tests/unit/api-client.test.mjs > a slow backend response is still delivered instead of failing after ten seconds 35ms
+ ✓ tests/unit/api-client.test.mjs > a backend that never answers is still reported eventually 4ms
+ ✓ tests/unit/api-client.test.mjs > a slow entity delete can complete after the regular ten-second read deadline 7ms
+ ✓ tests/unit/api-client.test.mjs > GET /entities/e1 times out with an uncertain outcome instead of an HTTP rejection 3ms
+ ✓ tests/unit/api-client.test.mjs > DELETE /entities/e1 times out with an uncertain outcome instead of an HTTP rejection 2ms
+ ✓ tests/unit/api-client.test.mjs > HTTP errors retain their status so a missing entity can be distinguished from access denial 5ms
+ ✓ tests/unit/api-client.test.mjs > multipart photo uploads preserve the browser boundary and authenticated ownership 8ms
+ ✓ tests/unit/api-client.test.mjs > guest reads omit authorization rather than sending an empty bearer token 1ms
+ ✓ tests/unit/api-client.test.mjs > 401 handling distinguishes an expired session from rejected credentials: /worlds 2ms
+ ✓ tests/unit/api-client.test.mjs > 401 handling distinguishes an expired session from rejected credentials: /auth/login 1ms
+ ✓ tests/unit/api-client.test.mjs > field validation errors are readable and retain their HTTP status 1ms
+ ✓ tests/unit/api-client.test.mjs > protected image bytes are returned with authenticated headers 5ms
+ ✓ tests/unit/api-client.test.mjs > an image HTTP 401 reports session expiry only for 401 6ms
+ ✓ tests/unit/api-client.test.mjs > an image HTTP 403 reports session expiry only for 401 1ms
+ ✓ tests/unit/api-client.test.mjs > an image read stops after 120 seconds 2ms
+ ✓ tests/unit/api-client.test.mjs > image network failures produce an actionable resource error 1ms
+ ✓ tests/unit/api-client.test.mjs > a non-JSON gateway failure retains a readable JSON request error 2ms
+ ✓ tests/unit/api-client.test.mjs > a non-JSON gateway failure retains a readable image request error 1ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > merges nested fields using all proposal values plus a custom edit without approving 862ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > graph duplication navigates to the returned copy only after persistence: true 597ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace persistence and recovery outcomes > graph duplication navigates to the returned copy only after persistence: false 500ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders new entity changes with a meaningful summary 135ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders new relationship changes with a meaningful summary 128ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders entity removal changes with a meaningful summary 115ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders relationship removal changes with a meaningful summary 136ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders added object attribute changes with a meaningful summary 152ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders removed summary changes with a meaningful summary 123ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders known type and endpoints changes with a meaningful summary 151ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > renders missing linked records changes with a meaningful summary 114ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > locks approved delete requests for editors instead of presenting an edit form 203ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > locks rejected delete requests for editors instead of presenting an edit form 200ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > locks pending delete requests for editors instead of presenting an edit form 238ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > reports proposal list failure and preserves navigation: Error: List denied 295ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > reports proposal list failure and preserves navigation: offline 259ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > explains an unavailable deep-linked proposal 128ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > keeps a failed approval reviewable: Error: Review denied 502ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > keeps a failed approval reviewable: offline 499ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > shows conflicts returned by approval without reporting a successful merge 455ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > retains a relationship proposal edit after failure and allows a successful retry: Error: Edit denied 768ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > retains a relationship proposal edit after failure and allows a successful retry: offline 798ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > retains a chosen conflict value after resolution fails: Error: Resolve denied 622ms
+ ✓ tests/unit/image-stream.test.mjs > fragmented UTF-8 status, sources and previews complete one authenticated image draft 26ms
+ ✓ tests/unit/image-stream.test.mjs > completion supports final records and empty lines: {"type":"done","draft":{"id":"generation-1","status":"draft","target_name":"卫士"}} 2ms
+ ✓ tests/unit/image-stream.test.mjs > completion supports final records and empty lines: 
+ 
+{"type":"done","draft":{"id":"generation-1","status":"draft","target_name":"卫士"}}
+
+ 1ms
+ ✓ tests/unit/image-stream.test.mjs > incomplete or invalid streams release the reader without replaying generation 5ms
+ ✓ tests/unit/image-stream.test.mjs > incomplete or invalid streams release the reader without replaying generation 2ms
+ ✓ tests/unit/image-stream.test.mjs > incomplete or invalid streams release the reader without replaying generation 2ms
+ ✓ tests/unit/image-stream.test.mjs > HTTP 401 fails before reading image bytes 8ms
+ ✓ tests/unit/image-stream.test.mjs > HTTP 403 fails before reading image bytes 2ms
+ ✓ tests/unit/image-stream.test.mjs > HTTP 429 fails before reading image bytes 1ms
+ ✓ tests/unit/image-stream.test.mjs > HTTP 502 fails before reading image bytes 1ms
+ ✓ tests/unit/image-stream.test.mjs > stopping a pending stream confirms server cleanup; cleanup failure=false 4ms
+ ✓ tests/unit/image-stream.test.mjs > stopping a pending stream confirms server cleanup; cleanup failure=true 2ms
+ ✓ tests/unit/image-stream.test.mjs > the stream deadline waits 370 seconds then confirms cleanup without retrying generation 4ms
+ ✓ tests/unit/image-stream.test.mjs > a non-JSON gateway error is actionable and does not open a stream 2ms
+ ✓ tests/unit/image-stream.test.mjs > a reader cancellation failure cannot replace a confirmed completed draft 2ms
+ ✓ tests/unit/image-stream.test.mjs > cleanup has its own ten-second deadline and reports unconfirmed deletion 3ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace proposal boundaries and recovery > retains a chosen conflict value after resolution fails: offline 621ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > submits an editor remove proposal without changing the relationship directly 763ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > submits an editor duplicate proposal without changing the relationship directly 478ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > submits an editor rollback proposal without changing the relationship directly 962ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > reports relationship duplication failure without removing the original: Error: Duplicate denied 539ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > reports relationship duplication failure without removing the original: offline 500ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > reports relationship history failure and leaves the inspector usable: Error: History denied 580ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > reports relationship history failure and leaves the inspector usable: offline 557ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > retains the relationship rollback target when saving fails: Error: Rollback denied 926ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > retains the relationship rollback target when saving fails: offline 1009ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace relationship recovery boundaries > compares saved relationship versions and resets comparison when selecting the same version 864ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > reports detail metadata failure while retaining the overview: Error: Details denied 346ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > reports detail metadata failure while retaining the overview: offline 285ms
+ ✓ tests/unit/proposals.test.mjs > world proposals retain server review/conflict metadata for the requested world 21ms
+ ✓ tests/unit/proposals.test.mjs > submitting an entity create retains its exact payload and pending proposal response 2ms
+ ✓ tests/unit/proposals.test.mjs > submitting an entity rollback retains its exact payload and pending proposal response 2ms
+ ✓ tests/unit/proposals.test.mjs > editing a pending entity proposal PATCHes the proposal rather than the canonical entity 2ms
+ ✓ tests/unit/proposals.test.mjs > relationship creation submits endpoints and an empty optional description as a proposal 1ms
+ ✓ tests/unit/proposals.test.mjs > editing a relationship proposal preserves its target and requested delete action 3ms
+ ✓ tests/unit/proposals.test.mjs > the entity review helper sends the explicit approved decision 2ms
+ ✓ tests/unit/proposals.test.mjs > the entity review helper sends the explicit rejected decision 1ms
+ ✓ tests/unit/proposals.test.mjs > entity proposal review routes approved to its own resource 2ms
+ ✓ tests/unit/proposals.test.mjs > entity proposal review routes rejected to its own resource 1ms
+ ✓ tests/unit/proposals.test.mjs > relationship proposal review routes approved to its own resource 1ms
+ ✓ tests/unit/proposals.test.mjs > relationship proposal review routes rejected to its own resource 1ms
+ ✓ tests/unit/proposals.test.mjs > image proposal review routes approved to its own resource 1ms
+ ✓ tests/unit/proposals.test.mjs > image proposal review routes rejected to its own resource 1ms
+ ✓ tests/unit/proposals.test.mjs > entity conflict resolution preserves chosen fields and remains resolved rather than approved 2ms
+ ✓ tests/unit/proposals.test.mjs > relationship conflict resolution preserves chosen fields and remains resolved rather than approved 1ms
+ ✓ tests/unit/proposals.test.mjs > image resolution binds the choice to the observed image revision "/entities/e1/resources/original/content?v=1" 3ms
+ ✓ tests/unit/proposals.test.mjs > image resolution binds the choice to the observed image revision "" 2ms
+ ✓ tests/unit/proposals.test.mjs > an image proposal without a current snapshot does not invent a revision: null 3ms
+ ✓ tests/unit/proposals.test.mjs > an image proposal without a current snapshot does not invent a revision: undefined 1ms
+ ✓ tests/unit/proposals.test.mjs > proposal HTTP 403 is surfaced without a second write 1ms
+ ✓ tests/unit/proposals.test.mjs > proposal HTTP 409 is surfaced without a second write 1ms
+ ✓ tests/unit/proposals.test.mjs > proposal HTTP 409 is surfaced without a second write 1ms
+ ✓ tests/unit/proposals.test.mjs > proposal HTTP 422 is surfaced without a second write 2ms
+ ✓ tests/unit/proposals.test.mjs > a lost review response is reported as uncertain and never automatically resubmitted 2ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > reports a download error without removing image metadata: Error: Download denied 728ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > reports a download error without removing image metadata: offline 660ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > downloads the resource using its original filename 638ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > downloads the resource using its title filename 615ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > downloads the resource using its fallback filename 599ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > rejects oversized images, ignores picker cancellation and changes entity type through the legend 837ms
+ ✓ tests/components/WorldWorkspace.test.tsx > WorldWorkspace entity resources and editor boundaries > returns from entity editing to details and supports deletion from the editor 1897ms
+ ✓ tests/unit/image-resize.test.mjs > cover 1599×800 is bounded without upscaling and preserves aspect ratio 25ms
+ ✓ tests/unit/image-resize.test.mjs > cover 1600×800 is bounded without upscaling and preserves aspect ratio 2ms
+ ✓ tests/unit/image-resize.test.mjs > cover 1601×800 is bounded without upscaling and preserves aspect ratio 1ms
+ ✓ tests/unit/image-resize.test.mjs > cover 3200×1800 is bounded without upscaling and preserves aspect ratio 1ms
+ ✓ tests/unit/image-resize.test.mjs > cover 400×800 is bounded without upscaling and preserves aspect ratio 1ms
+ ✓ tests/unit/image-resize.test.mjs > avatar 800×400 crops the centre square before producing 256 pixels 2ms
+ ✓ tests/unit/image-resize.test.mjs > avatar 400×800 crops the centre square before producing 256 pixels 1ms
+ ✓ tests/unit/image-resize.test.mjs > avatar 100×100 crops the centre square before producing 256 pixels 1ms
+ ✓ tests/unit/image-resize.test.mjs > PNG encoding fallback is accepted for a WebP source 2ms
+ ✓ tests/unit/image-resize.test.mjs > unsupported MIME image/gif is rejected before decoding 5ms
+ ✓ tests/unit/image-resize.test.mjs > unsupported MIME image/svg+xml is rejected before decoding 1ms
+ ✓ tests/unit/image-resize.test.mjs > unsupported MIME text/plain is rejected before decoding 1ms
+ ✓ tests/unit/image-resize.test.mjs > unsupported MIME  is rejected before decoding 1ms
+ ✓ tests/unit/image-resize.test.mjs > corrupt image bytes produce a readable validation error 1ms
+ ✓ tests/unit/image-resize.test.mjs > unavailable canvas support releases the decoded bitmap 1ms
+ ✓ tests/unit/image-resize.test.mjs > failed encoding releases the bitmap and does not return an empty upload 1ms
+ ✓ tests/unit/image-api.test.mjs > generation waits up to 370 seconds and never automatically repeats a timed-out request 18ms
+ ✓ tests/unit/image-api.test.mjs > caller cancellation is honoured, including already-aborted signals (false) 6ms
+ ✓ tests/unit/image-api.test.mjs > caller cancellation is honoured, including already-aborted signals (true) 2ms
+ ✓ tests/unit/image-api.test.mjs > HTTP 401 preserves the actionable error and does not retry generation 11ms
+ ✓ tests/unit/image-api.test.mjs > HTTP 409 preserves the actionable error and does not retry generation 4ms
+ ✓ tests/unit/image-api.test.mjs > HTTP 422 preserves the actionable error and does not retry generation 4ms
+ ✓ tests/unit/image-api.test.mjs > HTTP 429 preserves the actionable error and does not retry generation 2ms
+ ✓ tests/unit/image-api.test.mjs > HTTP 502 preserves the actionable error and does not retry generation 2ms
+ ✓ tests/unit/image-api.test.mjs > a successful draft request sends edited data and releases cancellation resources 4ms
+ ✓ tests/unit/image-api.test.mjs > listing drafts uses GET and an empty successful response is supported 2ms
+ ✓ tests/unit/image-api.test.mjs > a dropped connection is surfaced once without replaying a potentially completed generation 1ms
+ ✓ tests/unit/image-api.test.mjs > image download uses authenticated binary transport and forwards cancellation 5ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > entity history preserves server version ordering and authenticates the read 19ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > relationship history preserves server version ordering and authenticates the read 1ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > the avatar cache URL preserves a timezone-bearing revision as one query value 1ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > the cover cache URL preserves a timezone-bearing revision as one query value 1ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > world relationship reads encode the complete world identifier into one query value 1ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > entity relationship reads retain the requested entity and both edge directions 1ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > canonical relationship creation sends authenticated endpoints and the custom label 2ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > relationship edits send only requested fields, including an intentionally cleared description 1ms
+ ✓ tests/unit/api-wrapper-contracts.test.mjs > successful relationship deletion accepts 204 without parsing a nonexistent JSON body 3ms
+ ✓ tests/unit/assistant-api.test.mjs > decodes split UTF-8 and NDJSON lines, including a terminal line without newline 39ms
+ ✓ tests/unit/assistant-api.test.mjs > an interrupted stream cannot turn partial text into a completed draft 6ms
+ ✓ tests/unit/assistant-api.test.mjs > an in-stream error rejects and closes the reader 2ms
+ ✓ tests/unit/assistant-api.test.mjs > stop aborts the outgoing request while text is arriving 3ms
+ ✓ tests/unit/assistant-api.test.mjs > a three-minute timer aborts rather than resetting on each token 1ms
+ ✓ tests/unit/assistant-api.test.mjs > authentication failures are surfaced before parsing a stream 2ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request surfaces HTTP 401 without replaying the write 2ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request surfaces HTTP 409 without replaying the write 1ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request surfaces HTTP 503 without replaying the write 1ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request surfaces HTTP 502 without replaying the write 1ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request authenticates GET and POST and removes its abort listener 5ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request authenticates GET and POST and removes its abort listener 1ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request cancels with caller signal; already aborted=false 1ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request cancels with caller signal; already aborted=true 0ms
+ ✓ tests/unit/assistant-api.test.mjs > assistant request preserves network errors and tolerates empty success JSON 1ms
+ ✓ tests/unit/assistant-api.test.mjs > text stream rejects invalid HTTP responses; JSON=false 2ms
+ ✓ tests/unit/assistant-api.test.mjs > text stream rejects invalid HTTP responses; JSON=true 1ms
+ ✓ tests/unit/assistant-api.test.mjs > text stream rejects a missing body and ignores empty protocol lines 2ms
+ ✓ tests/unit/relationships.test.mjs > world graph requests are cached per world until explicitly invalidated 8ms
+ ✓ tests/unit/relationships.test.mjs > concurrent world graph consumers share one in-flight request 1ms
+ ✓ tests/unit/relationships.test.mjs > an expired world graph cache entry is refreshed 1ms
+ ✓ tests/unit/relationships.test.mjs > a failed world graph request is not cached and can be retried 2ms
+ ✓ tests/unit/relationships.test.mjs > invalidating one world leaves other world graph caches intact 1ms
+ ✓ tests/unit/relationships.test.mjs > invalidating an in-flight graph prevents its late response from replacing a newer graph 1ms
+ ✓ tests/unit/worldVersions.test.mjs > world history returns empty activity through the authenticated HTTP client 15ms
+ ✓ tests/unit/worldVersions.test.mjs > world history returns committed activity through the authenticated HTTP client 2ms
+ ✓ tests/unit/worldVersions.test.mjs > world history preserves HTTP 401 instead of presenting an empty activity list 4ms
+ ✓ tests/unit/worldVersions.test.mjs > world history preserves HTTP 403 instead of presenting an empty activity list 1ms
+ ✓ tests/unit/worldVersions.test.mjs > world history preserves HTTP 404 instead of presenting an empty activity list 1ms
+ ✓ tests/unit/worldVersions.test.mjs > world history preserves HTTP 500 instead of presenting an empty activity list 1ms
+ ✓ tests/unit/worldVersions.test.mjs > a disconnected history request remains an error and is not retried automatically 2ms
+ ✓ tests/unit/graph-layout-store.test.mjs > unusable stored layout null opens as an empty graph layout 9ms
+ ✓ tests/unit/graph-layout-store.test.mjs > unusable stored layout {broken opens as an empty graph layout 2ms
+ ✓ tests/unit/graph-layout-store.test.mjs > unusable stored layout null opens as an empty graph layout 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > unusable stored layout true opens as an empty graph layout 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > unusable stored layout [] opens as an empty graph layout 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > unusable stored layout "text" opens as an empty graph layout 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > mixed persisted nodes retain only finite numeric coordinate pairs 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > a scoped neighbour view merges positions without losing the rest of its world 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > positions and auto/manual settings survive a reload without leaking across worlds 2ms
+ ✓ tests/unit/graph-layout-store.test.mjs > invalid layout metadata {bad preserves old layouts as manual 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > invalid layout metadata null preserves old layouts as manual 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > invalid layout metadata {"mode":"unknown","aspectRatio":2} preserves old layouts as manual 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > invalid layout metadata {"mode":"auto","aspectRatio":"2"} preserves old layouts as manual 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > invalid layout metadata {"mode":"auto","aspectRatio":1e999} preserves old layouts as manual 1ms
+ ✓ tests/unit/graph-layout-store.test.mjs > blocked site storage still allows navigation to reuse the session layout 4ms
+ ✓ tests/unit/graph-layout-store.test.mjs > clearing one world removes both caches and stored settings but preserves another world 2ms
+ ✓ tests/unit/graph-layout-store.test.mjs > clearing also removes memory data when the browser refuses storage access 2ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > fits landscape and portrait center crops within the source 6ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > exports the selected source area at avatar resolution 9ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > a 255 pixel crop is capped without upscaling 2ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > a 256 pixel crop is capped without upscaling 1ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > a 257 pixel crop is capped without upscaling 1ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > a 0.2 pixel crop is capped without upscaling 1ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > missing canvas support rejects before encoding an upload 4ms
+ ✓ tests/components/imageCrop.test.tsx > square image cropping > failed JPEG encoding rejects instead of returning an empty file 1ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > distributes a tall graph horizontally on a wide canvas and vertically on a narrow one 10ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > keeps label-sized separation and produces finite positions 2ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > handles empty, single-node, collinear, and hidden canvases 1ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > keeps a fully coincident layout finite without mutating its input 1ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > separates overlapping nodes on a 1400 by 450 viewport 1ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > separates overlapping nodes on a 400 by 800 viewport 1ms
+ ✓ tests/unit/adaptiveLayout.test.mjs > adaptive graph layout > is deterministic and independent of the old graph's coordinate origin 2ms
+ ✓ tests/unit/textDiff.test.mjs > word diff preserves shared text and marks replacements 9ms
+ ✓ tests/unit/textDiff.test.mjs > word diff handles empty values 1ms
+ ✓ tests/unit/textDiff.test.mjs > large document comparison retains complete original and replacement content 1ms
+ ✓ tests/unit/textDiff.test.mjs > absent values are empty while numeric zero remains visible 1ms
+ ✓ tests/unit/forms.test.mjs > password validation accepts the boundary and reports the first meaningful rule violation 8ms
+ ✓ tests/unit/forms.test.mjs > email-list parsing supports commas semicolons whitespace and removes empty entries 5ms
+ ✓ tests/unit/entityTypeColors.test.mjs > configured and predefined entity colours take precedence over custom fallback colours 4ms
+ ✓ tests/unit/entityTypeColors.test.mjs > custom entity colours are deterministic while a blank type uses the neutral fallback 1ms
+ ✓ tests/unit/relationshipVisuals.test.mjs > reciprocal detection requires reverse endpoints and an equivalent normalized label 5ms
+ ✓ tests/unit/relationshipVisuals.test.mjs > a single graph edge is straight and is not marked parallel or reciprocal 2ms
+ ✓ tests/unit/relationshipVisuals.test.mjs > multiple edges between a node pair receive distinct deterministic curves 1ms
+ ✓ tests/unit/objectVersions.test.mjs > deleted object recovery uses the deleted-only lists and rollback endpoints 6ms
+
+ Test Files  45 passed (45)
+      Tests  801 passed (801)
+   Start at  18:50:16
+   Duration  288.30s (environment 46%, tests 39%, setup 12%, import 2%, worker 1%, transform 1%)
+
+    Isolate  45 workers spawned · ~5.98s startup each (spawn + environment, per file)
+             at least ~128.56s faster with isolate: false — reuses workers across files instead of one per file
+
+JSON report written to D:/MyCode/MyProject/COMP3888_TU10_03_PNR316_P27/frontend/coverage/ai-assistant-fixes-verified/execution.json
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   94.04 |    87.25 |   92.94 |   96.31 |                   
+ src               |   92.58 |    80.04 |   86.88 |   95.35 |                   
+  App.tsx          |   92.57 |    80.04 |   86.88 |   95.34 | ...1372,1390,1405 
+ src/ai-assistant  |      94 |    86.43 |   97.17 |   99.34 |                   
+  ...tantPanel.tsx |   92.18 |    82.97 |   95.89 |   99.39 | 236               
+  ...tantPanel.tsx |   94.07 |       86 |   97.56 |    99.4 | 278               
+  ...tantPanel.tsx |    87.5 |       80 |     100 |   85.71 | 13                
+  api.ts           |   98.57 |    97.61 |     100 |     100 | 33                
+  imageApi.ts      |   96.25 |    93.75 |     100 |     100 | 36,50,56          
+ src/api           |     100 |    98.48 |     100 |     100 |                   
+  client.ts        |     100 |     97.5 |     100 |     100 | 80                
+ src/components    |   94.99 |     93.1 |   94.69 |    96.8 |                   
+  AccessModal.tsx  |   92.18 |    95.89 |    87.5 |    92.3 | 73,152,204-206    
+  AuthPanel.tsx    |      90 |    96.66 |    87.5 |   88.88 | 43                
+  ...etailCard.tsx |   95.23 |    94.94 |   97.29 |     100 | ...53,231,257-259 
+  ...EditModal.tsx |   94.44 |       92 |    92.3 |   94.11 | 39                
+  ForumPanel.tsx   |   94.15 |     85.1 |   94.87 |   95.45 | ...52,175,250,261 
+  ...CropModal.tsx |   96.06 |       95 |     100 |     100 | ...07,130,164-166 
+  ...abelField.tsx |   95.23 |      100 |   88.88 |   94.73 | 26                
+  Sidebar.tsx      |    94.8 |    95.23 |   93.54 |   96.77 | 148,209           
+  UserAvatar.tsx   |   96.29 |    96.77 |     100 |     100 | 28                
+  ...hCombobox.tsx |   91.78 |    84.09 |   94.73 |   91.93 | 48,79-82          
+  ...orgeGuide.tsx |   96.87 |    84.21 |     100 |     100 | 35-37             
+ ...nowledge-graph |   95.32 |    88.61 |   93.87 |   96.17 |                   
+  GraphCanvas.tsx  |   96.01 |    90.28 |      95 |   97.56 | 23-28,321,598-599 
+  ...raphPanel.tsx |    90.5 |    81.87 |   90.16 |   91.19 | ...19,319,350,473 
+  ...tiveLayout.ts |     100 |    85.18 |     100 |     100 | 39-40,56-60       
+ src/utils         |   97.39 |    92.85 |     100 |     100 |                   
+  format.ts        |   86.36 |    88.46 |     100 |     100 | 7,57-58           
+  textDiff.ts      |     100 |     92.3 |     100 |     100 | 12-13             
+ src/views         |   93.18 |    85.42 |   91.48 |   94.99 |                   
+  Dashboard.tsx    |   95.83 |    92.59 |     100 |     100 | 70,208            
+  ...edgeGraph.tsx |     100 |    85.71 |     100 |     100 | 32                
+  ...fications.tsx |     100 |    97.25 |     100 |     100 | ...77,300,405,474 
+  UserProfile.tsx  |     100 |     86.4 |     100 |     100 | ...12,191,259,323 
+  ...anagement.tsx |     100 |    89.87 |     100 |     100 | 52,59,62,65       
+  ...Workspace.tsx |    91.4 |    83.05 |    88.2 |    93.7 | ...2360,2375,2395 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 94.04% ( 4435/4716 )
+Branches     : 87.25% ( 3527/4042 )
+Functions    : 92.94% ( 1264/1360 )
+Lines        : 96.31% ( 3657/3797 )
+================================================================================

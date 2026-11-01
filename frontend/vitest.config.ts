@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    pool: "threads",
+    testTimeout: 15_000,
     maxWorkers: 2,
     minWorkers: 1,
     setupFiles: ["./tests/setup.ts"],

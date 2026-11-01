@@ -210,7 +210,14 @@ for (const decision of ["approved", "rejected"] as const) {
     const afterVersions = await (await request.get(`${apiBase}/entities/${f.target.id}/versions`, { headers: f.ownerHeaders })).json();
     if (decision === "approved") {
       expect(final).toMatchObject({ summary: "Reviewed final route.", current_version: current.current_version + 1 });
-      expect(afterVersions).toHaveLength(beforeVersions.length + 1);
+      expect(afterVersions).toHaveLength(Math.min(3, beforeVersions.length + 1));
+      expect(afterVersions[0]).toMatchObject({
+        version_no: current.current_version + 1,
+        action_type: "update",
+        commit_source: "approved_proposal",
+        snapshot: { summary: "Reviewed final route." },
+      });
+      expect(afterVersions.slice(1)).toEqual(beforeVersions.slice(0, 2));
     } else {
       expect(final).toEqual(current);
       expect(afterVersions).toEqual(beforeVersions);
@@ -395,8 +402,9 @@ test("invitation grants access only after acceptance; decline grants none", stor
   expect(created.ok(), await created.text()).toBeTruthy();
   const worldId = (await created.json()).id as string;
   const collaboratorToken = await tokenFor(request, collaborator.email);
+  // Retry only ECONNRESET on idempotent reads; HTTP authorization failures are never retried.
   const beforeAcceptance = await request.get(`${apiBase}/worlds/${worldId}`, {
-    headers: { Authorization: `Bearer ${collaboratorToken}` },
+    headers: { Authorization: `Bearer ${collaboratorToken}` }, maxRetries: 1,
   });
   expect(beforeAcceptance.ok()).toBeFalsy();
 
@@ -412,7 +420,7 @@ test("invitation grants access only after acceptance; decline grants none", stor
     await expect(invitation.getByText("Accepted")).toBeVisible();
 
     const access = await request.get(`${apiBase}/worlds/${worldId}`, {
-      headers: { Authorization: `Bearer ${collaboratorToken}` },
+      headers: { Authorization: `Bearer ${collaboratorToken}` }, maxRetries: 1,
     });
     expect(access.ok()).toBeTruthy();
     expect((await access.json()).role).toBe("co_owner");
@@ -434,7 +442,7 @@ test("invitation grants access only after acceptance; decline grants none", stor
     await expect(invitation.getByText("Declined")).toBeVisible();
     const declinedToken = await tokenFor(request, declinedUser.email);
     const access = await request.get(`${apiBase}/worlds/${worldId}`, {
-      headers: { Authorization: `Bearer ${declinedToken}` },
+      headers: { Authorization: `Bearer ${declinedToken}` }, maxRetries: 1,
     });
     expect(access.ok()).toBeFalsy();
   } finally {
